@@ -14,13 +14,17 @@ sealed interface RevealedInfo {
 
 data class CheckResult(val checkerSeat: SeatNo, val target: SeatNo, val revealed: RevealedInfo)
 
-data class Save(val seat: SeatNo, val savedBy: SeatNo)
+/**
+ * Защита поглотила одну атаку. Не «спасение»: при двух атаках и одной защите
+ * цель всё равно погибает, а поглощение всё равно было и должно быть видно ведущему.
+ */
+data class AttackAbsorbed(val target: SeatNo, val by: SeatNo)
 
 data class NightOutcome(
     val deaths: List<Death>,
     val checks: List<CheckResult>,
-    val blocked: List<SeatNo>,
-    val saves: List<Save>,
+    val blocked: Set<SeatNo>,
+    val absorbed: List<AttackAbsorbed>,
     val immortalitySpent: Set<SeatNo>,
     val voteProtected: Set<SeatNo>,
 )

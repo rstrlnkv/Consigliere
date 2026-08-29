@@ -41,8 +41,8 @@ class GameReducerTest {
         val outcome = NightOutcome(
             deaths = listOf(Death(seat(2), DeathCause.NIGHT_ATTACK)),
             checks = emptyList(),
-            blocked = emptyList(),
-            saves = emptyList(),
+            blocked = emptySet(),
+            absorbed = emptyList(),
             immortalitySpent = emptySet(),
             voteProtected = emptySet(),
         )
@@ -63,7 +63,7 @@ class GameReducerTest {
     fun `once per game ability is spent even when the action was blocked`() {
         val start = gameWith(listOf(BuiltInRoles.GUNMAN, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
         val action = NightAction(seat(1), BuiltInRoles.GUNMAN, abilityIndex = 0, target = seat(2))
-        val outcome = emptyOutcome().copy(blocked = listOf(seat(1)))
+        val outcome = emptyOutcome().copy(blocked = setOf(seat(1)))
         val after = GameReducer.reduce(start, GameEvent.NightResolved(1, listOf(action), outcome), catalog)
         assertTrue(0 in after.player(seat(1)).usedAbilities)
     }
@@ -201,8 +201,8 @@ class GameReducerTest {
     private fun emptyOutcome() = NightOutcome(
         deaths = emptyList(),
         checks = emptyList(),
-        blocked = emptyList(),
-        saves = emptyList(),
+        blocked = emptySet(),
+        absorbed = emptyList(),
         immortalitySpent = emptySet(),
         voteProtected = emptySet(),
     )

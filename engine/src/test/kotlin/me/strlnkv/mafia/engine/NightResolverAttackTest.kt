@@ -2,7 +2,6 @@ package me.strlnkv.mafia.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class NightResolverAttackTest {
 
@@ -36,13 +35,13 @@ class NightResolverAttackTest {
         val a = attackBy(seat(1), BuiltInRoles.MAFIA, seat(3))
         val b = attackBy(seat(2), BuiltInRoles.MANIAC, seat(1))
         assertEquals(
-            NightResolver.resolve(state, catalog, listOf(a, b)).deaths.toSet(),
-            NightResolver.resolve(state, catalog, listOf(b, a)).deaths.toSet(),
+            NightResolver.resolve(state, catalog, listOf(a, b)),
+            NightResolver.resolve(state, catalog, listOf(b, a)),
         )
     }
 
     @Test
-    fun `protection cancels one attack and is reported as a save`() {
+    fun `protection cancels one attack and is reported as absorbed`() {
         val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.DOCTOR, BuiltInRoles.CIVILIAN))
         val outcome = NightResolver.resolve(
             state, catalog,
@@ -52,7 +51,7 @@ class NightResolverAttackTest {
             ),
         )
         assertEquals(emptyList(), outcome.deaths)
-        assertEquals(listOf(Save(seat(3), seat(2))), outcome.saves)
+        assertEquals(listOf(AttackAbsorbed(seat(3), seat(2))), outcome.absorbed)
     }
 
     @Test
@@ -67,12 +66,85 @@ class NightResolverAttackTest {
             ),
         )
         assertEquals(listOf(seat(4)), outcome.deaths.map { it.seat })
-        assertTrue(outcome.saves.isNotEmpty())
+        assertEquals(listOf(AttackAbsorbed(seat(4), seat(3))), outcome.absorbed)
+    }
+
+    @Test
+    fun `two protections absorb two attacks`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.MAFIA, BuiltInRoles.MANIAC, BuiltInRoles.DOCTOR,
+                BuiltInRoles.BODYGUARD, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.MAFIA, seat(5)),
+                attackBy(seat(2), BuiltInRoles.MANIAC, seat(5)),
+                NightAction(seat(3), BuiltInRoles.DOCTOR, abilityIndex = 0, target = seat(5)),
+                NightAction(seat(4), BuiltInRoles.BODYGUARD, abilityIndex = 0, target = seat(5)),
+            ),
+        )
+        assertEquals(emptyList(), outcome.deaths)
+        assertEquals(
+            listOf(AttackAbsorbed(seat(5), seat(3)), AttackAbsorbed(seat(5), seat(4))),
+            outcome.absorbed,
+        )
+    }
+
+    @Test
+    fun `a faction shoots once however many members claim it`() {
+        // Дон и мафия подали заявку в одну цель — это один коллективный выстрел, а не два.
+        val state = gameWith(
+            listOf(BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.DOCTOR, BuiltInRoles.CIVILIAN)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.DON, seat(4)),
+                attackBy(seat(2), BuiltInRoles.MAFIA, seat(4)),
+                NightAction(seat(3), BuiltInRoles.DOCTOR, abilityIndex = 0, target = seat(4)),
+            ),
+        )
+        assertEquals(emptyList(), outcome.deaths, "доктор снял единственный выстрел чёрных")
+    }
+
+    @Test
+    fun `an immortal survives the first attack and spends the passive`() {
+        val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.IMMORTAL, BuiltInRoles.CIVILIAN))
+        val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MAFIA, seat(2))))
+
+        assertEquals(emptyList(), outcome.deaths)
+        assertEquals(setOf(seat(2)), outcome.immortalitySpent)
+    }
+
+    @Test
+    fun `protection is spent before immortality so the passive survives`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.MAFIA, BuiltInRoles.IMMORTAL, BuiltInRoles.DOCTOR, BuiltInRoles.CIVILIAN)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.MAFIA, seat(2)),
+                NightAction(seat(3), BuiltInRoles.DOCTOR, abilityIndex = 0, target = seat(2)),
+            ),
+        )
+        assertEquals(emptyList(), outcome.deaths)
+        assertEquals(emptySet(), outcome.immortalitySpent, "доктор закрыл выстрел, бессмертие должно остаться")
     }
 
     @Test
     fun `actions from dead seats are ignored`() {
         val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)).kill(seat(1))
+        val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MAFIA, seat(2))))
+        assertEquals(emptyList(), outcome.deaths)
+    }
+
+    @Test
+    fun `an attack on a dead seat produces no phantom death`() {
+        val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)).kill(seat(2))
         val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MAFIA, seat(2))))
         assertEquals(emptyList(), outcome.deaths)
     }

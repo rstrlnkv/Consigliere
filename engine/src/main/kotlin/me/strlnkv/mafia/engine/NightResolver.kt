@@ -2,26 +2,48 @@ package me.strlnkv.mafia.engine
 
 object NightResolver {
 
+    /**
+     * Ночь — чистая функция: состояние на начало ночи плюс заявки дают исход.
+     *
+     * `aliveSeats` снимается один раз и внутри цикла не пересчитывается. На этом держится
+     * одновременность: стрелок, погибший этой же ночью, свой выстрел всё равно доносит,
+     * а порядок ввода заявок на исход не влияет. Не «чинить» фильтрацией живых внутри цикла.
+     *
+     * Приоритеты из `Priority` описательные: порядок стадий задан здесь порядком кода,
+     * потому что стадии отличаются смыслом, а не только очерёдностью.
+     *
+     * Отказ от хода отдельного представления не имеет — ведущий просто не подаёт заявку.
+     */
     fun resolve(state: GameState, catalog: RoleCatalog, actions: List<NightAction>): NightOutcome {
         val aliveSeats = state.alivePlayers.map { it.seat }.toSet()
-        val live = actions.filter { it.actorSeat in aliveSeats }
+        val live = actions.filter { it.actorSeat in aliveSeats && it.target in aliveSeats }
+        val byKind = live.groupBy { ability(it, catalog).action }
 
-        val protectedBy: Map<SeatNo, SeatNo> = live
-            .filter { ability(it, catalog).action == ActionKind.PROTECT_NIGHT }
-            .associate { it.target to it.actorSeat }
+        // 30 — защита
+        val protectors: Map<SeatNo, List<SeatNo>> = byKind[ActionKind.PROTECT_NIGHT].orEmpty()
+            .groupBy({ it.target }, { it.actorSeat })
+            .mapValues { (_, guards) -> guards.distinct().sorted() }
 
-        val attacks = live.filter { ability(it, catalog).action == ActionKind.ATTACK }
+        // 40 — атаки, одновременные. Коллективный выстрел фракции считается один раз,
+        // сколько бы её членов ни подало заявку на одну и ту же цель.
+        val hitsByTarget: Map<SeatNo, Int> = byKind[ActionKind.ATTACK].orEmpty()
+            .distinctBy { shotKey(it, catalog) }
+            .groupingBy { it.target }
+            .eachCount()
 
         val deaths = mutableListOf<Death>()
-        val saves = mutableListOf<Save>()
-        val immortalitySpent = mutableSetOf<SeatNo>()
+        val absorbed = mutableListOf<AttackAbsorbed>()
+        val immortalitySpent = mutableListOf<SeatNo>()
 
-        for ((target, hits) in attacks.groupingBy { it.target }.eachCount()) {
+        for ((target, hits) in hitsByTarget) {
             var remaining = hits
 
-            protectedBy[target]?.let { guard ->
+            // Каждая защита снимает одну атаку. Защитники перебираются в порядке мест,
+            // чтобы исход не зависел от того, в каком порядке ведущий вводил заявки.
+            for (guard in protectors[target].orEmpty()) {
+                if (remaining == 0) break
                 remaining--
-                saves += Save(target, guard)
+                absorbed += AttackAbsorbed(target, guard)
             }
 
             val victim = state.player(target)
@@ -37,13 +59,31 @@ object NightResolver {
         return NightOutcome(
             deaths = deaths.sortedBy { it.seat },
             checks = emptyList(),
-            blocked = emptyList(),
-            saves = saves.sortedBy { it.seat },
-            immortalitySpent = immortalitySpent,
+            blocked = emptySet(),
+            absorbed = absorbed.sortedWith(compareBy({ it.target }, { it.by })),
+            immortalitySpent = immortalitySpent.sorted().toSet(),
             voteProtected = emptySet(),
         )
     }
 
-    internal fun ability(action: NightAction, catalog: RoleCatalog): Ability =
+    private fun shotKey(action: NightAction, catalog: RoleCatalog): Any {
+        val ability = ability(action, catalog)
+        return if (ability.actor == Actor.FACTION) {
+            FactionShot(catalog.role(action.roleId).faction, action.target)
+        } else {
+            SoloShot(action.actorSeat, action.roleId, action.abilityIndex, action.target)
+        }
+    }
+
+    private fun ability(action: NightAction, catalog: RoleCatalog): Ability =
         catalog.role(action.roleId).abilities[action.abilityIndex]
 }
+
+private data class FactionShot(val faction: Faction, val target: SeatNo)
+
+private data class SoloShot(
+    val seat: SeatNo,
+    val roleId: RoleId,
+    val abilityIndex: Int,
+    val target: SeatNo,
+)
