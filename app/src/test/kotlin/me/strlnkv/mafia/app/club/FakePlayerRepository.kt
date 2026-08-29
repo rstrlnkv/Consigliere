@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.data.PlayerRepository
 
 /**
@@ -20,11 +21,18 @@ class FakePlayerRepository : PlayerRepository {
 
     override fun observeActive(): Flow<List<ClubPlayer>> = _all.map { players -> players.filter { it.active } }
 
-    override suspend fun add(name: String): ClubPlayer {
+    override suspend fun add(name: String, shortName: String, accusative: String, gender: Gender?): ClubPlayer {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
 
-        val player = ClubPlayer(id = UUID.randomUUID().toString(), name = trimmed, active = true)
+        val player = ClubPlayer(
+            id = UUID.randomUUID().toString(),
+            name = trimmed,
+            shortName = shortName.trim().ifEmpty { trimmed },
+            accusative = accusative.trim().ifEmpty { trimmed },
+            gender = gender,
+            active = true,
+        )
         _all.value = _all.value + player
         return player
     }
@@ -33,6 +41,23 @@ class FakePlayerRepository : PlayerRepository {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
         _all.value = _all.value.map { if (it.id == id) it.copy(name = trimmed) else it }
+    }
+
+    override suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
+        _all.value = _all.value.map {
+            if (it.id != id) {
+                it
+            } else {
+                it.copy(
+                    name = trimmed,
+                    shortName = shortName.trim().ifEmpty { trimmed },
+                    accusative = accusative.trim().ifEmpty { trimmed },
+                    gender = gender,
+                )
+            }
+        }
     }
 
     override suspend fun retire(id: String) {

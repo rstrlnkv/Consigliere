@@ -8,6 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -64,6 +65,40 @@ class PlayerRepositoryTest {
         repo.unretire(added.id)
 
         assertEquals(listOf(added.id), repo.observeActive().first().map { it.id }, "промах пальцем не должен быть окончательным")
+    }
+
+    @Test
+    fun `the table name and the second form are saved as they were given`() = runTest {
+        val repo = repo()
+        val added = repo.add("Александра", shortName = "Саша", accusative = "Александру", gender = Gender.FEMALE)
+
+        val stored = repo.observeAll().first().single()
+        assertEquals(added, stored)
+        assertEquals("Саша", stored.shortName, "за столом её зовут не паспортным именем")
+        assertEquals("Александру", stored.accusative)
+        assertEquals(Gender.FEMALE, stored.gender)
+    }
+
+    @Test
+    fun `a player added without a gender has none, not a guessed one`() = runTest {
+        val repo = repo()
+        repo.add("Женя")
+
+        assertNull(repo.observeAll().first().single().gender, "род спрашивается, а не угадывается по имени")
+    }
+
+    @Test
+    fun `editing the card saves every field and keeps the identity`() = runTest {
+        val repo = repo()
+        val added = repo.add("Пётр", shortName = "Пётр", accusative = "Пётра", gender = null)
+
+        repo.edit(added.id, name = "Пётр", shortName = "Петя", accusative = "Петра", gender = Gender.MALE)
+
+        val stored = repo.observeAll().first().single()
+        assertEquals(added.id, stored.id, "правка карточки не должна заводить нового человека")
+        assertEquals("Петя", stored.shortName)
+        assertEquals("Петра", stored.accusative, "правило даёт «Пётра», и рука ведущего это чинит")
+        assertEquals(Gender.MALE, stored.gender)
     }
 
     @Test

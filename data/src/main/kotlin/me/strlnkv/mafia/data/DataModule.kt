@@ -40,7 +40,11 @@ class MafiaData private constructor(
         }
 
         private fun build(context: Context): MafiaData {
-            val db = Room.databaseBuilder(context, MafiaDatabase::class.java, "mafia.db").build()
+            // Без `fallbackToDestructiveMigration`: в этой базе лежат сыгранные партии клуба,
+            // и «не смог мигрировать — начну с чистой» здесь означает потерянный архив.
+            val db = Room.databaseBuilder(context, MafiaDatabase::class.java, "mafia.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
             return MafiaData(
                 players = RoomPlayerRepository(db.players()),
                 archive = RoomGameArchive(db.games()),

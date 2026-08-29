@@ -7,8 +7,23 @@ import java.util.UUID
 interface PlayerRepository {
     fun observeAll(): Flow<List<ClubPlayer>>
     fun observeActive(): Flow<List<ClubPlayer>>
-    suspend fun add(name: String): ClubPlayer
+
+    /**
+     * Короткое имя и вторая форма имени — забота того, кто заводит игрока: он их подставляет
+     * правилом и показывает ведущему до сохранения. Умолчания здесь — не догадка, а имя как есть.
+     */
+    suspend fun add(
+        name: String,
+        shortName: String = name,
+        accusative: String = name,
+        gender: Gender? = null,
+    ): ClubPlayer
+
     suspend fun rename(id: String, name: String)
+
+    /** Правка карточки целиком: все три имени и род пишутся так, как их оставил ведущий. */
+    suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?)
+
     suspend fun retire(id: String)
 
     /** Отставка — не пожизненная: промах пальцем по отставленному игроку не должен быть окончательным. */
@@ -21,12 +36,28 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
 
     override fun observeActive(): Flow<List<ClubPlayer>> = dao.observeActive().map { it.map(::toClubPlayer) }
 
-    override suspend fun add(name: String): ClubPlayer {
+    override suspend fun add(name: String, shortName: String, accusative: String, gender: Gender?): ClubPlayer {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
 
-        val player = ClubPlayer(id = UUID.randomUUID().toString(), name = trimmed, active = true)
-        dao.insert(PlayerEntity(player.id, player.name, player.active))
+        val player = ClubPlayer(
+            id = UUID.randomUUID().toString(),
+            name = trimmed,
+            shortName = shortName.trim().ifEmpty { trimmed },
+            accusative = accusative.trim().ifEmpty { trimmed },
+            gender = gender,
+            active = true,
+        )
+        dao.insert(
+            PlayerEntity(
+                id = player.id,
+                name = player.name,
+                shortName = player.shortName,
+                accusative = player.accusative,
+                gender = player.gender?.name,
+                active = player.active,
+            ),
+        )
         return player
     }
 
@@ -36,10 +67,29 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
         dao.rename(id, trimmed)
     }
 
+    override suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
+        dao.edit(
+            id = id,
+            name = trimmed,
+            shortName = shortName.trim().ifEmpty { trimmed },
+            accusative = accusative.trim().ifEmpty { trimmed },
+            gender = gender?.name,
+        )
+    }
+
     /** Из клуба игрок уходит, из архива — нет: партии с ним и статистика по ним остаются. */
     override suspend fun retire(id: String) = dao.retire(id)
 
     override suspend fun unretire(id: String) = dao.unretire(id)
 }
 
-private fun toClubPlayer(entity: PlayerEntity) = ClubPlayer(entity.id, entity.name, entity.active)
+private fun toClubPlayer(entity: PlayerEntity) = ClubPlayer(
+    id = entity.id,
+    name = entity.name,
+    shortName = entity.shortName,
+    accusative = entity.accusative,
+    gender = enumOrNull<Gender>(entity.gender),
+    active = entity.active,
+)
