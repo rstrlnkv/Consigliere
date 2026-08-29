@@ -44,10 +44,14 @@ object NightResolver {
 
         val byKind = effective.groupBy { ability(it, catalog).action }
 
-        // 20 — проверки
+        // 20 — проверки. Список канонизируется здесь же, а не в `return`: порядок ввода
+        // на исход не влияет, и это единственное место, где об этом легко забыть.
         val checks = byKind[ActionKind.CHECK].orEmpty()
-            .map { action ->
-                val targetRole = state.roleOf(action.target, catalog)
+            .mapNotNull { action ->
+                // Место без роли соседние стадии переживают молча — блок и атака читают
+                // роль через `?.`. Проверка ведёт себя так же, а не роняет всю ночь.
+                val targetRole = state.player(action.target).roleId?.let { catalog.role(it) }
+                    ?: return@mapNotNull null
                 val revealed = when (ability(action, catalog).reveals) {
                     Reveals.FACTION -> RevealedInfo.OfFaction(shownFaction(targetRole))
                     Reveals.EXACT_ROLE -> RevealedInfo.OfRole(targetRole.id)
@@ -55,6 +59,8 @@ object NightResolver {
                 }
                 CheckResult(action.actorSeat, action.target, revealed)
             }
+            .distinct()
+            .sortedWith(compareBy({ it.checkerSeat }, { it.target }))
 
         // PROTECT_VOTE в ночном конвейере не участвует — его читает VoteResolver назавтра
         val voteProtected = byKind[ActionKind.PROTECT_VOTE].orEmpty()
@@ -120,10 +126,14 @@ object NightResolver {
     private fun ability(action: NightAction, catalog: RoleCatalog): Ability =
         catalog.role(action.roleId).abilities[action.abilityIndex]
 
+    /** Без `else`: новый пассив-маскировка должен ломать сборку, а не проходить мимо. */
     private fun shownFaction(role: Role): Faction = when (role.passive) {
         Passive.SHOWS_AS_RED -> Faction.RED
         Passive.SHOWS_AS_BLACK -> Faction.BLACK
-        else -> role.faction
+        Passive.NONE,
+        Passive.SURVIVES_FIRST_ATTACK,
+        Passive.IMMUNE_TO_BLOCK,
+        Passive.DOUBLE_VOTE -> role.faction
     }
 }
 
