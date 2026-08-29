@@ -22,9 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.UUID
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
+import me.strlnkv.mafia.app.common.Shield
+import me.strlnkv.mafia.app.deal.DealScreen
+import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
 import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.setup.SeatingScreen
@@ -34,6 +38,7 @@ import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
@@ -59,6 +64,7 @@ fun MafiaApp(data: MafiaData) {
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
     var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
+    var dealViewModel by remember { mutableStateOf<DealViewModel?>(null) }
     val activity = LocalContext.current as? Activity
 
     fun returnToMain() {
@@ -146,13 +152,54 @@ fun MafiaApp(data: MafiaData) {
                         onAssignClubPlayer = seatingVm::assignClubPlayer,
                         onAssignGuest = seatingVm::assignGuest,
                         onMove = seatingVm::move,
-                        onNext = { appState = appState.go(Screen.Dealing) },
+                        onNext = {
+                            dealViewModel = DealViewModel(
+                                seats = seatingVm.seats(),
+                                roster = tableSetupViewModel.state.roster,
+                                catalog = catalog,
+                                mode = tableSetupViewModel.state.dealMode,
+                            )
+                            appState = appState.go(Screen.Dealing)
+                        },
                     )
                 }
 
-                // Экраны Task 9–13 ещё не построены — заглушки держат навигацию рабочей,
-                // ничего не подменяя из будущих задач.
-                Screen.Dealing -> PlaceholderScreen("Раздача ролей", onTap = { appState = appState.back() })
+                Screen.Dealing -> {
+                    val dealVm = checkNotNull(dealViewModel) {
+                        "Раздача открыта без прохода через рассадку"
+                    }
+                    val seatingVm = checkNotNull(seatingViewModel)
+
+                    DealScreen(
+                        state = dealVm.state,
+                        catalog = catalog,
+                        onAssignManual = dealVm::assignManual,
+                        onMarkShown = dealVm::markShown,
+                        onAdvance = dealVm::advance,
+                        onFinish = {
+                            val bySeat = dealVm.finish()
+                            scope.launch {
+                                val id = UUID.randomUUID().toString()
+                                data.archive.create(id, startedAt = System.currentTimeMillis())
+                                val game = Game(catalog)
+                                game.start(
+                                    tableSetupViewModel.tableConfig(),
+                                    seatingVm.seats(),
+                                    tableSetupViewModel.state.roster.keys.map(catalog::role),
+                                )
+                                game.assignRoles(bySeat)
+                                // Собранный стол и розданные роли пишутся в архив сразу, до первой
+                                // ночи: иначе «продолжить партию» после убитого приложения посреди
+                                // раздачи вернуло бы ведущего в пустую настройку, а не туда, где он был.
+                                data.archive.save(id, game, finishedAt = null)
+                                session = GameSession(id, game, catalog, data.archive)
+                                appState = appState.startGame()
+                            }
+                        },
+                        onRaiseShield = { appState = appState.shield(true) },
+                    )
+                }
+
                 // Мастер ночи ещё не построен (Task 10), но сессия уже настоящая — восстановленная
                 // партия видна тут по фазе движка, а не только по факту, что session не null.
                 Screen.Night -> PlaceholderScreen("Ночь", subtitle = session?.let { "фаза: ${it.state.value.phase}" })
@@ -162,16 +209,11 @@ fun MafiaApp(data: MafiaData) {
                 }
             }
 
-            if (appState.shielded) {
-                // Временная ширма: настоящая (`common/Shield.kt`, с движением из §5) приходит
-                // в Task 8. Здесь важна только гарантия — экран партии закрыт целиком.
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MafiaColors.shield)
-                        .clickable { appState = appState.back() },
-                )
-            }
+            Shield(
+                visible = appState.shielded,
+                onTap = { appState = appState.back() },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
