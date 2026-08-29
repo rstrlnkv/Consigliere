@@ -21,8 +21,22 @@ class Game(private val catalog: RoleCatalog) {
         state = GameReducer.fold(log, catalog)
     }
 
+    /**
+     * Партия, у которой уже есть победитель, дальше не играется.
+     *
+     * `winState()` — запрос, и сам по себе он ничего не останавливает: забудь приложение
+     * его опросить, и фасад свёл бы ещё одну ночь в законченной игре. Поэтому каждый ход
+     * начинается с этой проверки, а закрыть партию можно только событием `GameFinished`.
+     */
+    private fun requirePlayable() {
+        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+        val win = winState()
+        check(win == WinState.Continue) { "Партия решена ($win), осталось записать GameFinished" }
+    }
+
     /** Черновик ночи превращается в одно событие. До этого вызова история не менялась. */
     fun commitNight(actions: List<NightAction>): NightOutcome {
+        requirePlayable()
         val night = (state.phase as? Phase.Night)?.n
             ?: throw IllegalStateException("Свести ночь можно только в ночной фазе, сейчас ${state.phase}")
 
@@ -38,6 +52,7 @@ class Game(private val catalog: RoleCatalog) {
     }
 
     fun commitVote(rounds: List<VoteRound>, eliminated: List<SeatNo>, raiseAllAnswer: Boolean? = null) {
+        requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
             ?: throw IllegalStateException("Голосование возможно только днём, сейчас ${state.phase}")
         apply(GameEvent.VoteResolved(day, rounds, eliminated, raiseAllAnswer))
@@ -49,6 +64,7 @@ class Game(private val catalog: RoleCatalog) {
      * не отличить от «голосовали и никого не увели».
      */
     fun endDay() {
+        requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
             ?: throw IllegalStateException("Закончить день можно только днём, сейчас ${state.phase}")
         apply(GameEvent.DayEnded(day))

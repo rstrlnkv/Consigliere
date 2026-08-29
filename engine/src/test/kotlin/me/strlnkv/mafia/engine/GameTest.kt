@@ -114,6 +114,19 @@ class GameTest {
     }
 
     @Test
+    fun `a decided game refuses to be played further`() {
+        val game = startedGame()
+        game.commitNight(listOf(NightAction(seat(1), BuiltInRoles.MAFIA, 0, seat(2))))
+        assertEquals(WinState.Won(Faction.BLACK), game.winState())
+
+        // Победа есть, GameFinished ещё нет — фасад не даёт продолжать вслепую.
+        assertFailsWith<IllegalStateException> { game.endDay() }
+
+        game.apply(GameEvent.GameFinished(Faction.BLACK))
+        assertFailsWith<IllegalStateException> { game.commitNight(emptyList()) }
+    }
+
+    @Test
     fun `a day can end without a vote`() {
         val game = startedGame()
         game.commitNight(emptyList())
