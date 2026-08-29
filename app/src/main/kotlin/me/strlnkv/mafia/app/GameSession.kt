@@ -58,10 +58,29 @@ class GameSession(
     fun allowedTargets(step: NightStep, actorSeat: SeatNo): List<SeatNo> =
         NightPlanner.allowedTargets(game.state, catalog, step, actorSeat)
 
+    /**
+     * Ход, не доехавший до диска, не состоялся.
+     *
+     * Публиковать состояние до записи нельзя: упадёт запись — экран уже показал ведущему,
+     * что ход прошёл, а перезапуск вернёт партию на ход назад. Расхождение тихое,
+     * и заметит его ведущий посреди игры.
+     *
+     * Откат делается только если ход добавил событие: `undo` сам событий не добавляет,
+     * и снимать за него ещё одно значило бы отменить лишнее.
+     */
     private suspend fun <T> record(move: () -> T): T {
+        val before = game.events.size
         val result = move()
+
+        try {
+            archive.save(id, game, finishedAt = null)
+        } catch (failure: Throwable) {
+            if (game.events.size > before) game.undo()
+            _state.value = game.state
+            throw failure
+        }
+
         _state.value = game.state
-        archive.save(id, game, finishedAt = null)
         return result
     }
 }

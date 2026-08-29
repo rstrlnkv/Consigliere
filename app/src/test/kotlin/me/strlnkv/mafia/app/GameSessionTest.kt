@@ -16,6 +16,7 @@ import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -29,6 +30,9 @@ class FakeArchive : GameArchive {
     var lastFinishedAt: Long? = null
         private set
 
+    /** Заставляет `save` падать — проверить, что несохранённый ход не остаётся в памяти. */
+    var failOnSave: Boolean = false
+
     private val games = mutableMapOf<String, Game>()
     private val startedAt = mutableMapOf<String, Long>()
 
@@ -39,6 +43,7 @@ class FakeArchive : GameArchive {
     }
 
     override suspend fun save(id: String, game: Game, finishedAt: Long?) {
+        if (failOnSave) throw IllegalStateException("диск недоступен")
         check(id in startedAt) { "Партия $id не заведена: сначала create(id, startedAt)" }
         saves++
         lastFinishedAt = finishedAt
@@ -133,5 +138,40 @@ class GameSessionTest {
     fun `the night plan comes from the engine, not from the screen`() = runTest {
         val (session, _) = session()
         assertEquals(listOf(BuiltInRoles.MAFIA), session.nightPlan().map { it.roleId })
+    }
+
+    @Test
+    fun `a move that cannot be saved does not happen`() = runTest {
+        val (session, archive) = session()
+        archive.failOnSave = true
+
+        assertFailsWith<IllegalStateException> {
+            session.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
+        }
+
+        assertEquals(
+            Phase.Night(1),
+            session.state.value.phase,
+            "ход, не доехавший до архива, не должен остаться в памяти",
+        )
+    }
+
+    @Test
+    fun `a failed save does not undo more than the move that failed`() = runTest {
+        val (session, archive) = session()
+        session.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
+        assertEquals(Phase.Day(1), session.state.value.phase)
+
+        archive.failOnSave = true
+        assertFailsWith<IllegalStateException> { session.undo() }
+
+        // `undo` сам не добавляет событий: если бы откат срабатывал безусловно, неудачная
+        // запись отменённого хода сняла бы ещё один — и партия откатилась бы на два хода,
+        // а не на один.
+        assertEquals(
+            Phase.Night(1),
+            session.state.value.phase,
+            "неудачная запись отменённого хода не должна снимать ещё один ход",
+        )
     }
 }
