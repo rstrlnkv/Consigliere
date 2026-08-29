@@ -233,12 +233,19 @@ private fun AppDeal(
                 alreadyShown ->
                     Text(text = "передай дальше", style = MafiaType.question, color = MafiaColors.textDim)
                 else ->
-                    Text(
-                        text = "Игрок ${seat.no.value}${seat.name.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""}, возьми телефон",
-                        style = MafiaType.question,
-                        color = MafiaColors.text,
-                        modifier = Modifier.padding(24.dp),
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                        Text(
+                            text = "Игрок ${seat.no.value}${seat.name.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""}, возьми телефон",
+                            style = MafiaType.question,
+                            color = MafiaColors.text,
+                        )
+                        Text(
+                            text = "Зажми, чтобы увидеть роль",
+                            style = MafiaType.body,
+                            color = MafiaColors.textDim,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
             }
         }
 
