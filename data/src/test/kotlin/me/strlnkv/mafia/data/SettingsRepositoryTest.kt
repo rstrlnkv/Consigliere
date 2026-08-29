@@ -4,7 +4,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,16 +32,18 @@ class SettingsRepositoryTest {
      * Не «упрощать», убирая область: тесты 2 и 3 сломаются сообщением про multiple DataStores,
      * которое выглядит как поломка стенда, а не как потерянная проверка.
      */
-    private suspend fun <T> onSettings(file: File, block: suspend (SettingsRepository) -> T): T {
+    private suspend fun <T> onStore(file: File, block: suspend (DataStore<Preferences>) -> T): T {
         val job = Job()
         val scope = CoroutineScope(job + Dispatchers.IO)
         try {
-            val store = PreferenceDataStoreFactory.create(scope = scope) { file }
-            return block(DataStoreSettingsRepository(store))
+            return block(PreferenceDataStoreFactory.create(scope = scope) { file })
         } finally {
             job.cancelAndJoin()
         }
     }
+
+    private suspend fun <T> onSettings(file: File, block: suspend (SettingsRepository) -> T): T =
+        onStore(file) { block(DataStoreSettingsRepository(it)) }
 
     private fun tempFile() = File.createTempFile("settings", ".preferences_pb").also { it.delete() }
 
@@ -71,10 +77,28 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun `a field that was never written keeps its default`() = runTest {
+    fun `unspecified fields are written with their defaults`() = runTest {
+        // Имя важно: `update` пишет все ключи разом, поэтому raiseAllOnTie сюда попадает —
+        // просто со значением по умолчанию. Это не «поле, которого нет в файле».
         val file = tempFile()
         onSettings(file) { it.update(HostSettings(lastPlayerCount = 13)) }
 
         assertEquals(true, onSettings(file) { it.observe().first() }.raiseAllOnTie)
+    }
+
+    @Test
+    fun `a key missing from the file falls back to the default`() = runTest {
+        // Так выглядит файл, записанный прошлой версией приложения, которая про этот ключ
+        // ещё не знала. Через `update` такое состояние не получить — она пишет всё.
+        val file = tempFile()
+        onStore(file) { store ->
+            store.edit { it[intPreferencesKey("last_player_count")] = 13 }
+        }
+
+        val loaded = onSettings(file) { it.observe().first() }
+
+        assertEquals(13, loaded.lastPlayerCount)
+        assertEquals(true, loaded.raiseAllOnTie, "ключа в файле нет — берётся умолчание")
+        assertEquals(DealMode.MANUAL, loaded.dealMode)
     }
 }
