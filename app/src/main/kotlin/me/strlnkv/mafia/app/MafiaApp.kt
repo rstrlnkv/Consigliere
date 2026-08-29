@@ -372,6 +372,9 @@ fun MafiaApp(data: MafiaData) {
                                     }
                                 }
                             },
+                            // Ведущий ошибся в подсчёте: голосование снимается вместе
+                            // с событием, если оно уже записано, и день считается заново.
+                            onCancel = { scope.launch { vm.cancel() } },
                             onRaiseShield = { appState = appState.shield(true) },
                         )
                     }

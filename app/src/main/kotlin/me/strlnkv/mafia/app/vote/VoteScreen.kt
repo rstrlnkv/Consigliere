@@ -70,6 +70,8 @@ fun VoteScreen(
     /** Ответ города на вопрос о пропуске. `false` значит «не набралось» — круг цел. */
     onPutSkipToCity: (Set<SeatNo>) -> Boolean,
     onContinue: () -> Unit,
+    /** Отменить решённое голосование и пересчитать день заново. */
+    onCancel: () -> Unit,
     onRaiseShield: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -99,7 +101,13 @@ fun VoteScreen(
             }
 
             when {
-                ui.finished -> Outcome(ui = ui, players = players, onContinue = onContinue)
+                ui.finished -> Outcome(
+                    day = day,
+                    ui = ui,
+                    players = players,
+                    onCancel = onCancel,
+                    onContinue = onContinue,
+                )
                 ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, players = players, onAnswer = onAnswerRaiseAll)
                 else -> Round(
                     ui = ui,
@@ -377,8 +385,22 @@ private fun ColumnScope.RaiseAllQuestion(
     }
 }
 
+/**
+ * Исход голосования — и единственное место, откуда его можно взять назад.
+ *
+ * Отмена стоит рядом с «Дальше» той же парой, что и на разборе ночи: ошибка в подсчёте
+ * голосов замечается ровно здесь, когда исход назван вслух, и уводить за ней ведущего
+ * на другой экран было бы поздно. Оба исхода отменяются одной кнопкой — и голосование,
+ * и отказ города: для ведущего это один и тот же «пересчитать день заново».
+ */
 @Composable
-private fun ColumnScope.Outcome(ui: VoteUiState, players: List<PlayerState>, onContinue: () -> Unit) {
+private fun ColumnScope.Outcome(
+    day: Int,
+    ui: VoteUiState,
+    players: List<PlayerState>,
+    onCancel: () -> Unit,
+    onContinue: () -> Unit,
+) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
         Text(text = outcomeTitle(outcome, ui.leaders, players), style = MafiaType.result, color = MafiaColors.text)
@@ -386,8 +408,14 @@ private fun ColumnScope.Outcome(ui: VoteUiState, players: List<PlayerState>, onC
             Text(text = aside, style = MafiaType.body, color = MafiaColors.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
-    Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-        Text("Дальше")
+    Row(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+            Text("отменить голосование дня $day", style = MafiaType.label)
+        }
+        Spacer(Modifier.width(12.dp))
+        Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) {
+            Text("Дальше")
+        }
     }
 }
 

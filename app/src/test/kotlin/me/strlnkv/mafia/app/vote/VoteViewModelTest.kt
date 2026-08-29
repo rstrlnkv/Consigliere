@@ -219,6 +219,72 @@ class VoteViewModelTest {
     }
 
     @Test
+    fun `taking a resolved vote back returns the day and the round`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+        vm.commit()
+
+        vm.cancel()
+
+        assertEquals(Phase.Day(1), s.state.value.phase, "партия вернулась в день")
+        assertTrue(s.events.none { it is GameEvent.VoteResolved }, "событие голосования снято")
+        assertTrue(s.state.value.player(SeatNo(7)).alive, "изгнанный снова жив")
+        assertFalse(vm.ui.finished, "экран собирает круг заново")
+        assertTrue(vm.ui.ballots.isEmpty())
+        assertEquals(1, vm.ui.round)
+    }
+
+    @Test
+    fun `taking a skipped vote back returns the day and the round`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+        vm.putSkipToTheCity((1..4).map(::SeatNo).toSet())
+        vm.commit()
+
+        vm.cancel()
+
+        assertEquals(Phase.Day(1), s.state.value.phase, "партия вернулась в день")
+        assertTrue(s.events.none { it is GameEvent.VoteSkipped }, "событие отказа снято")
+        assertFalse(vm.ui.finished, "экран собирает круг заново")
+        assertEquals(1, vm.ui.round)
+    }
+
+    @Test
+    fun `a vote taken back can be held again`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+        vm.commit()
+        vm.cancel()
+
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+        vm.commit()
+
+        assertTrue(s.state.value.player(SeatNo(7)).alive, "ошибочный подсчёт не остался в партии")
+        assertFalse(s.state.value.player(SeatNo(6)).alive, "уходит тот, кого назвал второй подсчёт")
+    }
+
+    @Test
+    fun `taking back a vote that was never committed leaves the game untouched`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+        val eventsBefore = s.events
+
+        vm.cancel()
+
+        assertEquals(eventsBefore, s.events, "в партии ничего не записано, снимать нечего")
+        assertEquals(Phase.Day(1), s.state.value.phase)
+        assertFalse(vm.ui.finished)
+        assertTrue(vm.ui.ballots.isEmpty())
+    }
+
+    @Test
     fun `undoing a skip brings the day back`() = runTest {
         val s = session(skipVoteOnMajority = true)
         val vm = VoteViewModel(s)

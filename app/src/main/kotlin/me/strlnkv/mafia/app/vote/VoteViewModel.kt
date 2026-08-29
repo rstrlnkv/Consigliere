@@ -152,6 +152,28 @@ class VoteViewModel(private val session: GameSession) {
         committed = true
     }
 
+    /**
+     * Отменить голосование: если оно уже записано — снять событие с партии
+     * (`GameSession.undo`), а не только сбросить круг. Круг в любом случае возвращается
+     * к пустому: «отмена» здесь означает «пересчитать этот день заново».
+     *
+     * Оба исхода снимаются одинаково, хотя события разные — `VoteResolved` у голосования
+     * и `VoteSkipped` у отказа города: отменяется последнее событие партии, а какое оно,
+     * решил `commit`, и знать это здесь не нужно.
+     *
+     * После отмены модель снова годится в дело: `committed` сброшен, контроллер собран
+     * от того состояния, в которое партия вернулась, — тот же путь, что и в [syncToGame].
+     */
+    suspend fun cancel() {
+        if (committed) {
+            session.undo()
+            committed = false
+        }
+        basis = session.state.value
+        controller = VoteController(basis, session.catalog)
+        ui = snapshot()
+    }
+
     private fun snapshot(): VoteUiState = VoteUiState(
         round = controller.round,
         runoff = controller.runoff,
