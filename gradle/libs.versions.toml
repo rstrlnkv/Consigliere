@@ -1,8 +1,8 @@
 [versions]
-kotlin = "2.1.0"
+kotlin = "2.2.10"
 junit = "5.11.4"
 junitPlatform = "1.11.4"
-serialization = "1.8.0"
+serialization = "1.9.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
