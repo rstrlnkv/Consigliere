@@ -6,8 +6,12 @@ object GameReducer {
         events.fold(empty()) { state, event -> reduce(state, event, catalog) }
 
     /**
-     * Свёртка тотальна по построению: любое событие применяется к любому состоянию.
-     * За то, что последовательность осмысленна, отвечает фасад `Game`, а не редьюсер.
+     * Свёртка тотальна по построению: любое событие применяется к любому состоянию,
+     * а заявка на несуществующую способность просто не учитывается.
+     *
+     * За осмысленность последовательности отвечает фасад `Game`, за целостность
+     * архива — кодек. Бросок отсюда сделал бы отмену невозможной: она пересчитывает
+     * партию с начала, и одно кривое событие похоронило бы всю запись.
      */
     fun reduce(state: GameState, event: GameEvent, catalog: RoleCatalog): GameState = when (event) {
 
@@ -70,21 +74,20 @@ object GameReducer {
      * доктор считается лечившим, даже если путана сняла его ход.
      */
     private fun repeatBarredTargets(actions: List<NightAction>, catalog: RoleCatalog): Map<SeatNo, SeatNo> =
-        actions.filter { ability(it, catalog).target == TargetRule.NOT_SAME_AS_LAST_NIGHT }
+        actions.filter { ability(it, catalog)?.target == TargetRule.NOT_SAME_AS_LAST_NIGHT }
             .associate { it.actorSeat to it.target }
 
     /** ONCE_PER_GAME тратится в момент подачи заявки, даже если её снял блок. */
     private fun spentBy(seat: SeatNo, actions: List<NightAction>, catalog: RoleCatalog): Set<Int> =
         actions.filter { it.actorSeat == seat }
-            .filter { ability(it, catalog).cadence == Cadence.ONCE_PER_GAME }
+            .filter { ability(it, catalog)?.cadence == Cadence.ONCE_PER_GAME }
             .map { it.abilityIndex }
             .toSet()
 
-    private fun ability(action: NightAction, catalog: RoleCatalog): Ability =
-        catalog.role(action.roleId).abilities.getOrNull(action.abilityIndex)
-            ?: throw IllegalArgumentException(
-                "Роль ${action.roleId.value} не имеет способности №${action.abilityIndex}"
-            )
+    /** null — заявка ссылается на роль или способность, которых в этой партии нет. */
+    private fun ability(action: NightAction, catalog: RoleCatalog): Ability? =
+        if (!catalog.contains(action.roleId)) null
+        else catalog.role(action.roleId).abilities.getOrNull(action.abilityIndex)
 
     private fun empty() = GameState(
         config = TableConfig(emptyMap()),

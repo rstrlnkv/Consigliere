@@ -176,6 +176,19 @@ class GameReducerTest {
     }
 
     @Test
+    fun `an action naming an unknown ability is ignored, not fatal`() {
+        val start = gameWith(listOf(BuiltInRoles.DOCTOR, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val nonsense = listOf(
+            NightAction(seat(1), RoleId("ghost"), 0, seat(2)),
+            NightAction(seat(2), BuiltInRoles.MAFIA, 7, seat(3)),
+        )
+        val after = GameReducer.reduce(start, GameEvent.NightResolved(1, nonsense, emptyOutcome()), catalog)
+
+        assertEquals(emptyMap(), after.lastNightTargets)
+        assertEquals(Phase.Day(1), after.phase)
+    }
+
+    @Test
     fun `day ended advances to the next night with nobody eliminated`() {
         val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
         val day = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), emptyOutcome()), catalog)
