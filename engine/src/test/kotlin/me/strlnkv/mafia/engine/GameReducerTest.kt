@@ -207,6 +207,22 @@ class GameReducerTest {
         assertEquals(3, after.alivePlayers.size)
     }
 
+    @Test
+    fun `a skipped vote advances to the next night and drops the lawyer's guard`() {
+        // На состояние это совпадает с DayEnded — и проверяется отдельно ровно потому,
+        // что ветки живут порознь: снять защиту в одной и забыть в другой слишком легко.
+        val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val guarded = emptyOutcome().copy(voteProtected = setOf(seat(2)))
+        val day = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), guarded), catalog)
+        assertEquals(setOf(seat(2)), day.voteProtected)
+
+        val after = GameReducer.reduce(day, GameEvent.VoteSkipped(1, votesFor = 2), catalog)
+
+        assertEquals(Phase.Night(2), after.phase)
+        assertEquals(3, after.alivePlayers.size)
+        assertEquals(emptySet(), after.voteProtected, "защита адвоката живёт ровно один день")
+    }
+
     private fun emptyOutcome() = NightOutcome(
         deaths = emptyList(),
         checks = emptyList(),

@@ -3,6 +3,8 @@ package me.strlnkv.mafia.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class VoteResolverTest {
 
@@ -174,6 +176,45 @@ class VoteResolverTest {
         // хотя оно не участвовало в перестрелке. С фильтром его голоса не считаются,
         // и второй круг снова оказывается равенством между 1 и 2.
         assertEquals(VoteStep.RaiseAll(listOf(seat(1), seat(2))), VoteResolver.next(table, rounds))
+    }
+
+    /** Стол на `alive` живых: один чёрный, остальные мирные. */
+    private fun tableOf(alive: Int): GameState =
+        gameWith(listOf(BuiltInRoles.MAFIA) + List(alive - 1) { BuiltInRoles.CIVILIAN })
+
+    /** Тот же стол, но место 2 занимает мэр: его голос в круге весит два. */
+    private fun tableWithMayorOf(alive: Int): GameState =
+        gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.MAYOR) + List(alive - 2) { BuiltInRoles.CIVILIAN })
+
+    @Test
+    fun `half the table is not a majority, half plus one is`() {
+        val state = tableOf(alive = 6)
+        assertFalse(VoteResolver.skipCarries(state, 3))
+        assertTrue(VoteResolver.skipCarries(state, 4))
+    }
+
+    @Test
+    fun `an odd table carries on the smaller half plus one`() {
+        // Половина пятерых — два с половиной, и остаток соблазняет округлить вверх.
+        // Округлили — и трое из пяти перестают быть большинством, хотя они им являются.
+        val state = tableOf(alive = 5)
+        assertFalse(VoteResolver.skipCarries(state, 2))
+        assertTrue(VoteResolver.skipCarries(state, 3))
+    }
+
+    @Test
+    fun `the mayor is one head here, not two`() {
+        // Порог считается по головам: применит кто-нибудь `weightOf` «для единообразия» —
+        // трое с мэром среди них дадут четыре голоса и пропустят день втроём.
+        val state = tableWithMayorOf(alive = 6)
+        assertFalse(VoteResolver.skipCarries(state, 3))
+    }
+
+    @Test
+    fun `the dead do not count toward the threshold`() {
+        // Порог живой: после ночи стол меньше, и вчерашнее большинство сегодня другое.
+        val state = tableOf(alive = 6).kill(listOf(seat(5), seat(6)))
+        assertTrue(VoteResolver.skipCarries(state, 3))
     }
 
     @Test

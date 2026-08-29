@@ -119,6 +119,27 @@ class Game(private val catalog: RoleCatalog) {
     }
 
     /**
+     * Город отказался голосовать. Порог движок не уступает: подвести пропуск,
+     * не набравший большинства, нельзя — это правило игры, а не совет ведущему.
+     *
+     * `rounds` — круги, сыгранные до отказа, если голосование уже шло: они были,
+     * и в архиве им место.
+     */
+    fun skipVote(votesFor: Int, rounds: List<VoteRound> = emptyList()) {
+        requirePlayable()
+        val day = (state.phase as? Phase.Day)?.n
+            ?: throw IllegalStateException("Пропустить день можно только днём, сейчас ${state.phase}")
+        require(state.config.skipVoteOnMajority) { "Пропуск дня выключен в составе стола" }
+        require(votesFor in 0..state.alivePlayers.size) {
+            "За пропуск $votesFor голосов при ${state.alivePlayers.size} живых"
+        }
+        require(VoteResolver.skipCarries(state, votesFor)) {
+            "За пропуск $votesFor из ${state.alivePlayers.size} — нужно строго больше половины"
+        }
+        apply(GameEvent.VoteSkipped(day, rounds, votesFor))
+    }
+
+    /**
      * День закончился без голосования: firstDayNoVote или решение ведущего.
      * Отдельное событие, а не пустое голосование, — иначе в архиве «не голосовали»
      * не отличить от «голосовали и никого не увели».

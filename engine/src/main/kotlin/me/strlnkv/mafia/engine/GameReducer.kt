@@ -41,6 +41,15 @@ object GameReducer {
             phase = Phase.Night(event.day + 1),
         )
 
+        // Действие на состояние совпадает с `DayEnded` — и это не повод их сливать:
+        // `VoteSkipped` существует ради архива и статистики, где «город отказался
+        // голосовать» обязано отличаться от «ведущий закрыл день». Объединить ветки
+        // значит молча уничтожить это различие.
+        is GameEvent.VoteSkipped -> state.copy(
+            voteProtected = emptySet(),
+            phase = Phase.Night(event.day + 1),
+        )
+
         is GameEvent.DayEnded -> state.copy(
             voteProtected = emptySet(),
             phase = Phase.Night(event.day + 1),

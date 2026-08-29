@@ -51,6 +51,18 @@ object VoteResolver {
     fun afterRaiseAll(state: GameState, candidates: List<SeatNo>, raiseAll: Boolean): List<SeatNo> =
         if (raiseAll) unprotected(state, candidates.sorted()) else emptyList()
 
+    /**
+     * Отказ города голосовать. Порог — строго больше половины **голов**: вес мэра здесь
+     * не применяется намеренно, это вопрос процедуры, а не выбор жертвы (спека §6).
+     * В обычном круге тот же человек по-прежнему даёт два голоса — см. `weightOf`.
+     *
+     * Сравнение через умножение, а не через половину: половина нечётного стола —
+     * не целое число, и любая её запись целыми требует решить, куда девать остаток.
+     * Здесь решать нечего — «строго больше половины» переписано без деления.
+     */
+    fun skipCarries(state: GameState, votesFor: Int): Boolean =
+        votesFor * 2 > state.alivePlayers.size
+
     /** Вес голоса: мэр голосует за двоих. Место без роли весит как обычное. */
     fun weightOf(state: GameState, catalog: RoleCatalog, seat: SeatNo): Int {
         val passive = state.player(seat).roleId?.let { catalog.role(it).passive }

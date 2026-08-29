@@ -12,4 +12,9 @@ data class TableConfig(
     val firstNightIsIntro: Boolean = false,
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
+    /**
+     * Город может отказаться голосовать (спека §6). Значение по умолчанию обязательно:
+     * без него старые архивы, записанные до появления поля, перестанут разбираться.
+     */
+    val skipVoteOnMajority: Boolean = false,
 )

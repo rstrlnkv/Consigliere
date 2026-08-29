@@ -199,6 +199,94 @@ class GameTest {
         assertFailsWith<IllegalStateException> { game.finish() }
     }
 
+    // --- пропуск дня голосованием ---
+
+    /**
+     * Партия из `alive` живых в первом дне: один чёрный, остальные мирные.
+     * Чёрный один — иначе паритет наступает раньше, чем мы успеваем голосовать.
+     */
+    private fun dayGameOf(alive: Int, skipVoteOnMajority: Boolean): Game {
+        val skipRoster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to alive - 1)
+        val skipSeats = (1..alive).map { Seat(seat(it), "Игрок $it") }
+        val game = Game(catalog)
+        game.start(
+            config(skipRoster, skipVoteOnMajority = skipVoteOnMajority),
+            skipSeats,
+            skipRoster.keys.map { catalog.role(it) },
+        )
+        game.assignRoles(
+            (1..alive).associate { seat(it) to if (it == 1) BuiltInRoles.MAFIA else BuiltInRoles.CIVILIAN }
+        )
+        game.commitNight(emptyList())
+        return game
+    }
+
+    @Test
+    fun `a skip that misses the threshold is refused`() {
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        val failure = assertFailsWith<IllegalArgumentException> { game.skipVote(votesFor = 3) }
+        assertTrue("больше половины" in failure.message.orEmpty(), "ошибка должна называть правило: ${failure.message}")
+    }
+
+    @Test
+    fun `a skip is refused when the table did not enable it`() {
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = false)
+        assertFailsWith<IllegalArgumentException> { game.skipVote(votesFor = 5) }
+    }
+
+    @Test
+    fun `a carried skip closes the day without killing anyone`() {
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        game.skipVote(votesFor = 4)
+        assertEquals(6, game.state.alivePlayers.size)
+        assertEquals(Phase.Night(2), game.state.phase)
+    }
+
+    @Test
+    fun `a skip is written as its own event, not as an ended day`() {
+        // Ради этого различия событие и заведено: в архиве «город отказался голосовать»
+        // обязано отличаться и от `DayEnded`, и от голосования, никого не уведшего.
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        game.skipVote(votesFor = 4)
+
+        val last = game.events.last()
+        assertTrue(last is GameEvent.VoteSkipped, "последним событием должен быть VoteSkipped, а не $last")
+        assertEquals(1, (last as GameEvent.VoteSkipped).day)
+        assertEquals(4, last.votesFor)
+    }
+
+    @Test
+    fun `the rounds played before the refusal are kept`() {
+        // Круги были сыграны — значит, они в архиве. Иначе разбор партии не покажет,
+        // что город сначала голосовал, а отказался уже после равенства.
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        val rounds = listOf(VoteRound(listOf(seat(2), seat(3)), mapOf(seat(2) to 2, seat(3) to 2)))
+        game.skipVote(votesFor = 4, rounds = rounds)
+
+        assertEquals(rounds, (game.events.last() as GameEvent.VoteSkipped).rounds)
+    }
+
+    @Test
+    fun `a skip is refused at night`() {
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        game.skipVote(votesFor = 4)
+        assertFailsWith<IllegalStateException> { game.skipVote(votesFor = 6) }
+    }
+
+    @Test
+    fun `more votes for the skip than there are living is refused`() {
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        assertFailsWith<IllegalArgumentException> { game.skipVote(votesFor = 7) }
+    }
+
+    @Test
+    fun `undo brings the day back after a skip`() {
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        game.skipVote(votesFor = 4)
+        game.undo()
+        assertEquals(Phase.Day(1), game.state.phase)
+    }
+
     // --- 18.4: фасад считает исход голосования сам ---
 
     @Test

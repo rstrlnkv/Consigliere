@@ -58,6 +58,20 @@ sealed interface GameEvent {
         val raiseAllAnswer: Boolean? = null,
     ) : GameEvent
 
+    /**
+     * Город отказался голосовать. Отдельное событие, а не пустой `VoteResolved` и не
+     * `DayEnded`: «город отказался» — не то же, что «голосовали и никого не увели»,
+     * и не то же, что «ведущий закрыл день». Круги, сыгранные до отказа, сохраняются:
+     * они были.
+     */
+    @Serializable
+    @SerialName("VoteSkipped")
+    data class VoteSkipped(
+        val day: Int,
+        val rounds: List<VoteRound> = emptyList(),
+        val votesFor: Int,
+    ) : GameEvent
+
     /** День закончился без голосования — firstDayNoVote или ведущий так решил. */
     @Serializable
     @SerialName("DayEnded")

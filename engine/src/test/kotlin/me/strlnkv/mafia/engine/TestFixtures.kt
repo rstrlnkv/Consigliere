@@ -9,8 +9,9 @@ fun config(
     firstNightIsIntro: Boolean = false,
     firstDayNoVote: Boolean = false,
     raiseAllOnTie: Boolean = true,
+    skipVoteOnMajority: Boolean = false,
     dealMode: DealMode = DealMode.MANUAL,
-) = TableConfig(roster, dealMode, firstNightIsIntro, firstDayNoVote, raiseAllOnTie)
+) = TableConfig(roster, dealMode, firstNightIsIntro, firstDayNoVote, raiseAllOnTie, skipVoteOnMajority)
 
 /** Партия с ролями, розданными по порядку мест. Первое место — место 1. */
 fun gameWith(roles: List<RoleId>, table: TableConfig? = null): GameState {

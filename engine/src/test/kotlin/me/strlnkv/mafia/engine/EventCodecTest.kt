@@ -34,9 +34,17 @@ class EventCodecTest {
             raiseAllAnswer = true,
         ),
         GameEvent.DayEnded(2),
+        GameEvent.VoteSkipped(
+            day = 4,
+            rounds = listOf(VoteRound(listOf(seat(1), seat(3)), mapOf(seat(1) to 1, seat(3) to 1))),
+            votesFor = 2,
+        ),
         GameEvent.PlayerRemoved(seat(3), RemovalReason.LEFT_TABLE),
         GameEvent.GameFinished(Faction.RED),
     )
+
+    /** Тот же архив, каким его писала схема версии 1: события пропуска тогда не было. */
+    private val eventsBeforeSkip = events.filterNot { it is GameEvent.VoteSkipped }
 
     @Test
     fun `every event survives a round trip`() {
@@ -76,11 +84,50 @@ class EventCodecTest {
     @Test
     fun `an older schema version is still readable`() {
         // Обещание модуля: читать всё, что он и его прошлые версии когда-либо писали.
-        val older = EventCodec.encode(events).replace(
+        val older = EventCodec.encode(eventsBeforeSkip).replace(
             "\"version\":${Engine.SCHEMA_VERSION}",
             "\"version\":0",
         )
-        assertEquals(events, EventCodec.decode(older))
+        assertEquals(eventsBeforeSkip, EventCodec.decode(older))
+    }
+
+    @Test
+    fun `an archive written before the skip rule is still readable`() {
+        // Настоящая совместимость, а не синтетический ноль: партия, записанная первой
+        // версией схемы, обязана открываться после подъёма версии до второй.
+        val v1 = EventCodec.encode(eventsBeforeSkip).replace(
+            "\"version\":${Engine.SCHEMA_VERSION}",
+            "\"version\":1",
+        )
+        assertEquals(eventsBeforeSkip, EventCodec.decode(v1))
+    }
+
+    @Test
+    fun `a table config from before the skip rule reads as the rule switched off`() {
+        // Поле со значением по умолчанию — то, ради чего версия НЕ поднимается: старый
+        // TableSet без skipVoteOnMajority обязан разобраться, а не уронить разбор.
+        val v1 = """{"version":1,"events":[{"type":"TableSet","config":{"roster":{"civilian":1},"dealMode":"MANUAL","firstNightIsIntro":false,"firstDayNoVote":false,"raiseAllOnTie":true},"seats":[{"no":1,"name":"Аня"}],"roles":[]}]}"""
+
+        val decoded = EventCodec.decode(v1)
+        val config = (decoded.single() as GameEvent.TableSet).config
+        assertFalse(config.skipVoteOnMajority, "старый стол должен читаться с выключенным правилом")
+    }
+
+    @Test
+    fun `an archive with a skipped vote is written as version 2`() {
+        // Новый вид события — смена формата: сборка, не знающая VoteSkipped, приняла бы
+        // такой архив по номеру версии и упала на разборе.
+        assertEquals(2, EventCodec.versionOf(EventCodec.encode(events)))
+    }
+
+    @Test
+    fun `a skipped vote survives the round trip`() {
+        val skip = listOf(GameEvent.VoteSkipped(day = 2, votesFor = 5))
+        val json = EventCodec.encode(skip)
+
+        assertTrue(json.contains("\"type\":\"VoteSkipped\""))
+        assertTrue(json.contains("\"rounds\""), "круги со значением по умолчанию должны попасть в архив")
+        assertEquals(skip, EventCodec.decode(json))
     }
 
     @Test
