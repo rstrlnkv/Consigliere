@@ -195,14 +195,21 @@ private fun AppDeal(
     // на экране, и пропадает в момент любого его исчезновения — отпускания или отмены жеста
     // (палец увели за пределы карточки без подъёма). `tryAwaitRelease` возвращает false
     // при отмене, но revealing гасится в обоих случаях одинаково.
-    var revealing by remember(seat.no) { mutableStateOf(false) }
+    // Открыта не «роль», а «роль вот этого места»: `remember` без ключей, а смена места гасит
+    // показ чтением, а не пересозданием состояния. Ключ `seat.no` подменял бы `MutableState`
+    // на каждом переходе к следующему игроку, а `DisposableEffect` ниже ключуется на
+    // `lifecycleOwner`, который не меняется, — наблюдатель остался бы навсегда с объектом
+    // первого места и со второго игрока гасил бы роль в пустоту. Ровно та же поломка, что
+    // была на голосовании (`VoteScreen`) и на рассадке (`SeatingScreen`).
+    var revealedSeat: SeatNo? by remember { mutableStateOf(null) }
+    val revealing = revealedSeat == seat.no
 
     // Сброс при любом прерывании жизненного цикла (спека §6, момент 1): звонок среди раздачи
     // не должен вернуть телефон с открытой ролью на экране.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) revealing = false
+            if (event == Lifecycle.Event.ON_PAUSE) revealedSeat = null
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -218,10 +225,10 @@ private fun AppDeal(
                 .pointerInput(seat.no) {
                     detectTapGestures(
                         onPress = {
-                            revealing = true
+                            revealedSeat = seat.no
                             onMarkShown(seat.no)
                             tryAwaitRelease()
-                            revealing = false
+                            revealedSeat = null
                         },
                     )
                 },

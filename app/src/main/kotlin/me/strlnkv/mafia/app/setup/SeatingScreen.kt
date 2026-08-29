@@ -100,7 +100,17 @@ private fun SeatRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
-    var name by remember(slot.name) { mutableStateOf(slot.name) }
+    // `remember` без ключей — намеренно, ровно по той же причине, что и на голосовании
+    // (`VoteScreen`). Ключ `slot.name` пересоздавал бы `MutableState` на каждой букве:
+    // введённый символ доезжает до модели, модель меняет `slot.name`, ключ меняется,
+    // объект состояния подменяется под уже отрисованным полем. Черновик ввода живёт
+    // столько же, сколько строка списка, а с моделью сверяется чтением, а не ключом.
+    var draft by remember { mutableStateOf(slot.name) }
+    // Имя может поменяться мимо поля: выбор «из клуба», перестановка мест, отказ посадить
+    // того, кто уже сидит. Тогда права модель. Пока она согласна с черновиком с точностью
+    // до пробелов по краям (`assignGuest` подрезает их), поле показывает то, что набрано, —
+    // иначе пробел в конце стирался бы прямо под курсором.
+    val name = if (slot.name == draft.trim()) draft else slot.name
     var menuOpen by remember { mutableStateOf(false) }
 
     Row(
@@ -118,7 +128,7 @@ private fun SeatRow(
         OutlinedTextField(
             value = name,
             onValueChange = {
-                name = it
+                draft = it
                 onAssignGuest(it)
             },
             placeholder = { Text("Имя или гость") },
@@ -136,7 +146,7 @@ private fun SeatRow(
                             text = { Text(player.name) },
                             onClick = {
                                 menuOpen = false
-                                name = player.name
+                                draft = player.name
                                 onAssignClubPlayer(player)
                             },
                         )
