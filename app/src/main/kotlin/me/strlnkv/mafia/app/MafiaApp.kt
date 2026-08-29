@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.club.ClubScreen
+import me.strlnkv.mafia.app.club.ClubViewModel
 import me.strlnkv.mafia.app.main.MainScreen
 import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -45,6 +47,7 @@ fun MafiaApp(data: MafiaData) {
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
+    val clubViewModel = remember { ClubViewModel(data.players) }
     val activity = LocalContext.current as? Activity
 
     fun returnToMain() {
@@ -88,9 +91,21 @@ fun MafiaApp(data: MafiaData) {
                     )
                 }
 
-                // Экраны Task 5–13 ещё не построены — заглушки держат навигацию рабочей,
+                Screen.Club -> {
+                    val clubState by clubViewModel.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { clubViewModel.refresh() }
+
+                    ClubScreen(
+                        state = clubState,
+                        onAdd = { name -> scope.launch { clubViewModel.add(name) } },
+                        onRename = { id, name -> scope.launch { clubViewModel.rename(id, name) } },
+                        onRetire = { id -> scope.launch { clubViewModel.retire(id) } },
+                        onUnretire = { id -> scope.launch { clubViewModel.unretire(id) } },
+                    )
+                }
+
+                // Экраны Task 6–13 ещё не построены — заглушки держат навигацию рабочей,
                 // ничего не подменяя из будущих задач.
-                Screen.Club -> PlaceholderScreen("Клуб игроков", onTap = { appState = appState.back() })
                 Screen.TableSetup -> PlaceholderScreen("Состав стола", onTap = { appState = appState.back() })
                 Screen.Seating -> PlaceholderScreen("Рассадка", onTap = { appState = appState.back() })
                 Screen.Dealing -> PlaceholderScreen("Раздача ролей", onTap = { appState = appState.back() })
