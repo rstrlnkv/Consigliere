@@ -224,6 +224,32 @@ class NightViewModelTest {
     }
 
     @Test
+    fun `an unfinished wizard names the steps the night is still waiting for`() = runTest {
+        val vm = NightViewModel(session())
+        vm.choose(SeatNo(6)) // черновик заполняется, но мастер стоит на первом шаге
+
+        assertFalse(vm.finished)
+        assertEquals("остались шаги: Мафия, Шериф, Доктор", vm.waitingFor)
+    }
+
+    @Test
+    fun `the waiting steps shrink as the wizard walks`() = runTest {
+        val vm = NightViewModel(session())
+        vm.next()
+
+        assertEquals("остались шаги: Шериф, Доктор", vm.waitingFor)
+    }
+
+    @Test
+    fun `a wizard walked to the end waits for nothing`() = runTest {
+        val vm = NightViewModel(session())
+
+        while (!vm.finished) vm.next()
+
+        assertNull(vm.waitingFor)
+    }
+
+    @Test
     fun `an intro night has no steps and can be finished right away`() = runTest {
         val s = session(firstNightIsIntro = true)
         val vm = NightViewModel(s)

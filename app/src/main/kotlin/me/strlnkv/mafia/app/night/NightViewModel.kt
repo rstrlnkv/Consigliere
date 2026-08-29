@@ -109,6 +109,27 @@ class NightViewModel(private val session: GameSession) {
 
     val finished: Boolean get() = draft.finished
 
+    /**
+     * Чего ждёт «Закончить ночь», пока она недоступна, — или `null`, когда ждать нечего.
+     *
+     * Условие само по себе верное: непройденный шаг значит, что роль не будили, и это
+     * решение ведущего, а не мелочь. Но серая кнопка без слов — тупик за живым столом,
+     * поэтому причина называет **что именно** осталось, а не «пройдите мастер».
+     *
+     * Коллективный шаг называется фракцией, а не ролью-представителем, — по той же
+     * причине, что и в `wakeStack` и в самом `NightPrompt`: «Дон просыпается» на общем
+     * выстреле было бы враньём. Слово берётся из `NightText`, а не пишется заново.
+     */
+    val waitingFor: String?
+        get() {
+            if (finished) return null
+            val names = steps.drop(draft.index).map { step ->
+                val role = catalog.role(step.roleId)
+                if (step.actor == Actor.FACTION) factionActorNoun(role.faction) else role.name
+            }
+            return "остались шаги: " + names.joinToString(", ")
+        }
+
     /** Можно ли шагнуть назад — со самого первого носителя самого первого шага некуда. */
     val canGoBack: Boolean get() = draft.index > 0 || actorIndex > 0
 

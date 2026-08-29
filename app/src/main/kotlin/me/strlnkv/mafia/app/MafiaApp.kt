@@ -272,6 +272,7 @@ fun MafiaApp(data: MafiaData) {
                             steps = vm.steps,
                             draft = vm.draft,
                             finished = vm.finished,
+                            waitingFor = vm.waitingFor,
                             onBack = { boardOpen = false },
                             onFinishNight = {
                                 scope.launch {

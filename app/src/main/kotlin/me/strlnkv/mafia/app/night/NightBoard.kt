@@ -46,6 +46,10 @@ fun RolesOpenBand(modifier: Modifier = Modifier) {
  * «Закончить ночь» живёт здесь и только здесь (спека §6, момент 3): до неё нужно
  * проскроллить мимо списка мест и заявок этой ночи — подтверждение из содержания,
  * а не из диалога, на который можно тыкнуть не читая.
+ *
+ * Пока кнопка недоступна, под ней стоит причина словами ([waitingFor]) — ни красного,
+ * ни значка. Серая кнопка без единого слова о том, чего не хватает, — тупик за живым
+ * столом: ведущий заполнил все заявки, открыл доску и упёрся в молчание.
  */
 @Composable
 fun NightBoard(
@@ -55,6 +59,8 @@ fun NightBoard(
     steps: List<NightStep>,
     draft: NightDraft,
     finished: Boolean,
+    /** Чего ждёт «Закончить ночь», пока она серая, — или `null`, когда ждать нечего. */
+    waitingFor: String?,
     onBack: () -> Unit,
     onFinishNight: () -> Unit,
     modifier: Modifier = Modifier,
@@ -79,6 +85,15 @@ fun NightBoard(
                 enabled = finished,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp),
             ) { Text("Закончить ночь") }
+
+            if (waitingFor != null) {
+                Text(
+                    text = waitingFor,
+                    style = MafiaType.label,
+                    color = MafiaColors.textDim,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
     }
 }
