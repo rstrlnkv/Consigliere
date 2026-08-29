@@ -1,6 +1,6 @@
 package me.strlnkv.mafia.engine
 
-enum class RosterError { CountMismatch, NoBlack, NoRed, UnknownRole }
+enum class RosterError { CountMismatch, NoBlack, NoRed, UnknownRole, UnusableRole }
 
 enum class RosterWarning { BlackTooStrong, BlackTooWeak, TooManyNeutrals }
 
@@ -15,9 +15,15 @@ object RosterValidator {
         val unknown = roster.keys.filterNot { catalog.contains(it) }
         if (unknown.isNotEmpty()) errors += RosterError.UnknownRole
 
+        // Роль с CHECK без reveals, или с любой другой самодельной поломкой, настройку
+        // стола проходит молча и роняет движок посреди первой же ночи. RoleValidator
+        // этого не ловит сам — его никто не звал.
+        val known = roster.filterKeys { catalog.contains(it) }
+        val unusable = known.keys.filter { RoleValidator.validate(catalog.role(it)).isNotEmpty() }
+        if (unusable.isNotEmpty()) errors += RosterError.UnusableRole
+
         if (roster.values.sum() != playerCount) errors += RosterError.CountMismatch
 
-        val known = roster.filterKeys { catalog.contains(it) }
         fun countOf(faction: Faction) =
             known.entries.filter { catalog.role(it.key).faction == faction }.sumOf { it.value }
 

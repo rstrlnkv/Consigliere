@@ -77,6 +77,22 @@ class RoleCatalogTest {
     }
 
     @Test
+    fun `a custom role cannot reuse a built-in id`() {
+        val impostor = Role(
+            id = BuiltInRoles.SHERIFF,
+            name = "Не шериф",
+            faction = Faction.BLACK,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 1,
+            builtIn = false,
+        )
+        assertFailsWith<IllegalArgumentException> { catalog.withCustom(listOf(impostor)) }
+        // Каталог не должен пострадать даже частично — встроенный шериф остаётся собой.
+        assertTrue(catalog.role(BuiltInRoles.SHERIFF).builtIn)
+    }
+
+    @Test
     fun `unknown role id fails loudly`() {
         assertFailsWith<IllegalArgumentException> { catalog.role(RoleId("nope")) }
     }

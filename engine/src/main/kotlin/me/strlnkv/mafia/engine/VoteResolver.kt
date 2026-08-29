@@ -15,7 +15,12 @@ object VoteResolver {
         require(rounds.size in 1..2) { "Кругов голосования бывает один или два, пришло ${rounds.size}" }
 
         val alive = state.alivePlayers.map { it.seat }.toSet()
-        val votes = rounds.last().votes.filterKeys { it in alive }
+        // Пустой список кандидатов означает «выставлены все» — так голосуют в первом круге.
+        // В перестрелке кандидаты — только вчерашние лидеры: тап мимо них движок не уводит.
+        val standing = rounds.last().candidates.toSet()
+        val votes = rounds.last().votes
+            .filterKeys { it in alive }
+            .filterKeys { standing.isEmpty() || it in standing }
         val best = votes.values.maxOrNull() ?: 0
 
         // Круг, в котором не поднялась ни одна рука, никого не уводит. Иначе перестрелка

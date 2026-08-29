@@ -32,6 +32,34 @@ class RosterValidatorTest {
     }
 
     @Test
+    fun `a role that fails its own validation blocks the roster`() {
+        // Спека §11 блокирует старт партии за «у CHECK не задан reveals», но эта роль
+        // сама по себе валидна с точки зрения RosterValidator — поломку видит только
+        // RoleValidator, а его раньше никто не звал.
+        val brokenCheck = Ability(
+            action = ActionKind.CHECK,
+            reveals = null,
+            target = TargetRule.NOT_SELF,
+            cadence = Cadence.EVERY_NIGHT,
+            actor = Actor.SOLO,
+            priority = 20,
+        )
+        val broken = Role(
+            id = RoleId("broken-check"),
+            name = "Сломанный",
+            faction = Faction.RED,
+            abilities = listOf(brokenCheck),
+            passive = Passive.NONE,
+            wakeOrder = 70,
+            builtIn = false,
+        )
+        val extended = catalog.withCustom(listOf(broken))
+        val roster = mapOf(BuiltInRoles.MAFIA to 1, broken.id to 1, BuiltInRoles.CIVILIAN to 4)
+
+        assertTrue(RosterError.UnusableRole in RosterValidator.validate(roster, 6, extended).errors)
+    }
+
+    @Test
     fun `unknown role is an error`() {
         val roster = mapOf(RoleId("ghost") to 1, BuiltInRoles.CIVILIAN to 5)
         assertTrue(RosterError.UnknownRole in RosterValidator.validate(roster, 6, catalog).errors)

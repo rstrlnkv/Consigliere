@@ -30,7 +30,17 @@ class RoleCatalog private constructor(val all: List<Role>) {
 
     fun contains(id: RoleId): Boolean = id in byId
 
-    fun withCustom(custom: List<Role>): RoleCatalog = RoleCatalog(all + custom)
+    /**
+     * Самодельная роль не может подменить существующую — §8 обещает, что встроенные
+     * роли нельзя удалить, а `associateBy` в конструкторе тихо оставил бы последнюю.
+     */
+    fun withCustom(custom: List<Role>): RoleCatalog {
+        val clashing = custom.map { it.id }.filter { it in byId }
+        require(clashing.isEmpty()) {
+            "Эти идентификаторы уже заняты: ${clashing.joinToString { it.value }}"
+        }
+        return RoleCatalog(all + custom)
+    }
 
     companion object {
 

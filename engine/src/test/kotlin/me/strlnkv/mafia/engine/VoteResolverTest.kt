@@ -162,6 +162,21 @@ class VoteResolverTest {
     }
 
     @Test
+    fun `a vote for someone outside the round's candidates does not count`() {
+        // Первый круг — равенство, лидеры 1 и 2 идут в перестрелку. Во втором круге
+        // ведущий по ошибке (или потому что перестрелка — это тап по живым, а не только
+        // по лидерам) отмечает голоса и за место 3, которое лидером не было.
+        val rounds = listOf(
+            round(1 to 2, 2 to 2, 3 to 1),
+            VoteRound(candidates = listOf(seat(1), seat(2)), votes = mapOf(seat(1) to 1, seat(2) to 1, seat(3) to 3)),
+        )
+        // Без фильтра по кандидатам место 3 набрало бы явное большинство и ушло бы —
+        // хотя оно не участвовало в перестрелке. С фильтром его голоса не считаются,
+        // и второй круг снова оказывается равенством между 1 и 2.
+        assertEquals(VoteStep.RaiseAll(listOf(seat(1), seat(2))), VoteResolver.next(table, rounds))
+    }
+
+    @Test
     fun `asking before the first round is refused`() {
         assertFailsWith<IllegalArgumentException> { VoteResolver.next(table, emptyList()) }
     }
