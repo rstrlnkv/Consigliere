@@ -1,0 +1,171 @@
+package me.strlnkv.mafia.app.vote
+
+import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.FakeArchive
+import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.RemovalReason
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.VoteEnd
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertTrue
+
+class VoteViewModelTest {
+
+    private val catalog = RoleCatalog.builtIn()
+
+    private val roster = mapOf(BuiltInRoles.MAFIA to 2, BuiltInRoles.CIVILIAN to 5)
+
+    private val bySeat = (1..7).associate { seat ->
+        SeatNo(seat) to if (seat <= 2) BuiltInRoles.MAFIA else BuiltInRoles.CIVILIAN
+    }
+
+    /** Партия, доведённая до первого дня: ночь свели пустой, никто не погиб. */
+    private suspend fun session(raiseAllOnTie: Boolean = true): GameSession {
+        val archive = FakeArchive()
+        val game = Game(catalog)
+        game.start(
+            TableConfig(roster, raiseAllOnTie = raiseAllOnTie, firstNightIsIntro = true),
+            bySeat.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
+            roster.keys.map(catalog::role),
+        )
+        game.assignRoles(bySeat)
+        archive.create("g1", startedAt = 0L)
+        val session = GameSession("g1", game, catalog, archive)
+        session.commitNight(emptyList())
+        return session
+    }
+
+    @Test
+    fun `the vote knows which day it is`() = runTest {
+        val vm = VoteViewModel(session())
+
+        assertEquals(1, vm.day)
+        assertEquals(7, vm.ui.alive.size)
+    }
+
+    @Test
+    fun `a vote outside a day is a loud error, not a silent empty screen`() = runTest {
+        val archive = FakeArchive()
+        val game = Game(catalog)
+        game.start(TableConfig(roster), bySeat.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") }, roster.keys.map(catalog::role))
+        game.assignRoles(bySeat)
+        archive.create("g1", startedAt = 0L)
+
+        assertFailsWith<IllegalStateException> { VoteViewModel(GameSession("g1", game, catalog, archive)) }
+    }
+
+    @Test
+    fun `committing the vote hands the played rounds to the game`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+
+        vm.commit()
+
+        assertFalse(s.state.value.player(SeatNo(7)).alive, "изгнанный уходит из партии")
+        assertEquals(Phase.Night(2), s.state.value.phase)
+    }
+
+    @Test
+    fun `committing carries the raise-all answer, so both leaders go`() = runTest {
+        val s = session(raiseAllOnTie = true)
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        vm.finishRound()
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        vm.finishRound()
+        vm.answerRaiseAll(true)
+
+        vm.commit()
+
+        assertFalse(s.state.value.player(SeatNo(6)).alive)
+        assertFalse(s.state.value.player(SeatNo(7)).alive)
+    }
+
+    @Test
+    fun `a whole show of hands is entered at once and shows up in the round`() = runTest {
+        val vm = VoteViewModel(session())
+
+        vm.setVoters(candidate = SeatNo(7), voters = setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+
+        assertEquals(3, vm.ui.tally[SeatNo(7)])
+        assertEquals(listOf(SeatNo(1), SeatNo(2), SeatNo(3)), vm.ui.votersFor(SeatNo(7)))
+        assertEquals(listOf(4, 5, 6, 7).map { SeatNo(it) }, vm.ui.remainingVoters)
+    }
+
+    @Test
+    fun `taking a hand out of the list gives that voter back`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2)))
+
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+
+        assertEquals(1, vm.ui.tally[SeatNo(7)])
+        assertTrue(SeatNo(1) in vm.ui.remainingVoters)
+    }
+
+    @Test
+    fun `the round the screen reads follows every step of the vote`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+
+        vm.finishRound()
+
+        assertTrue(vm.ui.runoff)
+        assertEquals(2, vm.ui.round)
+        assertEquals(listOf(SeatNo(6), SeatNo(7)), vm.ui.standing)
+        assertTrue(vm.ui.ballots.isEmpty())
+
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        vm.finishRound()
+
+        assertEquals(listOf(SeatNo(6), SeatNo(7)), vm.ui.raiseAllCandidates)
+
+        vm.answerRaiseAll(false)
+
+        assertEquals(VoteEnd.TIE_UNRESOLVED, vm.ui.result?.reason)
+    }
+
+    @Test
+    fun `a changed game state rebuilds the controller instead of being fed to it`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        val before = vm.controller
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1)))
+
+        s.removePlayer(SeatNo(5), RemovalReason.HOST_DECISION)
+        val rebuilt = vm.syncToGame()
+
+        assertTrue(rebuilt)
+        assertNotSame(before, vm.controller)
+        assertTrue(vm.ui.ballots.isEmpty(), "круг начинается заново от нового состояния")
+        assertFalse(SeatNo(5) in vm.ui.alive, "выбывший больше не голосует и не стоит")
+    }
+
+    @Test
+    fun `an unchanged game state leaves the round alone`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        val before = vm.controller
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1)))
+
+        assertFalse(vm.syncToGame())
+        assertEquals(before, vm.controller)
+        assertEquals(mapOf(SeatNo(1) to SeatNo(7)), vm.ui.ballots)
+    }
+}

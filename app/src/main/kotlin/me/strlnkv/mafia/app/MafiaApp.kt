@@ -39,6 +39,8 @@ import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
+import me.strlnkv.mafia.app.vote.VoteScreen
+import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
@@ -74,6 +76,7 @@ fun MafiaApp(data: MafiaData) {
     var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
     var dealViewModel by remember { mutableStateOf<DealViewModel?>(null) }
     var nightViewModel by remember { mutableStateOf<NightViewModel?>(null) }
+    var voteViewModel by remember { mutableStateOf<VoteViewModel?>(null) }
     var boardOpen by remember { mutableStateOf(false) }
     // Итог последней сведённой ночи — держится тут, а не в NightViewModel, потому что
     // разбор смотрит партию уже после commit, когда мастер этой ночи мог быть отброшен
@@ -88,6 +91,29 @@ fun MafiaApp(data: MafiaData) {
     fun returnToMain() {
         session = null
         appState = appState.go(Screen.Main)
+    }
+
+    /**
+     * Куда идёт партия, дошедшая до дня: на голосование или сразу в следующую ночь.
+     *
+     * Развилка одна и та же после разбора ночи и после «продолжить партию», остановленную
+     * днём, поэтому живёт в одном месте. День без голосования — не пустой экран голосования,
+     * а `endDay()`: в архиве «не голосовали» обязано отличаться от «голосовали и никого
+     * не увели», и `Game.commitVote` в первый день с `firstDayNoVote` просто откажется.
+     */
+    suspend fun openDay(s: GameSession) {
+        val current = s.state.value
+        val day = (current.phase as? Phase.Day)?.n
+        if (day != null && !(day == 1 && current.config.firstDayNoVote)) {
+            voteViewModel = VoteViewModel(s)
+            appState = appState.go(Screen.Vote)
+        } else {
+            s.endDay()
+            nightViewModel = NightViewModel(s)
+            voteViewModel = null
+            boardOpen = false
+            appState = appState.go(Screen.Night)
+        }
     }
 
     BackHandler {
@@ -123,15 +149,14 @@ fun MafiaApp(data: MafiaData) {
                                 if (restored != null) {
                                     session = restored
                                     // Мастер восстанавливается только если партия правда стоит
-                                    // ночью — Day/Vote/Finished ждут Task 12/13, до тех пор
-                                    // Screen.Night показывает нейтральный экран по фазе.
-                                    nightViewModel = if (restored.state.value.phase is Phase.Night) {
-                                        NightViewModel(restored)
-                                    } else {
-                                        null
-                                    }
+                                    // ночью; партия, остановленная днём, уходит на голосование
+                                    // через ту же развилку, что и после разбора ночи.
+                                    val phase = restored.state.value.phase
+                                    nightViewModel = if (phase is Phase.Night) NightViewModel(restored) else null
+                                    voteViewModel = null
                                     boardOpen = false
                                     appState = appState.startGame()
+                                    if (phase is Phase.Day) openDay(restored)
                                 }
                             }
                         },
@@ -302,16 +327,8 @@ fun MafiaApp(data: MafiaData) {
                                         s.finish(System.currentTimeMillis())
                                         appState = appState.finishGame()
                                     } else {
-                                        // Голосование — Task 12, ещё не построено. Пока день
-                                        // закрывается сразу же движковым `endDay()` (легальный
-                                        // ход и без firstDayNoVote — «ведущий так решил»),
-                                        // чтобы ночи были играбельны целиком уже сейчас.
-                                        // Заменится на переход в Screen.Vote, когда экран появится.
-                                        s.endDay()
-                                        nightViewModel = NightViewModel(s)
                                         nightOutcome = null
-                                        boardOpen = false
-                                        appState = appState.go(Screen.Night)
+                                        openDay(s)
                                     }
                                 }
                             },
@@ -319,7 +336,43 @@ fun MafiaApp(data: MafiaData) {
                     }
                 }
 
-                Screen.Vote -> PlaceholderScreen("Голосование")
+                Screen.Vote -> {
+                    val s = session
+                    val vm = voteViewModel
+                    if (s == null || vm == null) {
+                        PlaceholderScreen("Голосование")
+                    } else {
+                        val gameState by s.state.collectAsStateWithLifecycle()
+                        // Контроллер захватывает состояние партии один раз и живёт с ним весь
+                        // день (его KDoc объясняет, почему). Сменилось состояние — голосование
+                        // начинается заново от нового, а не дочитывает круг по старому столу.
+                        LaunchedEffect(gameState) { vm.syncToGame() }
+
+                        VoteScreen(
+                            day = vm.day,
+                            ui = vm.ui,
+                            players = vm.players,
+                            onSetVoters = vm::setVoters,
+                            onFinishRound = { vm.finishRound() },
+                            onAnswerRaiseAll = { vm.answerRaiseAll(it) },
+                            onContinue = {
+                                scope.launch {
+                                    vm.commit()
+                                    voteViewModel = null
+                                    if (s.winState() != WinState.Continue) {
+                                        s.finish(System.currentTimeMillis())
+                                        appState = appState.finishGame()
+                                    } else {
+                                        nightViewModel = NightViewModel(s)
+                                        boardOpen = false
+                                        appState = appState.go(Screen.Night)
+                                    }
+                                }
+                            },
+                            onRaiseShield = { appState = appState.shield(true) },
+                        )
+                    }
+                }
                 Screen.GameOver -> PlaceholderScreen("Итог партии", onTap = { returnToMain() })
                 }
             }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
@@ -55,6 +57,14 @@ data class SeatTile(
     /** Линейка снизу — место действует на этом шаге. Цвет её независим от `faction` этого места. */
     val actingColor: Color? = null,
     val roleName: String? = null,
+    /**
+     * Режим голосования (§4): счёт занимает правую половину плитки, цифра места ужимается
+     * влево. Ноль рисуется прочерком, а не «0», — тогда любая светящаяся цифра означает,
+     * что голоса есть, и ведущий ищет глазами свет.
+     */
+    val count: Int? = null,
+    /** Третья строка под именем: кто голосует за это место, куда уже ушла эта рука, «×2» мэра. */
+    val note: String? = null,
 )
 
 /**
@@ -131,11 +141,45 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
             )
         }
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = tile.seatNo.value.toString(), style = MafiaType.seatNumber, color = numberColor)
-                if (tile.name.isNotBlank()) {
-                    Text(text = tile.name, style = MafiaType.seatName, color = nameColor, maxLines = 1)
+        if (tile.count != null) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = tile.seatNo.value.toString(),
+                        // §4, режим голосования: 20 sp вместо 28 — счёту нужна правая половина.
+                        style = MafiaType.seatNumber.copy(fontSize = 20.sp, lineHeight = 22.sp),
+                        color = numberColor,
+                    )
+                    if (tile.name.isNotBlank()) {
+                        Text(text = tile.name, style = MafiaType.seatName, color = nameColor, maxLines = 1)
+                    }
+                    if (tile.note != null) {
+                        Text(text = tile.note, style = MafiaType.micro, color = nameColor, maxLines = 1)
+                    }
+                }
+                Text(
+                    text = if (tile.count > 0) tile.count.toString() else "—",
+                    style = MafiaType.count,
+                    color = when {
+                        tile.selected -> MafiaColors.ground
+                        tile.count > 0 -> MafiaColors.text
+                        else -> MafiaColors.textInert
+                    },
+                )
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = tile.seatNo.value.toString(), style = MafiaType.seatNumber, color = numberColor)
+                    if (tile.name.isNotBlank()) {
+                        Text(text = tile.name, style = MafiaType.seatName, color = nameColor, maxLines = 1)
+                    }
+                    if (tile.note != null) {
+                        Text(text = tile.note, style = MafiaType.micro, color = nameColor, maxLines = 1)
+                    }
                 }
             }
         }

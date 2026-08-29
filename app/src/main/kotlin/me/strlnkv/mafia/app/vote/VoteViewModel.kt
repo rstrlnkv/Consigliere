@@ -1,0 +1,146 @@
+package me.strlnkv.mafia.app.vote
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.engine.GameState
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.VoteStep
+import me.strlnkv.mafia.engine.VoteWarning
+
+/**
+ * Круг голосования, каким его видит экран, — неизменяемый снимок [VoteController].
+ *
+ * Контроллер намеренно остаётся чистым Kotlin и о Compose ничего не знает, а изменения
+ * внутри его карт перерисовку бы не вызвали. Поэтому модель после каждого хода
+ * выкладывает новый снимок, и экран читает данные, а не живой объект.
+ */
+data class VoteUiState(
+    val round: Int,
+    val runoff: Boolean,
+    /** Кто выставлен: все живые в первом круге, только лидеры в перестрелке. */
+    val standing: List<SeatNo>,
+    val alive: List<SeatNo>,
+    /** Взвешенный счёт по кандидатам. Мест без голосов здесь нет. */
+    val tally: Map<SeatNo, Int>,
+    /** Кто за кого: бюллетени этого круга. */
+    val ballots: Map<SeatNo, SeatNo>,
+    val remainingVoters: List<SeatNo>,
+    /** Вес голоса каждого живого места: у мэра два. Экран печатает «×2» у голосующего. */
+    val weights: Map<SeatNo, Int>,
+    val warnings: List<VoteWarning>,
+    /** Лидеры последнего подведённого круга — кого прикрыл адвокат, `Decided` не говорит. */
+    val leaders: List<SeatNo>,
+    /** Непусто, пока город не ответил «поднимать всех» да или нет. */
+    val raiseAllCandidates: List<SeatNo>,
+    val result: VoteStep.Decided?,
+) {
+    val finished: Boolean get() = result != null
+    val awaitingRaiseAll: Boolean get() = raiseAllCandidates.isNotEmpty()
+    val votesCast: Int get() = tally.values.sum()
+
+    fun votersFor(candidate: SeatNo): List<SeatNo> =
+        ballots.filterValues { it == candidate }.keys.sorted()
+}
+
+/**
+ * Дневное голосование на экране: один [VoteController] и одна кнопка фиксации.
+ *
+ * Модель намеренно тонкая — правила круга живут в контроллере, правила голосования
+ * в `VoteResolver`. Здесь остаётся ровно то, чего контроллер знать не должен: какой
+ * сейчас день, как зовут места, когда голосование пора записать в партию и как
+ * пачка поднятых рук превращается в бюллетени ([setVoters]).
+ *
+ * Контроллер держит состояние партии неизменным на всё голосование (см. его KDoc).
+ * Поэтому смена состояния снаружи обрабатывается пересозданием — [syncToGame], —
+ * а не подсовыванием нового состояния в живой контроллер: круг, посчитанный наполовину
+ * по одному столу и наполовину по другому, врал бы тихо.
+ */
+class VoteViewModel(private val session: GameSession) {
+
+    /** Состояние партии, от которого считается текущее голосование. */
+    private var basis: GameState = session.state.value
+
+    val day: Int = checkNotNull((basis.phase as? Phase.Day)?.n) {
+        "Голосование открывают только днём, сейчас ${basis.phase}"
+    }
+
+    var controller: VoteController = VoteController(basis, session.catalog)
+        private set
+
+    var ui: VoteUiState by mutableStateOf(snapshot())
+        private set
+
+    /** Голосование уже записано в партию — второй раз его фиксировать нельзя. */
+    var committed: Boolean = false
+        private set
+
+    /** Места стола такими, какими их видит это голосование: имена, роли, кто жив. */
+    val players: List<PlayerState> get() = basis.players
+
+    fun name(seat: SeatNo): String = basis.players.firstOrNull { it.seat == seat }?.name.orEmpty()
+
+    /**
+     * Кто голосует за этого кандидата — списком целиком, а не по одному человеку.
+     *
+     * За столом руки поднимаются пачкой, и ведущий отмечает их одним заходом: всё, чего
+     * нет в `voters`, снимается, всё новое — записывается. Отсюда же берётся и снятие
+     * ошибочного голоса: место, убранное из списка, возвращается к тем, кто ещё не голосовал.
+     */
+    fun setVoters(candidate: SeatNo, voters: Set<SeatNo>) {
+        val current = controller.votersFor(candidate).toSet()
+        (current - voters).forEach(controller::retractVote)
+        (voters - current).forEach { controller.castVote(it, candidate) }
+        ui = snapshot()
+    }
+
+    fun finishRound(): VoteStep = controller.finishRound().also { ui = snapshot() }
+
+    fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided =
+        controller.answerRaiseAll(raiseAll).also { ui = snapshot() }
+
+    /**
+     * Партия изменилась под голосованием (ведущий убрал игрока, отменил ход) — начать
+     * круг заново от нового состояния. Возвращает `true`, если контроллер пересоздан.
+     *
+     * После фиксации не делает ничего: состояние там меняется как раз из-за самого
+     * голосования, и «обновляться» на собственный результат было бы кругом.
+     */
+    fun syncToGame(): Boolean {
+        if (committed) return false
+        val current = session.state.value
+        if (current == basis) return false
+        if ((current.phase as? Phase.Day)?.n != day) return false
+        basis = current
+        controller = VoteController(current, session.catalog)
+        ui = snapshot()
+        return true
+    }
+
+    /** Записать голосование в партию одним событием. Дальше этот экран уже не нужен. */
+    suspend fun commit(): VoteStep {
+        check(!committed) { "голосование уже записано" }
+        check(controller.finished) { "голосование ещё не решено" }
+        val step = session.commitVote(controller.rounds, controller.raiseAllAnswer)
+        committed = true
+        return step
+    }
+
+    private fun snapshot(): VoteUiState = VoteUiState(
+        round = controller.round,
+        runoff = controller.runoff,
+        standing = controller.standing,
+        alive = controller.alive,
+        tally = controller.tally,
+        ballots = controller.ballots,
+        remainingVoters = controller.remainingVoters,
+        weights = controller.alive.associateWith(controller::weightOf),
+        warnings = controller.warnings(),
+        leaders = controller.leaders,
+        raiseAllCandidates = controller.raiseAllCandidates,
+        result = controller.result,
+    )
+}

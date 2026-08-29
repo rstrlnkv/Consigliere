@@ -8,8 +8,8 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import me.strlnkv.mafia.engine.VoteEnd
+import me.strlnkv.mafia.engine.VoteRound
 import me.strlnkv.mafia.engine.VoteStep
-import me.strlnkv.mafia.engine.VoteWarning
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -39,6 +39,7 @@ class VoteControllerTest {
 
         assertEquals(listOf(1, 2, 3, 4, 5).map { SeatNo(it) }, controller.standing)
         assertTrue(controller.tally.isEmpty())
+        assertEquals(listOf(1, 2, 3, 4, 5).map { SeatNo(it) }, controller.remainingVoters)
     }
 
     @Test
@@ -50,6 +51,51 @@ class VoteControllerTest {
         controller.castVote(voter = SeatNo(4), target = SeatNo(5))
 
         assertEquals(mapOf(SeatNo(3) to 2, SeatNo(5) to 1), controller.tally)
+    }
+
+    @Test
+    fun `a ballot names its voter, and the voter leaves the remaining list`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+
+        controller.castVote(voter = SeatNo(1), target = SeatNo(3))
+        controller.castVote(voter = SeatNo(4), target = SeatNo(3))
+
+        assertEquals(mapOf(SeatNo(1) to SeatNo(3), SeatNo(4) to SeatNo(3)), controller.ballots)
+        assertEquals(listOf(SeatNo(1), SeatNo(4)), controller.votersFor(SeatNo(3)))
+        assertEquals(listOf(2, 3, 5).map { SeatNo(it) }, controller.remainingVoters)
+    }
+
+    @Test
+    fun `one voter, one vote per round`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.castVote(voter = SeatNo(1), target = SeatNo(3))
+
+        assertFailsWith<IllegalStateException> { controller.castVote(voter = SeatNo(1), target = SeatNo(4)) }
+        assertFailsWith<IllegalStateException> { controller.castVote(voter = SeatNo(1), target = SeatNo(3)) }
+        assertEquals(mapOf(SeatNo(3) to 1), controller.tally)
+    }
+
+    @Test
+    fun `only the living vote`() {
+        val players = civilians(4) + PlayerState(SeatNo(5), "И5", roleId = BuiltInRoles.CIVILIAN, alive = false)
+        val controller = VoteController(state(players), catalog)
+
+        assertEquals(listOf(1, 2, 3, 4).map { SeatNo(it) }, controller.remainingVoters)
+        assertFailsWith<IllegalStateException> { controller.castVote(voter = SeatNo(5), target = SeatNo(1)) }
+    }
+
+    @Test
+    fun `retracting a vote returns the voter to the list and takes the weight back`() {
+        val players = civilians(4) + PlayerState(SeatNo(5), "И5", roleId = BuiltInRoles.MAYOR)
+        val controller = VoteController(state(players), catalog)
+        controller.castVote(voter = SeatNo(5), target = SeatNo(2))
+        controller.castVote(voter = SeatNo(1), target = SeatNo(2))
+
+        controller.retractVote(SeatNo(5))
+
+        assertEquals(mapOf(SeatNo(2) to 1), controller.tally, "с голосом мэра ушли оба его голоса")
+        assertTrue(SeatNo(5) in controller.remainingVoters)
+        assertEquals(listOf(SeatNo(1)), controller.votersFor(SeatNo(2)))
     }
 
     @Test
@@ -76,6 +122,25 @@ class VoteControllerTest {
         assertEquals(VoteStep.Runoff(listOf(SeatNo(3), SeatNo(4))), step)
         assertEquals(listOf(SeatNo(3), SeatNo(4)), controller.standing)
         assertTrue(controller.tally.isEmpty(), "новый круг начинается с чистого счёта")
+        assertTrue(controller.ballots.isEmpty(), "бюллетени первого круга в перестрелку не переезжают")
+        assertEquals(
+            listOf(1, 2, 3, 4, 5).map { SeatNo(it) },
+            controller.remainingVoters,
+            "кандидаты сузились до лидеров, а голосуют снова все живые",
+        )
+    }
+
+    @Test
+    fun `in a runoff a vote for someone not standing is refused, not silently dropped`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+
+        // `VoteResolver.next` такой голос молча отбрасывает — на экране он выглядел бы
+        // поданным и пропал бы при подведении круга. Здесь он не проходит вовсе.
+        assertFailsWith<IllegalStateException> { controller.castVote(SeatNo(1), SeatNo(5)) }
+        assertTrue(controller.tally.isEmpty())
     }
 
     @Test
@@ -125,21 +190,69 @@ class VoteControllerTest {
             step is VoteStep.Decided && step.reason != VoteEnd.TIE_UNRESOLVED,
             "«город не поднял» и «адвокат прикрыл» — разные причины, экран не должен их путать",
         )
+        assertEquals(
+            listOf(protected),
+            controller.leaders,
+            "`Decided` не называет прикрытого — экран берёт его отсюда, чтобы сказать «3 прикрыт»",
+        )
     }
 
+    /**
+     * Раньше здесь лишний голос подделывался повторным `castVote` от того же места —
+     * при счётчиках так и выглядел просчёт ведущего. Поимённый ввод такой круг построить
+     * не даёт: голосующих не больше, чем живых, каждый голосует не больше раза, и сумма
+     * весов по построению не превышает потолок `VoteResolver.warnings`. Предупреждение
+     * остаётся живым правилом движка (оно проверено в `VoteResolverTest`), но этот экран
+     * его больше не может нарушить — запрет сильнее предупреждения, и тест держит именно
+     * запрет, а не его былую диагностику.
+     */
     @Test
-    fun `too many votes warns but does not block the round`() {
-        val controller = VoteController(state(civilians(3)), catalog)
+    fun `a full table of named ballots still fits under the ceiling, warning free`() {
+        val players = civilians(2) + PlayerState(SeatNo(3), "И3", roleId = BuiltInRoles.MAYOR)
+        val controller = VoteController(state(players), catalog)
         controller.castVote(SeatNo(1), SeatNo(2))
         controller.castVote(SeatNo(2), SeatNo(3))
         controller.castVote(SeatNo(3), SeatNo(2))
-        // Подделываем лишний голос, чтобы поднять сумму выше потолка в три живых.
-        controller.castVote(SeatNo(1), SeatNo(2))
 
-        assertTrue(VoteWarning.MoreVotesThanPlayers in controller.warnings())
+        assertTrue(controller.remainingVoters.isEmpty(), "проголосовали все, больше некому")
+        assertTrue(controller.warnings().isEmpty())
 
         val step = controller.finishRound()
-        assertTrue(step is VoteStep.Decided, "предупреждение не блокирует подведение круга")
+        assertTrue(step is VoteStep.Decided, "предупреждения не блокируют подведение круга")
+    }
+
+    @Test
+    fun `not everyone has to vote — abstentions do not hold up the round`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+
+        assertEquals(listOf(2, 3, 4, 5).map { SeatNo(it) }, controller.remainingVoters)
+
+        val step = controller.finishRound()
+        assertEquals(VoteStep.Decided(listOf(SeatNo(3)), VoteEnd.ELIMINATED), step)
+    }
+
+    @Test
+    fun `the rounds handed on for the archive are the ones that were played, weighted`() {
+        val players = civilians(4) + PlayerState(SeatNo(5), "И5", roleId = BuiltInRoles.MAYOR)
+        val controller = VoteController(state(players, raiseAllOnTie = true), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+        controller.castVote(SeatNo(5), SeatNo(3))
+        controller.castVote(SeatNo(1), SeatNo(4))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+        controller.answerRaiseAll(true)
+
+        assertEquals(
+            listOf(
+                VoteRound(emptyList(), mapOf(SeatNo(3) to 1, SeatNo(4) to 1)),
+                VoteRound(listOf(SeatNo(3), SeatNo(4)), mapOf(SeatNo(3) to 2, SeatNo(4) to 2)),
+            ),
+            controller.rounds,
+        )
+        assertEquals(true, controller.raiseAllAnswer)
     }
 
     @Test
