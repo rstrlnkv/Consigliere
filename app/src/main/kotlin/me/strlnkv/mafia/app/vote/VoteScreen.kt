@@ -52,6 +52,12 @@ import me.strlnkv.mafia.engine.VoteWarning
  *
  * Итог круга говорится четырьмя разными фразами, а не одной общей (спека §6): «уходит»,
  * «рук не поднял никто», «город не поднимает» и «прикрыт» — разные события для стола.
+ * Пятая фраза — «город отказался голосовать»: это не «никто не уходит», это несостоявшийся
+ * выбор, и в архиве он лежит отдельным событием.
+ *
+ * Отказ города голосовать спрашивается **своей кнопкой**, а не кандидатом в списке: это
+ * другой вопрос, а не продолжение круга. Поэтому и руки в нём поднимают все живые заново,
+ * включая уже отдавших голос, а считаются они по головам — вес мэра сюда не приходит.
  */
 @Composable
 fun VoteScreen(
@@ -61,6 +67,8 @@ fun VoteScreen(
     onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
     onFinishRound: () -> Unit,
     onAnswerRaiseAll: (Boolean) -> Unit,
+    /** Ответ города на вопрос о пропуске. `false` значит «не набралось» — круг цел. */
+    onPutSkipToCity: (Set<SeatNo>) -> Boolean,
     onContinue: () -> Unit,
     onRaiseShield: () -> Unit,
     modifier: Modifier = Modifier,
@@ -71,6 +79,12 @@ fun VoteScreen(
     // Ровно это и случилось на перестрелке. Состояние экрана живёт столько же, сколько сам
     // экран, а сбрасывается чтением ниже, а не сменой ключа.
     var picking: SeatNo? by remember { mutableStateOf(null) }
+    // Вопрос о пропуске открыт. Отдельно от `picking`: там выбирают, кто голосует за место,
+    // здесь — кто поднял руку за то, чтобы не голосовать вовсе.
+    var asking by remember { mutableStateOf(false) }
+    // Сколько голов не хватило в последней попытке — экран говорит это словами и возвращает
+    // ведущего к кругу. Держится до следующей попытки: круг от этого не меняется.
+    var skipMissed: Int? by remember { mutableStateOf<Int?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
@@ -92,6 +106,11 @@ fun VoteScreen(
                     players = players,
                     onPick = { picking = it },
                     onFinishRound = onFinishRound,
+                    skipMissed = skipMissed,
+                    onAskSkip = {
+                        skipMissed = null
+                        asking = true
+                    },
                 )
             }
         }
@@ -110,6 +129,20 @@ fun VoteScreen(
                 },
             )
         }
+
+        if (asking && !ui.finished) {
+            SkipPicker(
+                ui = ui,
+                players = players,
+                onCancel = { asking = false },
+                onConfirm = { voters ->
+                    // Не набралось — вопрос закрывается, круг остаётся ровно таким, каким был,
+                    // а экран объясняет, чего не хватило. Набралось — исход покажет `Outcome`.
+                    if (!onPutSkipToCity(voters)) skipMissed = voters.size
+                    asking = false
+                },
+            )
+        }
     }
 }
 
@@ -119,6 +152,8 @@ private fun ColumnScope.Round(
     players: List<PlayerState>,
     onPick: (SeatNo) -> Unit,
     onFinishRound: () -> Unit,
+    skipMissed: Int?,
+    onAskSkip: () -> Unit,
 ) {
     val title = if (ui.runoff) {
         "Перестрелка · " + ui.standing.joinToString(" и ") { it.value.toString() }
@@ -158,11 +193,92 @@ private fun ColumnScope.Round(
         modifier = Modifier.weight(1f).fillMaxWidth(),
     )
 
+    if (skipMissed != null) {
+        Text(
+            text = "Город не отказался голосовать: за пропуск $skipMissed из ${ui.alive.size}, нужно ${ui.skipNeeded}",
+            style = MafiaType.body,
+            color = MafiaColors.warn,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+
     Button(
         onClick = onFinishRound,
         modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
     ) {
         Text("Подвести круг")
+    }
+
+    // Кнопки нет вовсе, если стол правила не включал: ведущему нечего предлагать городу.
+    if (ui.skipOffered) {
+        OutlinedButton(
+            onClick = onAskSkip,
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
+        ) {
+            Text("Город отказывается голосовать")
+        }
+    }
+}
+
+/**
+ * Вопрос о пропуске: кто поднял руку за то, чтобы сегодня не голосовать.
+ *
+ * Здесь стоят **все живые**, включая уже отдавших голос в круге, — это другой вопрос,
+ * а не продолжение прежнего, и рука в нём поднимается заново. По той же причине нет
+ * ни пометок «→ 5», ни «×2»: чужой голос ничему не мешает, а вес мэра в этом счёте
+ * не участвует (спека §6).
+ */
+@Composable
+private fun SkipPicker(
+    ui: VoteUiState,
+    players: List<PlayerState>,
+    onCancel: () -> Unit,
+    onConfirm: (Set<SeatNo>) -> Unit,
+) {
+    var chosen by remember { mutableStateOf(emptySet<SeatNo>()) }
+    BackHandler { onCancel() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MafiaColors.raised)
+            .padding(24.dp),
+    ) {
+        Text(
+            text = "Кто за то, чтобы не голосовать",
+            style = MafiaType.cue,
+            color = MafiaColors.text,
+        )
+        Text(
+            text = "за пропуск ${chosen.size} · живых ${ui.alive.size} · нужно ${ui.skipNeeded}",
+            style = MafiaType.question,
+            color = MafiaColors.textDim,
+            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        )
+
+        SeatGrid(
+            tiles = players.sortedBy { it.seat.value }.map { player ->
+                SeatTile(
+                    seatNo = player.seat,
+                    name = player.name,
+                    dead = !player.alive,
+                    eligible = player.alive,
+                    selected = player.seat in chosen,
+                )
+            },
+            onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(56.dp)) {
+                Text("Отмена")
+            }
+            Spacer(Modifier.width(12.dp))
+            Button(onClick = { onConfirm(chosen) }, modifier = Modifier.weight(1f).height(56.dp)) {
+                Text("Подвести · ${chosen.size}")
+            }
+        }
     }
 }
 
@@ -263,10 +379,10 @@ private fun ColumnScope.RaiseAllQuestion(
 
 @Composable
 private fun ColumnScope.Outcome(ui: VoteUiState, players: List<PlayerState>, onContinue: () -> Unit) {
-    val result = checkNotNull(ui.result)
+    val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = outcomeTitle(result, ui.leaders, players), style = MafiaType.result, color = MafiaColors.text)
-        outcomeAside(result)?.let { aside ->
+        Text(text = outcomeTitle(outcome, ui.leaders, players), style = MafiaType.result, color = MafiaColors.text)
+        outcomeAside(outcome, ui.alive.size)?.let { aside ->
             Text(text = aside, style = MafiaType.body, color = MafiaColors.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
@@ -276,11 +392,19 @@ private fun ColumnScope.Outcome(ui: VoteUiState, players: List<PlayerState>, onC
 }
 
 /**
- * Четыре причины — четыре фразы (спека §6). `PROTECTED` называет прикрытого поимённо:
- * `Decided` при защите отдаёт пустой список изгнанных, и без лидеров круга сказать
- * было бы нечего, кроме общего «никто не уходит», — а это уже другая фраза, чужая.
+ * Пять исходов — пять фраз (спека §6). Четыре причины `VoteEnd` и отказ города голосовать,
+ * которого среди них нет: «город отказался» — не «никто не уходит», это несостоявшийся
+ * выбор. `PROTECTED` называет прикрытого поимённо: `Decided` при защите отдаёт пустой
+ * список изгнанных, и без лидеров круга сказать было бы нечего, кроме общего
+ * «никто не уходит», — а это уже другая фраза, чужая.
  */
-internal fun outcomeTitle(result: VoteStep.Decided, leaders: List<SeatNo>, players: List<PlayerState>): String =
+internal fun outcomeTitle(outcome: VoteOutcome, leaders: List<SeatNo>, players: List<PlayerState>): String =
+    when (outcome) {
+        is VoteOutcome.Skipped -> "Город отказался голосовать"
+        is VoteOutcome.Decided -> decidedTitle(outcome.step, leaders, players)
+    }
+
+private fun decidedTitle(result: VoteStep.Decided, leaders: List<SeatNo>, players: List<PlayerState>): String =
     when (result.reason) {
         VoteEnd.ELIMINATED -> {
             val who = result.eliminated.joinToString(" и ") { seatWithName(it, players) }
@@ -295,11 +419,14 @@ internal fun outcomeTitle(result: VoteStep.Decided, leaders: List<SeatNo>, playe
     }
 
 /** Правда экрана и правда вслух расходятся только у защиты — и экран об этом предупреждает. */
-internal fun outcomeAside(result: VoteStep.Decided): String? = when (result.reason) {
-    VoteEnd.PROTECTED -> "вслух: никто не уходит"
-    VoteEnd.NOBODY_VOTED -> "никто не уходит, день закончен"
-    VoteEnd.TIE_UNRESOLVED -> "никто не уходит"
-    VoteEnd.ELIMINATED -> null
+internal fun outcomeAside(outcome: VoteOutcome, alive: Int): String? = when (outcome) {
+    is VoteOutcome.Skipped -> "за пропуск ${outcome.votesFor} из $alive · день закрыт, никто не уходит"
+    is VoteOutcome.Decided -> when (outcome.step.reason) {
+        VoteEnd.PROTECTED -> "вслух: никто не уходит"
+        VoteEnd.NOBODY_VOTED -> "никто не уходит, день закончен"
+        VoteEnd.TIE_UNRESOLVED -> "никто не уходит"
+        VoteEnd.ELIMINATED -> null
+    }
 }
 
 private fun seatWithName(seat: SeatNo, players: List<PlayerState>): String {

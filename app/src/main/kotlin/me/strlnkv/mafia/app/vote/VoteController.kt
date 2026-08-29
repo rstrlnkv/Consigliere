@@ -34,6 +34,24 @@ import me.strlnkv.mafia.engine.VoteWarning
  * один и тот же `state` на каждый круг, а не пересчитывает его между ними. Экрану,
  * увидевшему новое состояние партии, полагается создать новый контроллер, а не менять этот.
  */
+/**
+ * Чем кончилось голосование, каким его показывает экран.
+ *
+ * Причин у голосования четыре — их перечисляет `VoteEnd`, — но исходов пять: город
+ * может отказаться голосовать вовсе, и это не «никого не увели» (спека §6). Пятый
+ * исход не втискивается в `VoteEnd` намеренно: движок пишет его отдельным событием
+ * `VoteSkipped`, а не голосованием с пустым результатом, и экран обязан говорить
+ * о нём отдельными словами.
+ */
+sealed interface VoteOutcome {
+
+    /** Голосование состоялось: резолвер сказал, кто уходит и почему. */
+    data class Decided(val step: VoteStep.Decided) : VoteOutcome
+
+    /** Город отказался голосовать: [votesFor] голов из живых подняли руку за пропуск. */
+    data class Skipped(val votesFor: Int) : VoteOutcome
+}
+
 class VoteController(
     private val state: GameState,
     private val catalog: RoleCatalog,
@@ -50,15 +68,23 @@ class VoteController(
 
     private var awaitingRaiseAllCandidates: List<SeatNo>? = null
 
-    var result: VoteStep.Decided? = null
+    /** Исход голосования, когда он есть: решение резолвера или отказ города голосовать. */
+    var outcome: VoteOutcome? = null
         private set
+
+    /**
+     * Исход в терминах резолвера — то, что уедет в `commitVote`. У отказа города такого
+     * исхода нет: `null` здесь означает не «ещё не решено», а «решено не голосованием»,
+     * и экран отличает одно от другого по [outcome], а не по этому полю.
+     */
+    val result: VoteStep.Decided? get() = (outcome as? VoteOutcome.Decided)?.step
 
     /** Ответ города на «поднимать всех», если его вообще спрашивали, — для `commitVote`. */
     var raiseAllAnswer: Boolean? = null
         private set
 
     /** Голосование окончено: экран показывает исход, а не собирает круг. */
-    val finished: Boolean get() = result != null
+    val finished: Boolean get() = outcome != null
 
     /** Город спрошен «поднимать всех» и ждёт ответа да/нет. */
     val awaitingRaiseAll: Boolean get() = awaitingRaiseAllCandidates != null
@@ -180,7 +206,7 @@ class VoteController(
                 awaitingRaiseAllCandidates = step.candidates
             }
             is VoteStep.Decided -> {
-                result = step
+                outcome = VoteOutcome.Decided(step)
             }
         }
         return step
@@ -207,7 +233,51 @@ class VoteController(
         val decided = VoteStep.Decided(eliminated, reason)
         awaitingRaiseAllCandidates = null
         raiseAllAnswer = raiseAll
-        result = decided
+        outcome = VoteOutcome.Decided(decided)
         return decided
+    }
+
+    /**
+     * Стол разрешил городу отказываться от голосования. Экран показывает кнопку только
+     * тогда: правила, которого нет за этим столом, ведущий видеть не должен.
+     */
+    val skipOffered: Boolean get() = state.config.skipVoteOnMajority
+
+    /**
+     * Вопрос о пропуске можно задать прямо сейчас. Пока город отвечает на «поднимать
+     * всех», нельзя: там уже задан другой вопрос, и два ответа разом стол не даёт.
+     */
+    val canPutSkipToCity: Boolean get() = skipOffered && !finished && !awaitingRaiseAll
+
+    /**
+     * Сколько голов нужно за пропуск — то же «строго больше половины», записанное
+     * числом для экрана. Порог остаётся один, в `VoteResolver.skipCarries`; здесь
+     * только имя того же порога, и тест держит эти две записи вместе.
+     */
+    val skipNeeded: Int get() = alive.size / 2 + 1
+
+    /**
+     * Город отвечает на вопрос о пропуске. Возвращает `true`, если отказ прошёл.
+     *
+     * Считаются **головы**: `weightOf` здесь не применяется, и это не забытая строка.
+     * Голос мэра весит два, когда город выбирает жертву, — а состоится ли выбор вообще,
+     * это вопрос процедуры, и в нём мэр такой же, как все (спека §6).
+     *
+     * Не набралось — не меняется ничего: круг стоит там, где стоял, бюллетени целы,
+     * и вопрос можно задать снова. Отказ города голосовать — не круг голосования,
+     * он не сбрасывает поднятые руки и не сгорает от одной попытки.
+     */
+    fun putSkipToTheCity(voters: Set<SeatNo>): Boolean {
+        check(skipOffered) { "стол не включал отказ от голосования" }
+        check(!finished) { "голосование уже завершено" }
+        check(!awaitingRaiseAll) { "город ещё не ответил на «поднимать всех»" }
+        val strangers = voters - alive.toSet()
+        check(strangers.isEmpty()) {
+            "за пропуск голосуют живые, а ${strangers.joinToString { it.value.toString() }} — нет"
+        }
+
+        if (!VoteResolver.skipCarries(state, voters.size)) return false
+        outcome = VoteOutcome.Skipped(voters.size)
+        return true
     }
 }

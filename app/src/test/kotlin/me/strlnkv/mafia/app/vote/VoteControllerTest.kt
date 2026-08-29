@@ -8,11 +8,14 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import me.strlnkv.mafia.engine.VoteEnd
+import me.strlnkv.mafia.engine.VoteResolver
 import me.strlnkv.mafia.engine.VoteRound
 import me.strlnkv.mafia.engine.VoteStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VoteControllerTest {
@@ -22,9 +25,14 @@ class VoteControllerTest {
     private fun state(
         players: List<PlayerState>,
         raiseAllOnTie: Boolean = true,
+        skipVoteOnMajority: Boolean = false,
         voteProtected: Set<SeatNo> = emptySet(),
     ) = GameState(
-        config = TableConfig(roster = emptyMap(), raiseAllOnTie = raiseAllOnTie),
+        config = TableConfig(
+            roster = emptyMap(),
+            raiseAllOnTie = raiseAllOnTie,
+            skipVoteOnMajority = skipVoteOnMajority,
+        ),
         players = players,
         phase = Phase.Vote(1),
         voteProtected = voteProtected,
@@ -274,5 +282,111 @@ class VoteControllerTest {
 
         assertTrue(controller.finished)
         assertFailsWith<IllegalStateException> { controller.finishRound() }
+    }
+
+    // --- Город отказывается голосовать (спека §6) ---
+
+    @Test
+    fun `the skip is not on offer unless the table enabled it`() {
+        val controller = VoteController(state(civilians(6), skipVoteOnMajority = false), catalog)
+
+        assertFalse(controller.skipOffered, "стол правило не включал — кнопке неоткуда взяться")
+        assertFalse(controller.canPutSkipToCity)
+        assertFailsWith<IllegalStateException> {
+            controller.putSkipToTheCity(setOf(1, 2, 3, 4, 5, 6).map(::SeatNo).toSet())
+        }
+    }
+
+    /**
+     * Тот самый тест, ради которого пропуск считается отдельно от круга: мэр здесь одна
+     * голова, хотя в том же голосовании его рука стоит двух. Если кто-то позже «унифицирует»
+     * подсчёт и применит `weightOf`, три головы превратятся в четыре голоса и пропуск
+     * пройдёт там, где по правилам не проходит.
+     */
+    @Test
+    fun `the mayor is one head in the skip, not two`() {
+        val players = civilians(5) + PlayerState(SeatNo(6), "И6", roleId = BuiltInRoles.MAYOR)
+        val controller = VoteController(state(players, skipVoteOnMajority = true), catalog)
+
+        val carried = controller.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(6)))
+
+        assertFalse(carried, "трое из шести — половина, а не большинство, даже если один из них мэр")
+        assertFalse(controller.finished)
+        assertEquals(2, controller.weightOf(SeatNo(6)), "в обычном круге тот же мэр по-прежнему весит два")
+    }
+
+    @Test
+    fun `a skip that misses the majority leaves the round exactly where it stood`() {
+        val controller = VoteController(state(civilians(6), skipVoteOnMajority = true), catalog)
+        controller.castVote(voter = SeatNo(1), target = SeatNo(4))
+        controller.castVote(voter = SeatNo(2), target = SeatNo(4))
+
+        val carried = controller.putSkipToTheCity(setOf(SeatNo(1), SeatNo(3), SeatNo(5)))
+
+        assertFalse(carried)
+        assertFalse(controller.finished, "не набралось — голосование продолжается")
+        assertEquals(mapOf(SeatNo(1) to SeatNo(4), SeatNo(2) to SeatNo(4)), controller.ballots)
+        assertEquals(mapOf(SeatNo(4) to 2), controller.tally)
+        assertEquals(listOf(3, 4, 5, 6).map { SeatNo(it) }, controller.remainingVoters)
+        assertEquals(1, controller.round)
+        assertTrue(controller.canPutSkipToCity, "вопрос можно задать снова")
+    }
+
+    @Test
+    fun `a carried skip decides the vote with an outcome no VoteEnd has`() {
+        val controller = VoteController(state(civilians(6), skipVoteOnMajority = true), catalog)
+        controller.castVote(voter = SeatNo(1), target = SeatNo(4))
+
+        val carried = controller.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(5)))
+
+        assertTrue(carried, "четверо из шести — большинство")
+        assertTrue(controller.finished)
+        assertEquals(VoteOutcome.Skipped(votesFor = 4), controller.outcome)
+        assertNull(
+            controller.result,
+            "«город отказался» — пятый исход: ни одна из четырёх причин VoteEnd его не описывает",
+        )
+        assertFalse(controller.canPutSkipToCity, "исход уже есть, спрашивать больше нечего")
+        assertFailsWith<IllegalStateException> { controller.finishRound() }
+    }
+
+    @Test
+    fun `only the living raise a hand for the skip`() {
+        val players = civilians(5) + PlayerState(SeatNo(6), "И6", roleId = BuiltInRoles.CIVILIAN, alive = false)
+        val controller = VoteController(state(players, skipVoteOnMajority = true), catalog)
+
+        assertFailsWith<IllegalStateException> {
+            controller.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(6)))
+        }
+    }
+
+    /**
+     * Экран печатает «нужно K» своим числом, а проходит пропуск по порогу движка. Два
+     * места, где живёт одно правило, обязаны сходиться — иначе экран пообещает то,
+     * чего резолвер не подтвердит.
+     */
+    @Test
+    fun `the number the screen names is exactly the number that carries`() {
+        for (size in 3..12) {
+            val table = state(civilians(size), skipVoteOnMajority = true)
+            val needed = VoteController(table, catalog).skipNeeded
+
+            assertTrue(VoteResolver.skipCarries(table, needed), "при $size живых $needed должно проходить")
+            assertFalse(VoteResolver.skipCarries(table, needed - 1), "при $size живых ${needed - 1} проходить не должно")
+        }
+    }
+
+    @Test
+    fun `the skip is not on offer while the city is answering raise-all`() {
+        val controller = VoteController(state(civilians(6), raiseAllOnTie = true, skipVoteOnMajority = true), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+
+        assertTrue(controller.awaitingRaiseAll)
+        assertFalse(controller.canPutSkipToCity, "город отвечает на другой вопрос — этот ждёт")
     }
 }

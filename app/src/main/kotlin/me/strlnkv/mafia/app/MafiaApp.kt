@@ -357,6 +357,7 @@ fun MafiaApp(data: MafiaData) {
                             onSetVoters = vm::setVoters,
                             onFinishRound = { vm.finishRound() },
                             onAnswerRaiseAll = { vm.answerRaiseAll(it) },
+                            onPutSkipToCity = { vm.putSkipToTheCity(it) },
                             onContinue = {
                                 scope.launch {
                                     vm.commit()

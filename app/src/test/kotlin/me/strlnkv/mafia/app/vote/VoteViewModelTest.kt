@@ -5,6 +5,7 @@ import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RemovalReason
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -30,11 +31,19 @@ class VoteViewModelTest {
     }
 
     /** Партия, доведённая до первого дня: ночь свели пустой, никто не погиб. */
-    private suspend fun session(raiseAllOnTie: Boolean = true): GameSession {
+    private suspend fun session(
+        raiseAllOnTie: Boolean = true,
+        skipVoteOnMajority: Boolean = false,
+    ): GameSession {
         val archive = FakeArchive()
         val game = Game(catalog)
         game.start(
-            TableConfig(roster, raiseAllOnTie = raiseAllOnTie, firstNightIsIntro = true),
+            TableConfig(
+                roster,
+                raiseAllOnTie = raiseAllOnTie,
+                skipVoteOnMajority = skipVoteOnMajority,
+                firstNightIsIntro = true,
+            ),
             bySeat.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
             roster.keys.map(catalog::role),
         )
@@ -167,5 +176,58 @@ class VoteViewModelTest {
         assertFalse(vm.syncToGame())
         assertEquals(before, vm.controller)
         assertEquals(mapOf(SeatNo(1) to SeatNo(7)), vm.ui.ballots)
+    }
+
+    @Test
+    fun `the skip stays off the screen unless the table enabled it`() = runTest {
+        assertFalse(VoteViewModel(session(skipVoteOnMajority = false)).ui.skipOffered)
+        assertTrue(VoteViewModel(session(skipVoteOnMajority = true)).ui.skipOffered)
+    }
+
+    @Test
+    fun `a skip that misses leaves the round where it stood`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2)))
+
+        val carried = vm.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+
+        assertFalse(carried, "трое из семерых — не большинство")
+        assertFalse(vm.ui.finished)
+        assertEquals(2, vm.ui.tally[SeatNo(7)], "бюллетени круга целы")
+        assertEquals(Phase.Day(1), s.state.value.phase, "в партии ничего не записано")
+    }
+
+    @Test
+    fun `a carried skip closes the day with its own event, nobody eliminated`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+
+        assertTrue(vm.putSkipToTheCity((1..4).map(::SeatNo).toSet()))
+        assertEquals(VoteOutcome.Skipped(votesFor = 4), vm.ui.outcome)
+
+        vm.commit()
+
+        assertEquals(7, s.state.value.alivePlayers.size, "никто не уходит")
+        assertEquals(Phase.Night(2), s.state.value.phase)
+        val skipped = s.events.filterIsInstance<GameEvent.VoteSkipped>().single()
+        assertEquals(4, skipped.votesFor)
+        assertTrue(
+            s.events.none { it is GameEvent.VoteResolved },
+            "«город отказался» не пишется голосованием с пустым результатом",
+        )
+    }
+
+    @Test
+    fun `undoing a skip brings the day back`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+        vm.putSkipToTheCity((1..4).map(::SeatNo).toSet())
+        vm.commit()
+
+        s.undo()
+
+        assertEquals(Phase.Day(1), s.state.value.phase)
+        assertTrue(s.events.none { it is GameEvent.VoteSkipped })
     }
 }

@@ -46,6 +46,14 @@ class GameSession(
     suspend fun commitVote(rounds: List<VoteRound>, raiseAllAnswer: Boolean? = null): VoteStep =
         record { game.commitVote(rounds, raiseAllAnswer) }
 
+    /**
+     * Город отказался голосовать. Отдельный ход, а не голосование с пустым результатом:
+     * движок пишет его событием `VoteSkipped` (спека §6). Через тот же `record`, что
+     * и остальные ходы, — отмена и запись в архив работают здесь как везде.
+     */
+    suspend fun skipVote(votesFor: Int, rounds: List<VoteRound> = emptyList()) =
+        record { game.skipVote(votesFor, rounds) }
+
     suspend fun endDay() = record { game.endDay() }
 
     suspend fun removePlayer(seat: SeatNo, reason: me.strlnkv.mafia.engine.RemovalReason) =

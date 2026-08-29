@@ -36,9 +36,17 @@ data class VoteUiState(
     val leaders: List<SeatNo>,
     /** Непусто, пока город не ответил «поднимать всех» да или нет. */
     val raiseAllCandidates: List<SeatNo>,
-    val result: VoteStep.Decided?,
+    /** Стол разрешил отказываться от голосования — только тогда экран показывает кнопку. */
+    val skipOffered: Boolean,
+    /** Сколько голов нужно за пропуск: экран называет это число рядом с поднятыми руками. */
+    val skipNeeded: Int,
+    /** Чем кончилось: решение резолвера, отказ города или `null`, пока круг идёт. */
+    val outcome: VoteOutcome?,
 ) {
-    val finished: Boolean get() = result != null
+    val finished: Boolean get() = outcome != null
+
+    /** Исход в терминах резолвера. У отказа города его нет — см. `VoteController.result`. */
+    val result: VoteStep.Decided? get() = (outcome as? VoteOutcome.Decided)?.step
     val awaitingRaiseAll: Boolean get() = raiseAllCandidates.isNotEmpty()
     val votesCast: Int get() = tally.values.sum()
 
@@ -103,6 +111,14 @@ class VoteViewModel(private val session: GameSession) {
         controller.answerRaiseAll(raiseAll).also { ui = snapshot() }
 
     /**
+     * Город отвечает на вопрос о пропуске: поднятые руки пачкой, как и в круге.
+     * Возвращает `true`, если отказ прошёл; `false` оставляет круг нетронутым,
+     * и экрану остаётся сказать об этом словами.
+     */
+    fun putSkipToTheCity(voters: Set<SeatNo>): Boolean =
+        controller.putSkipToTheCity(voters).also { ui = snapshot() }
+
+    /**
      * Партия изменилась под голосованием (ведущий убрал игрока, отменил ход) — начать
      * круг заново от нового состояния. Возвращает `true`, если контроллер пересоздан.
      *
@@ -120,13 +136,20 @@ class VoteViewModel(private val session: GameSession) {
         return true
     }
 
-    /** Записать голосование в партию одним событием. Дальше этот экран уже не нужен. */
-    suspend fun commit(): VoteStep {
+    /**
+     * Записать голосование в партию одним событием. Дальше этот экран уже не нужен.
+     *
+     * Событий два, по исходу: голосование уезжает в `commitVote`, отказ города —
+     * в `skipVote`, и круги, сыгранные до отказа, едут вместе с ним: они были.
+     */
+    suspend fun commit() {
         check(!committed) { "голосование уже записано" }
-        check(controller.finished) { "голосование ещё не решено" }
-        val step = session.commitVote(controller.rounds, controller.raiseAllAnswer)
+        when (val outcome = controller.outcome) {
+            null -> error("голосование ещё не решено")
+            is VoteOutcome.Decided -> session.commitVote(controller.rounds, controller.raiseAllAnswer)
+            is VoteOutcome.Skipped -> session.skipVote(outcome.votesFor, controller.rounds)
+        }
         committed = true
-        return step
     }
 
     private fun snapshot(): VoteUiState = VoteUiState(
@@ -141,6 +164,8 @@ class VoteViewModel(private val session: GameSession) {
         warnings = controller.warnings(),
         leaders = controller.leaders,
         raiseAllCandidates = controller.raiseAllCandidates,
-        result = controller.result,
+        skipOffered = controller.skipOffered,
+        skipNeeded = controller.skipNeeded,
+        outcome = controller.outcome,
     )
 }
