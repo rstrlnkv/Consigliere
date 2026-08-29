@@ -1,0 +1,52 @@
+package me.strlnkv.mafia.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.Room
+
+/**
+ * `internal`, а не `private`: тест на восстановление после порчи файла (9.2) должен
+ * открыть ровно этот делегат на настоящем контексте, а не пересобирать свою копию конфигурации,
+ * которая могла бы разойтись с боевой и перестать её проверять.
+ *
+ * Настройки регенерируются сами по себе — обрезанный `.preferences_pb` не повод падать на
+ * каждом чтении до переустановки; `emptyPreferences()` откатывает к умолчаниям `HostSettings`.
+ */
+internal val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "host_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
+
+/**
+ * Единственная точка сборки хранилища. Внедрения зависимостей в проекте нет намеренно:
+ * приложение маленькое, и Hilt добавил бы больше сборочной магии, чем снял бы кода.
+ */
+class MafiaData private constructor(
+    val players: PlayerRepository,
+    val archive: GameArchive,
+    val customRoles: CustomRoleRepository,
+    val settings: SettingsRepository,
+) {
+    companion object {
+        @Volatile
+        private var instance: MafiaData? = null
+
+        fun create(context: Context): MafiaData = instance ?: synchronized(this) {
+            instance ?: build(context.applicationContext).also { instance = it }
+        }
+
+        private fun build(context: Context): MafiaData {
+            val db = Room.databaseBuilder(context, MafiaDatabase::class.java, "mafia.db").build()
+            return MafiaData(
+                players = RoomPlayerRepository(db.players()),
+                archive = RoomGameArchive(db.games()),
+                customRoles = RoomCustomRoleRepository(db.customRoles()),
+                settings = DataStoreSettingsRepository(context.settingsStore),
+            )
+        }
+    }
+}
