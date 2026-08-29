@@ -1,0 +1,59 @@
+package me.strlnkv.mafia.app.night
+
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.GameState
+import me.strlnkv.mafia.engine.NightPlanner
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Найдено приёмкой на устройстве, не юнит-тестами: у дона в одну и ту же ночь два
+ * разных действия — общий выстрел (FACTION) и личная проверка (SOLO) — и первая версия
+ * `claimsFor` останавливалась на первом совпавшем шаге, теряя вторую заявку молча.
+ * Ни один из существующих тестов этого не поймал, потому что ни один не сажал одного
+ * игрока в два шага одной ночи — этот делает именно это.
+ */
+class NightBoardTest {
+
+    private val catalog = RoleCatalog.builtIn()
+
+    @Test
+    fun `a seat acting in two different steps the same night shows both claims`() {
+        val players = listOf(
+            PlayerState(SeatNo(1), "Дон", roleId = BuiltInRoles.DON),
+            PlayerState(SeatNo(2), "Мафия", roleId = BuiltInRoles.MAFIA),
+            PlayerState(SeatNo(3), "Мирный1", roleId = BuiltInRoles.CIVILIAN),
+            PlayerState(SeatNo(4), "Мирный2", roleId = BuiltInRoles.CIVILIAN),
+        )
+        val roster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2)
+        val state = GameState(config = TableConfig(roster), players = players, phase = Phase.Night(2))
+
+        // Шаги как их строит NightPlanner: коллективный выстрел (дон входит в состав
+        // фракции) и отдельный шаг проверки дона — тот самый порядок, что и в игре.
+        val steps = NightPlanner.plan(state, catalog)
+        val shot = steps.first { it.actor == me.strlnkv.mafia.engine.Actor.FACTION }
+        val check = steps.first { it.roleId == BuiltInRoles.DON }
+
+        val draft = NightDraft(steps)
+            .choose(shot, SeatNo(1), target = SeatNo(3))
+            .choose(check, SeatNo(1), target = SeatNo(4))
+
+        val donClaims = claimsFor(players[0], steps, draft, catalog)
+
+        assertEquals(2, donClaims.size, "у дона этой ночью два разных действия — заявки не должны терять одну из них")
+        assertTrue(
+            donClaims.any { it.contains("Дон") && it.contains("4") },
+            "личная проверка дона на месте 4 обязана быть видна на доске: $donClaims",
+        )
+        assertTrue(
+            donClaims.any { it.contains("Чёрные") && it.contains("3") },
+            "коллективный выстрел в место 3 обязан остаться видимым рядом с проверкой: $donClaims",
+        )
+    }
+}

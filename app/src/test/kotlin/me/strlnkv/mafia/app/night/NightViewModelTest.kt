@@ -1,0 +1,280 @@
+package me.strlnkv.mafia.app.night
+
+import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.FakeArchive
+import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.RevealedInfo
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class NightViewModelTest {
+
+    private val catalog = RoleCatalog.builtIn()
+
+    // 2 мафии (коллективный шаг), 1 шериф (проверка), 2 доктора (соло-шаг с двумя
+    // носителями), 2 мирных — одного стола хватает на все три ловушки задачи.
+    private val roster = mapOf(
+        BuiltInRoles.MAFIA to 2,
+        BuiltInRoles.SHERIFF to 1,
+        BuiltInRoles.DOCTOR to 2,
+        BuiltInRoles.CIVILIAN to 2,
+    )
+
+    private val bySeat = mapOf(
+        SeatNo(1) to BuiltInRoles.MAFIA,
+        SeatNo(2) to BuiltInRoles.MAFIA,
+        SeatNo(3) to BuiltInRoles.SHERIFF,
+        SeatNo(4) to BuiltInRoles.DOCTOR,
+        SeatNo(5) to BuiltInRoles.DOCTOR,
+        SeatNo(6) to BuiltInRoles.CIVILIAN,
+        SeatNo(7) to BuiltInRoles.CIVILIAN,
+    )
+
+    private suspend fun session(firstNightIsIntro: Boolean = false): GameSession {
+        val archive = FakeArchive()
+        val game = Game(catalog)
+        game.start(
+            TableConfig(roster, firstNightIsIntro = firstNightIsIntro),
+            bySeat.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
+            roster.keys.map(catalog::role),
+        )
+        game.assignRoles(bySeat)
+        archive.create("g1", startedAt = 0L)
+        return GameSession("g1", game, catalog, archive)
+    }
+
+    @Test
+    fun `steps come from the engine's planner, not the screen`() = runTest {
+        val s = session()
+        val vm = NightViewModel(s)
+
+        assertEquals(s.nightPlan(), vm.steps)
+    }
+
+    @Test
+    fun `a collective step is labelled by faction, never by a role name`() = runTest {
+        val vm = NightViewModel(session())
+
+        val prompt = vm.prompt
+        assertIs<NightPrompt.Collective>(prompt)
+        assertEquals(Faction.BLACK, prompt.faction)
+        assertEquals(listOf(SeatNo(1), SeatNo(2)), prompt.wakingSeats)
+    }
+
+    @Test
+    fun `allowed targets for the collective step come from the planner, self included`() = runTest {
+        val vm = NightViewModel(session())
+
+        val prompt = vm.prompt
+        assertIs<NightPrompt.Collective>(prompt)
+        assertEquals((1..7).map { SeatNo(it) }, prompt.allowedTargets)
+    }
+
+    @Test
+    fun `choosing on the collective step is visible regardless of which member chose`() = runTest {
+        val vm = NightViewModel(session())
+
+        vm.choose(SeatNo(6))
+
+        val prompt = vm.prompt
+        assertIs<NightPrompt.Collective>(prompt)
+        assertEquals(SeatNo(6), prompt.chosen)
+    }
+
+    @Test
+    fun `choosing an illegal target is refused`() = runTest {
+        val vm = NightViewModel(session())
+        vm.next() // на шаг шерифа — у него NOT_SELF
+
+        assertFailsWith<IllegalArgumentException> { vm.choose(SeatNo(3)) }
+    }
+
+    @Test
+    fun `a solo step with two holders is asked one at a time`() = runTest {
+        val vm = NightViewModel(session())
+        vm.next() // мафия -> шериф
+        vm.next() // шериф -> доктор, носитель 1 из 2
+
+        val first = vm.prompt
+        assertIs<NightPrompt.Individual>(first)
+        assertEquals("Доктор", first.roleName)
+        assertEquals(SeatNo(4), first.actorSeat)
+        assertEquals(1, first.position)
+        assertEquals(2, first.total)
+
+        vm.choose(SeatNo(6))
+        vm.next() // тот же шаг, носитель 2 из 2 — не следующий верхнеуровневый шаг
+
+        val second = vm.prompt
+        assertIs<NightPrompt.Individual>(second)
+        assertEquals(SeatNo(5), second.actorSeat)
+        assertEquals(2, second.position)
+        assertEquals(2, second.total)
+        assertNull(second.chosen, "выбор первого доктора не должен утечь второму")
+
+        vm.choose(SeatNo(7))
+        vm.next()
+
+        assertTrue(vm.finished, "оба доктора спрошены — шагов больше нет")
+        assertEquals(NightPrompt.None, vm.prompt)
+    }
+
+    @Test
+    fun `stepping back crosses from a holder back into the previous top-level step`() = runTest {
+        val vm = NightViewModel(session())
+        vm.next() // шериф
+        vm.next() // доктор 1/2
+        vm.next() // доктор 2/2
+
+        vm.previous() // назад к доктору 1/2
+        assertEquals(1, (vm.prompt as NightPrompt.Individual).position)
+
+        vm.previous() // назад к шерифу — единственному носителю своего шага
+        val prompt = vm.prompt
+        assertIs<NightPrompt.Individual>(prompt)
+        assertEquals("Шериф", prompt.roleName)
+        assertEquals(1, prompt.position)
+        assertEquals(1, prompt.total)
+    }
+
+    @Test
+    fun `stepping back before the first step does nothing`() = runTest {
+        val vm = NightViewModel(session())
+
+        vm.previous()
+
+        assertEquals(0, vm.steps.indexOf((vm.prompt as NightPrompt.Collective).step))
+    }
+
+    @Test
+    fun `the check answer is visible on the step itself, from the engine's own resolver`() = runTest {
+        val vm = NightViewModel(session())
+        vm.next() // на шаг шерифа
+
+        assertNull((vm.prompt as NightPrompt.Individual).checkResult, "до выбора цели отвечать нечего")
+
+        vm.choose(SeatNo(1)) // мафия — шериф должен увидеть чёрный
+
+        val prompt = vm.prompt
+        assertIs<NightPrompt.Individual>(prompt)
+        assertEquals(RevealedInfo.OfFaction(Faction.BLACK), prompt.checkResult)
+    }
+
+    @Test
+    fun `a godfather's check shows red, exactly what the sheriff sees, engine-computed`() = runTest {
+        // Отдельный стол: дон отсутствует, крёстный на его месте — маскировка SHOWS_AS_RED
+        // должна примениться сама, без единой строчки этого правила в экране.
+        val archive = FakeArchive()
+        val roster = mapOf(
+            BuiltInRoles.GODFATHER to 1,
+            BuiltInRoles.SHERIFF to 1,
+            BuiltInRoles.CIVILIAN to 3,
+        )
+        val godfatherSeats = mapOf(
+            SeatNo(1) to BuiltInRoles.GODFATHER,
+            SeatNo(2) to BuiltInRoles.SHERIFF,
+            SeatNo(3) to BuiltInRoles.CIVILIAN,
+            SeatNo(4) to BuiltInRoles.CIVILIAN,
+            SeatNo(5) to BuiltInRoles.CIVILIAN,
+        )
+        val game = Game(catalog)
+        game.start(
+            TableConfig(roster),
+            godfatherSeats.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
+            roster.keys.map(catalog::role),
+        )
+        game.assignRoles(godfatherSeats)
+        archive.create("g2", startedAt = 0L)
+        val s = GameSession("g2", game, catalog, archive)
+
+        val vm = NightViewModel(s)
+        vm.next() // крёстный (коллективный шаг) -> шериф
+        vm.choose(SeatNo(1)) // шериф проверяет крёстного
+
+        val prompt = vm.prompt
+        assertIs<NightPrompt.Individual>(prompt)
+        assertEquals(
+            RevealedInfo.OfFaction(Faction.RED),
+            prompt.checkResult,
+            "крёстный маскируется под красного — это решает движок, не экран",
+        )
+    }
+
+    @Test
+    fun `finishing is only possible once the wizard has walked to the end`() = runTest {
+        val vm = NightViewModel(session())
+        assertFalse(vm.finished)
+
+        while (!vm.finished) vm.next()
+
+        assertTrue(vm.finished)
+    }
+
+    @Test
+    fun `an intro night has no steps and can be finished right away`() = runTest {
+        val s = session(firstNightIsIntro = true)
+        val vm = NightViewModel(s)
+
+        assertTrue(vm.steps.isEmpty())
+        assertTrue(vm.finished)
+        assertEquals(NightPrompt.None, vm.prompt)
+
+        vm.commit()
+        assertEquals(Phase.Day(1), s.state.value.phase)
+    }
+
+    @Test
+    fun `committing resolves the draft and moves the game to day`() = runTest {
+        val s = session()
+        val vm = NightViewModel(s)
+        vm.choose(SeatNo(6)) // мафия стреляет в 6
+
+        while (!vm.finished) vm.next()
+        val outcome = vm.commit()
+
+        assertEquals(listOf(SeatNo(6)), outcome.deaths.map { it.seat })
+        assertEquals(Phase.Day(1), s.state.value.phase)
+    }
+
+    @Test
+    fun `cancelling after a commit rolls back the game and resets the wizard`() = runTest {
+        val s = session()
+        val vm = NightViewModel(s)
+        while (!vm.finished) vm.next()
+        vm.commit()
+        assertEquals(Phase.Day(1), s.state.value.phase)
+
+        vm.cancel()
+
+        assertEquals(Phase.Night(1), s.state.value.phase, "отмена возвращает состояние партии")
+        assertFalse(vm.finished, "и возвращает мастер в начало ночи")
+        assertEquals(vm.steps.first(), (vm.prompt as NightPrompt.Collective).step)
+    }
+
+    @Test
+    fun `cancelling before any commit only resets the wizard, the game is untouched`() = runTest {
+        val s = session()
+        val vm = NightViewModel(s)
+        vm.choose(SeatNo(6))
+        vm.next()
+
+        vm.cancel()
+
+        assertEquals(Phase.Night(1), s.state.value.phase)
+        assertEquals(0, vm.steps.indexOf((vm.prompt as NightPrompt.Collective).step))
+        assertNull((vm.prompt as NightPrompt.Collective).chosen, "черновик должен быть свежим")
+    }
+}

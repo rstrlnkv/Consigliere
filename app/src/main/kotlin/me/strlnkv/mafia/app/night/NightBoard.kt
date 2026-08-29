@@ -1,0 +1,124 @@
+package me.strlnkv.mafia.app.night
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.NightStep
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.RoleCatalog
+
+/**
+ * Постоянная полоса «роли открыты» — единственное намеренное нарушение бюджета света §1
+ * на этих двух экранах (спека §8б): доска и разбор ночи — единственные места приложения,
+ * где видно всё сразу, и ведущий должен вспомнить об этом раньше, чем наклонит телефон.
+ */
+@Composable
+fun RolesOpenBand(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth().height(20.dp).background(MafiaColors.warn),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = "роли открыты", style = MafiaType.micro, color = MafiaColors.ground)
+    }
+}
+
+/**
+ * Доска. Название нарочно не «показать всех» (спека §8б) — это имя приглашает поднять
+ * телефон над столом, а доска, как и разбор, только для ведущего.
+ *
+ * «Закончить ночь» живёт здесь и только здесь (спека §6, момент 3): до неё нужно
+ * проскроллить мимо списка мест и заявок этой ночи — подтверждение из содержания,
+ * а не из диалога, на который можно тыкнуть не читая.
+ */
+@Composable
+fun NightBoard(
+    night: Int,
+    players: List<PlayerState>,
+    catalog: RoleCatalog,
+    steps: List<NightStep>,
+    draft: NightDraft,
+    finished: Boolean,
+    onBack: () -> Unit,
+    onFinishNight: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        RolesOpenBand()
+
+        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "Доска · Ночь $night", style = MafiaType.cue, color = MafiaColors.text, modifier = Modifier.weight(1f))
+                TextButton(onClick = onBack) { Text("Назад", style = MafiaType.label, color = MafiaColors.textDim) }
+            }
+
+            LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
+                items(players.sortedBy { it.seat.value }, key = { it.seat.value }) { player ->
+                    BoardSeatRow(player, catalog, claimsFor(player, steps, draft, catalog))
+                }
+            }
+
+            Button(
+                onClick = onFinishNight,
+                enabled = finished,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp),
+            ) { Text("Закончить ночь") }
+        }
+    }
+}
+
+@Composable
+private fun BoardSeatRow(player: PlayerState, catalog: RoleCatalog, claims: List<String>) {
+    val role = player.roleId?.let(catalog::role)
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text = player.seat.value.toString(), style = MafiaType.seatNumber, color = if (player.alive) MafiaColors.text else MafiaColors.textInert)
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(
+                text = player.name + (role?.let { " — ${it.name}" } ?: ""),
+                style = MafiaType.body,
+                color = if (player.alive) MafiaColors.text else MafiaColors.textInert,
+            )
+            claims.forEach { claim ->
+                Text(text = claim, style = MafiaType.label, color = MafiaColors.textDim)
+            }
+            if (!player.alive) {
+                Text(text = "мёртв", style = MafiaType.label, color = MafiaColors.textInert)
+            }
+        }
+    }
+}
+
+/**
+ * Заявки этого места этой ночью — читается прямо из черновика, ничего не пересчитывая.
+ * Список, а не одна заявка: у дона в один и тот же ход два разных действия — общий
+ * выстрел и личная проверка, — и доска обязана показать оба, а не только первое найденное.
+ */
+internal fun claimsFor(player: PlayerState, steps: List<NightStep>, draft: NightDraft, catalog: RoleCatalog): List<String> =
+    steps.mapNotNull { step ->
+        if (player.seat !in step.actorSeats) return@mapNotNull null
+        val target = draft.choiceFor(step, player.seat) ?: return@mapNotNull null
+        val ability = catalog.role(step.roleId).abilities[step.abilityIndex]
+        if (step.actor == Actor.FACTION) {
+            val faction = catalog.role(step.roleId).faction
+            "${factionNounPlural(faction)} ${actionPhraseWithTargetPlural(ability.action, target)}"
+        } else {
+            val phrase = actionPhraseWithTargetSingular(ability.action, target)
+            catalog.role(step.roleId).name + " " + phrase
+        }
+    }
