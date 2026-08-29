@@ -103,4 +103,16 @@ class RoleValidatorTest {
         assertTrue(RoleFault(RoleProblem.CHECK_WITHOUT_REVEALS, 0) in faults)
         assertTrue(RoleFault(RoleProblem.CHECK_WITHOUT_REVEALS, 1) in faults)
     }
+
+    @Test
+    fun `collective once-per-game ability is invalid`() {
+        val collective = check.copy(
+            action = ActionKind.ATTACK,
+            reveals = null,
+            actor = Actor.FACTION,
+            cadence = Cadence.ONCE_PER_GAME,
+            priority = 40,
+        )
+        assertTrue(RoleFault(RoleProblem.COLLECTIVE_ONCE_PER_GAME, 0) in RoleValidator.validate(role(collective)))
+    }
 }

@@ -14,7 +14,7 @@ sealed interface RevealedInfo {
 
 data class CheckResult(val checkerSeat: SeatNo, val target: SeatNo, val revealed: RevealedInfo)
 
-data class Save(val seat: SeatNo, val bySeat: SeatNo)
+data class Save(val seat: SeatNo, val savedBy: SeatNo)
 
 data class NightOutcome(
     val deaths: List<Death>,

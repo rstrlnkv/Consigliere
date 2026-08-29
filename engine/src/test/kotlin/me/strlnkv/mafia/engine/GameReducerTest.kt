@@ -11,7 +11,7 @@ class GameReducerTest {
     @Test
     fun `table set creates alive seats without roles`() {
         val state = GameReducer.fold(
-            listOf(GameEvent.TableSet(config(mapOf(BuiltInRoles.CIVILIAN to 2)), listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря")))),
+            listOf(tableSet(mapOf(BuiltInRoles.CIVILIAN to 2), listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря")))),
             catalog,
         )
         assertEquals(2, state.players.size)
@@ -93,7 +93,7 @@ class GameReducerTest {
     @Test
     fun `dropping the last event undoes exactly its effect`() {
         val events = listOf(
-            GameEvent.TableSet(config(mapOf(BuiltInRoles.CIVILIAN to 2)), listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря"))),
+            tableSet(mapOf(BuiltInRoles.CIVILIAN to 2), listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря"))),
             GameEvent.RolesAssigned(mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN)),
             GameEvent.PlayerRemoved(seat(2), RemovalReason.HOST_DECISION),
         )
@@ -102,7 +102,87 @@ class GameReducerTest {
 
         assertFalse(full.player(seat(2)).alive)
         assertTrue(prefix.player(seat(2)).alive)
-        assertEquals(prefix, GameReducer.fold(events.dropLast(1), catalog))
+        assertEquals(BuiltInRoles.MAFIA, prefix.player(seat(1)).roleId)
+        assertEquals(Phase.Night(1), prefix.phase)
+    }
+
+    @Test
+    fun `spent abilities survive later nights`() {
+        val start = gameWith(listOf(BuiltInRoles.GUNMAN, BuiltInRoles.MAFIA, BuiltInRoles.DOCTOR, BuiltInRoles.CIVILIAN))
+        val shot = listOf(NightAction(seat(1), BuiltInRoles.GUNMAN, 0, seat(2)))
+        val afterFirst = GameReducer.reduce(start, GameEvent.NightResolved(1, shot, emptyOutcome()), catalog)
+        val day = GameReducer.reduce(afterFirst, GameEvent.DayEnded(1), catalog)
+
+        val heal = listOf(NightAction(seat(3), BuiltInRoles.DOCTOR, 0, seat(4)))
+        val afterSecond = GameReducer.reduce(day, GameEvent.NightResolved(2, heal, emptyOutcome()), catalog)
+
+        assertTrue(0 in afterSecond.player(seat(1)).usedAbilities, "разовая способность не должна возвращаться")
+    }
+
+    @Test
+    fun `spent immortality stays spent`() {
+        val start = gameWith(listOf(BuiltInRoles.IMMORTAL, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val burned = emptyOutcome().copy(immortalitySpent = setOf(seat(1)))
+        val day = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), burned), catalog)
+        val night = GameReducer.reduce(day, GameEvent.DayEnded(1), catalog)
+        val after = GameReducer.reduce(night, GameEvent.NightResolved(2, emptyList(), emptyOutcome()), catalog)
+
+        assertTrue(after.player(seat(1)).immortalityUsed)
+    }
+
+    @Test
+    fun `vote protection lasts exactly one day`() {
+        val start = gameWith(listOf(BuiltInRoles.LAWYER, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val guarded = emptyOutcome().copy(voteProtected = setOf(seat(3)))
+        val day = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), guarded), catalog)
+        assertEquals(setOf(seat(3)), day.voteProtected)
+
+        val night = GameReducer.reduce(day, GameEvent.VoteResolved(1, emptyList(), emptyList()), catalog)
+        assertEquals(emptySet(), night.voteProtected)
+    }
+
+    @Test
+    fun `last night targets are replaced, not merged`() {
+        val start = gameWith(listOf(BuiltInRoles.DOCTOR, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val heal = listOf(NightAction(seat(1), BuiltInRoles.DOCTOR, 0, seat(3)))
+        val first = GameReducer.reduce(start, GameEvent.NightResolved(1, heal, emptyOutcome()), catalog)
+        val day = GameReducer.reduce(first, GameEvent.DayEnded(1), catalog)
+        val second = GameReducer.reduce(day, GameEvent.NightResolved(2, emptyList(), emptyOutcome()), catalog)
+
+        assertEquals(emptyMap(), second.lastNightTargets, "доктор, который не ходил, снова волен лечить кого угодно")
+    }
+
+    @Test
+    fun `only repeat-barred abilities are recorded as last night targets`() {
+        val start = gameWith(listOf(BuiltInRoles.SHERIFF, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val check = listOf(NightAction(seat(1), BuiltInRoles.SHERIFF, 0, seat(2)))
+        val after = GameReducer.reduce(start, GameEvent.NightResolved(1, check, emptyOutcome()), catalog)
+
+        assertEquals(emptyMap(), after.lastNightTargets, "правило про повтор есть только у доктора")
+    }
+
+    @Test
+    fun `a player keeps the cause of their first death`() {
+        val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val shot = emptyOutcome().copy(deaths = listOf(Death(seat(2), DeathCause.NIGHT_ATTACK)))
+        val afterNight = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), shot), catalog)
+        val afterRemoval = GameReducer.reduce(
+            afterNight,
+            GameEvent.PlayerRemoved(seat(2), RemovalReason.LEFT_TABLE),
+            catalog,
+        )
+
+        assertEquals(DeathCause.NIGHT_ATTACK, afterRemoval.player(seat(2)).death?.cause)
+    }
+
+    @Test
+    fun `day ended advances to the next night with nobody eliminated`() {
+        val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val day = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), emptyOutcome()), catalog)
+        val after = GameReducer.reduce(day, GameEvent.DayEnded(1), catalog)
+
+        assertEquals(Phase.Night(2), after.phase)
+        assertEquals(3, after.alivePlayers.size)
     }
 
     private fun emptyOutcome() = NightOutcome(

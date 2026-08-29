@@ -6,6 +6,7 @@ enum class RoleProblem {
     CHECK_WITHOUT_REVEALS,
     REVEALS_ON_NON_CHECK,
     PRIORITY_OUT_OF_RANGE,
+    COLLECTIVE_ONCE_PER_GAME,
 }
 
 /** Одна претензия к роли. abilityIndex = null — претензия к самой роли, а не к способности. */
@@ -30,6 +31,11 @@ object RoleValidator {
             }
             if (ability.priority !in 1..99) {
                 faults += RoleFault(RoleProblem.PRIORITY_OUT_OF_RANGE, index)
+            }
+            // Потраченные способности считаются по игроку, а не по фракции,
+            // поэтому «один раз за партию на всю фракцию» движок выразить не может.
+            if (ability.actor == Actor.FACTION && ability.cadence == Cadence.ONCE_PER_GAME) {
+                faults += RoleFault(RoleProblem.COLLECTIVE_ONCE_PER_GAME, index)
             }
         }
 

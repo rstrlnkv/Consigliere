@@ -80,6 +80,15 @@ class RoleCatalogTest {
     fun `unknown role id fails loudly`() {
         assertFailsWith<IllegalArgumentException> { catalog.role(RoleId("nope")) }
     }
+
+    @Test
+    fun `a catalog can be rebuilt from a stored role list`() {
+        val stored = listOf(catalog.role(BuiltInRoles.MAFIA), catalog.role(BuiltInRoles.CIVILIAN))
+        val rebuilt = RoleCatalog.of(stored)
+        assertEquals(2, rebuilt.all.size)
+        assertEquals("Мафия", rebuilt.role(BuiltInRoles.MAFIA).name)
+    }
+
     private fun Role.signature(): String =
         "${id.value}|$name|$faction|$wakeOrder|$passive|" +
             abilities.joinToString(";") { "${it.action},${it.actor},${it.cadence},${it.target},${it.reveals}" }

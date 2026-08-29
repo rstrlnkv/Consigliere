@@ -8,7 +8,16 @@ data class Death(val seat: SeatNo, val cause: DeathCause)
 
 sealed interface GameEvent {
 
-    data class TableSet(val config: TableConfig, val seats: List<Seat>) : GameEvent
+    /**
+     * Роли кладутся в событие целиком, а не одними идентификаторами.
+     * Иначе архивная партия перестаёт быть самодостаточной: ведущий поправил
+     * самодельную роль — и пересчёт старой партии даёт другой исход или падает.
+     */
+    data class TableSet(
+        val config: TableConfig,
+        val seats: List<Seat>,
+        val roles: List<Role>,
+    ) : GameEvent
 
     data class RolesAssigned(val bySeat: Map<SeatNo, RoleId>) : GameEvent
 
@@ -24,7 +33,11 @@ sealed interface GameEvent {
         val eliminated: List<SeatNo>,
     ) : GameEvent
 
+    /** День закончился без голосования — firstDayNoVote или ведущий так решил. */
+    data class DayEnded(val day: Int) : GameEvent
+
     data class PlayerRemoved(val seat: SeatNo, val reason: RemovalReason) : GameEvent
 
+    /** winner = null — ничья: живых не осталось. */
     data class GameFinished(val winner: Faction?) : GameEvent
 }

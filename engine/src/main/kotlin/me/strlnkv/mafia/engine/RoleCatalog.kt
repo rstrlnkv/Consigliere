@@ -34,6 +34,9 @@ class RoleCatalog private constructor(val all: List<Role>) {
 
     companion object {
 
+        /** Каталог из ролей, записанных в архивную партию. */
+        fun of(roles: List<Role>): RoleCatalog = RoleCatalog(roles)
+
         private fun attack(actor: Actor, cadence: Cadence = Cadence.EVERY_NIGHT) = Ability(
             action = ActionKind.ATTACK,
             target = TargetRule.NOT_SELF,

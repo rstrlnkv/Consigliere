@@ -5,6 +5,10 @@ object GameReducer {
     fun fold(events: List<GameEvent>, catalog: RoleCatalog): GameState =
         events.fold(empty()) { state, event -> reduce(state, event, catalog) }
 
+    /**
+     * Свёртка тотальна по построению: любое событие применяется к любому состоянию.
+     * За то, что последовательность осмысленна, отвечает фасад `Game`, а не редьюсер.
+     */
     fun reduce(state: GameState, event: GameEvent, catalog: RoleCatalog): GameState = when (event) {
 
         is GameEvent.TableSet -> GameState(
@@ -18,51 +22,69 @@ object GameReducer {
             phase = Phase.Night(1),
         )
 
-        is GameEvent.NightResolved -> {
-            val dead = event.outcome.deaths.associateBy { it.seat }
-            state.copy(
-                players = state.players.map { p ->
-                    val death = dead[p.seat]
-                    p.copy(
-                        alive = p.alive && death == null,
-                        death = death ?: p.death,
-                        usedAbilities = p.usedAbilities + spentBy(p.seat, event.actions, catalog),
-                        immortalityUsed = p.immortalityUsed || p.seat in event.outcome.immortalitySpent,
-                    )
-                },
-                lastNightTargets = event.actions.associate { it.actorSeat to it.target },
-                voteProtected = event.outcome.voteProtected,
-                phase = Phase.Day(event.night),
-            )
-        }
+        is GameEvent.NightResolved -> state.copy(
+            players = state.players.map { applyNight(it, event, catalog) },
+            lastNightTargets = repeatBarredTargets(event.actions, catalog),
+            voteProtected = event.outcome.voteProtected,
+            phase = Phase.Day(event.night),
+        )
 
         is GameEvent.VoteResolved -> state.copy(
             players = state.players.map { p ->
-                if (p.seat in event.eliminated) {
-                    p.copy(alive = false, death = Death(p.seat, DeathCause.VOTE))
-                } else {
-                    p
-                }
+                if (p.seat in event.eliminated) kill(p, DeathCause.VOTE) else p
             },
+            voteProtected = emptySet(),
+            phase = Phase.Night(event.day + 1),
+        )
+
+        is GameEvent.DayEnded -> state.copy(
             voteProtected = emptySet(),
             phase = Phase.Night(event.day + 1),
         )
 
         is GameEvent.PlayerRemoved -> state.copy(
             players = state.players.map { p ->
-                if (p.seat == event.seat) p.copy(alive = false, death = Death(p.seat, DeathCause.HOST_REMOVED)) else p
+                if (p.seat == event.seat) kill(p, DeathCause.HOST_REMOVED) else p
             },
         )
 
         is GameEvent.GameFinished -> state.copy(winner = event.winner, phase = Phase.Finished)
     }
 
+    private fun applyNight(player: PlayerState, event: GameEvent.NightResolved, catalog: RoleCatalog): PlayerState {
+        val death = event.outcome.deaths.firstOrNull { it.seat == player.seat }
+        val killed = if (death != null) kill(player, death.cause) else player
+        return killed.copy(
+            usedAbilities = player.usedAbilities + spentBy(player.seat, event.actions, catalog),
+            immortalityUsed = player.immortalityUsed || player.seat in event.outcome.immortalitySpent,
+        )
+    }
+
+    /** Игрок умирает один раз: первая причина смерти и остаётся настоящей. */
+    private fun kill(player: PlayerState, cause: DeathCause): PlayerState =
+        if (!player.alive) player else player.copy(alive = false, death = Death(player.seat, cause))
+
+    /**
+     * Карта нужна ровно одному правилу — NOT_SAME_AS_LAST_NIGHT, поэтому пишем в неё
+     * только заявки таких способностей. Заблокированная заявка сюда всё равно попадает:
+     * доктор считается лечившим, даже если путана сняла его ход.
+     */
+    private fun repeatBarredTargets(actions: List<NightAction>, catalog: RoleCatalog): Map<SeatNo, SeatNo> =
+        actions.filter { ability(it, catalog).target == TargetRule.NOT_SAME_AS_LAST_NIGHT }
+            .associate { it.actorSeat to it.target }
+
     /** ONCE_PER_GAME тратится в момент подачи заявки, даже если её снял блок. */
     private fun spentBy(seat: SeatNo, actions: List<NightAction>, catalog: RoleCatalog): Set<Int> =
         actions.filter { it.actorSeat == seat }
-            .filter { catalog.role(it.roleId).abilities[it.abilityIndex].cadence == Cadence.ONCE_PER_GAME }
+            .filter { ability(it, catalog).cadence == Cadence.ONCE_PER_GAME }
             .map { it.abilityIndex }
             .toSet()
+
+    private fun ability(action: NightAction, catalog: RoleCatalog): Ability =
+        catalog.role(action.roleId).abilities.getOrNull(action.abilityIndex)
+            ?: throw IllegalArgumentException(
+                "Роль ${action.roleId.value} не имеет способности №${action.abilityIndex}"
+            )
 
     private fun empty() = GameState(
         config = TableConfig(emptyMap()),
