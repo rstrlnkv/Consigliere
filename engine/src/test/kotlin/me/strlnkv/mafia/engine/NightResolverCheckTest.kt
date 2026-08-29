@@ -101,6 +101,21 @@ class NightResolverCheckTest {
     }
 
     @Test
+    fun `voteProtected is canonical regardless of action input order`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.LAWYER, BuiltInRoles.DEFENDER, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
+        )
+        val lawyerProtects4 = NightAction(seat(1), BuiltInRoles.LAWYER, 0, seat(4))
+        val defenderProtects3 = NightAction(seat(2), BuiltInRoles.DEFENDER, 0, seat(3))
+
+        val forward = NightResolver.resolve(state, catalog, listOf(lawyerProtects4, defenderProtects3))
+        val backward = NightResolver.resolve(state, catalog, listOf(defenderProtects3, lawyerProtects4))
+
+        assertEquals(listOf(seat(3), seat(4)), forward.voteProtected.toList())
+        assertEquals(forward.voteProtected.toList(), backward.voteProtected.toList())
+    }
+
+    @Test
     fun `check order does not change the outcome`() {
         val state = gameWith(
             listOf(BuiltInRoles.SHERIFF, BuiltInRoles.SEER, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)

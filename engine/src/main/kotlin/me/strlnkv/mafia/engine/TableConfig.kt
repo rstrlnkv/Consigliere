@@ -12,6 +12,4 @@ data class TableConfig(
     val firstNightIsIntro: Boolean = false,
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
-) {
-    val playerCount: Int get() = roster.values.sum()
-}
+)

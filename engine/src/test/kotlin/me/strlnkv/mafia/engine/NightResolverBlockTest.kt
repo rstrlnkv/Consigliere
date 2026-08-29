@@ -110,6 +110,24 @@ class NightResolverBlockTest {
     }
 
     @Test
+    fun `the blocked set is canonical regardless of action input order`() {
+        // Все соседние поля NightOutcome уже канонизированы; blocked — множество,
+        // а Set сериализуется массивом в порядке добавления, поэтому одна и та же
+        // ночь, сведённая в разном порядке ввода, писала бы в архив разные JSON.
+        val state = gameWith(
+            listOf(BuiltInRoles.COURTESAN, BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
+        )
+        val a = NightAction(seat(1), BuiltInRoles.COURTESAN, 0, seat(2))
+        val b = NightAction(seat(2), BuiltInRoles.COURTESAN, 0, seat(1))
+
+        val forward = NightResolver.resolve(state, catalog, listOf(a, b))
+        val backward = NightResolver.resolve(state, catalog, listOf(b, a))
+
+        assertEquals(listOf(seat(1), seat(2)), forward.blocked.toList())
+        assertEquals(forward.blocked.toList(), backward.blocked.toList())
+    }
+
+    @Test
     fun `blocked doctor saves nobody`() {
         val state = gameWith(listOf(BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA, BuiltInRoles.DOCTOR, BuiltInRoles.CIVILIAN))
         val outcome = NightResolver.resolve(

@@ -34,6 +34,8 @@ object NightResolver {
                 // ради одного пассива дороже, чем она стоит.
                 state.player(target).roleId?.let { catalog.role(it).passive } != Passive.IMMUNE_TO_BLOCK
             }
+            .distinct()
+            .sorted()
             .toSet()
 
         // Блок снимает личные заявки. Коллективный выстрел он не снимает:
@@ -62,9 +64,13 @@ object NightResolver {
             .distinct()
             .sortedWith(compareBy({ it.checkerSeat }, { it.target }))
 
-        // PROTECT_VOTE в ночном конвейере не участвует — его читает VoteResolver назавтра
+        // PROTECT_VOTE в ночном конвейере не участвует — его читает VoteResolver назавтра.
+        // Как и blocked чуть выше, множество канонизируется здесь: иначе две одинаковые
+        // ночи, сведённые в разном порядке ввода, дают разные архивы.
         val voteProtected = byKind[ActionKind.PROTECT_VOTE].orEmpty()
             .map { it.target }
+            .distinct()
+            .sorted()
             .toSet()
 
         // 30 — защита

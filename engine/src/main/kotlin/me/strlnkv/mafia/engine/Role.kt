@@ -12,7 +12,13 @@ enum class ActionKind { BLOCK, CHECK, PROTECT_NIGHT, PROTECT_VOTE, ATTACK }
 enum class Reveals { FACTION, EXACT_ROLE }
 
 @Serializable
-enum class TargetRule { ANY_ALIVE, NOT_SELF, NOT_SAME_AS_LAST_NIGHT }
+enum class TargetRule {
+    ANY_ALIVE,
+    NOT_SELF,
+
+    /** Не та же цель, что вчера, и не сам актор. */
+    NOT_SAME_AS_LAST_NIGHT,
+}
 
 @Serializable
 enum class Cadence { EVERY_NIGHT, ONCE_PER_GAME }
