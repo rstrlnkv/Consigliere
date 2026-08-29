@@ -1,0 +1,72 @@
+package me.strlnkv.mafia.engine
+
+object VoteResolver {
+
+    /**
+     * Голосование пошаговое: на вход уже сыгранные круги, на выход — что делать дальше.
+     *
+     * Строгость направлена по назначению. Нарушение протокола вызывающим — громкая ошибка:
+     * кругов бывает один или два, третьего не существует, потому что «поднимать всех» —
+     * это не круг, а ответ да/нет, и его принимает `afterRaiseAll`. А кривые числа от
+     * ведущего просто отбрасываются: голос за мертвеца или за место не с этого стола
+     * не должен уводить из игры никого.
+     */
+    fun next(state: GameState, rounds: List<VoteRound>): VoteStep {
+        require(rounds.size in 1..2) { "Кругов голосования бывает один или два, пришло ${rounds.size}" }
+
+        val alive = state.alivePlayers.map { it.seat }.toSet()
+        // Пустой список кандидатов означает «выставлены все» — так голосуют в первом круге.
+        // В перестрелке кандидаты — только вчерашние лидеры: тап мимо них движок не уводит.
+        val standing = rounds.last().candidates.toSet()
+        val votes = rounds.last().votes
+            .filterKeys { it in alive }
+            .filterKeys { standing.isEmpty() || it in standing }
+        val best = votes.values.maxOrNull() ?: 0
+
+        // Круг, в котором не поднялась ни одна рука, никого не уводит. Иначе перестрелка
+        // шла бы между теми, за кого не проголосовал ни один человек.
+        if (best <= 0) return VoteStep.Decided(emptyList(), VoteEnd.NOBODY_VOTED)
+
+        val leaders = votes.filterValues { it == best }.keys.sorted()
+
+        if (leaders.size == 1) {
+            val eliminated = unprotected(state, leaders)
+            val reason = if (eliminated.isEmpty()) VoteEnd.PROTECTED else VoteEnd.ELIMINATED
+            return VoteStep.Decided(eliminated, reason)
+        }
+
+        return when {
+            rounds.size == 1 -> VoteStep.Runoff(leaders)
+            state.config.raiseAllOnTie -> VoteStep.RaiseAll(leaders)
+            else -> VoteStep.Decided(emptyList(), VoteEnd.TIE_UNRESOLVED)
+        }
+    }
+
+    /**
+     * Ответ города на «поднимать всех». Возвращает список уходящих, а не `VoteStep`:
+     * это уже итог, а не вопрос «что дальше», и обещать здесь `Runoff` было бы враньём.
+     *
+     * Защиту адвоката ответ города не отменяет — иначе она обходится одним равенством.
+     */
+    fun afterRaiseAll(state: GameState, candidates: List<SeatNo>, raiseAll: Boolean): List<SeatNo> =
+        if (raiseAll) unprotected(state, candidates.sorted()) else emptyList()
+
+    /** Вес голоса: мэр голосует за двоих. Место без роли весит как обычное. */
+    fun weightOf(state: GameState, catalog: RoleCatalog, seat: SeatNo): Int {
+        val passive = state.player(seat).roleId?.let { catalog.role(it).passive }
+        return if (passive == Passive.DOUBLE_VOTE) 2 else 1
+    }
+
+    /**
+     * Потолок считается по весам, а не по головам: за столом с мэром пятеро живых
+     * законно дают шесть голосов, и сравнение с числом живых ругалось бы зря.
+     */
+    fun warnings(state: GameState, catalog: RoleCatalog, round: VoteRound): List<VoteWarning> {
+        val ceiling = state.alivePlayers.sumOf { weightOf(state, catalog, it.seat) }
+        return if (round.votes.values.sum() > ceiling) listOf(VoteWarning.MoreVotesThanPlayers)
+        else emptyList()
+    }
+
+    private fun unprotected(state: GameState, leaders: List<SeatNo>): List<SeatNo> =
+        leaders.filterNot { it in state.voteProtected }
+}

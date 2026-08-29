@@ -1,0 +1,159 @@
+package me.strlnkv.mafia.engine
+
+object NightResolver {
+
+    /**
+     * Ночь — чистая функция: состояние на начало ночи плюс заявки дают исход.
+     *
+     * `aliveSeats` снимается один раз и внутри цикла не пересчитывается. На этом держится
+     * одновременность: стрелок, погибший этой же ночью, свой выстрел всё равно доносит,
+     * а порядок ввода заявок на исход не влияет. Не «чинить» фильтрацией живых внутри цикла.
+     *
+     * Приоритеты из `Priority` описательные: порядок стадий задан здесь порядком кода,
+     * потому что стадии отличаются смыслом, а не только очерёдностью.
+     *
+     * Отказ от хода отдельного представления не имеет — ведущий просто не подаёт заявку.
+     */
+    fun resolve(state: GameState, catalog: RoleCatalog, actions: List<NightAction>): NightOutcome {
+        val aliveSeats = state.alivePlayers.map { it.seat }.toSet()
+        val live = actions.filter { it.actorSeat in aliveSeats && it.target in aliveSeats }
+
+        // 10 — блокировка.
+        //
+        // Множество считается из `live`, а не из `effective`, и в этой строке всё правило:
+        // блок нельзя заблокировать. Блокировки одновременны — иначе взаимную блокировку
+        // пришлось бы разрешать произвольным правилом вроде «выигрывает меньший номер
+        // места», ровно той зависимостью от порядка, которую запрещает комментарий
+        // к `resolve`.
+        val blocked = live
+            .filter { ability(it, catalog).action == ActionKind.BLOCK }
+            .map { it.target }
+            .filter { target ->
+                // Неблокируемая цель из отчёта выпадает целиком: ведущий не увидит,
+                // что блок был и не сработал. Осознанная потеря — расширять NightOutcome
+                // ради одного пассива дороже, чем она стоит.
+                state.player(target).roleId?.let { catalog.role(it).passive } != Passive.IMMUNE_TO_BLOCK
+            }
+            .distinct()
+            .sorted()
+            .toSet()
+
+        // Блок снимает личные заявки. Коллективный выстрел он не снимает:
+        // стреляет вся фракция, а не один заблокированный игрок.
+        val effective = live.filter { action ->
+            ability(action, catalog).actor == Actor.FACTION || action.actorSeat !in blocked
+        }
+
+        val byKind = effective.groupBy { ability(it, catalog).action }
+
+        // 20 — проверки. Список канонизируется здесь же, а не в `return`: порядок ввода
+        // на исход не влияет, и это единственное место, где об этом легко забыть.
+        val checks = byKind[ActionKind.CHECK].orEmpty()
+            .mapNotNull { action ->
+                // Место без роли соседние стадии переживают молча — блок и атака читают
+                // роль через `?.`. Проверка ведёт себя так же, а не роняет всю ночь.
+                val targetRole = state.player(action.target).roleId?.let { catalog.role(it) }
+                    ?: return@mapNotNull null
+                val revealed = when (ability(action, catalog).reveals) {
+                    Reveals.FACTION -> RevealedInfo.OfFaction(shownFaction(targetRole))
+                    Reveals.EXACT_ROLE -> RevealedInfo.OfRole(targetRole.id)
+                    null -> throw IllegalStateException("Проверка без reveals: ${action.roleId.value}")
+                }
+                CheckResult(action.actorSeat, action.target, revealed)
+            }
+            .distinct()
+            .sortedWith(compareBy({ it.checkerSeat }, { it.target }))
+
+        // PROTECT_VOTE в ночном конвейере не участвует — его читает VoteResolver назавтра.
+        // Как и blocked чуть выше, множество канонизируется здесь: иначе две одинаковые
+        // ночи, сведённые в разном порядке ввода, дают разные архивы.
+        val voteProtected = byKind[ActionKind.PROTECT_VOTE].orEmpty()
+            .map { it.target }
+            .distinct()
+            .sorted()
+            .toSet()
+
+        // 30 — защита
+        val protectors: Map<SeatNo, List<SeatNo>> = byKind[ActionKind.PROTECT_NIGHT].orEmpty()
+            .groupBy({ it.target }, { it.actorSeat })
+            .mapValues { (_, guards) -> guards.distinct().sorted() }
+
+        // 40 — атаки, одновременные. Коллективный выстрел фракции считается один раз,
+        // сколько бы её членов ни подало заявку на одну и ту же цель.
+        val attacksOn: Map<SeatNo, List<NightAction>> = byKind[ActionKind.ATTACK].orEmpty()
+            .distinctBy { shotKey(it, catalog) }
+            .groupBy { it.target }
+        val hitsByTarget: Map<SeatNo, Int> = attacksOn.mapValues { it.value.size }
+
+        val deaths = mutableListOf<Death>()
+        val absorbed = mutableListOf<AttackAbsorbed>()
+        val immortalitySpent = mutableListOf<SeatNo>()
+
+        for ((target, hits) in hitsByTarget) {
+            var remaining = hits
+
+            // Каждая защита снимает одну атаку. Защитники перебираются в порядке мест,
+            // чтобы исход не зависел от того, в каком порядке ведущий вводил заявки.
+            for (guard in protectors[target].orEmpty()) {
+                if (remaining == 0) break
+                remaining--
+                absorbed += AttackAbsorbed(target, guard)
+            }
+
+            val victim = state.player(target)
+            val passive = victim.roleId?.let { catalog.role(it).passive }
+            if (remaining > 0 && passive == Passive.SURVIVES_FIRST_ATTACK && !victim.immortalityUsed) {
+                remaining--
+                immortalitySpent += target
+            }
+
+            if (remaining > 0) {
+                // Атаки одновременны, поэтому при нескольких выстрелах на исход
+                // не должен влиять порядок ввода заявок — берём место поменьше,
+                // а не «кто ввёл последним» или «кто ввёл первым».
+                val killer = attacksOn.getValue(target).minOf { it.actorSeat }
+                deaths += Death(target, DeathCause.NIGHT_ATTACK, killer)
+            }
+        }
+
+        return NightOutcome(
+            deaths = deaths.sortedBy { it.seat },
+            checks = checks,
+            blocked = blocked,
+            absorbed = absorbed.sortedWith(compareBy({ it.target }, { it.by })),
+            immortalitySpent = immortalitySpent.sorted().toSet(),
+            voteProtected = voteProtected,
+        )
+    }
+
+    private fun shotKey(action: NightAction, catalog: RoleCatalog): Any {
+        val ability = ability(action, catalog)
+        return if (ability.actor == Actor.FACTION) {
+            FactionShot(catalog.role(action.roleId).faction, action.target)
+        } else {
+            SoloShot(action.actorSeat, action.roleId, action.abilityIndex, action.target)
+        }
+    }
+
+    private fun ability(action: NightAction, catalog: RoleCatalog): Ability =
+        catalog.role(action.roleId).abilities[action.abilityIndex]
+
+    /** Без `else`: новый пассив-маскировка должен ломать сборку, а не проходить мимо. */
+    private fun shownFaction(role: Role): Faction = when (role.passive) {
+        Passive.SHOWS_AS_RED -> Faction.RED
+        Passive.SHOWS_AS_BLACK -> Faction.BLACK
+        Passive.NONE,
+        Passive.SURVIVES_FIRST_ATTACK,
+        Passive.IMMUNE_TO_BLOCK,
+        Passive.DOUBLE_VOTE -> role.faction
+    }
+}
+
+private data class FactionShot(val faction: Faction, val target: SeatNo)
+
+private data class SoloShot(
+    val seat: SeatNo,
+    val roleId: RoleId,
+    val abilityIndex: Int,
+    val target: SeatNo,
+)

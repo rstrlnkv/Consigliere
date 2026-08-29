@@ -1,0 +1,134 @@
+package me.strlnkv.mafia.engine
+
+class Game(private val catalog: RoleCatalog) {
+
+    private val log = mutableListOf<GameEvent>()
+
+    val events: List<GameEvent> get() = log.toList()
+
+    var state: GameState = GameReducer.fold(emptyList(), catalog)
+        private set
+
+    /**
+     * Записать событие как есть, без проверок. Это дверь для воспроизведения архива;
+     * ход в живой партии делается именованным методом, который сначала проверит, что ход законен.
+     */
+    fun apply(event: GameEvent) {
+        log += event
+        state = GameReducer.reduce(state, event, catalog)
+    }
+
+    /** Собрать стол: состав, места, роли — снимок, которым партия будет читаться и годы спустя. */
+    fun start(config: TableConfig, seats: List<Seat>, roles: List<Role>) {
+        check(events.isEmpty()) { "Стол уже собран" }
+        apply(GameEvent.TableSet(config, seats, roles))
+    }
+
+    /** Раздать роли по местам, вручную или через `RoleDealer`. */
+    fun assignRoles(bySeat: Map<SeatNo, RoleId>) {
+        check(state.phase == Phase.RoleAssignment) { "Роли раздают до первой ночи, сейчас ${state.phase}" }
+        apply(GameEvent.RolesAssigned(bySeat))
+    }
+
+    /** Игрок выбывает вне ночи и голосования: решение ведущего или уход со стола. */
+    fun removePlayer(seat: SeatNo, reason: RemovalReason) {
+        requirePlayable()
+        apply(GameEvent.PlayerRemoved(seat, reason))
+    }
+
+    /** Отменяется только последнее событие: всё, что после, посчитано по несуществующей истории. */
+    fun undo() {
+        if (log.isEmpty()) return
+        log.removeAt(log.lastIndex)
+        state = GameReducer.fold(log, catalog)
+    }
+
+    /**
+     * Партия, у которой уже есть победитель, дальше не играется.
+     *
+     * `winState()` — запрос, и сам по себе он ничего не останавливает: забудь приложение
+     * его опросить, и фасад свёл бы ещё одну ночь в законченной игре. Поэтому каждый ход
+     * начинается с этой проверки, а закрыть партию можно только событием `GameFinished`.
+     */
+    private fun requirePlayable() {
+        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+        val win = winState()
+        check(win == WinState.Continue) { "Партия решена ($win), осталось записать GameFinished" }
+    }
+
+    /** Черновик ночи превращается в одно событие. До этого вызова история не менялась. */
+    fun commitNight(actions: List<NightAction>): NightOutcome {
+        requirePlayable()
+        val night = (state.phase as? Phase.Night)?.n
+            ?: throw IllegalStateException("Свести ночь можно только в ночной фазе, сейчас ${state.phase}")
+
+        // Ночь знакомства действий не содержит, и резолвер об этом не знает — он посчитает
+        // любые заявки, которые ему дадут. Осмысленность последовательности стережёт фасад.
+        require(actions.isEmpty() || NightPlanner.plan(state, catalog).isNotEmpty()) {
+            "В эту ночь никто не ходит, заявок быть не может"
+        }
+
+        val outcome = NightResolver.resolve(state, catalog, actions)
+        apply(GameEvent.NightResolved(night, actions, outcome))
+        return outcome
+    }
+
+    /**
+     * Итог голосования считает движок. Раньше список изгнанных приходил снаружи, и любой,
+     * кто забыл про защиту адвоката, писал в архив изгнание, которого по правилам не было.
+     */
+    fun commitVote(rounds: List<VoteRound>, raiseAllAnswer: Boolean? = null): VoteStep {
+        requirePlayable()
+        val day = (state.phase as? Phase.Day)?.n
+            ?: throw IllegalStateException("Голосование возможно только днём, сейчас ${state.phase}")
+        require(!(day == 1 && state.config.firstDayNoVote)) {
+            "Первый день без голосования — так настроен стол"
+        }
+
+        val step = VoteResolver.next(state, rounds)
+        val eliminated = when {
+            raiseAllAnswer != null && step is VoteStep.RaiseAll ->
+                VoteResolver.afterRaiseAll(state, step.candidates, raiseAllAnswer)
+            step is VoteStep.Decided -> step.eliminated
+            else -> throw IllegalStateException("Голосование не закончено: $step")
+        }
+
+        apply(GameEvent.VoteResolved(day, rounds, eliminated, raiseAllAnswer))
+        return step
+    }
+
+    /**
+     * День закончился без голосования: firstDayNoVote или решение ведущего.
+     * Отдельное событие, а не пустое голосование, — иначе в архиве «не голосовали»
+     * не отличить от «голосовали и никого не увели».
+     */
+    fun endDay() {
+        requirePlayable()
+        val day = (state.phase as? Phase.Day)?.n
+            ?: throw IllegalStateException("Закончить день можно только днём, сейчас ${state.phase}")
+        apply(GameEvent.DayEnded(day))
+    }
+
+    /** Закрыть партию. Единственный выход из состояния, которое запрещает `requirePlayable`. */
+    fun finish() {
+        val win = winState()
+        check(win != WinState.Continue) { "Партия ещё не решена" }
+        apply(GameEvent.GameFinished((win as? WinState.Won)?.faction))
+    }
+
+    fun winState(): WinState = WinChecker.check(state, catalog)
+
+    companion object {
+        /**
+         * Партия восстанавливается из собственных событий. Каталог берётся из `TableSet`,
+         * а не снаружи: роли могли с тех пор поменяться, а архив должен читаться как записан.
+         */
+        fun from(events: List<GameEvent>): Game {
+            val start = events.filterIsInstance<GameEvent.TableSet>().firstOrNull()
+                ?: throw IllegalArgumentException("Партия без события TableSet")
+            val game = Game(RoleCatalog.of(start.roles))
+            for (event in events) game.apply(event)
+            return game
+        }
+    }
+}
