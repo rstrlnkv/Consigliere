@@ -44,6 +44,23 @@ object NightResolver {
 
         val byKind = effective.groupBy { ability(it, catalog).action }
 
+        // 20 — проверки
+        val checks = byKind[ActionKind.CHECK].orEmpty()
+            .map { action ->
+                val targetRole = state.roleOf(action.target, catalog)
+                val revealed = when (ability(action, catalog).reveals) {
+                    Reveals.FACTION -> RevealedInfo.OfFaction(shownFaction(targetRole))
+                    Reveals.EXACT_ROLE -> RevealedInfo.OfRole(targetRole.id)
+                    null -> throw IllegalStateException("Проверка без reveals: ${action.roleId.value}")
+                }
+                CheckResult(action.actorSeat, action.target, revealed)
+            }
+
+        // PROTECT_VOTE в ночном конвейере не участвует — его читает VoteResolver назавтра
+        val voteProtected = byKind[ActionKind.PROTECT_VOTE].orEmpty()
+            .map { it.target }
+            .toSet()
+
         // 30 — защита
         val protectors: Map<SeatNo, List<SeatNo>> = byKind[ActionKind.PROTECT_NIGHT].orEmpty()
             .groupBy({ it.target }, { it.actorSeat })
@@ -83,11 +100,11 @@ object NightResolver {
 
         return NightOutcome(
             deaths = deaths.sortedBy { it.seat },
-            checks = emptyList(),
+            checks = checks,
             blocked = blocked,
             absorbed = absorbed.sortedWith(compareBy({ it.target }, { it.by })),
             immortalitySpent = immortalitySpent.sorted().toSet(),
-            voteProtected = emptySet(),
+            voteProtected = voteProtected,
         )
     }
 
@@ -102,6 +119,12 @@ object NightResolver {
 
     private fun ability(action: NightAction, catalog: RoleCatalog): Ability =
         catalog.role(action.roleId).abilities[action.abilityIndex]
+
+    private fun shownFaction(role: Role): Faction = when (role.passive) {
+        Passive.SHOWS_AS_RED -> Faction.RED
+        Passive.SHOWS_AS_BLACK -> Faction.BLACK
+        else -> role.faction
+    }
 }
 
 private data class FactionShot(val faction: Faction, val target: SeatNo)
