@@ -60,4 +60,6 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Тест читает слитый манифест: разрешения появляются при слиянии, а не в исходнике.
+    dependsOn("processDebugMainManifest")
 }
