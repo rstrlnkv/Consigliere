@@ -25,37 +25,82 @@ class RoleValidatorTest {
         priority = 20,
     )
 
+    private val attack = Ability(
+        action = ActionKind.ATTACK,
+        reveals = null,
+        target = TargetRule.NOT_SELF,
+        cadence = Cadence.EVERY_NIGHT,
+        actor = Actor.SOLO,
+        priority = 40,
+    )
+
     @Test
     fun `role without abilities is valid`() {
         assertEquals(emptyList(), RoleValidator.validate(role()))
     }
 
     @Test
+    fun `role with two well-formed abilities is valid`() {
+        assertEquals(emptyList(), RoleValidator.validate(role(check, attack)))
+    }
+
+    @Test
     fun `check without reveals is invalid`() {
-        val problems = RoleValidator.validate(role(check.copy(reveals = null)))
-        assertTrue(RoleProblem.CheckWithoutReveals in problems)
+        val faults = RoleValidator.validate(role(check.copy(reveals = null)))
+        assertTrue(RoleFault(RoleProblem.CHECK_WITHOUT_REVEALS, 0) in faults)
     }
 
     @Test
     fun `reveals on non-check ability is invalid`() {
-        val attack = check.copy(action = ActionKind.ATTACK, reveals = Reveals.FACTION, priority = 40)
-        assertTrue(RoleProblem.RevealsOnNonCheck in RoleValidator.validate(role(attack)))
+        val badAttack = check.copy(action = ActionKind.ATTACK, reveals = Reveals.FACTION, priority = 40)
+        val faults = RoleValidator.validate(role(badAttack))
+        assertTrue(RoleFault(RoleProblem.REVEALS_ON_NON_CHECK, 0) in faults)
     }
 
     @Test
     fun `priority outside one to ninety nine is invalid`() {
-        assertTrue(RoleProblem.PriorityOutOfRange in RoleValidator.validate(role(check.copy(priority = 0))))
-        assertTrue(RoleProblem.PriorityOutOfRange in RoleValidator.validate(role(check.copy(priority = 100))))
+        assertTrue(
+            RoleFault(RoleProblem.PRIORITY_OUT_OF_RANGE, 0) in
+                RoleValidator.validate(role(check.copy(priority = 0))),
+        )
+        assertTrue(
+            RoleFault(RoleProblem.PRIORITY_OUT_OF_RANGE, 0) in
+                RoleValidator.validate(role(check.copy(priority = 100))),
+        )
+    }
+
+    @Test
+    fun `priority at lower bound is accepted`() {
+        assertEquals(emptyList(), RoleValidator.validate(role(check.copy(priority = 1))))
+    }
+
+    @Test
+    fun `priority at upper bound is accepted`() {
+        assertEquals(emptyList(), RoleValidator.validate(role(check.copy(priority = 99))))
+    }
+
+    @Test
+    fun `exactly two abilities is accepted`() {
+        val faults = RoleValidator.validate(role(check, check.copy(priority = 21)))
+        assertTrue(RoleFault(RoleProblem.TOO_MANY_ABILITIES) !in faults)
     }
 
     @Test
     fun `more than two abilities is invalid`() {
-        val problems = RoleValidator.validate(role(check, check.copy(priority = 21), check.copy(priority = 22)))
-        assertTrue(RoleProblem.TooManyAbilities in problems)
+        val faults = RoleValidator.validate(role(check, check.copy(priority = 21), check.copy(priority = 22)))
+        assertTrue(RoleFault(RoleProblem.TOO_MANY_ABILITIES) in faults)
     }
 
     @Test
     fun `blank name is invalid`() {
-        assertTrue(RoleProblem.BlankName in RoleValidator.validate(role().copy(name = "  ")))
+        assertTrue(RoleFault(RoleProblem.BLANK_NAME) in RoleValidator.validate(role().copy(name = "  ")))
+    }
+
+    @Test
+    fun `two abilities each missing reveals produce two indexed faults`() {
+        val brokenCheck = check.copy(reveals = null)
+        val faults = RoleValidator.validate(role(brokenCheck, brokenCheck.copy(priority = 21)))
+        assertTrue(RoleFault(RoleProblem.CHECK_WITHOUT_REVEALS, 0) in faults)
+        assertTrue(RoleFault(RoleProblem.CHECK_WITHOUT_REVEALS, 1) in faults)
     }
 }
