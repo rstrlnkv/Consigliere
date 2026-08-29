@@ -114,6 +114,10 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 @keyframes nmpan{0%,18%{transform:translateX(6px);}82%,100%{transform:translateX(calc(60px - 100%));}}
 @media (prefers-reduced-motion:reduce){.tile.v .nm.pan span{animation:none;}}
 .tile.v .x2{font-size:10px;font-weight:600;color:var(--neutral);align-self:center;}
+.tile .note{font-size:11px;line-height:14px;font-weight:500;color:var(--inert);width:100%;text-align:center;white-space:nowrap;overflow:hidden;}
+.tile.v.busy{border-color:var(--hairline);}
+.tile.v.busy .sn,.tile.v.busy .nm{color:var(--inert);}
+.tile.sel .note{color:var(--ground);opacity:.55;}
 
 /* стопка реплик */
 .tlwrap{position:relative;margin:0 -24px;flex:0 0 auto;}
@@ -243,11 +247,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
 <header class="top">
   <h1>Шестнадцать экранов</h1>
-  <p class="standfirst">Шестнадцать экранов в двадцати шести состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
+  <p class="standfirst">Шестнадцать экранов в двадцати семи состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
   <div class="meta">
     <span>Макеты · 30.08.2026</span>
     <span>360 × 780 dp · поля 24</span>
-    <span>26 состояний · данные настоящие: стол на 10, ночь 2</span>
+    <span>27 состояний · данные настоящие: стол на 10, ночь 2</span>
   </div>
 </header>
 
@@ -1019,18 +1023,18 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="tlwrap"><div class="tl"><div class="ph on"><div class="ph-l">День 2</div><div class="ph-r now">Круг 1</div><div class="ph-r">Перестрелка</div><div class="ph-r">Поднимать всех</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Голосует</div><div class="cue-who">Город</div></div>
-          <div class="subslot"><span class="act-l"><b>Выставлены все</b> <span>· живых <span class="mono">8</span></span></span></div>
+          <div class="subslot"><span class="act-l"><b>Подано <span class="mono">6</span></b> <span>· живых <span class="mono">8</span> · не голосовали <span class="mono">2</span></span></span></div>
           <div class="qslot"><div class="q-t">Кто голосует?</div></div>
           <div class="spacer"></div>
           <div class="grid">
-            <div class="tile v"><div class="top"><span class="sn">1</span><span class="cnt">3</span></div><span class="nm">Аня</span></div>
+            <div class="tile v"><div class="top"><span class="sn">1</span><span class="cnt">3</span></div><span class="nm">Аня</span><span class="note">2 · 5 · 9</span></div>
             <div class="tile v"><div class="top"><span class="sn">2</span><span class="cnt inertc">—</span></div><span class="nm">Кирилл</span></div>
             <div class="tile dead v"><div class="top"><span class="sn">3</span></div><span class="nm">Даша</span></div>
             <div class="tile v"><div class="top"><span class="sn">4</span><span class="cnt inertc">—</span></div><span class="nm">Олег</span></div>
             <div class="tile v"><div class="top"><span class="sn">5</span><span class="cnt inertc">—</span></div><span class="nm">Настя</span></div>
             <div class="tile dead v"><div class="top"><span class="sn">6</span></div><span class="nm">Лена</span></div>
-            <div class="tile v"><div class="top"><span class="sn">7</span><span class="x2">×2</span><span class="cnt">4</span></div><span class="nm">Глеб</span></div>
-            <div class="tile v"><div class="top"><span class="sn">8</span><span class="cnt">1</span></div><span class="nm">Марк</span></div>
+            <div class="tile v"><div class="top"><span class="sn">7</span><span class="x2">×2</span><span class="cnt">4</span></div><span class="nm">Глеб</span><span class="note">4 · 8</span></div>
+            <div class="tile v"><div class="top"><span class="sn">8</span><span class="cnt">1</span></div><span class="nm">Марк</span><span class="note">1</span></div>
             <div class="tile v"><div class="top"><span class="sn">9</span><span class="cnt inertc">—</span></div><span class="nm">Ира</span></div>
             <div class="tile v"><div class="top"><span class="sn">10</span><span class="cnt inertc">—</span></div><span class="nm pan"><span>Александра</span></span></div>
           </div>
@@ -1050,44 +1054,81 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">11 · Голосование</div>
-        <div class="d"><b>Плитка перевёрнута, а сетка — нет.</b> В первой версии цифра уходила влево, а счёт занимал правую половину, и имени оставалось 34 dp — не помещался никто длиннее «Иры». Теперь цифра и счёт стоят одной строкой сверху, имя идёт под ними во всю ширину: <b>66 dp.</b> Замеры по Golos 13 sp: «Ира» 24, «Кирилл» 48, «Светлана» 58, «Александра» 78. <b>Переходить на три колонки не понадобилось</b>, и это важнее, чем кажется: геометрия обязана совпадать с ночной, иначе выученная за первые десять минут позиция места 7 перестаёт работать ровно там, где ошибка дороже всего.<br><br><b>Место 10 — «Александра»: имя не влезает и потому едет.</b> 78 dp против 66, обрезок «Алекса…» читается хуже, чем его отсутствие, и врёт про длину. Поэтому имя проезжает внутри плитки — маятником, 7 с в одну сторону, с паузами на концах, и только у тех плиток, где оно действительно не поместилось.<br><br><b>Ход не доезжает до краёв на 6 dp с каждой стороны,</b> и края растушёваны на 7 dp. Иначе движение упирается точно в границу плитки: буква встаёт вплотную к контуру, останавливается там на секунду, и это читается как обрезка, а не как пауза. Отступ превращает край плитки в поле, из-за которого имя выезжает, — а поле объясняет, что текста больше, чем видно.<br><br><b>Это единственная петлевая анимация во всём приложении</b>, и она может тут быть по одной причине: <b>голосование — дневная фаза.</b> Свет в комнате включён, стол говорит вслух, ведущий смотрит на людей. Запрет на петли из §5 защищает ночные экраны, где любое повторяющееся движение — маяк в темноте; днём этой цены нет. При <code>reduceMotion</code> движение выключается, и имя показывается началом.<br><br><b>«Город отказывается голосовать» — вход в отдельный вопрос, а не цель в сетке.</b> Строка под сеткой открывает его, счётчика в ней нет: считать руки нужно там, где сетка не мешает, и это экран 11b. Контрол появляется, только если на настройке стола включён <code>skipVoteOnMajority</code> — не всякий стол играет по этому правилу.<br><br>Числа сходятся по головам: Аня 3, Глеб 4 весом ×2 (то есть двое), Марк 1 — шесть избирателей из восьми живых. Строка «Отдано 6 из 8» это и проверяет: один человек — один голос, а вес мэра к числу голосующих не относится.<br><br>Лента наверху — те же круги голосования, что шаги ночью: «Круг 1» горит, «Перестрелка» и «Поднимать всех» ждут и потухнут, если не понадобятся. Один и тот же индикатор на все экраны партии.<br><br>Та же геометрия, тот же размер, то же место. <b>Ноль голосов рисуется прочерком, а не нулём</b> — значит любая светящаяся цифра означает, что голоса есть, и ведущий ищет глазами свет, а не читает числа. У мэра «×2», его нажатие добавляет два (<code>weightOf</code>). Нажатие = +1; снятие живёт одной кнопкой «отменить голос» внизу, потому что просчёты случаются в момент, а не через три места.</div>
+        <div class="d"><b>Плитка перевёрнута, а сетка — нет.</b> В первой версии цифра уходила влево, а счёт занимал правую половину, и имени оставалось 34 dp — не помещался никто длиннее «Иры». Теперь цифра и счёт стоят одной строкой сверху, имя идёт под ними во всю ширину: <b>66 dp.</b> Замеры по Golos 13 sp: «Ира» 24, «Кирилл» 48, «Светлана» 58, «Александра» 78. <b>Переходить на три колонки не понадобилось</b>, и это важнее, чем кажется: геометрия обязана совпадать с ночной, иначе выученная за первые десять минут позиция места 7 перестаёт работать ровно там, где ошибка дороже всего.<br><br><b>Место 10 — «Александра»: имя не влезает и потому едет.</b> 78 dp против 66, обрезок «Алекса…» читается хуже, чем его отсутствие, и врёт про длину. Поэтому имя проезжает внутри плитки — маятником, 7 с в одну сторону, с паузами на концах, и только у тех плиток, где оно действительно не поместилось.<br><br><b>Ход не доезжает до краёв на 6 dp с каждой стороны,</b> и края растушёваны на 7 dp. Иначе движение упирается точно в границу плитки: буква встаёт вплотную к контуру, останавливается там на секунду, и это читается как обрезка, а не как пауза. Отступ превращает край плитки в поле, из-за которого имя выезжает, — а поле объясняет, что текста больше, чем видно.<br><br><b>Это единственная петлевая анимация во всём приложении</b>, и она может тут быть по одной причине: <b>голосование — дневная фаза.</b> Свет в комнате включён, стол говорит вслух, ведущий смотрит на людей. Запрет на петли из §5 защищает ночные экраны, где любое повторяющееся движение — маяк в темноте; днём этой цены нет. При <code>reduceMotion</code> движение выключается, и имя показывается началом.<br><br><b>Плитка несёт, кто именно отдал голос.</b> Под именем — номера мест голосовавших: «2 · 5 · 9». Это не украшение: голоса вводятся поимённо, и ведущий должен видеть чужой голос там же, где считает свой. Ноль голосов по-прежнему прочерк, а не ноль — любая светящаяся цифра означает, что голоса есть.<br><br><b>«Город отказывается голосовать» — вход в третий вопрос дня.</b> Строка под сеткой открывает лист (экран 11c), счётчика в ней нет. Контрол появляется, только если на настройке стола включён <code>skipVoteOnMajority</code> — не всякий стол играет по этому правилу.<br><br>Шапка повторяет то, что считает движок: «Подано 6 · живых 8 · не голосовали 2». Третье число — самое полезное: оно говорит, ждать ли ещё рук, и обнуляется само.<br><br>Лента наверху — те же круги голосования, что шаги ночью: «Круг 1» горит, «Перестрелка» и «Поднимать всех» ждут и потухнут, если не понадобятся. Один и тот же индикатор на все экраны партии.<br><br>Та же геометрия, тот же размер, то же место. <b>Ноль голосов рисуется прочерком, а не нулём</b> — значит любая светящаяся цифра означает, что голоса есть, и ведущий ищет глазами свет, а не читает числа. У мэра «×2», его нажатие добавляет два (<code>weightOf</code>). Нажатие = +1; снятие живёт одной кнопкой «отменить голос» внизу, потому что просчёты случаются в момент, а не через три места.</div>
       </div>
     </div>
 
-    <!-- 11b Отказ от голосования -->
+    <!-- 11b Лист выбора голосующих -->
     <div class="plate">
       <div class="phone">
-        <div class="status"><span>22:21</span><span>День 2</span></div>
-        <div class="body">
-          <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph on"><div class="ph-l">День 2</div><div class="ph-r">Круг 1</div><div class="ph-r now">Отказ</div><div class="ph-r">Перестрелка</div></div></div></div>
-          <div style="height:28px"></div>
-          <div class="cueslot"><div class="cue-do">Отказывается</div><div class="cue-who">Город</div></div>
-          <div class="subslot"><span class="act-l"><b>По головам</b> <span>· мэр весит один</span></span></div>
-          <div class="qslot"><div class="q-t">Кто против голосования?</div></div>
+        <div class="status"><span>22:20</span><span>День 2</span></div>
+        <div class="body" style="background:var(--raised)">
+          <div style="height:22px"></div>
+          <div class="cueslot"><div class="cue-do">Голосуют</div><div class="cue-who">За место 7</div></div>
+          <div class="subslot"><span class="act-l"><b>Глеб</b> <span>· уже подано <span class="mono">4</span></span></span></div>
+          <div class="qslot"><div class="q-t">Отметь все поднятые руки</div></div>
           <div class="spacer"></div>
-          <div style="display:flex;align-items:center;justify-content:center;gap:28px">
-            <div class="circ" style="width:56px;height:56px;border-radius:28px;flex:0 0 56px;font-size:24px">−</div>
-            <div style="text-align:center;min-width:96px">
-              <div class="mono" style="font-size:72px;line-height:74px;font-weight:500;font-variant-numeric:tabular-nums">4</div>
-              <div class="l-t" style="margin-top:6px">из <span class="mono">8</span> живых</div>
-            </div>
-            <div class="circ" style="width:56px;height:56px;border-radius:28px;flex:0 0 56px;font-size:24px">+</div>
+          <div class="grid">
+            <div class="tile busy" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">1</span><span class="nm">Аня</span><span class="note">→ 7</span></div>
+            <div class="tile busy" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">2</span><span class="nm">Кирилл</span><span class="note">→ 7</span></div>
+            <div class="tile dead" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">3</span><span class="nm">Даша</span></div>
+            <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">4</span><span class="nm">Олег</span></div>
+            <div class="tile busy" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">5</span><span class="nm">Настя</span><span class="note">→ 8</span></div>
+            <div class="tile dead" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">6</span><span class="nm">Лена</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">7</span><span class="nm">Глеб</span><span class="note" style="color:#F2D98C">×2</span></div>
+            <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">8</span><span class="nm">Марк</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">9</span><span class="nm">Ира</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">10</span><span class="nm pan"><span>Александра</span></span></div>
           </div>
-          <div style="height:18px"></div>
-          <div style="text-align:center"><span class="m-t">Нужно строго больше половины — от <span class="mono">5</span></span></div>
+          <div style="height:14px"></div>
+          <div style="text-align:center"><span class="m-t">Отдавшие голос другому стоят дырами со стрелкой, куда он ушёл</span></div>
           <div class="spacer"></div>
-          <div style="display:flex;gap:12px;align-items:flex-start;padding-bottom:20px">
-            <div style="flex:1">
-              <div class="errbox"><div class="b-t" style="font-size:15px;line-height:21px">Рук <span class="mono">4</span> из <span class="mono">8</span>. Половины мало.</div></div>
-            </div>
-            <button class="b dead b-m" style="padding:0 20px">Закрыть день</button>
+          <div style="display:flex;gap:12px;padding-bottom:20px">
+            <button class="b o b-m" style="flex:1;padding:0">Отмена</button>
+            <button class="b b-m" style="flex:1;padding:0">Готово · 2</button>
           </div>
         </div>
       </div>
       <div class="cap">
-        <div class="t">11b · Город отказывается голосовать</div>
-        <div class="d">Отдельный вопрос, а не одиннадцатая цель в сетке. Так его и описывает спека: <b>ведущий открывает его своей кнопкой, считает поднятые руки и подводит итог</b> — здесь важно сколько рук, а не чьи, поэтому сетки мест на экране нет вовсе.<br><br><b>Порог — строго больше половины, по головам.</b> В движке это <code>votesFor * 2 &gt; alive</code>: сравнение через умножение, а не через половину, потому что половина нечётного стола не целая и любая её запись целыми требует решить, куда девать остаток. На восьмерых нужно пять, и четыре — это ровно половина, то есть мало. Экран пишет порог словами и числом: «строго больше половины — от 5».<br><br><b>Мэр весит один.</b> <code>DOUBLE_VOTE</code> — привилегия в споре о том, <em>кого</em> увести, а не в вопросе, <em>состоится ли выбор</em>. Подпись «по головам · мэр весит один» стоит на экране постоянно, а не всплывает при споре: правило, о котором вспоминают только когда оно уже нарушено, — плохое правило.<br><br>Кнопка «Закрыть день» мертва, пока порог не взят, а причина под ней — обычным текстом с левой линейкой. Тот же приём, что на настройке стола: <b>мёртвый путь вперёд громче красной строки.</b> Исход пишется отдельным событием <code>VoteSkipped</code>, а не пустым результатом голосования: «город отказался» и «голосовали, никого не увели» — разные вещи и для разбора, и для статистики.</div>
+        <div class="t">11b · Лист выбора голосующих</div>
+        <div class="d">Тап по кандидату открывает <b>тот же самый <code>SeatGrid</code></b>, только вопрос другой: не «кому», а «кто». Геометрия не меняется третий раз подряд — раздача, ночь, голосование и этот лист стоят на одной сетке, и место 7 всегда там же.<br><br><b>Поимённый ввод вместо счётчика — не украшение.</b> Он физически не даёт одному человеку проголосовать дважды: место, уже отдавшее руку, гаснет и получает стрелку с номером, куда голос ушёл. Ведущий видит не только что место недоступно, но и почему, — и может снять голос там, а не гадать, куда делся десятый.<br><br><b>Побочный выигрыш, который стоит назвать:</b> предупреждение «голосов больше, чем игроков» становится недостижимым. Оно осталось в §11 продуктовой спеки как страховка от просчёта, но структура ввода делает просчёт невозможным. Это второй такой случай после приоритета в редакторе ролей: <b>правильная модель ввода отменяет валидацию, а не дополняет её.</b><br><br>Лист живёт на <code>surfaceContainerHigh</code> — второе и последнее место с высотой во всём приложении, после доски. Он перекрывает экран целиком, и подложка обязана отличаться, иначе непонятно, что назад есть куда.</div>
+      </div>
+    </div>
+
+    <!-- 11c Отказ от голосования -->
+    <div class="plate">
+      <div class="phone">
+        <div class="status"><span>22:20</span><span>День 2</span></div>
+        <div class="body" style="background:var(--raised)">
+          <div style="height:22px"></div>
+          <div class="cueslot"><div class="cue-do">Отказывается</div><div class="cue-who">Город</div></div>
+          <div class="subslot"><span class="act-l"><b>По головам</b> <span>· мэр весит один</span></span></div>
+          <div class="qslot"><div class="q-t">Отметь все поднятые руки</div></div>
+          <div class="spacer"></div>
+          <div class="grid">
+            <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">1</span><span class="nm">Аня</span></div>
+            <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">2</span><span class="nm">Кирилл</span></div>
+            <div class="tile dead" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">3</span><span class="nm">Даша</span></div>
+            <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">4</span><span class="nm">Олег</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">5</span><span class="nm">Настя</span></div>
+            <div class="tile dead" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">6</span><span class="nm">Лена</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">7</span><span class="nm">Глеб</span><span class="note" style="color:#F2D98C">×2</span></div>
+            <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">8</span><span class="nm">Марк</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">9</span><span class="nm">Ира</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">10</span><span class="nm pan"><span>Александра</span></span></div>
+          </div>
+          <div style="height:14px"></div>
+          <div style="text-align:center"><span class="m-t">Нужно строго больше половины — от <span class="mono">5</span> из <span class="mono">8</span></span></div>
+          <div class="spacer"></div>
+          <div style="display:flex;gap:12px;padding-bottom:20px">
+            <button class="b o b-m" style="flex:1;padding:0">Отмена</button>
+            <button class="b b-m" style="flex:1;padding:0">Готово · 4</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">11c · Город отказывается голосовать</div>
+        <div class="d">Тот же лист, третий вопрос. Я предлагал здесь счётчик рук без сетки — движку личности не нужны, он принимает <code>votesFor: Int</code>. <b>Ветка <code>app</code> возразила, и возражение оказалось сильнее:</b> поимённый ввод не даёт проголосовать дважды, а на столе из двенадцати с поднятыми руками просчитаться — самая частая ошибка вечера. Плюс единая модель ввода на все три вопроса дня учится один раз, а не три.<br><br>Счётчик был проще; список — надёжнее и однороднее. Поэтому здесь список.<br><br><b>Порог — строго больше половины, по головам:</b> в движке это <code>votesFor * 2 &gt; alive</code>, сравнение через умножение, потому что половина нечётного стола не целая и любая её запись целыми требует решить, куда девать остаток. На восьмерых нужно пять; четыре — ровно половина, то есть мало. Кнопка «Готово · 4» подтверждает отметки, а не закрывает день: порог считает движок, и при четырёх он вернёт «не набралось».<br><br><b>Мэр весит один</b>, и подпись про это стоит на экране постоянно. <code>DOUBLE_VOTE</code> — привилегия в споре о том, <em>кого</em> увести, а не в вопросе, <em>состоится ли выбор</em>. Правило, о котором вспоминают только когда оно уже нарушено, — плохое правило.</div>
       </div>
     </div>
 
