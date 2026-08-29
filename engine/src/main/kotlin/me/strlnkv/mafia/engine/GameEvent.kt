@@ -27,10 +27,16 @@ sealed interface GameEvent {
         val outcome: NightOutcome,
     ) : GameEvent
 
+    /**
+     * `raiseAllAnswer` — ответ города на «поднимать всех», null если до вопроса не дошло.
+     * Без него архив не отличает «город не поднял» от «вопроса не задавали», и день
+     * перестаёт выводиться из собственной записи.
+     */
     data class VoteResolved(
         val day: Int,
         val rounds: List<VoteRound>,
         val eliminated: List<SeatNo>,
+        val raiseAllAnswer: Boolean? = null,
     ) : GameEvent
 
     /** День закончился без голосования — firstDayNoVote или ведущий так решил. */
