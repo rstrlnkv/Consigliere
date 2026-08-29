@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.engine
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -20,6 +21,7 @@ sealed interface GameEvent {
      * самодельную роль — и пересчёт старой партии даёт другой исход или падает.
      */
     @Serializable
+    @SerialName("TableSet")
     data class TableSet(
         val config: TableConfig,
         val seats: List<Seat>,
@@ -27,9 +29,11 @@ sealed interface GameEvent {
     ) : GameEvent
 
     @Serializable
+    @SerialName("RolesAssigned")
     data class RolesAssigned(val bySeat: Map<SeatNo, RoleId>) : GameEvent
 
     @Serializable
+    @SerialName("NightResolved")
     data class NightResolved(
         val night: Int,
         val actions: List<NightAction>,
@@ -42,6 +46,7 @@ sealed interface GameEvent {
      * перестаёт выводиться из собственной записи.
      */
     @Serializable
+    @SerialName("VoteResolved")
     data class VoteResolved(
         val day: Int,
         val rounds: List<VoteRound>,
@@ -51,12 +56,15 @@ sealed interface GameEvent {
 
     /** День закончился без голосования — firstDayNoVote или ведущий так решил. */
     @Serializable
+    @SerialName("DayEnded")
     data class DayEnded(val day: Int) : GameEvent
 
     @Serializable
+    @SerialName("PlayerRemoved")
     data class PlayerRemoved(val seat: SeatNo, val reason: RemovalReason) : GameEvent
 
     /** winner = null — ничья: живых не осталось. */
     @Serializable
+    @SerialName("GameFinished")
     data class GameFinished(val winner: Faction?) : GameEvent
 }

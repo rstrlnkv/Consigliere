@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.engine
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -13,8 +14,10 @@ data class NightAction(
 @Serializable
 sealed interface RevealedInfo {
     @Serializable
+    @SerialName("OfFaction")
     data class OfFaction(val faction: Faction) : RevealedInfo
     @Serializable
+    @SerialName("OfRole")
     data class OfRole(val roleId: RoleId) : RevealedInfo
 }
 

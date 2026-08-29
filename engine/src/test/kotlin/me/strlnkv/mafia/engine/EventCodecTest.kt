@@ -3,6 +3,8 @@ package me.strlnkv.mafia.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class EventCodecTest {
 
@@ -54,6 +56,33 @@ class EventCodecTest {
             "\"version\":${Engine.SCHEMA_VERSION + 1}",
         )
         assertFailsWith<IllegalArgumentException> { EventCodec.decode(future) }
+    }
+
+    @Test
+    fun `a defaulted field is written out, not left to the reader`() {
+        // Round trip это не поймает: без encodeDefaults поле просто исчезает из JSON,
+        // а декодер подставляет тот же дефолт. Проверять надо сам архив — иначе смысл
+        // поля начнёт зависеть от того, каким дефолт будет через год.
+        val json = EventCodec.encode(events)
+        assertTrue(json.contains("\"raiseAllAnswer\""), "поле со значением по умолчанию должно попасть в архив")
+    }
+
+    @Test
+    fun `an older schema version is still readable`() {
+        // Обещание модуля: читать всё, что он и его прошлые версии когда-либо писали.
+        val older = EventCodec.encode(events).replace(
+            "\"version\":${Engine.SCHEMA_VERSION}",
+            "\"version\":0",
+        )
+        assertEquals(events, EventCodec.decode(older))
+    }
+
+    @Test
+    fun `event names in the archive do not depend on class names`() {
+        val json = EventCodec.encode(events)
+        assertTrue(json.contains("\"type\":\"TableSet\""))
+        assertTrue(json.contains("\"type\":\"NightResolved\""))
+        assertFalse(json.contains("me.strlnkv.mafia.engine"), "имя пакета в архиве делает переименование миграцией")
     }
 
     @Test
