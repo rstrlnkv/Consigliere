@@ -123,7 +123,11 @@ class Game(private val catalog: RoleCatalog) {
      * не набравший большинства, нельзя — это правило игры, а не совет ведущему.
      *
      * `rounds` — круги, сыгранные до отказа, если голосование уже шло: они были,
-     * и в архиве им место.
+     * и в архиве им место. Их не больше двух: третьего круга протокол не знает
+     * (`VoteResolver.next` на нём падает), и расклад, которого законная игра не
+     * производит, в архив попадать не должен — читатели архива вправе рассчитывать
+     * на два круга. Терпимость к кривому вводу оставлена свёртке, которой нужно
+     * уметь переиграть любую записанную историю.
      */
     fun skipVote(votesFor: Int, rounds: List<VoteRound> = emptyList()) {
         requirePlayable()
@@ -133,6 +137,9 @@ class Game(private val catalog: RoleCatalog) {
             "Первый день без голосования — так настроен стол"
         }
         require(state.config.skipVoteOnMajority) { "Пропуск дня выключен в составе стола" }
+        require(rounds.size <= 2) {
+            "Кругов голосования до отказа бывает не больше двух, пришло ${rounds.size}"
+        }
         require(votesFor in 0..state.alivePlayers.size) {
             "За пропуск $votesFor голосов при ${state.alivePlayers.size} живых"
         }

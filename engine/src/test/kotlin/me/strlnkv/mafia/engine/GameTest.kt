@@ -267,6 +267,35 @@ class GameTest {
     }
 
     @Test
+    fun `a skip with more rounds than the vote allows is refused`() {
+        // Третьего круга протокол не знает — `VoteResolver.next` на нём падает. Значит
+        // расклад с тремя кругами законная игра не производит, и в архиве ему не место:
+        // карточка партии и статистика вправе рассчитывать на два круга.
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+        val round = VoteRound(listOf(seat(2), seat(3)), mapOf(seat(2) to 2, seat(3) to 2))
+
+        val failure = assertFailsWith<IllegalArgumentException> {
+            game.skipVote(votesFor = 4, rounds = List(3) { round })
+        }
+
+        assertTrue("не больше двух" in failure.message.orEmpty(), "ошибка должна называть правило: ${failure.message}")
+        assertTrue(game.events.none { it is GameEvent.VoteSkipped }, "в архиве ничего не осталось")
+    }
+
+    @Test
+    fun `a skip after none, one or two rounds carries`() {
+        // Парой к проверке выше: она обязана отсекать третий круг и только его.
+        val round = VoteRound(listOf(seat(2), seat(3)), mapOf(seat(2) to 2, seat(3) to 2))
+
+        for (played in 0..2) {
+            val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
+            game.skipVote(votesFor = 4, rounds = List(played) { round })
+
+            assertEquals(played, (game.events.last() as GameEvent.VoteSkipped).rounds.size)
+        }
+    }
+
+    @Test
     fun `a skip is refused at night`() {
         val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
         game.skipVote(votesFor = 4)
