@@ -11,8 +11,17 @@ object VoteResolver {
      * и вызывающий крутился бы вечно.
      */
     fun next(state: GameState, rounds: List<VoteRound>): VoteStep {
-        val last = rounds.lastOrNull() ?: return VoteStep.Decided(emptyList())
-        val best = last.votes.values.maxOrNull() ?: return VoteStep.Decided(emptyList())
+        // Пустой список — не «день кончился ничем», а вопрос не по адресу.
+        // Возвращать на него Decided значило бы выдать два разных факта одним значением.
+        require(rounds.isNotEmpty()) { "Спрашивать резолвер до первого круга нечего" }
+
+        val last = rounds.last()
+        val best = last.votes.values.maxOrNull() ?: 0
+
+        // Круг, в котором не поднялась ни одна рука, никого не уводит. Иначе перестрелка
+        // шла бы между теми, за кого не проголосовал ни один человек.
+        if (best == 0) return VoteStep.Decided(emptyList())
+
         val leaders = last.votes.filterValues { it == best }.keys.sorted()
 
         if (leaders.size == 1) return decide(state, leaders)
@@ -34,9 +43,15 @@ object VoteResolver {
         return if (passive == Passive.DOUBLE_VOTE) 2 else 1
     }
 
-    fun warnings(state: GameState, round: VoteRound): List<VoteWarning> =
-        if (round.votes.values.sum() > state.alivePlayers.size) listOf(VoteWarning.MoreVotesThanPlayers)
+    /**
+     * Потолок считается по весам, а не по головам: за столом с мэром пятеро живых
+     * законно дают шесть голосов, и сравнение с `alivePlayers.size` ругалось бы зря.
+     */
+    fun warnings(state: GameState, catalog: RoleCatalog, round: VoteRound): List<VoteWarning> {
+        val ceiling = state.alivePlayers.sumOf { weightOf(it.seat, state, catalog) }
+        return if (round.votes.values.sum() > ceiling) listOf(VoteWarning.MoreVotesThanPlayers)
         else emptyList()
+    }
 
     private fun decide(state: GameState, leaders: List<SeatNo>): VoteStep =
         VoteStep.Decided(leaders.filterNot { it in state.voteProtected })

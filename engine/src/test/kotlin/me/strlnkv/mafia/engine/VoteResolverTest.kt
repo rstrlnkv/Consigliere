@@ -2,6 +2,7 @@ package me.strlnkv.mafia.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class VoteResolverTest {
 
@@ -93,7 +94,30 @@ class VoteResolverTest {
 
     @Test
     fun `vote count above the living is reported as a warning`() {
-        val warnings = VoteResolver.warnings(table, round(1 to 4, 2 to 4))
+        val warnings = VoteResolver.warnings(table, catalog, round(1 to 4, 2 to 4))
         assertEquals(listOf(VoteWarning.MoreVotesThanPlayers), warnings)
+    }
+
+    @Test
+    fun `a mayor does not trigger the vote-count warning`() {
+        // Пятеро живых, один из них мэр: законный потолок шесть, а не пять.
+        val withMayor = gameWith(listOf(
+            BuiltInRoles.MAFIA, BuiltInRoles.MAYOR, BuiltInRoles.CIVILIAN,
+            BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        assertEquals(emptyList(), VoteResolver.warnings(withMayor, catalog, round(1 to 6)))
+        assertEquals(
+            listOf(VoteWarning.MoreVotesThanPlayers),
+            VoteResolver.warnings(withMayor, catalog, round(1 to 7)),
+        )
+    }
+
+    @Test
+    fun `a round nobody voted in eliminates nobody`() {
+        assertEquals(VoteStep.Decided(emptyList()), VoteResolver.next(table, listOf(round(1 to 0, 2 to 0))))
+    }
+
+    @Test
+    fun `asking before the first round is refused`() {
+        assertFailsWith<IllegalArgumentException> { VoteResolver.next(table, emptyList()) }
     }
 }
