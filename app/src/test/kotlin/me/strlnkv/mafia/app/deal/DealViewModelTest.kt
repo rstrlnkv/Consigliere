@@ -78,8 +78,31 @@ class DealViewModelTest {
     }
 
     @Test
-    fun `app mode deals exactly the roster, every seat gets a role`() {
+    fun `app mode view model has a full deal the moment it is built, no dealByApp needed`() {
+        // Именно этот пробел и был багом: раньше только тест вызывал `dealByApp()`, а
+        // экран получал пустое `appAssignments`. Тут намеренно нет вызова `dealByApp()` —
+        // проверяется, что раздача происходит сама, как только модель построена.
         val vm = appVm()
+
+        assertEquals(seats.map { it.no }.toSet(), vm.state.appAssignments.keys)
+        assertEquals(roster, vm.state.appAssignments.values.groupingBy { it }.eachCount())
+    }
+
+    @Test
+    fun `manual mode view model has no deal on construction`() {
+        // Ручной режим ждёт руки ведущего: карты уже розданы физически, и раздача в init
+        // здесь была бы неверна — `manualAssignments` должен остаться пустым до первого
+        // `assignManual`.
+        val vm = manualVm()
+
+        assertTrue(vm.state.manualAssignments.isEmpty())
+        assertTrue(vm.state.appAssignments.isEmpty())
+    }
+
+    @Test
+    fun `dealByApp redeals, still producing a full deal matching the roster`() {
+        val vm = appVm()
+
         vm.dealByApp()
 
         assertEquals(seats.map { it.no }.toSet(), vm.state.appAssignments.keys)
@@ -87,12 +110,12 @@ class DealViewModelTest {
     }
 
     @Test
-    fun `two deals with different seeds deal differently`() {
+    fun `two view models with different seeds deal differently`() {
         val bigRoster = mapOf(BuiltInRoles.MAFIA to 3, BuiltInRoles.CIVILIAN to 7)
         val bigSeats = (1..10).map { Seat(SeatNo(it), "И$it") }
 
-        val a = DealViewModel(bigSeats, bigRoster, catalog, DealMode.APP_DEALS, Random(1)).apply { dealByApp() }
-        val b = DealViewModel(bigSeats, bigRoster, catalog, DealMode.APP_DEALS, Random(2)).apply { dealByApp() }
+        val a = DealViewModel(bigSeats, bigRoster, catalog, DealMode.APP_DEALS, Random(1))
+        val b = DealViewModel(bigSeats, bigRoster, catalog, DealMode.APP_DEALS, Random(2))
 
         assertFalse(a.state.appAssignments == b.state.appAssignments)
     }
@@ -100,7 +123,6 @@ class DealViewModelTest {
     @Test
     fun `a role counts as shown only after the long press, and finishing requires showing everyone`() {
         val vm = appVm()
-        vm.dealByApp()
         assertFalse(vm.state.appDealCanFinish)
 
         vm.markShown(SeatNo(1))
@@ -114,7 +136,6 @@ class DealViewModelTest {
     @Test
     fun `finish in app mode refuses until everyone has seen their role`() {
         val vm = appVm()
-        vm.dealByApp()
 
         assertFailsWith<IllegalStateException> { vm.finish() }
     }
@@ -122,7 +143,6 @@ class DealViewModelTest {
     @Test
     fun `walking the seats in app mode advances one at a time and stops at the last`() {
         val vm = appVm()
-        vm.dealByApp()
         assertEquals(SeatNo(1), vm.state.currentSeat?.no)
 
         vm.advance()
