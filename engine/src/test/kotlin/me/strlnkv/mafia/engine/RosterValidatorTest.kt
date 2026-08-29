@@ -63,6 +63,17 @@ class RosterValidatorTest {
     }
 
     @Test
+    fun `a broken roster is not also judged for balance`() {
+        // Охрана errors.isEmpty(): доля чёрных от числа, которое не сходится с составом,
+        // ничего не значит, и ругать за баланс стол, который всё равно не начнётся, незачем.
+        val roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 5)
+        val report = RosterValidator.validate(roster, 10, catalog)
+
+        assertTrue(RosterError.CountMismatch in report.errors)
+        assertEquals(emptyList(), report.warnings)
+    }
+
+    @Test
     fun `warnings do not block the game`() {
         val roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 9)
         assertEquals(emptyList(), RosterValidator.validate(roster, 10, catalog).errors)

@@ -25,6 +25,8 @@ object RosterSuggester {
         if (blackLeft > 0) roster[BuiltInRoles.MAFIA] = blackLeft
 
         roster[BuiltInRoles.SHERIFF] = 1
+        // Десятка выпадает из правила намеренно: это классический спортивный стол
+        // (дон, две мафии, шериф, шесть мирных), и доктора в нём нет.
         if (playerCount >= 7 && playerCount != 10) roster[BuiltInRoles.DOCTOR] = 1
         if (playerCount >= 14) roster[BuiltInRoles.BODYGUARD] = 1
         if (playerCount >= 11) roster[BuiltInRoles.MANIAC] = 1
