@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,8 +75,13 @@ fun MafiaApp(data: MafiaData) {
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
+        // Начиная с API 35 система сама рисует контент под строкой состояния и жестовой
+        // полосой — таргет compileSdk/targetSdk 37 включает это без спроса. Без явного
+        // отступа заголовок верхнего экрана оказывается буквально под часами. Ширма —
+        // исключение: она обязана закрывать экран целиком, включая полосу состояния.
         Box(modifier = Modifier.fillMaxSize()) {
-            when (appState.screen) {
+            Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+                when (appState.screen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { mainViewModel.refresh() }
@@ -132,6 +138,7 @@ fun MafiaApp(data: MafiaData) {
                 Screen.NightSummary -> PlaceholderScreen("Разбор ночи")
                 Screen.Vote -> PlaceholderScreen("Голосование")
                 Screen.GameOver -> PlaceholderScreen("Итог партии", onTap = { returnToMain() })
+                }
             }
 
             if (appState.shielded) {
