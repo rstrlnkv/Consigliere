@@ -115,4 +115,16 @@ class RoleValidatorTest {
         )
         assertTrue(RoleFault(RoleProblem.COLLECTIVE_ONCE_PER_GAME, 0) in RoleValidator.validate(role(collective)))
     }
+
+    @Test
+    fun `collective repeat rule is invalid`() {
+        val collective = check.copy(
+            action = ActionKind.ATTACK,
+            reveals = null,
+            actor = Actor.FACTION,
+            target = TargetRule.NOT_SAME_AS_LAST_NIGHT,
+            priority = 40,
+        )
+        assertTrue(RoleFault(RoleProblem.COLLECTIVE_REPEAT_RULE, 0) in RoleValidator.validate(role(collective)))
+    }
 }

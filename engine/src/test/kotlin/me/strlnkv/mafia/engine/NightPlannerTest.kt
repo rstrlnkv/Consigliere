@@ -109,6 +109,40 @@ class NightPlannerTest {
     }
 
     @Test
+    fun `a faction step may target anyone alive, including its own`() {
+        val state = gameWith(listOf(
+            BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val shot = NightPlanner.plan(state, catalog)
+            .single { catalog.role(it.roleId).abilities[it.abilityIndex].action == ActionKind.ATTACK }
+
+        // Один и тот же список, кто бы из чёрных ни подавал заявку.
+        assertEquals(listOf(seat(1), seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, shot, seat(1)))
+        assertEquals(listOf(seat(1), seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, shot, seat(2)))
+    }
+
+    @Test
+    fun `a seat outside the step is refused`() {
+        val state = gameWith(listOf(BuiltInRoles.SHERIFF, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val step = NightPlanner.plan(state, catalog).single { it.roleId == BuiltInRoles.SHERIFF }
+        assertFailsWith<IllegalArgumentException> {
+            NightPlanner.allowedTargets(state, catalog, step, seat(3))
+        }
+    }
+
+    @Test
+    fun `two holders of one solo role share a step and are asked in turn`() {
+        val state = gameWith(listOf(
+            BuiltInRoles.DOCTOR, BuiltInRoles.DOCTOR, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val step = NightPlanner.plan(state, catalog).single { it.roleId == BuiltInRoles.DOCTOR }
+
+        assertEquals(Actor.SOLO, step.actor)
+        assertEquals(listOf(seat(1), seat(2)), step.actorSeats)
+        // Личное правило считается от каждого носителя отдельно, а не от шага.
+        assertEquals(listOf(seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, step, seat(1)))
+        assertEquals(listOf(seat(1), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, step, seat(2)))
+    }
+
+    @Test
     fun `asking for a night plan during the day is refused`() {
         val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
         val day = GameReducer.reduce(

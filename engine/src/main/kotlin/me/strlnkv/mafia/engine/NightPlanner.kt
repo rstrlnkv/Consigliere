@@ -6,6 +6,13 @@ package me.strlnkv.mafia.engine
  * Для коллективной способности `roleId` — роль-представитель: та из носителей,
  * что просыпается раньше всех. Мафия, дон и крёстный стреляют одним выстрелом,
  * и шаг у них общий.
+ *
+ * Представитель не закреплён на всю партию: умрёт носитель — представителем станет
+ * следующий. Опираться на `roleId` как на устойчивый ключ шага между ночами нельзя.
+ *
+ * `actorSeats` значит разное в зависимости от `actor`. Для `FACTION` это все живые
+ * участники одного общего действия, для `SOLO` — несколько носителей одной роли,
+ * каждого из которых ведущий спрашивает отдельно.
  */
 data class NightStep(
     val roleId: RoleId,
@@ -76,14 +83,30 @@ object NightPlanner {
             )
     }
 
+    /**
+     * Места, по которым ведущему разрешено тапнуть на этом шаге.
+     *
+     * У коллективного шага «себя» не существует: заявку подаёт фракция, а не игрок,
+     * и правило `NOT_SELF` к ней неприменимо. Считать его от места подающего значило бы
+     * выдавать разные списки на один и тот же шаг в зависимости от того, чьё место
+     * подставил экран. Поэтому команда может стрелять в кого угодно живого, включая
+     * своих: это редкий, но законный ход, и делать его нерегистрируемым движок не вправе.
+     */
     fun allowedTargets(
         state: GameState,
         catalog: RoleCatalog,
         step: NightStep,
         actorSeat: SeatNo,
     ): List<SeatNo> {
+        require(actorSeat in step.actorSeats) {
+            "Место ${actorSeat.value} не участвует в этом шаге"
+        }
+
+        val alive = state.alivePlayers.map { it.seat }
+        if (step.actor == Actor.FACTION) return alive.sorted()
+
         val ability = catalog.role(step.roleId).abilities[step.abilityIndex]
-        return state.alivePlayers.map { it.seat }
+        return alive
             .filter { target ->
                 when (ability.target) {
                     TargetRule.ANY_ALIVE -> true
