@@ -134,7 +134,7 @@ sealed interface GameEvent {
     data class VoteResolved(
         val day: Int,
         val rounds: List<VoteRound>,
-        val eliminated: SeatNo?,
+        val eliminated: List<SeatNo>,   // список: «поднять всех» уводит нескольких
     ) : GameEvent
     data class PlayerRemoved(val seat: SeatNo, val reason: RemovalReason) : GameEvent
     data class GameFinished(val winner: Faction?) : GameEvent   // null — ничья
@@ -193,10 +193,12 @@ data class TableConfig(
 
 ```kotlin
 data class NightOutcome(
-    val deaths: List<Death>,          // кто погиб и от чьей руки
-    val checks: List<CheckResult>,    // кто кого проверял и что увидел
-    val blocked: List<SeatNo>,        // чьи заявки снял блок
-    val saved: List<Save>,            // кого и от чего спасла защита
+    val deaths: List<Death>,               // кто погиб и от чьей руки
+    val checks: List<CheckResult>,         // кто кого проверял и что увидел
+    val blocked: List<SeatNo>,             // чьи заявки снял блок
+    val saves: List<Save>,                 // кого и кто спас
+    val immortalitySpent: Set<SeatNo>,     // у кого сгорело бессмертие
+    val voteProtected: Set<SeatNo>,        // кого адвокат прикрыл от изгнания
 )
 ```
 
@@ -268,7 +270,7 @@ data class NightOutcome(
 | 12 | 4 | дон + 3 мафии · шериф · доктор · 6 мирных |
 | 13 | 4 | дон + 2 мафии + путана · шериф · доктор · маньяк · 6 мирных |
 | 14 | 4 | дон + 3 мафии · шериф · доктор · телохранитель · маньяк · 6 мирных |
-| 15 | 5 | дон + 3 мафии + путана · шериф · доктор · маньяк · 7 мирных |
+| 15 | 5 | дон + 3 мафии + путана · шериф · доктор · телохранитель · маньяк · 6 мирных |
 
 Больше 15 — та же формула, лишние места уходят в мирных.
 
