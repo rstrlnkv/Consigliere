@@ -17,7 +17,26 @@ object NightResolver {
     fun resolve(state: GameState, catalog: RoleCatalog, actions: List<NightAction>): NightOutcome {
         val aliveSeats = state.alivePlayers.map { it.seat }.toSet()
         val live = actions.filter { it.actorSeat in aliveSeats && it.target in aliveSeats }
-        val byKind = live.groupBy { ability(it, catalog).action }
+
+        // 10 — блокировка
+        val blocked = live
+            .filter { ability(it, catalog).action == ActionKind.BLOCK }
+            .map { it.target }
+            .filter { target ->
+                state.player(target).roleId?.let { catalog.role(it).passive } != Passive.IMMUNE_TO_BLOCK
+            }
+            .toSet()
+
+        // Блок снимает личные заявки. Коллективный выстрел он не снимает:
+        // стреляет вся фракция, а не один заблокированный игрок.
+        val effective = live.filter { action ->
+            val ability = ability(action, catalog)
+            ability.action == ActionKind.BLOCK ||
+                ability.actor == Actor.FACTION ||
+                action.actorSeat !in blocked
+        }
+
+        val byKind = effective.groupBy { ability(it, catalog).action }
 
         // 30 — защита
         val protectors: Map<SeatNo, List<SeatNo>> = byKind[ActionKind.PROTECT_NIGHT].orEmpty()
@@ -59,7 +78,7 @@ object NightResolver {
         return NightOutcome(
             deaths = deaths.sortedBy { it.seat },
             checks = emptyList(),
-            blocked = emptySet(),
+            blocked = blocked,
             absorbed = absorbed.sortedWith(compareBy({ it.target }, { it.by })),
             immortalitySpent = immortalitySpent.sorted().toSet(),
             voteProtected = emptySet(),
