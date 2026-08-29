@@ -19,6 +19,7 @@ data class TableSetupUiState(
     val firstNightIsIntro: Boolean = true,
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
+    val skipVoteOnMajority: Boolean = false,
     val errors: List<RosterError> = emptyList(),
     val warnings: List<RosterWarning> = emptyList(),
 ) {
@@ -75,6 +76,10 @@ class TableSetupViewModel(private val catalog: RoleCatalog) {
         state = state.copy(raiseAllOnTie = value)
     }
 
+    fun setSkipVoteOnMajority(value: Boolean) {
+        state = state.copy(skipVoteOnMajority = value)
+    }
+
     fun tableConfig(): TableConfig = state.let { s ->
         TableConfig(
             roster = s.roster,
@@ -82,6 +87,7 @@ class TableSetupViewModel(private val catalog: RoleCatalog) {
             firstNightIsIntro = s.firstNightIsIntro,
             firstDayNoVote = s.firstDayNoVote,
             raiseAllOnTie = s.raiseAllOnTie,
+            skipVoteOnMajority = s.skipVoteOnMajority,
         )
     }
 

@@ -78,6 +78,17 @@ class TableSetupViewModelTest {
     }
 
     @Test
+    fun `the city may refuse to vote only when the host turns it on`() {
+        // Правило по умолчанию выключено — стол играет его, только если ведущий сам попросил.
+        val vm = vm(10)
+        assertFalse(vm.state.skipVoteOnMajority)
+        assertFalse(vm.tableConfig().skipVoteOnMajority)
+
+        vm.setSkipVoteOnMajority(true)
+        assertTrue(vm.tableConfig().skipVoteOnMajority, "включённое правило должно доехать до стола")
+    }
+
+    @Test
     fun `resetting brings the suggestion back`() {
         val vm = vm(10)
         vm.setCount(BuiltInRoles.CIVILIAN, 2)

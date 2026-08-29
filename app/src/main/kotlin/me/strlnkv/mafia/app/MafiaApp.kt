@@ -189,6 +189,7 @@ fun MafiaApp(data: MafiaData) {
                     onFirstNightIsIntroChange = tableSetupViewModel::setFirstNightIsIntro,
                     onFirstDayNoVoteChange = tableSetupViewModel::setFirstDayNoVote,
                     onRaiseAllOnTieChange = tableSetupViewModel::setRaiseAllOnTie,
+                    onSkipVoteOnMajorityChange = tableSetupViewModel::setSkipVoteOnMajority,
                     onNext = {
                         seatingViewModel = SeatingViewModel(tableSetupViewModel.state.playerCount)
                         appState = appState.go(Screen.Seating)
