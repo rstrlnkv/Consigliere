@@ -20,10 +20,17 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Тестовый двойник `GameArchive` из `:data`. Считает вызовы `save` и помнит последний
- * `finishedAt`, чтобы тесты могли проверять автосохранение, не поднимая Room.
+ * Тестовый двойник `GameArchive` из `:data`. Считает вызовы `save`, помнит последний
+ * `finishedAt` и умеет отдавать «недоигранную партию» и притворяться испорченной записью,
+ * чтобы тесты могли проверять автосохранение и восстановление, не поднимая Room.
  */
 class FakeArchive : GameArchive {
+
+    private class Row(val startedAt: Long) {
+        var finishedAt: Long? = null
+        var game: Game? = null
+        var corrupt: Boolean = false
+    }
 
     var saves = 0
         private set
@@ -33,32 +40,57 @@ class FakeArchive : GameArchive {
     /** Заставляет `save` падать — проверить, что несохранённый ход не остаётся в памяти. */
     var failOnSave: Boolean = false
 
-    private val games = mutableMapOf<String, Game>()
-    private val startedAt = mutableMapOf<String, Long>()
+    private val rows = LinkedHashMap<String, Row>()
 
     override fun observeAll(): Flow<List<ArchivedGame>> = MutableStateFlow(emptyList())
 
     override suspend fun create(id: String, startedAt: Long) {
-        this.startedAt[id] = startedAt
+        rows[id] = Row(startedAt)
     }
 
     override suspend fun save(id: String, game: Game, finishedAt: Long?) {
         if (failOnSave) throw IllegalStateException("диск недоступен")
-        check(id in startedAt) { "Партия $id не заведена: сначала create(id, startedAt)" }
+        val row = checkNotNull(rows[id]) { "Партия $id не заведена: сначала create(id, startedAt)" }
         saves++
         lastFinishedAt = finishedAt
-        games[id] = game
+        row.finishedAt = finishedAt
+        row.game = game
     }
 
-    override suspend fun load(id: String): Game? = games[id]
+    override suspend fun load(id: String): Game? {
+        val row = rows[id] ?: return null
+        if (row.corrupt) throw IllegalArgumentException("Партия $id испорчена")
+        return row.game
+    }
 
-    override suspend fun loadEvents(id: String): List<GameEvent>? = games[id]?.events
+    override suspend fun loadEvents(id: String): List<GameEvent>? {
+        val row = rows[id] ?: return null
+        if (row.corrupt) throw IllegalArgumentException("Партия $id испорчена")
+        return row.game?.events
+    }
 
-    override suspend fun unfinished(): ArchivedGame? = null
+    /** Самая свежая незаконченная партия — как `SELECT ... WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1`. */
+    override suspend fun unfinished(): ArchivedGame? = rows.entries
+        .filter { it.value.finishedAt == null }
+        .maxByOrNull { it.value.startedAt }
+        ?.let { (id, row) ->
+            ArchivedGame(
+                id = id,
+                startedAt = row.startedAt,
+                finishedAt = row.finishedAt,
+                playerCount = row.game?.state?.players?.size ?: 0,
+                winner = row.game?.state?.winner,
+                readable = true,
+            )
+        }
 
     override suspend fun delete(id: String) {
-        games.remove(id)
-        startedAt.remove(id)
+        rows.remove(id)
+    }
+
+    /** Помечает запись испорченной: `load`/`loadEvents` начинают падать, как на битом диске. */
+    fun corrupt(id: String) {
+        rows[id]?.corrupt = true
     }
 }
 

@@ -1,23 +1,131 @@
 package me.strlnkv.mafia.app
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.main.MainScreen
+import me.strlnkv.mafia.app.main.MainViewModel
+import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
 
 /**
- * Корень Compose-дерева. Настоящих экранов ещё нет — они приходят с Task 4 (`AppState`,
- * `Screen`, ширма). Пока это пустая тёмная поверхность: первое доказательство, что тулчейн
- * от Gradle до кадра на эмуляторе работает целиком.
+ * Корень Compose-дерева и единственный владелец жизни текущей партии.
+ *
+ * `GameSession` живёт здесь, а не в `AppState`: `AppState` — чистый Kotlin без движка,
+ * и намеренно не знает о сессии. Но `AppState.go(Screen.Main)` сам по себе ничего не
+ * останавливает — ничто в `AppState` не мешает позвать его, пока партия ещё идёт, и тогда
+ * `inGame` собьётся на `false`, а `GameSession` останется висеть без экрана, который её
+ * читает. Поэтому уход на главный экран всегда идёт через [returnToMain]: она сначала
+ * отпускает сессию и только потом переключает экран, и это единственное место, где
+ * `Screen.Main` ставится с работающей партией на руках.
  */
 @Composable
 fun MafiaApp(data: MafiaData) {
+    var appState by remember { mutableStateOf(AppState()) }
+    var session by remember { mutableStateOf<GameSession?>(null) }
+    val scope = rememberCoroutineScope()
+    val mainViewModel = remember { MainViewModel(data.archive) }
+    val activity = LocalContext.current as? Activity
+
+    fun returnToMain() {
+        session = null
+        appState = appState.go(Screen.Main)
+    }
+
+    BackHandler {
+        appState = appState.back()
+    }
+
+    // «Назад» с главного экрана — системное действие: закрыть Activity, а не перерисовать
+    // пустой экран. AppState сам этого не делает — leaving тут только флаг, а не команда.
+    LaunchedEffect(appState.leaving) {
+        if (appState.leaving) activity?.finish()
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        // Экраны появляются начиная с Task 4.
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (appState.screen) {
+                Screen.Main -> {
+                    val uiState by mainViewModel.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { mainViewModel.refresh() }
+
+                    MainScreen(
+                        state = uiState,
+                        onContinue = {
+                            scope.launch {
+                                val restored = mainViewModel.resume()
+                                if (restored != null) {
+                                    session = restored
+                                    appState = appState.startGame()
+                                }
+                            }
+                        },
+                        onNewGame = { appState = appState.go(Screen.TableSetup) },
+                        onClub = { appState = appState.go(Screen.Club) },
+                    )
+                }
+
+                // Экраны Task 5–13 ещё не построены — заглушки держат навигацию рабочей,
+                // ничего не подменяя из будущих задач.
+                Screen.Club -> PlaceholderScreen("Клуб игроков", onTap = { appState = appState.back() })
+                Screen.TableSetup -> PlaceholderScreen("Состав стола", onTap = { appState = appState.back() })
+                Screen.Seating -> PlaceholderScreen("Рассадка", onTap = { appState = appState.back() })
+                Screen.Dealing -> PlaceholderScreen("Раздача ролей", onTap = { appState = appState.back() })
+                // Мастер ночи ещё не построен (Task 10), но сессия уже настоящая — восстановленная
+                // партия видна тут по фазе движка, а не только по факту, что session не null.
+                Screen.Night -> PlaceholderScreen("Ночь", subtitle = session?.let { "фаза: ${it.state.value.phase}" })
+                Screen.NightSummary -> PlaceholderScreen("Разбор ночи")
+                Screen.Vote -> PlaceholderScreen("Голосование")
+                Screen.GameOver -> PlaceholderScreen("Итог партии", onTap = { returnToMain() })
+            }
+
+            if (appState.shielded) {
+                // Временная ширма: настоящая (`common/Shield.kt`, с движением из §5) приходит
+                // в Task 8. Здесь важна только гарантия — экран партии закрыт целиком.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MafiaColors.shield)
+                        .clickable { appState = appState.back() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderScreen(title: String, subtitle: String? = null, onTap: (() -> Unit)? = null) {
+    val base = Modifier.fillMaxSize()
+    Box(
+        modifier = if (onTap != null) base.clickable(onClick = onTap) else base,
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = "$title — экран впереди", style = MafiaType.body, color = MafiaColors.textDim)
+            subtitle?.let { Text(text = it, style = MafiaType.micro, color = MafiaColors.textDim) }
+        }
     }
 }
