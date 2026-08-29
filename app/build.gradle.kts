@@ -60,6 +60,8 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // Тест читает слитый манифест: разрешения появляются при слиянии, а не в исходнике.
-    dependsOn("processDebugMainManifest")
+    // Слитый манифест объявляется входом, а не просто зависимостью. `dependsOn` задаёт
+    // порядок и ничего не говорит про актуальность: правка, видная только после слияния,
+    // не инвалидировала бы кэш, и тест остался бы зелёным, не запустившись.
+    inputs.files(tasks.named("processDebugMainManifest")).withPropertyName("mergedManifest")
 }
