@@ -30,7 +30,7 @@ internal class DataStoreSettingsRepository(
         val defaults = HostSettings()
         HostSettings(
             lastPlayerCount = prefs[playerCount] ?: defaults.lastPlayerCount,
-            dealMode = prefs[dealMode]?.let { DealMode.valueOf(it) } ?: defaults.dealMode,
+            dealMode = enumOrNull<DealMode>(prefs[dealMode]) ?: defaults.dealMode,
             firstNightIsIntro = prefs[introNight] ?: defaults.firstNightIsIntro,
             firstDayNoVote = prefs[noFirstVote] ?: defaults.firstDayNoVote,
             raiseAllOnTie = prefs[raiseAll] ?: defaults.raiseAllOnTie,

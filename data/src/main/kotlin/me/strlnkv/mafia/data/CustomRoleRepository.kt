@@ -18,7 +18,7 @@ interface CustomRoleRepository {
 
 internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : CustomRoleRepository {
 
-    override fun observeAll(): Flow<List<Role>> = dao.observeAll().map { rows -> rows.map { RoleJson.decode(it.json) } }
+    override fun observeAll(): Flow<List<Role>> = dao.observeAll().map { rows -> rows.mapNotNull(::decodeOrNull) }
 
     override suspend fun save(role: Role) {
         // Роль, которую движок не выразит, не должна доживать до стола: RosterValidator
@@ -36,5 +36,9 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
     override suspend fun delete(id: RoleId) = dao.delete(id.value)
 
     override suspend fun catalog(): RoleCatalog =
-        RoleCatalog.builtIn().withCustom(dao.all().map { RoleJson.decode(it.json) })
+        RoleCatalog.builtIn().withCustom(dao.all().mapNotNull(::decodeOrNull))
+
+    /** Роль, записанную сборкой с незнакомой способностью, лучше не показать, чем не дать начать партию. */
+    private fun decodeOrNull(entity: CustomRoleEntity): Role? =
+        runCatching { RoleJson.decode(entity.json) }.getOrNull()
 }

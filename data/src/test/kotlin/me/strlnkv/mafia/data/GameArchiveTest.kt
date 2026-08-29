@@ -6,7 +6,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Engine
+import me.strlnkv.mafia.engine.EventCodec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.NightAction
@@ -15,6 +18,7 @@ import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
@@ -129,5 +133,90 @@ class GameArchiveTest {
         archive.save("new", startedGame(), 5000L, null)
 
         assertEquals(listOf("new", "old"), archive.observeAll().first().map { it.id })
+    }
+
+    // Строки ниже пишутся напрямую через DAO: `save` не может завести незнакомую фракцию,
+    // строку из будущей схемы или испорченный JSON — это состояние приходит только
+    // с диска (откат сборки, восстановленный бэкап, установка рядом более новой версии).
+
+    @Test
+    fun `an unrecognised winner does not kill the archive list`() = runTest {
+        val db = testDatabase()
+        db.games().upsert(
+            GameEntity(
+                id = "g1",
+                startedAt = 1000L,
+                finishedAt = 2000L,
+                playerCount = 3,
+                winner = "JESTER", // фракция из сборки новее этой
+                schemaVersion = Engine.SCHEMA_VERSION,
+                events = EventCodec.encode(emptyList()),
+            )
+        )
+
+        val row = RoomGameArchive(db.games()).observeAll().first().single()
+
+        assertEquals(null, row.winner, "незнакомую фракцию нельзя разобрать — не повод уронить список")
+    }
+
+    @Test
+    fun `a row from a newer schema shows in the list as unreadable`() = runTest {
+        val db = testDatabase()
+        db.games().upsert(
+            GameEntity(
+                id = "future",
+                startedAt = 1000L,
+                finishedAt = null,
+                playerCount = 3,
+                winner = null,
+                schemaVersion = Engine.SCHEMA_VERSION + 1,
+                // Валидные события — иначе decode сам бросил бы, и тест ничего не пинил бы.
+                events = EventCodec.encode(startedGame().events),
+            )
+        )
+
+        val row = RoomGameArchive(db.games()).observeAll().first().single()
+
+        assertEquals(false, row.readable)
+    }
+
+    @Test
+    fun `loading a row from a newer schema throws instead of misreading it`() = runTest {
+        val db = testDatabase()
+        db.games().upsert(
+            GameEntity(
+                id = "future",
+                startedAt = 1000L,
+                finishedAt = null,
+                playerCount = 3,
+                winner = null,
+                // Колонка schemaVersion — из будущей сборки. Сами события валидны и несут
+                // текущую (не будущую) встроенную версию: EventCodec.decode() их бы прочёл
+                // без единой жалобы. Бросить здесь обязана только собственная проверка
+                // GameArchive.load() над колонкой — что и пинует этот тест.
+                schemaVersion = Engine.SCHEMA_VERSION + 1,
+                events = EventCodec.encode(startedGame().events),
+            )
+        )
+
+        assertFailsWith<IllegalArgumentException> { RoomGameArchive(db.games()).load("future") }
+    }
+
+    @Test
+    fun `loading a row with corrupted json throws rather than returning something wrong`() = runTest {
+        val db = testDatabase()
+        db.games().upsert(
+            GameEntity(
+                id = "corrupt",
+                startedAt = 1000L,
+                finishedAt = null,
+                playerCount = 3,
+                winner = null,
+                schemaVersion = Engine.SCHEMA_VERSION,
+                events = "точно не json",
+            )
+        )
+
+        assertFailsWith<SerializationException> { RoomGameArchive(db.games()).load("corrupt") }
     }
 }

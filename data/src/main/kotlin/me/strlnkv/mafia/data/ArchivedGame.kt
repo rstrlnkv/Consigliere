@@ -12,4 +12,6 @@ data class ArchivedGame(
     val finishedAt: Long?,
     val playerCount: Int,
     val winner: Faction?,
+    /** false — партия записана более новой сборкой; показать в списке можно, открыть нельзя. */
+    val readable: Boolean,
 )

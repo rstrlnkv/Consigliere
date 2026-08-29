@@ -110,4 +110,27 @@ class CustomRoleRepositoryTest {
 
         assertEquals(16, repo.catalog().all.size)
     }
+
+    // Испорченную строку пишем напрямую через DAO: `save` такую роль в базу не пустит,
+    // а вот откат сборки или роль, записанную новее знакомой этой версии способности, — пустит.
+
+    @Test
+    fun `a corrupted custom role is skipped rather than killing the list`() = runTest {
+        val db = testDatabase()
+        db.customRoles().upsert(CustomRoleEntity("broken", "точно не json"))
+        val repo = RoomCustomRoleRepository(db.customRoles())
+        repo.save(guard)
+
+        assertEquals(listOf(guard), repo.observeAll().first())
+    }
+
+    @Test
+    fun `the catalog skips a role this build cannot decode`() = runTest {
+        val db = testDatabase()
+        db.customRoles().upsert(CustomRoleEntity("broken", "точно не json"))
+        val repo = RoomCustomRoleRepository(db.customRoles())
+        repo.save(guard)
+
+        assertEquals(17, repo.catalog().all.size, "16 встроенных плюс одна читаемая самодельная")
+    }
 }

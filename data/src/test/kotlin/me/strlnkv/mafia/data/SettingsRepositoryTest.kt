@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -99,6 +100,17 @@ class SettingsRepositoryTest {
 
         assertEquals(13, loaded.lastPlayerCount)
         assertEquals(true, loaded.raiseAllOnTie, "ключа в файле нет — берётся умолчание")
+        assertEquals(DealMode.MANUAL, loaded.dealMode)
+    }
+
+    @Test
+    fun `an unrecognised deal mode falls back to the default instead of crashing`() = runTest {
+        // Так выглядит режим раздачи из сборки новее этой — `update` такую строку не запишет.
+        val file = tempFile()
+        onStore(file) { store -> store.edit { it[stringPreferencesKey("deal_mode")] = "JESTER_MODE" } }
+
+        val loaded = onSettings(file) { it.observe().first() }
+
         assertEquals(DealMode.MANUAL, loaded.dealMode)
     }
 }
