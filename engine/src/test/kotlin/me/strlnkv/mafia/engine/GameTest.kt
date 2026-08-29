@@ -205,12 +205,12 @@ class GameTest {
      * Партия из `alive` живых в первом дне: один чёрный, остальные мирные.
      * Чёрный один — иначе паритет наступает раньше, чем мы успеваем голосовать.
      */
-    private fun dayGameOf(alive: Int, skipVoteOnMajority: Boolean): Game {
+    private fun dayGameOf(alive: Int, skipVoteOnMajority: Boolean, firstDayNoVote: Boolean = false): Game {
         val skipRoster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to alive - 1)
         val skipSeats = (1..alive).map { Seat(seat(it), "Игрок $it") }
         val game = Game(catalog)
         game.start(
-            config(skipRoster, skipVoteOnMajority = skipVoteOnMajority),
+            config(skipRoster, skipVoteOnMajority = skipVoteOnMajority, firstDayNoVote = firstDayNoVote),
             skipSeats,
             skipRoster.keys.map { catalog.role(it) },
         )
@@ -277,6 +277,27 @@ class GameTest {
     fun `more votes for the skip than there are living is refused`() {
         val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
         assertFailsWith<IllegalArgumentException> { game.skipVote(votesFor = 7) }
+    }
+
+    @Test
+    fun `a skip is refused on a day that has no vote`() {
+        // Голосование в первый день не открывали — значит, и отказываться от него городу не от чего.
+        // Иначе в архив ляжет отказ от голосования, которого на этом столе в этот день не бывает.
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true, firstDayNoVote = true)
+        assertFailsWith<IllegalArgumentException> { game.skipVote(votesFor = 4) }
+    }
+
+    @Test
+    fun `a skip carries on the second day of a table with no first-day vote`() {
+        // Запрет держится за день без голосования, а не за настройку стола: во второй день
+        // голосование есть, значит есть и отказ от него.
+        val game = dayGameOf(alive = 6, skipVoteOnMajority = true, firstDayNoVote = true)
+        game.endDay()
+        game.commitNight(emptyList())
+        assertEquals(Phase.Day(2), game.state.phase)
+
+        game.skipVote(votesFor = 4)
+        assertTrue(game.events.last() is GameEvent.VoteSkipped, "во второй день пропуск должен пройти")
     }
 
     @Test

@@ -129,6 +129,9 @@ class Game(private val catalog: RoleCatalog) {
         requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
             ?: throw IllegalStateException("Пропустить день можно только днём, сейчас ${state.phase}")
+        require(!(day == 1 && state.config.firstDayNoVote)) {
+            "Первый день без голосования — так настроен стол"
+        }
         require(state.config.skipVoteOnMajority) { "Пропуск дня выключен в составе стола" }
         require(votesFor in 0..state.alivePlayers.size) {
             "За пропуск $votesFor голосов при ${state.alivePlayers.size} живых"
