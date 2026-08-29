@@ -35,7 +35,8 @@ class ArchiveFuzzTest {
             val random = Random(iteration)
             val game = playRandomGame(random, iteration)
 
-            archive.save("g$iteration", game, startedAt = iteration.toLong(), finishedAt = null)
+            archive.create("g$iteration", startedAt = iteration.toLong())
+            archive.save("g$iteration", game, finishedAt = null)
             val loaded = archive.load("g$iteration") ?: fail("партия $iteration не нашлась")
 
             assertEquals(game.state, loaded.state, "партия $iteration изменилась в хранилище")

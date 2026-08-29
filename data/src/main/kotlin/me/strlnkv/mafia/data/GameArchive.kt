@@ -6,10 +6,20 @@ import me.strlnkv.mafia.engine.Engine
 import me.strlnkv.mafia.engine.EventCodec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 
 interface GameArchive {
     fun observeAll(): Flow<List<ArchivedGame>>
-    suspend fun save(id: String, game: Game, startedAt: Long, finishedAt: Long?)
+
+    /**
+     * Заводит строку архива до первого автосохранения. `startedAt` ставится один раз здесь,
+     * а не при каждом `save` — тот вызывается десятки раз за партию, и любая его ошибка
+     * молча переписала бы время начала.
+     */
+    suspend fun create(id: String, startedAt: Long)
+
+    /** Партия должна быть заведена через `create` заранее — `save` только правит её. */
+    suspend fun save(id: String, game: Game, finishedAt: Long?)
 
     /**
      * Партия по идентификатору, или null, если такой нет.
@@ -20,6 +30,16 @@ interface GameArchive {
      * предложить удалить запись, а не молча показать пустой экран.
      */
     suspend fun load(id: String): Game?
+
+    /**
+     * Сырые события партии без прогона через редьюсер — статистике нужны только
+     * `TableSet`, `RolesAssigned` и `GameFinished`, а собирать ради них весь `GameState`
+     * дороже, чем один раз пройтись по списку самому.
+     *
+     * Бросает при тех же условиях, что и `load`.
+     */
+    suspend fun loadEvents(id: String): List<GameEvent>?
+
     suspend fun unfinished(): ArchivedGame?
     suspend fun delete(id: String)
 }
@@ -28,15 +48,26 @@ internal class RoomGameArchive(private val dao: GameDao) : GameArchive {
 
     override fun observeAll(): Flow<List<ArchivedGame>> = dao.observeAll().map { it.map(::toArchivedGame) }
 
-    /**
-     * Время ставит вызывающий, а не хранилище: движок и архив остаются без часов,
-     * и партию можно записать задним числом или прогнать в тесте с фиксированной датой.
-     */
-    override suspend fun save(id: String, game: Game, startedAt: Long, finishedAt: Long?) {
+    override suspend fun create(id: String, startedAt: Long) {
         dao.upsert(
             GameEntity(
                 id = id,
                 startedAt = startedAt,
+                finishedAt = null,
+                playerCount = 0,
+                winner = null,
+                schemaVersion = Engine.SCHEMA_VERSION,
+                events = EventCodec.encode(emptyList()),
+            )
+        )
+    }
+
+    override suspend fun save(id: String, game: Game, finishedAt: Long?) {
+        val existing = checkNotNull(dao.byId(id)) {
+            "Партия $id не заведена: сначала create(id, startedAt)"
+        }
+        dao.upsert(
+            existing.copy(
                 finishedAt = finishedAt,
                 playerCount = game.state.players.size,
                 winner = game.state.winner?.name,
@@ -47,11 +78,21 @@ internal class RoomGameArchive(private val dao: GameDao) : GameArchive {
     }
 
     override suspend fun load(id: String): Game? {
+        val row = readableRow(id) ?: return null
+        return Game.from(EventCodec.decode(row.events))
+    }
+
+    override suspend fun loadEvents(id: String): List<GameEvent>? {
+        val row = readableRow(id) ?: return null
+        return EventCodec.decode(row.events)
+    }
+
+    private suspend fun readableRow(id: String): GameEntity? {
         val row = dao.byId(id) ?: return null
         require(row.schemaVersion <= Engine.SCHEMA_VERSION) {
             "Партия записана более новой версией приложения: ${row.schemaVersion}"
         }
-        return Game.from(EventCodec.decode(row.events))
+        return row
     }
 
     override suspend fun unfinished(): ArchivedGame? = dao.newestUnfinished()?.let(::toArchivedGame)

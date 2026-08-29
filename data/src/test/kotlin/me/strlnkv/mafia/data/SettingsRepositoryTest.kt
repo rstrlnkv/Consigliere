@@ -16,9 +16,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.DealMode
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
@@ -112,5 +114,52 @@ class SettingsRepositoryTest {
         val loaded = onSettings(file) { it.observe().first() }
 
         assertEquals(DealMode.MANUAL, loaded.dealMode)
+    }
+
+    @Test
+    fun `lastRoster survives a round trip through the file`() = runTest {
+        val file = tempFile()
+        val roster = mapOf(BuiltInRoles.SHERIFF to 1, BuiltInRoles.CIVILIAN to 6)
+        onSettings(file) { it.update(HostSettings(lastRoster = roster)) }
+
+        assertEquals(roster, onSettings(file) { it.observe().first() }.lastRoster)
+    }
+
+    @Test
+    fun `an unreadable lastRoster falls back to empty instead of crashing`() = runTest {
+        // Так выглядит ростер, записанный сборкой, которая знает роль, каких эта не знает.
+        val file = tempFile()
+        onStore(file) { store -> store.edit { it[stringPreferencesKey("last_roster")] = "точно не json" } }
+
+        assertEquals(emptyMap(), onSettings(file) { it.observe().first() }.lastRoster)
+    }
+
+    @Test
+    fun `update by transform sees the value already on disk, not a stale default`() = runTest {
+        val file = tempFile()
+        onSettings(file) { it.update(HostSettings(lastPlayerCount = 13)) }
+
+        onSettings(file) { it.update { current -> current.copy(keepScreenOn = false) } }
+
+        val settings = onSettings(file) { it.observe().first() }
+        assertEquals(13, settings.lastPlayerCount, "трансформация должна была увидеть уже сохранённое значение")
+        assertEquals(false, settings.keepScreenOn)
+    }
+
+    @Test
+    fun `a throwing transform leaves the settings on disk untouched`() = runTest {
+        val file = tempFile()
+        onSettings(file) { it.update(HostSettings(lastPlayerCount = 13)) }
+
+        val result = runCatching {
+            onSettings(file) { it.update { throw IllegalStateException("трансформация сломана") } }
+        }
+
+        assertTrue(result.isFailure, "исключение из трансформации должно дойти до вызывающего, а не потеряться")
+        assertEquals(
+            13,
+            onSettings(file) { it.observe().first() }.lastPlayerCount,
+            "упавшая трансформация не должна была ничего записать",
+        )
     }
 }

@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -8,11 +9,36 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import me.strlnkv.mafia.engine.DealMode
+import me.strlnkv.mafia.engine.RoleId
 
 interface SettingsRepository {
     fun observe(): Flow<HostSettings>
     suspend fun update(settings: HostSettings)
+
+    /**
+     * Правит настройки внутри одной транзакции DataStore: чтение и запись не пересекают
+     * границу модуля, так что два одновременных переключателя не затирают друг друга,
+     * как затёрли бы через `observe().first()` и `update(settings)` порознь.
+     */
+    suspend fun update(transform: (HostSettings) -> HostSettings)
+}
+
+/**
+ * Своя сериализация ростера, в стиле `RoleJson` — без конверта и версии, которые
+ * держит `EventCodec` для партии. `RoleId` — value class над строкой, сериализуется
+ * как голое значение, поэтому карта ложится обычным JSON-объектом.
+ */
+private object RosterJson {
+    private val json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
+
+    fun encode(roster: Map<RoleId, Int>): String = json.encodeToString(roster)
+
+    fun decode(payload: String): Map<RoleId, Int> = json.decodeFromString(payload)
 }
 
 internal class DataStoreSettingsRepository(
@@ -25,27 +51,41 @@ internal class DataStoreSettingsRepository(
     private val noFirstVote = booleanPreferencesKey("first_day_no_vote")
     private val raiseAll = booleanPreferencesKey("raise_all_on_tie")
     private val keepScreenOn = booleanPreferencesKey("keep_screen_on")
+    private val lastRoster = stringPreferencesKey("last_roster")
 
-    override fun observe(): Flow<HostSettings> = store.data.map { prefs ->
+    override fun observe(): Flow<HostSettings> = store.data.map(::toHostSettings)
+
+    override suspend fun update(settings: HostSettings) {
+        store.edit { prefs -> writeInto(prefs, settings) }
+    }
+
+    override suspend fun update(transform: (HostSettings) -> HostSettings) {
+        store.edit { prefs -> writeInto(prefs, transform(toHostSettings(prefs))) }
+    }
+
+    private fun toHostSettings(prefs: Preferences): HostSettings {
         val defaults = HostSettings()
-        HostSettings(
+        return HostSettings(
             lastPlayerCount = prefs[playerCount] ?: defaults.lastPlayerCount,
             dealMode = enumOrNull<DealMode>(prefs[dealMode]) ?: defaults.dealMode,
             firstNightIsIntro = prefs[introNight] ?: defaults.firstNightIsIntro,
             firstDayNoVote = prefs[noFirstVote] ?: defaults.firstDayNoVote,
             raiseAllOnTie = prefs[raiseAll] ?: defaults.raiseAllOnTie,
             keepScreenOn = prefs[keepScreenOn] ?: defaults.keepScreenOn,
+            // Испорченный или записанный будущей сборкой ростер — не повод уронить настройки:
+            // они и так регенерируются (9.2), лучше начать пресет заново, чем упасть.
+            lastRoster = prefs[lastRoster]?.let { runCatching { RosterJson.decode(it) }.getOrNull() }
+                ?: defaults.lastRoster,
         )
     }
 
-    override suspend fun update(settings: HostSettings) {
-        store.edit { prefs ->
-            prefs[playerCount] = settings.lastPlayerCount
-            prefs[dealMode] = settings.dealMode.name
-            prefs[introNight] = settings.firstNightIsIntro
-            prefs[noFirstVote] = settings.firstDayNoVote
-            prefs[raiseAll] = settings.raiseAllOnTie
-            prefs[keepScreenOn] = settings.keepScreenOn
-        }
+    private fun writeInto(prefs: MutablePreferences, settings: HostSettings) {
+        prefs[playerCount] = settings.lastPlayerCount
+        prefs[dealMode] = settings.dealMode.name
+        prefs[introNight] = settings.firstNightIsIntro
+        prefs[noFirstVote] = settings.firstDayNoVote
+        prefs[raiseAll] = settings.raiseAllOnTie
+        prefs[keepScreenOn] = settings.keepScreenOn
+        prefs[lastRoster] = RosterJson.encode(settings.lastRoster)
     }
 }

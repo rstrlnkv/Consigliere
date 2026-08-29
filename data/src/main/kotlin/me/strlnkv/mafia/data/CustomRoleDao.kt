@@ -1,9 +1,8 @@
 package me.strlnkv.mafia.data
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -15,7 +14,13 @@ internal interface CustomRoleDao {
     @Query("SELECT * FROM custom_roles ORDER BY rowid")
     suspend fun all(): List<CustomRoleEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Query("SELECT * FROM custom_roles WHERE id = :id")
+    suspend fun byId(id: String): CustomRoleEntity?
+
+    // `@Insert(onConflict = REPLACE)` — это DELETE плюс INSERT: строка получает новый rowid,
+    // а обе выборки выше сортируют по нему. Переименовать роль значило бы уронить её в конец
+    // списка. `@Upsert` правит строку на месте и rowid не трогает.
+    @Upsert
     suspend fun upsert(role: CustomRoleEntity)
 
     @Query("DELETE FROM custom_roles WHERE id = :id")

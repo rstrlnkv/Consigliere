@@ -22,4 +22,7 @@ internal interface PlayerDao {
 
     @Query("UPDATE players SET active = 0 WHERE id = :id")
     suspend fun retire(id: String)
+
+    @Query("UPDATE players SET active = 1 WHERE id = :id")
+    suspend fun unretire(id: String)
 }

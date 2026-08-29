@@ -57,7 +57,8 @@ class GameArchiveTest {
         val game = startedGame()
         game.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
 
-        archive.save("g1", game, startedAt = 1000L, finishedAt = null)
+        archive.create("g1", startedAt = 1000L)
+        archive.save("g1", game, finishedAt = null)
         val loaded = archive.load("g1")
 
         assertEquals(game.state, loaded?.state)
@@ -71,7 +72,8 @@ class GameArchiveTest {
         game.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
         game.finish()
 
-        archive.save("g1", game, startedAt = 1000L, finishedAt = 2000L)
+        archive.create("g1", startedAt = 1000L)
+        archive.save("g1", game, finishedAt = 2000L)
 
         val row = archive.observeAll().first().single()
         assertEquals("g1", row.id)
@@ -79,13 +81,16 @@ class GameArchiveTest {
         assertEquals(2000L, row.finishedAt)
         assertEquals(3, row.playerCount)
         assertEquals(Faction.BLACK, row.winner)
+        assertEquals(true, row.readable)
     }
 
     @Test
     fun `an unfinished game is the one that can be resumed`() = runTest {
         val archive = archive()
-        archive.save("done", startedGame().also { it.commitNight(emptyList()) }, 1000L, 2000L)
-        archive.save("live", startedGame(), 3000L, null)
+        archive.create("done", startedAt = 1000L)
+        archive.save("done", startedGame().also { it.commitNight(emptyList()) }, finishedAt = 2000L)
+        archive.create("live", startedAt = 3000L)
+        archive.save("live", startedGame(), finishedAt = null)
 
         assertEquals("live", archive.unfinished()?.id)
     }
@@ -93,7 +98,8 @@ class GameArchiveTest {
     @Test
     fun `there is no unfinished game when everything is done`() = runTest {
         val archive = archive()
-        archive.save("done", startedGame(), 1000L, 2000L)
+        archive.create("done", startedAt = 1000L)
+        archive.save("done", startedGame(), finishedAt = 2000L)
 
         assertNull(archive.unfinished())
     }
@@ -102,19 +108,43 @@ class GameArchiveTest {
     fun `saving twice under one id replaces the game`() = runTest {
         val archive = archive()
         val game = startedGame()
-        archive.save("g1", game, 1000L, null)
+        archive.create("g1", startedAt = 1000L)
+        archive.save("g1", game, finishedAt = null)
 
         game.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
-        archive.save("g1", game, 1000L, null)
+        archive.save("g1", game, finishedAt = null)
 
         assertEquals(1, archive.observeAll().first().size, "партия одна, а не две версии одной")
         assertEquals(game.state, archive.load("g1")?.state)
     }
 
     @Test
+    fun `saving repeatedly does not move the startedAt set at creation`() = runTest {
+        // create() ставит время один раз; save() зовётся десятками раз за партию
+        // и не получает startedAt вовсе — переписать его молча он не может.
+        val archive = archive()
+        val game = startedGame()
+        archive.create("g1", startedAt = 1000L)
+
+        archive.save("g1", game, finishedAt = null)
+        game.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
+        archive.save("g1", game, finishedAt = null)
+        game.finish()
+        archive.save("g1", game, finishedAt = 9000L)
+
+        assertEquals(1000L, archive.observeAll().first().single().startedAt)
+    }
+
+    @Test
+    fun `saving a game that was never created throws instead of silently inventing one`() = runTest {
+        assertFailsWith<IllegalStateException> { archive().save("никогда не заводили", startedGame(), null) }
+    }
+
+    @Test
     fun `a deleted game is gone`() = runTest {
         val archive = archive()
-        archive.save("g1", startedGame(), 1000L, null)
+        archive.create("g1", startedAt = 1000L)
+        archive.save("g1", startedGame(), finishedAt = null)
         archive.delete("g1")
 
         assertNull(archive.load("g1"))
@@ -129,10 +159,28 @@ class GameArchiveTest {
     @Test
     fun `newest games come first`() = runTest {
         val archive = archive()
-        archive.save("old", startedGame(), 1000L, null)
-        archive.save("new", startedGame(), 5000L, null)
+        archive.create("old", startedAt = 1000L)
+        archive.save("old", startedGame(), finishedAt = null)
+        archive.create("new", startedAt = 5000L)
+        archive.save("new", startedGame(), finishedAt = null)
 
         assertEquals(listOf("new", "old"), archive.observeAll().first().map { it.id })
+    }
+
+    @Test
+    fun `loadEvents returns the same events as the full game, without folding them`() = runTest {
+        val archive = archive()
+        val game = startedGame()
+        game.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
+        archive.create("g1", startedAt = 1000L)
+        archive.save("g1", game, finishedAt = null)
+
+        assertEquals(game.events, archive.loadEvents("g1"))
+    }
+
+    @Test
+    fun `loadEvents on a missing game returns null rather than throwing`() = runTest {
+        assertNull(archive().loadEvents("нет такой"))
     }
 
     // Строки ниже пишутся напрямую через DAO: `save` не может завести незнакомую фракцию,

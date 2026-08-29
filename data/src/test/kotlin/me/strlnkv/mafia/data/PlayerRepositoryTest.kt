@@ -56,6 +56,17 @@ class PlayerRepositoryTest {
     }
 
     @Test
+    fun `unretiring brings a player back to the active club`() = runTest {
+        val repo = repo()
+        val added = repo.add("Аня")
+        repo.retire(added.id)
+
+        repo.unretire(added.id)
+
+        assertEquals(listOf(added.id), repo.observeActive().first().map { it.id }, "промах пальцем не должен быть окончательным")
+    }
+
+    @Test
     fun `a blank name is refused`() = runTest {
         assertFailsWith<IllegalArgumentException> { repo().add("   ") }
     }
