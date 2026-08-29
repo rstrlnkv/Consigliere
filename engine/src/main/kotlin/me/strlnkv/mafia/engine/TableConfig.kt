@@ -1,7 +1,11 @@
 package me.strlnkv.mafia.engine
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class DealMode { MANUAL, APP_DEALS }
 
+@Serializable
 data class TableConfig(
     val roster: Map<RoleId, Int>,
     val dealMode: DealMode = DealMode.MANUAL,

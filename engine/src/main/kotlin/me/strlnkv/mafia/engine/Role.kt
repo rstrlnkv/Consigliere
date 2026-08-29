@@ -1,17 +1,26 @@
 package me.strlnkv.mafia.engine
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class Faction { RED, BLACK, NEUTRAL }
 
+@Serializable
 enum class ActionKind { BLOCK, CHECK, PROTECT_NIGHT, PROTECT_VOTE, ATTACK }
 
+@Serializable
 enum class Reveals { FACTION, EXACT_ROLE }
 
+@Serializable
 enum class TargetRule { ANY_ALIVE, NOT_SELF, NOT_SAME_AS_LAST_NIGHT }
 
+@Serializable
 enum class Cadence { EVERY_NIGHT, ONCE_PER_GAME }
 
+@Serializable
 enum class Actor { SOLO, FACTION }
 
+@Serializable
 enum class Passive {
     NONE,
     SURVIVES_FIRST_ATTACK,
@@ -34,6 +43,7 @@ object Priority {
     const val ATTACK = 40
 }
 
+@Serializable
 data class Ability(
     val action: ActionKind,
     val reveals: Reveals? = null,
@@ -43,6 +53,7 @@ data class Ability(
     val priority: Int,
 )
 
+@Serializable
 data class Role(
     val id: RoleId,
     val name: String,

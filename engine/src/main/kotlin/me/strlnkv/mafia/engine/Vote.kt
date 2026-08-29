@@ -1,5 +1,7 @@
 package me.strlnkv.mafia.engine
 
+import kotlinx.serialization.Serializable
+
 /**
  * Круг голосования.
  *
@@ -8,6 +10,7 @@ package me.strlnkv.mafia.engine
  * `VoteResolver.weightOf`), а не резолвер: кто за кого голосовал, движок не знает и знать
  * не должен — в круге хранятся итоги, а не бюллетени.
  */
+@Serializable
 data class VoteRound(val candidates: List<SeatNo>, val votes: Map<SeatNo, Int>)
 
 sealed interface VoteStep {

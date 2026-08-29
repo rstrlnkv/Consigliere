@@ -1,5 +1,8 @@
 package me.strlnkv.mafia.engine
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class Seat(val no: SeatNo, val name: String)
 
 sealed interface Phase {
