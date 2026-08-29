@@ -80,4 +80,35 @@ class RoleCatalogTest {
     fun `unknown role id fails loudly`() {
         assertFailsWith<IllegalArgumentException> { catalog.role(RoleId("nope")) }
     }
+    private fun Role.signature(): String =
+        "${id.value}|$name|$faction|$wakeOrder|$passive|" +
+            abilities.joinToString(";") { "${it.action},${it.actor},${it.cadence},${it.target},${it.reveals}" }
+
+    @Test
+    fun `every built-in role matches the reference table`() {
+        val expected = listOf(
+            "courtesan|Путана|BLACK|10|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "mafia|Мафия|BLACK|20|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
+            "don|Дон|BLACK|21|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null;CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE",
+            "godfather|Крёстный|BLACK|22|SHOWS_AS_RED|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
+            "silent|Тихушник|BLACK|23|IMMUNE_TO_BLOCK|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
+            "lawyer|Адвокат|BLACK|24|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "maniac|Маньяк|NEUTRAL|30|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "sheriff|Шериф|RED|40|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,FACTION",
+            "seer|Ясновидящий|RED|41|NONE|CHECK,SOLO,ONCE_PER_GAME,NOT_SELF,EXACT_ROLE",
+            "doctor|Доктор|RED|50|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SAME_AS_LAST_NIGHT,null",
+            "bodyguard|Телохранитель|RED|51|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "defender|Заступник|RED|52|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "gunman|Стрелок|RED|60|NONE|ATTACK,SOLO,ONCE_PER_GAME,NOT_SELF,null",
+            "immortal|Бессмертный|RED|90|SURVIVES_FIRST_ATTACK|",
+            "mayor|Мэр|RED|91|DOUBLE_VOTE|",
+            "civilian|Мирный|RED|99|NONE|",
+        )
+        assertEquals(expected, catalog.all.sortedBy { it.wakeOrder }.map { it.signature() })
+    }
+
+    @Test
+    fun `wake orders are unique`() {
+        assertEquals(catalog.all.size, catalog.all.map { it.wakeOrder }.toSet().size)
+    }
 }
