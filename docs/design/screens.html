@@ -42,7 +42,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
 /* раскладка макетов */
 .plates{display:flex;flex-wrap:wrap;gap:40px;padding-top:28px;align-items:flex-start;}
-.plate{width:360px;flex:0 0 auto;}
+.plate{width:360px;flex:0 0 auto;scroll-margin-top:24px;}
 .plate.wide{width:760px;display:flex;gap:40px;align-items:flex-start;}
 .plate .cap{margin-top:16px;}
 .plate .cap .t{font-size:15px;font-weight:600;margin-bottom:5px;}
@@ -228,7 +228,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <a class="cue" href="#stol"><span class="n">03</span>Настройка стола</a>
   <a class="cue" href="#rassadka"><span class="n">04</span>Рассадка · стол</a>
   <div class="rail-head later">Партия</div>
-  <a class="cue" href="#razdacha"><span class="n">05</span>Раздача ролей</a>
+  <a class="cue" href="#deal"><span class="n">05</span>Раздача ролей</a>
   <a class="cue" href="#faction"><span class="n">06</span>Ночь · фракция</a>
   <a class="cue" href="#solo"><span class="n">07</span>Ночь · соло</a>
   <a class="cue" href="#check"><span class="n">08</span>Ночь · проверка</a>
@@ -296,7 +296,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 02 Клуб -->
-    <div class="plate">
+    <div class="plate" id="klub">
       <div class="phone">
         <div class="status"><span>21:41</span><span>Мафия</span></div>
         <div class="body">
@@ -329,7 +329,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 03 Настройка стола -->
-    <div class="plate">
+    <div class="plate" id="stol">
       <div class="phone">
         <div class="status"><span>21:44</span><span>Мафия</span></div>
         <div class="body">
@@ -427,7 +427,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 04 Рассадка — прямоугольный стол -->
-    <div class="plate">
+    <div class="plate" id="rassadka">
       <div class="phone">
         <div class="status"><span>21:48</span><span>Мафия</span></div>
         <div class="body">
@@ -602,7 +602,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <div class="plates">
 
     <!-- 05 Раздача -->
-    <div class="plate">
+    <div class="plate" id="deal">
       <div class="phone">
         <div class="status"><span>21:52</span><span class="mono" style="color:var(--amber)">FLAG_SECURE</span></div>
         <div class="body">
@@ -676,7 +676,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 06 Ночь FACTION -->
-    <div class="plate">
+    <div class="plate" id="faction">
       <div class="phone">
         <div class="status"><span>22:07</span><span>Ночь 2</span></div>
         <div class="body">
@@ -713,7 +713,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 07 Ночь SOLO -->
-    <div class="plate">
+    <div class="plate" id="solo">
       <div class="phone">
         <div class="status"><span>22:09</span><span>Ночь 2</span></div>
         <div class="body">
@@ -750,7 +750,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 08 Ночь CHECK -->
-    <div class="plate">
+    <div class="plate" id="check">
       <div class="phone">
         <div class="status"><span>22:08</span><span>Ночь 2</span></div>
         <div class="body">
@@ -881,7 +881,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 09 Доска -->
-    <div class="plate">
+    <div class="plate" id="doska">
       <div class="phone">
         <div class="status"><span>22:11</span><span>Ночь 2</span></div>
         <div class="warnbar">Роли открыты</div>
@@ -929,7 +929,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 10 Разбор — одна смерть -->
-    <div class="plate">
+    <div class="plate" id="razbor">
       <div class="phone">
         <div class="status"><span>22:12</span><span>Утро 2</span></div>
         <div class="warnbar">Роли открыты</div>
@@ -1015,7 +1015,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 11 Голосование -->
-    <div class="plate">
+    <div class="plate" id="golos">
       <div class="phone">
         <div class="status"><span>22:19</span><span>День 2</span></div>
         <div class="body">
@@ -1102,7 +1102,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="body" style="background:var(--raised)">
           <div style="height:22px"></div>
           <div class="cueslot"><div class="cue-do">Отказывается</div><div class="cue-who">Город</div></div>
-          <div class="subslot"><span class="act-l"><b>По головам</b> <span>· мэр весит один</span></span></div>
+          <div class="subslot"><span class="act-l"><b>По головам</b> <span>· у мэра здесь тоже один</span></span></div>
           <div class="qslot"><div class="q-t">Отметь все поднятые руки</div></div>
           <div class="spacer"></div>
           <div class="grid">
@@ -1112,7 +1112,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">4</span><span class="nm">Олег</span></div>
             <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">5</span><span class="nm">Настя</span></div>
             <div class="tile dead" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">6</span><span class="nm">Лена</span></div>
-            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">7</span><span class="nm">Глеб</span><span class="note" style="color:#F2D98C">×2</span></div>
+            <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">7</span><span class="nm">Глеб</span></div>
             <div class="tile sel" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">8</span><span class="nm">Марк</span></div>
             <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">9</span><span class="nm">Ира</span></div>
             <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">10</span><span class="nm pan"><span>Александра</span></span></div>
@@ -1128,12 +1128,12 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">11c · Город отказывается голосовать</div>
-        <div class="d">Тот же лист, третий вопрос. Я предлагал здесь счётчик рук без сетки — движку личности не нужны, он принимает <code>votesFor: Int</code>. <b>Ветка <code>app</code> возразила, и возражение оказалось сильнее:</b> поимённый ввод не даёт проголосовать дважды, а на столе из двенадцати с поднятыми руками просчитаться — самая частая ошибка вечера. Плюс единая модель ввода на все три вопроса дня учится один раз, а не три.<br><br>Счётчик был проще; список — надёжнее и однороднее. Поэтому здесь список.<br><br><b>Порог — строго больше половины, по головам:</b> в движке это <code>votesFor * 2 &gt; alive</code>, сравнение через умножение, потому что половина нечётного стола не целая и любая её запись целыми требует решить, куда девать остаток. На восьмерых нужно пять; четыре — ровно половина, то есть мало. Кнопка «Готово · 4» подтверждает отметки, а не закрывает день: порог считает движок, и при четырёх он вернёт «не набралось».<br><br><b>Мэр весит один</b>, и подпись про это стоит на экране постоянно. <code>DOUBLE_VOTE</code> — привилегия в споре о том, <em>кого</em> увести, а не в вопросе, <em>состоится ли выбор</em>. Правило, о котором вспоминают только когда оно уже нарушено, — плохое правило.</div>
+        <div class="d">Тот же лист, третий вопрос. Я предлагал здесь счётчик рук без сетки — движку личности не нужны, он принимает <code>votesFor: Int</code>. <b>Ветка <code>app</code> возразила, и возражение оказалось сильнее:</b> поимённый ввод не даёт проголосовать дважды, а на столе из двенадцати с поднятыми руками просчитаться — самая частая ошибка вечера. Плюс единая модель ввода на все три вопроса дня учится один раз, а не три.<br><br>Счётчик был проще; список — надёжнее и однороднее. Поэтому здесь список.<br><br><b>Порог — строго больше половины, по головам:</b> в движке это <code>votesFor * 2 &gt; alive</code>, сравнение через умножение, потому что половина нечётного стола не целая и любая её запись целыми требует решить, куда девать остаток. На восьмерых нужно пять; четыре — ровно половина, то есть мало. Кнопка «Готово · 4» подтверждает отметки, а не закрывает день: порог считает движок, и при четырёх он вернёт «не набралось».<br><br><b>Мэр весит один — и «×2» на его плитке здесь не рисуется вовсе.</b> В листе выбора голосующих значок стоит, потому что там вес считается; здесь он был бы прямой ложью рядом с подписью, которая говорит обратное. Подпись про это стоит на экране постоянно. <code>DOUBLE_VOTE</code> — привилегия в споре о том, <em>кого</em> увести, а не в вопросе, <em>состоится ли выбор</em>. Правило, о котором вспоминают только когда оно уже нарушено, — плохое правило.</div>
       </div>
     </div>
 
     <!-- 12 Ширма -->
-    <div class="plate">
+    <div class="plate" id="shirma">
       <div class="phone shield">
         <div style="position:absolute;inset:24px;border:1px solid rgba(232,226,214,.12);border-radius:14px"></div>
       </div>
@@ -1144,7 +1144,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 13 Конец партии -->
-    <div class="plate">
+    <div class="plate" id="konec">
       <div class="phone">
         <div class="status"><span>22:48</span><span>Партия окончена</span></div>
         <div class="body">
@@ -1224,7 +1224,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 15 Статистика -->
-    <div class="plate">
+    <div class="plate" id="stat">
       <div class="phone">
         <div class="status"><span>23:04</span><span>Мафия</span></div>
         <div class="body">
@@ -1259,7 +1259,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 16 Редактор ролей -->
-    <div class="plate">
+    <div class="plate" id="redaktor">
       <div class="phone">
         <div class="status"><span>23:09</span><span>Мафия</span></div>
         <div class="body">
