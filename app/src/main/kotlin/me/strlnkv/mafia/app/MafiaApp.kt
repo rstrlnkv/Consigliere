@@ -27,6 +27,8 @@ import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
 import me.strlnkv.mafia.app.main.MainScreen
 import me.strlnkv.mafia.app.main.MainViewModel
+import me.strlnkv.mafia.app.setup.SeatingScreen
+import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -54,6 +56,9 @@ fun MafiaApp(data: MafiaData) {
     val clubViewModel = remember { ClubViewModel(data.players) }
     val catalog = remember { RoleCatalog.builtIn() }
     val tableSetupViewModel = remember { TableSetupViewModel(catalog) }
+    // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
+    val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
+    var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
     val activity = LocalContext.current as? Activity
 
     fun returnToMain() {
@@ -125,12 +130,28 @@ fun MafiaApp(data: MafiaData) {
                     onFirstNightIsIntroChange = tableSetupViewModel::setFirstNightIsIntro,
                     onFirstDayNoVoteChange = tableSetupViewModel::setFirstDayNoVote,
                     onRaiseAllOnTieChange = tableSetupViewModel::setRaiseAllOnTie,
-                    onNext = { appState = appState.go(Screen.Seating) },
+                    onNext = {
+                        seatingViewModel = SeatingViewModel(tableSetupViewModel.state.playerCount)
+                        appState = appState.go(Screen.Seating)
+                    },
                 )
 
-                // Экраны Task 7–13 ещё не построены — заглушки держат навигацию рабочей,
+                Screen.Seating -> {
+                    val seatingVm = checkNotNull(seatingViewModel) {
+                        "Рассадка открыта без прохода через настройку стола"
+                    }
+                    SeatingScreen(
+                        state = seatingVm.state,
+                        clubPlayers = activeClubPlayers,
+                        onAssignClubPlayer = seatingVm::assignClubPlayer,
+                        onAssignGuest = seatingVm::assignGuest,
+                        onMove = seatingVm::move,
+                        onNext = { appState = appState.go(Screen.Dealing) },
+                    )
+                }
+
+                // Экраны Task 9–13 ещё не построены — заглушки держат навигацию рабочей,
                 // ничего не подменяя из будущих задач.
-                Screen.Seating -> PlaceholderScreen("Рассадка", onTap = { appState = appState.back() })
                 Screen.Dealing -> PlaceholderScreen("Раздача ролей", onTap = { appState = appState.back() })
                 // Мастер ночи ещё не построен (Task 10), но сессия уже настоящая — восстановленная
                 // партия видна тут по фазе движка, а не только по факту, что session не null.
