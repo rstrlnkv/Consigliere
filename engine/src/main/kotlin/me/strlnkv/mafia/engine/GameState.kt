@@ -1,0 +1,40 @@
+package me.strlnkv.mafia.engine
+
+data class Seat(val no: SeatNo, val name: String)
+
+sealed interface Phase {
+    data object Setup : Phase
+    data object RoleAssignment : Phase
+    data class Night(val n: Int) : Phase
+    data class Day(val n: Int) : Phase
+    data class Vote(val n: Int) : Phase
+    data object Finished : Phase
+}
+
+data class PlayerState(
+    val seat: SeatNo,
+    val name: String,
+    val roleId: RoleId? = null,
+    val alive: Boolean = true,
+    val death: Death? = null,
+    val usedAbilities: Set<Int> = emptySet(),
+    val immortalityUsed: Boolean = false,
+)
+
+data class GameState(
+    val config: TableConfig,
+    val players: List<PlayerState>,
+    val phase: Phase,
+    val lastNightTargets: Map<SeatNo, SeatNo> = emptyMap(),
+    val voteProtected: Set<SeatNo> = emptySet(),
+    val winner: Faction? = null,
+) {
+    fun player(seat: SeatNo): PlayerState =
+        players.firstOrNull { it.seat == seat }
+            ?: throw IllegalArgumentException("Нет места ${seat.value}")
+
+    val alivePlayers: List<PlayerState> get() = players.filter { it.alive }
+
+    fun roleOf(seat: SeatNo, catalog: RoleCatalog): Role =
+        catalog.role(player(seat).roleId ?: throw IllegalStateException("Роль не назначена: ${seat.value}"))
+}
