@@ -26,9 +26,12 @@ import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
 import me.strlnkv.mafia.app.main.MainScreen
 import me.strlnkv.mafia.app.main.MainViewModel
+import me.strlnkv.mafia.app.setup.TableSetupScreen
+import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * Корень Compose-дерева и единственный владелец жизни текущей партии.
@@ -48,6 +51,8 @@ fun MafiaApp(data: MafiaData) {
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
     val clubViewModel = remember { ClubViewModel(data.players) }
+    val catalog = remember { RoleCatalog.builtIn() }
+    val tableSetupViewModel = remember { TableSetupViewModel(catalog) }
     val activity = LocalContext.current as? Activity
 
     fun returnToMain() {
@@ -104,9 +109,21 @@ fun MafiaApp(data: MafiaData) {
                     )
                 }
 
-                // Экраны Task 6–13 ещё не построены — заглушки держат навигацию рабочей,
+                Screen.TableSetup -> TableSetupScreen(
+                    state = tableSetupViewModel.state,
+                    catalog = catalog,
+                    onPlayerCountChange = tableSetupViewModel::setPlayerCount,
+                    onCountChange = tableSetupViewModel::setCount,
+                    onResetToSuggestion = tableSetupViewModel::resetToSuggestion,
+                    onDealModeChange = tableSetupViewModel::setDealMode,
+                    onFirstNightIsIntroChange = tableSetupViewModel::setFirstNightIsIntro,
+                    onFirstDayNoVoteChange = tableSetupViewModel::setFirstDayNoVote,
+                    onRaiseAllOnTieChange = tableSetupViewModel::setRaiseAllOnTie,
+                    onNext = { appState = appState.go(Screen.Seating) },
+                )
+
+                // Экраны Task 7–13 ещё не построены — заглушки держат навигацию рабочей,
                 // ничего не подменяя из будущих задач.
-                Screen.TableSetup -> PlaceholderScreen("Состав стола", onTap = { appState = appState.back() })
                 Screen.Seating -> PlaceholderScreen("Рассадка", onTap = { appState = appState.back() })
                 Screen.Dealing -> PlaceholderScreen("Раздача ролей", onTap = { appState = appState.back() })
                 // Мастер ночи ещё не построен (Task 10), но сессия уже настоящая — восстановленная
