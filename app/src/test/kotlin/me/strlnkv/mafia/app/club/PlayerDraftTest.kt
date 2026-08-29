@@ -1,0 +1,78 @@
+package me.strlnkv.mafia.app.club
+
+import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.Gender
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class PlayerDraftTest {
+
+    @Test
+    fun `typing the name fills the table name and the second form`() {
+        val draft = PlayerDraft().withName("Лена")
+
+        assertEquals("Лена", draft.shortName)
+        assertEquals("Лену", draft.accusative)
+    }
+
+    @Test
+    fun `a table name written by hand survives further typing in the name`() {
+        val draft = PlayerDraft().withName("Александра").withShortName("Саша").withName("Александра Т.")
+
+        assertEquals("Саша", draft.shortName, "подстановка не должна затирать то, что ведущий написал руками")
+        assertEquals("Александра Т.", draft.name)
+    }
+
+    @Test
+    fun `a second form written by hand survives further typing in the name`() {
+        val draft = PlayerDraft().withName("Пётр").withAccusative("Петра").withName("Пётр С.")
+
+        assertEquals("Петра", draft.accusative, "правило грубое, и его правка — последнее слово")
+    }
+
+    @Test
+    fun `the card of a player who is already in the club keeps what is stored`() {
+        val stored = ClubPlayer(
+            id = "p1",
+            name = "Пётр",
+            shortName = "Петя",
+            accusative = "Петра",
+            gender = Gender.MALE,
+            active = true,
+        )
+
+        val draft = PlayerDraft.of(stored).withName("Пётр С.")
+
+        assertEquals("Петя", draft.shortName, "открытая карточка — это правка руками, а не повод пересчитать")
+        assertEquals("Петра", draft.accusative)
+        assertEquals(Gender.MALE, draft.gender)
+    }
+
+    @Test
+    fun `a new player is not saved until the gender has been asked`() {
+        val draft = PlayerDraft().withName("Саша")
+
+        assertNull(draft.gender, "«Саша» — ровно тот случай, на котором ломается любое правило")
+        assertFalse(draft.readyToAdd, "род спрашивается, а не угадывается: один тап дешевле ошибки вслух")
+        assertTrue(draft.withGender(Gender.FEMALE).readyToAdd)
+    }
+
+    @Test
+    fun `a nameless card is not saved`() {
+        assertFalse(PlayerDraft().withGender(Gender.MALE).readyToAdd)
+        assertFalse(PlayerDraft().withName("   ").withGender(Gender.MALE).readyToAdd)
+    }
+
+    @Test
+    fun `an old player without a gender may be edited without inventing one`() {
+        val stored = ClubPlayer(id = "p1", name = "Валя", shortName = "Валя", accusative = "Валю", active = true)
+
+        val draft = PlayerDraft.of(stored)
+
+        assertNull(draft.gender)
+        assertTrue(draft.readyToEdit, "карточка игрока из старой базы должна сохраняться и с пустым родом")
+    }
+}

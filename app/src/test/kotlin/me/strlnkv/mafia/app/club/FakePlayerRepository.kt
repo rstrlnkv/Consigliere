@@ -37,12 +37,6 @@ class FakePlayerRepository : PlayerRepository {
         return player
     }
 
-    override suspend fun rename(id: String, name: String) {
-        val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
-        _all.value = _all.value.map { if (it.id == id) it.copy(name = trimmed) else it }
-    }
-
     override suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.data.PlayerRepository
 
 data class ClubUiState(
@@ -17,8 +18,11 @@ data class ClubUiState(
  * только гасит `active`, и партии, сыгранные с этим игроком, остаются в архиве.
  *
  * Состояние экрана держит полный список (`observeAll`) — отставленные видны и здесь,
- * помеченными, а не пропадают. Кто попадёт в выбор при рассадке, решает будущий экран
+ * помеченными, а не пропадают. Кто попадёт в выбор при рассадке, решает экран
  * рассадки через `observeActive`; клуб этим списком не распоряжается.
+ *
+ * Пустое короткое имя или пустая вторая форма означают «поставь по правилу», а не пустое
+ * имя за столом: правило здесь последнее слово только тогда, когда своего слова нет.
  */
 class ClubViewModel(private val repository: PlayerRepository) {
 
@@ -29,9 +33,19 @@ class ClubViewModel(private val repository: PlayerRepository) {
         _state.value = _state.value.copy(players = repository.observeAll().first(), error = null)
     }
 
-    suspend fun add(name: String) {
+    suspend fun add(
+        name: String,
+        shortName: String = "",
+        accusative: String = "",
+        gender: Gender? = null,
+    ) {
         try {
-            repository.add(name)
+            repository.add(
+                name = name,
+                shortName = shortName.ifBlank { name },
+                accusative = accusative.ifBlank { accusativeOf(name) },
+                gender = gender,
+            )
         } catch (invalid: IllegalArgumentException) {
             _state.value = _state.value.copy(error = invalid.message)
             return
@@ -39,15 +53,28 @@ class ClubViewModel(private val repository: PlayerRepository) {
         refresh()
     }
 
-    suspend fun rename(id: String, name: String) {
+    suspend fun add(draft: PlayerDraft) =
+        add(draft.name, draft.shortName, draft.accusative, draft.gender)
+
+    /** Правка карточки целиком: правило по ней больше не проходит, кроме опустошённых полей. */
+    suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
         try {
-            repository.rename(id, name)
+            repository.edit(
+                id = id,
+                name = name,
+                shortName = shortName.ifBlank { name },
+                accusative = accusative.ifBlank { accusativeOf(name) },
+                gender = gender,
+            )
         } catch (invalid: IllegalArgumentException) {
             _state.value = _state.value.copy(error = invalid.message)
             return
         }
         refresh()
     }
+
+    suspend fun edit(id: String, draft: PlayerDraft) =
+        edit(id, draft.name, draft.shortName, draft.accusative, draft.gender)
 
     /** Без диалога подтверждения: обратимо по смыслу (партии остаются), и `unretire` — её пара. */
     suspend fun retire(id: String) {

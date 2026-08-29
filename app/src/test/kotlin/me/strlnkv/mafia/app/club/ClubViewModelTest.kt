@@ -2,9 +2,11 @@ package me.strlnkv.mafia.app.club
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.data.Gender
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ClubViewModelTest {
@@ -29,15 +31,74 @@ class ClubViewModelTest {
     }
 
     @Test
-    fun `renaming does not create a second player`() = runTest {
+    fun `editing the card does not create a second player`() = runTest {
         val vm = ClubViewModel(FakePlayerRepository())
         vm.add("Глеб")
+        val stored = vm.state.value.players.single()
+
+        vm.edit(stored.id, name = "Глеб Т.", shortName = "Глеб", accusative = "Глеба", gender = Gender.MALE)
+
+        assertEquals(1, vm.state.value.players.size, "правка карточки правит запись, а не заводит вторую")
+        assertEquals("Глеб Т.", vm.state.value.players.single().name)
+    }
+
+    @Test
+    fun `adding a player fills the table name and the second form by the rule`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+
+        vm.add("Лена")
+
+        val added = vm.state.value.players.single()
+        assertEquals("Лена", added.shortName)
+        assertEquals("Лену", added.accusative, "«Ночью город потерял Лену» — вторая форма ставится сразу")
+    }
+
+    @Test
+    fun `what the host typed by hand is stored as typed`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+
+        vm.add(name = "Александра", shortName = "Саша", accusative = "Александру", gender = Gender.FEMALE)
+
+        val added = vm.state.value.players.single()
+        assertEquals("Саша", added.shortName, "в плитку места помещается 66 dp, «Александра» — 78")
+        assertEquals("Александру", added.accusative)
+        assertEquals(Gender.FEMALE, added.gender)
+    }
+
+    @Test
+    fun `the rule does not come back over an edited card`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+        vm.add("Пётр")
         val id = vm.state.value.players.single().id
 
-        vm.rename(id, "Глеб Т.")
+        vm.edit(id, name = "Пётр", shortName = "Петя", accusative = "Петра", gender = Gender.MALE)
+        vm.refresh()
 
-        assertEquals(1, vm.state.value.players.size, "переименование правит запись, а не заводит вторую")
-        assertEquals("Глеб Т.", vm.state.value.players.single().name)
+        val stored = vm.state.value.players.single()
+        assertEquals("Петя", stored.shortName)
+        assertEquals("Петра", stored.accusative, "правило дало бы «Пётра» — правка руками сильнее правила")
+    }
+
+    @Test
+    fun `a player added without an answer about gender has none`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+
+        vm.add("Женя")
+
+        assertNull(vm.state.value.players.single().gender, "не спрошено — это пусто, а не мужской по умолчанию")
+    }
+
+    @Test
+    fun `clearing a field on the card puts the rule back rather than nothing`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+        vm.add(name = "Лена", shortName = "Ленка", accusative = "Ленку", gender = Gender.FEMALE)
+        val id = vm.state.value.players.single().id
+
+        vm.edit(id, name = "Лена", shortName = "", accusative = "", gender = Gender.FEMALE)
+
+        val stored = vm.state.value.players.single()
+        assertEquals("Лена", stored.shortName, "пустое поле — это «поставь по правилу», а не пустое имя за столом")
+        assertEquals("Лену", stored.accusative)
     }
 
     @Test

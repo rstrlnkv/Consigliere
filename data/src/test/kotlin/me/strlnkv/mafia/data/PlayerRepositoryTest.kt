@@ -35,18 +35,6 @@ class PlayerRepositoryTest {
     }
 
     @Test
-    fun `renaming keeps the identity`() = runTest {
-        val repo = repo()
-        val added = repo.add("Аня")
-        repo.rename(added.id, "Анна")
-
-        val all = repo.observeAll().first()
-        assertEquals(1, all.size)
-        assertEquals(added.id, all.single().id, "переименование не должно заводить нового человека")
-        assertEquals("Анна", all.single().name)
-    }
-
-    @Test
     fun `a retired player leaves the club but keeps their id`() = runTest {
         val repo = repo()
         val added = repo.add("Аня")

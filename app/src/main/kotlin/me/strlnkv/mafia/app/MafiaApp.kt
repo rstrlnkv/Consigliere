@@ -172,8 +172,8 @@ fun MafiaApp(data: MafiaData) {
 
                     ClubScreen(
                         state = clubState,
-                        onAdd = { name -> scope.launch { clubViewModel.add(name) } },
-                        onRename = { id, name -> scope.launch { clubViewModel.rename(id, name) } },
+                        onAdd = { draft -> scope.launch { clubViewModel.add(draft) } },
+                        onEdit = { id, draft -> scope.launch { clubViewModel.edit(id, draft) } },
                         onRetire = { id -> scope.launch { clubViewModel.retire(id) } },
                         onUnretire = { id -> scope.launch { clubViewModel.unretire(id) } },
                     )

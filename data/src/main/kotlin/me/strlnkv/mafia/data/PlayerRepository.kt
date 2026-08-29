@@ -19,8 +19,6 @@ interface PlayerRepository {
         gender: Gender? = null,
     ): ClubPlayer
 
-    suspend fun rename(id: String, name: String)
-
     /** Правка карточки целиком: все три имени и род пишутся так, как их оставил ведущий. */
     suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?)
 
@@ -59,12 +57,6 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
             ),
         )
         return player
-    }
-
-    override suspend fun rename(id: String, name: String) {
-        val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
-        dao.rename(id, trimmed)
     }
 
     override suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {

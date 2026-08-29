@@ -17,9 +17,6 @@ internal interface PlayerDao {
     @Insert
     suspend fun insert(player: PlayerEntity)
 
-    @Query("UPDATE players SET name = :name WHERE id = :id")
-    suspend fun rename(id: String, name: String)
-
     @Query(
         "UPDATE players SET name = :name, shortName = :shortName, accusative = :accusative, " +
             "gender = :gender WHERE id = :id",
