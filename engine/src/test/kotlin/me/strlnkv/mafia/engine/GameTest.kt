@@ -150,6 +150,42 @@ class GameTest {
     }
 
     @Test
+    fun `assignRoles refuses a deal that repeats a role the roster has once`() {
+        val game = Game(catalog)
+        game.start(config(roster), seats, roster.keys.map { catalog.role(it) })
+        assertFailsWith<IllegalArgumentException> {
+            game.assignRoles(
+                mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.MAFIA, seat(3) to BuiltInRoles.CIVILIAN)
+            )
+        }
+    }
+
+    @Test
+    fun `assignRoles refuses a deal that leaves a seat out`() {
+        val game = Game(catalog)
+        game.start(config(roster), seats, roster.keys.map { catalog.role(it) })
+        assertFailsWith<IllegalArgumentException> {
+            game.assignRoles(mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN))
+        }
+    }
+
+    @Test
+    fun `assignRoles refuses a deal that adds a seat the table does not have`() {
+        val game = Game(catalog)
+        game.start(config(roster), seats, roster.keys.map { catalog.role(it) })
+        assertFailsWith<IllegalArgumentException> {
+            game.assignRoles(
+                mapOf(
+                    seat(1) to BuiltInRoles.MAFIA,
+                    seat(2) to BuiltInRoles.CIVILIAN,
+                    seat(3) to BuiltInRoles.CIVILIAN,
+                    seat(4) to BuiltInRoles.CIVILIAN,
+                )
+            )
+        }
+    }
+
+    @Test
     fun `removePlayer refuses once the game is decided`() {
         val game = startedGame()
         game.commitNight(listOf(NightAction(seat(1), BuiltInRoles.MAFIA, 0, seat(2))))

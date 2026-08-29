@@ -24,9 +24,30 @@ class Game(private val catalog: RoleCatalog) {
         apply(GameEvent.TableSet(config, seats, roles))
     }
 
-    /** Раздать роли по местам, вручную или через `RoleDealer`. */
+    /**
+     * Раздать роли по местам, вручную или через `RoleDealer`.
+     *
+     * Редьюсер терпит частичную и кривую раздачу — это его цена за отмену; фасад её терпеть
+     * не должен. Здесь раздача проверяется дважды: сначала что она покрывает ровно те места,
+     * что есть на столе, потом что роздана именно та колода, которую стол заказал в `roster`.
+     */
     fun assignRoles(bySeat: Map<SeatNo, RoleId>) {
         check(state.phase == Phase.RoleAssignment) { "Роли раздают до первой ночи, сейчас ${state.phase}" }
+
+        val tableSeats = state.players.map { it.seat }.toSet()
+        val dealtSeats = bySeat.keys
+        require(dealtSeats == tableSeats) {
+            val missing = (tableSeats - dealtSeats).map { it.value }.sorted()
+            val extra = (dealtSeats - tableSeats).map { it.value }.sorted()
+            "Раздача не покрывает стол: не хватает мест $missing, лишние места $extra"
+        }
+
+        val dealtRoster = bySeat.values.groupingBy { it }.eachCount()
+        require(dealtRoster == state.config.roster) {
+            fun render(roster: Map<RoleId, Int>) = roster.entries.associate { it.key.value to it.value }
+            "Раздача не совпадает с составом стола: роздано ${render(dealtRoster)}, а по столу должно быть ${render(state.config.roster)}"
+        }
+
         apply(GameEvent.RolesAssigned(bySeat))
     }
 
