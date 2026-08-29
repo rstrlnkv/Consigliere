@@ -106,4 +106,58 @@ class EventCodecTest {
         val restored = Game.from(EventCodec.decode(EventCodec.encode(original.events)))
         assertEquals(original.state, restored.state)
     }
+
+    @Test
+    fun `a seat's player id survives the round trip`() {
+        val withPlayer = listOf(
+            tableSet(
+                mapOf(BuiltInRoles.CIVILIAN to 1),
+                listOf(Seat(seat(1), "Аня", playerId = "club-42")),
+            )
+        )
+        val json = EventCodec.encode(withPlayer)
+        assertTrue(json.contains("\"playerId\":\"club-42\""))
+        assertEquals(withPlayer, EventCodec.decode(json))
+    }
+
+    @Test
+    fun `a death's killer survives the round trip`() {
+        val withKiller = listOf(
+            GameEvent.NightResolved(
+                night = 1,
+                actions = emptyList(),
+                outcome = NightOutcome(
+                    deaths = listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1))),
+                    checks = emptyList(),
+                    blocked = emptySet(),
+                    absorbed = emptyList(),
+                    immortalitySpent = emptySet(),
+                    voteProtected = emptySet(),
+                ),
+            )
+        )
+        val json = EventCodec.encode(withKiller)
+        assertTrue(json.contains("\"by\":"))
+        assertEquals(withKiller, EventCodec.decode(json))
+    }
+
+    @Test
+    fun `a future archive with an unfamiliar event fails with the version message, not a raw parse error`() {
+        // Разбор события незнакомого типа падает раньше проверки версии, если версия
+        // читается заодно с полным разбором. Симулируем «архив от будущей версии»:
+        // бампаем номер версии и переименовываем дискриминатор одного события так,
+        // чтобы полный разбор точно не узнал тип.
+        val future = EventCodec.encode(events)
+            .replaceFirst("\"type\":\"TableSet\"", "\"type\":\"TableSetFromTheFuture\"")
+            .replace(
+                "\"version\":${Engine.SCHEMA_VERSION}",
+                "\"version\":${Engine.SCHEMA_VERSION + 1}",
+            )
+
+        val error = assertFailsWith<IllegalArgumentException> { EventCodec.decode(future) }
+        assertTrue(
+            error.message!!.contains("новой версией"),
+            "ошибка должна называть настоящую причину — версию новее, а не разбор незнакомого события",
+        )
+    }
 }

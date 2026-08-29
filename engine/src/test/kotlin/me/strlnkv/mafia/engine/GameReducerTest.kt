@@ -162,6 +162,15 @@ class GameReducerTest {
     }
 
     @Test
+    fun `night resolved carries the killer into player state, not just the archive event`() {
+        val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val shot = emptyOutcome().copy(deaths = listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1))))
+        val after = GameReducer.reduce(start, GameEvent.NightResolved(1, emptyList(), shot), catalog)
+
+        assertEquals(seat(1), after.player(seat(2)).death?.by)
+    }
+
+    @Test
     fun `a player keeps the cause of their first death`() {
         val start = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
         val shot = emptyOutcome().copy(deaths = listOf(Death(seat(2), DeathCause.NIGHT_ATTACK)))

@@ -2,8 +2,13 @@ package me.strlnkv.mafia.engine
 
 import kotlinx.serialization.Serializable
 
+/**
+ * `playerId` связывает место с игроком клуба. Без него склейка архива с ростером
+ * идёт по имени, а это ломается на переименовании и на двух тёзках за одним столом.
+ * Старые архивы прочитаются с `null` — обогатить их уже нечем.
+ */
 @Serializable
-data class Seat(val no: SeatNo, val name: String)
+data class Seat(val no: SeatNo, val name: String, val playerId: String? = null)
 
 sealed interface Phase {
     data object Setup : Phase

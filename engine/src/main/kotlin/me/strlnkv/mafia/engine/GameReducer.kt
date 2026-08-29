@@ -57,7 +57,7 @@ object GameReducer {
 
     private fun applyNight(player: PlayerState, event: GameEvent.NightResolved, catalog: RoleCatalog): PlayerState {
         val death = event.outcome.deaths.firstOrNull { it.seat == player.seat }
-        val killed = if (death != null) kill(player, death.cause) else player
+        val killed = if (death != null) kill(player, death.cause, death.by) else player
         return killed.copy(
             usedAbilities = player.usedAbilities + spentBy(player.seat, event.actions, catalog),
             immortalityUsed = player.immortalityUsed || player.seat in event.outcome.immortalitySpent,
@@ -65,8 +65,8 @@ object GameReducer {
     }
 
     /** Игрок умирает один раз: первая причина смерти и остаётся настоящей. */
-    private fun kill(player: PlayerState, cause: DeathCause): PlayerState =
-        if (!player.alive) player else player.copy(alive = false, death = Death(player.seat, cause))
+    private fun kill(player: PlayerState, cause: DeathCause, by: SeatNo? = null): PlayerState =
+        if (!player.alive) player else player.copy(alive = false, death = Death(player.seat, cause, by))
 
     /**
      * Карта нужна ровно одному правилу — NOT_SAME_AS_LAST_NIGHT, поэтому пишем в неё

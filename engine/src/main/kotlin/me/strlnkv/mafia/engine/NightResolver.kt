@@ -74,10 +74,10 @@ object NightResolver {
 
         // 40 — атаки, одновременные. Коллективный выстрел фракции считается один раз,
         // сколько бы её членов ни подало заявку на одну и ту же цель.
-        val hitsByTarget: Map<SeatNo, Int> = byKind[ActionKind.ATTACK].orEmpty()
+        val attacksOn: Map<SeatNo, List<NightAction>> = byKind[ActionKind.ATTACK].orEmpty()
             .distinctBy { shotKey(it, catalog) }
-            .groupingBy { it.target }
-            .eachCount()
+            .groupBy { it.target }
+        val hitsByTarget: Map<SeatNo, Int> = attacksOn.mapValues { it.value.size }
 
         val deaths = mutableListOf<Death>()
         val absorbed = mutableListOf<AttackAbsorbed>()
@@ -101,7 +101,13 @@ object NightResolver {
                 immortalitySpent += target
             }
 
-            if (remaining > 0) deaths += Death(target, DeathCause.NIGHT_ATTACK)
+            if (remaining > 0) {
+                // Атаки одновременны, поэтому при нескольких выстрелах на исход
+                // не должен влиять порядок ввода заявок — берём место поменьше,
+                // а не «кто ввёл последним» или «кто ввёл первым».
+                val killer = attacksOn.getValue(target).minOf { it.actorSeat }
+                deaths += Death(target, DeathCause.NIGHT_ATTACK, killer)
+            }
         }
 
         return NightOutcome(

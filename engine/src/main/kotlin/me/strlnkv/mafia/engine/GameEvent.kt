@@ -9,8 +9,12 @@ enum class DeathCause { NIGHT_ATTACK, VOTE, HOST_REMOVED }
 @Serializable
 enum class RemovalReason { HOST_DECISION, LEFT_TABLE }
 
+/**
+ * `by` — кто убил, при `cause = NIGHT_ATTACK`. Спека §5 подписывает и жертву, и руку;
+ * при голосовании и удалении ведущим руки не существует, поле остаётся `null`.
+ */
 @Serializable
-data class Death(val seat: SeatNo, val cause: DeathCause)
+data class Death(val seat: SeatNo, val cause: DeathCause, val by: SeatNo? = null)
 
 @Serializable
 sealed interface GameEvent {

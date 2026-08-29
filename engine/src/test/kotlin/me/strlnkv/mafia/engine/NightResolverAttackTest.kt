@@ -9,10 +9,10 @@ class NightResolverAttackTest {
         NightAction(seat, roleId, abilityIndex = 0, target = target)
 
     @Test
-    fun `single attack kills the target`() {
+    fun `single attack kills the target and names the killer`() {
         val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
         val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MAFIA, seat(2))))
-        assertEquals(listOf(Death(seat(2), DeathCause.NIGHT_ATTACK)), outcome.deaths)
+        assertEquals(listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1))), outcome.deaths)
     }
 
     @Test
@@ -147,5 +147,22 @@ class NightResolverAttackTest {
         val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)).kill(seat(2))
         val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MAFIA, seat(2))))
         assertEquals(emptyList(), outcome.deaths)
+    }
+
+    @Test
+    fun `a death from two simultaneous shots names the lower seat as the killer, regardless of input order`() {
+        // Мафия (место 1) и маньяк (место 2) стреляют в одну цель. Атаки одновременны,
+        // поэтому «кто убил» не может зависеть от того, чью заявку ведущий ввёл первой.
+        val state = gameWith(
+            listOf(BuiltInRoles.MAFIA, BuiltInRoles.MANIAC, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
+        )
+        val mafiaShot = attackBy(seat(1), BuiltInRoles.MAFIA, seat(4))
+        val maniacShot = attackBy(seat(2), BuiltInRoles.MANIAC, seat(4))
+
+        val forward = NightResolver.resolve(state, catalog, listOf(mafiaShot, maniacShot))
+        val backward = NightResolver.resolve(state, catalog, listOf(maniacShot, mafiaShot))
+
+        assertEquals(listOf(Death(seat(4), DeathCause.NIGHT_ATTACK, seat(1))), forward.deaths)
+        assertEquals(forward, backward, "исход не должен зависеть от порядка ввода заявок")
     }
 }
