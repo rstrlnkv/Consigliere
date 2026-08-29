@@ -31,6 +31,10 @@ import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
 import me.strlnkv.mafia.app.main.MainViewModel
+import me.strlnkv.mafia.app.night.NightBoard
+import me.strlnkv.mafia.app.night.NightScreen
+import me.strlnkv.mafia.app.night.NightSummaryScreen
+import me.strlnkv.mafia.app.night.NightViewModel
 import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
@@ -39,7 +43,11 @@ import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.NightOutcome
+import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.WinState
 
 /**
  * Корень Compose-дерева и единственный владелец жизни текущей партии.
@@ -65,6 +73,16 @@ fun MafiaApp(data: MafiaData) {
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
     var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
     var dealViewModel by remember { mutableStateOf<DealViewModel?>(null) }
+    var nightViewModel by remember { mutableStateOf<NightViewModel?>(null) }
+    var boardOpen by remember { mutableStateOf(false) }
+    // Итог последней сведённой ночи — держится тут, а не в NightViewModel, потому что
+    // разбор смотрит партию уже после commit, когда мастер этой ночи мог быть отброшен
+    // (следующая ночь заведёт свой NightViewModel). `actions` — черновик на момент commit:
+    // блокировки и защита голосования в NightOutcome несут только цель, без автора,
+    // а разбору нужен и он (см. NightSummaryScreen).
+    var nightOutcome by remember { mutableStateOf<NightOutcome?>(null) }
+    var nightOutcomeActions by remember { mutableStateOf<List<NightAction>>(emptyList()) }
+    var nightOutcomeNumber by remember { mutableStateOf(0) }
     val activity = LocalContext.current as? Activity
 
     fun returnToMain() {
@@ -104,6 +122,15 @@ fun MafiaApp(data: MafiaData) {
                                 val restored = mainViewModel.resume()
                                 if (restored != null) {
                                     session = restored
+                                    // Мастер восстанавливается только если партия правда стоит
+                                    // ночью — Day/Vote/Finished ждут Task 12/13, до тех пор
+                                    // Screen.Night показывает нейтральный экран по фазе.
+                                    nightViewModel = if (restored.state.value.phase is Phase.Night) {
+                                        NightViewModel(restored)
+                                    } else {
+                                        null
+                                    }
+                                    boardOpen = false
                                     appState = appState.startGame()
                                 }
                             }
@@ -192,7 +219,10 @@ fun MafiaApp(data: MafiaData) {
                                 // ночи: иначе «продолжить партию» после убитого приложения посреди
                                 // раздачи вернуло бы ведущего в пустую настройку, а не туда, где он был.
                                 data.archive.save(id, game, finishedAt = null)
-                                session = GameSession(id, game, catalog, data.archive)
+                                val newSession = GameSession(id, game, catalog, data.archive)
+                                session = newSession
+                                nightViewModel = NightViewModel(newSession)
+                                boardOpen = false
                                 appState = appState.startGame()
                             }
                         },
@@ -200,10 +230,95 @@ fun MafiaApp(data: MafiaData) {
                     )
                 }
 
-                // Мастер ночи ещё не построен (Task 10), но сессия уже настоящая — восстановленная
-                // партия видна тут по фазе движка, а не только по факту, что session не null.
-                Screen.Night -> PlaceholderScreen("Ночь", subtitle = session?.let { "фаза: ${it.state.value.phase}" })
-                Screen.NightSummary -> PlaceholderScreen("Разбор ночи")
+                Screen.Night -> {
+                    val s = session
+                    val vm = nightViewModel
+                    if (s == null || vm == null) {
+                        // Голосование/День ещё не построены (Task 12/13) — восстановленная партия,
+                        // остановленная там, показывает нейтральный экран по фазе, а не мастер.
+                        PlaceholderScreen("Ночь", subtitle = s?.let { "фаза: ${it.state.value.phase}" })
+                    } else if (boardOpen) {
+                        NightBoard(
+                            night = vm.night,
+                            players = s.state.value.players,
+                            catalog = s.catalog,
+                            steps = vm.steps,
+                            draft = vm.draft,
+                            finished = vm.finished,
+                            onBack = { boardOpen = false },
+                            onFinishNight = {
+                                scope.launch {
+                                    val night = vm.night
+                                    val actionsSnapshot = vm.draft.actions()
+                                    val outcome = vm.commit()
+                                    nightOutcome = outcome
+                                    nightOutcomeActions = actionsSnapshot
+                                    nightOutcomeNumber = night
+                                    boardOpen = false
+                                    appState = appState.go(Screen.NightSummary)
+                                }
+                            },
+                        )
+                    } else {
+                        NightScreen(
+                            night = vm.night,
+                            prompt = vm.prompt,
+                            wakeStack = vm.wakeStack,
+                            canGoBack = vm.canGoBack,
+                            players = s.state.value.players,
+                            catalog = s.catalog,
+                            onChoose = vm::choose,
+                            onNext = vm::next,
+                            onPrevious = vm::previous,
+                            onOpenBoard = { boardOpen = true },
+                            onRaiseShield = { appState = appState.shield(true) },
+                        )
+                    }
+                }
+
+                Screen.NightSummary -> {
+                    val s = session
+                    val vm = nightViewModel
+                    val outcome = nightOutcome
+                    if (s == null || vm == null || outcome == null) {
+                        PlaceholderScreen("Разбор ночи")
+                    } else {
+                        NightSummaryScreen(
+                            night = nightOutcomeNumber,
+                            outcome = outcome,
+                            actions = nightOutcomeActions,
+                            players = s.state.value.players,
+                            catalog = s.catalog,
+                            onCancel = {
+                                scope.launch {
+                                    vm.cancel()
+                                    nightOutcome = null
+                                    appState = appState.go(Screen.Night)
+                                }
+                            },
+                            onContinue = {
+                                scope.launch {
+                                    if (s.winState() != WinState.Continue) {
+                                        s.finish(System.currentTimeMillis())
+                                        appState = appState.finishGame()
+                                    } else {
+                                        // Голосование — Task 12, ещё не построено. Пока день
+                                        // закрывается сразу же движковым `endDay()` (легальный
+                                        // ход и без firstDayNoVote — «ведущий так решил»),
+                                        // чтобы ночи были играбельны целиком уже сейчас.
+                                        // Заменится на переход в Screen.Vote, когда экран появится.
+                                        s.endDay()
+                                        nightViewModel = NightViewModel(s)
+                                        nightOutcome = null
+                                        boardOpen = false
+                                        appState = appState.go(Screen.Night)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+
                 Screen.Vote -> PlaceholderScreen("Голосование")
                 Screen.GameOver -> PlaceholderScreen("Итог партии", onTap = { returnToMain() })
                 }
