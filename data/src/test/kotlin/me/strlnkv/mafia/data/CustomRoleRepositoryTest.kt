@@ -1,0 +1,113 @@
+package me.strlnkv.mafia.data
+
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.engine.Ability
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Passive
+import me.strlnkv.mafia.engine.Priority
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.TargetRule
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE)
+class CustomRoleRepositoryTest {
+
+    private val guard = Role(
+        id = RoleId("guard"),
+        name = "Сторож",
+        faction = Faction.RED,
+        abilities = listOf(
+            Ability(
+                action = ActionKind.PROTECT_NIGHT,
+                target = TargetRule.NOT_SELF,
+                cadence = Cadence.EVERY_NIGHT,
+                actor = Actor.SOLO,
+                priority = Priority.PROTECT,
+            )
+        ),
+        passive = Passive.NONE,
+        wakeOrder = 55,
+        builtIn = false,
+    )
+
+    private fun repo() = testDatabase().let { RoomCustomRoleRepository(it.customRoles()) }
+
+    @Test
+    fun `a saved role comes back whole`() = runTest {
+        val repo = repo()
+        repo.save(guard)
+
+        assertEquals(listOf(guard), repo.observeAll().first())
+    }
+
+    @Test
+    fun `the catalog carries built-ins and custom roles together`() = runTest {
+        val repo = repo()
+        repo.save(guard)
+
+        val catalog = repo.catalog()
+        assertEquals(17, catalog.all.size)
+        assertEquals("Сторож", catalog.role(RoleId("guard")).name)
+        assertEquals("Шериф", catalog.role(BuiltInRoles.SHERIFF).name)
+    }
+
+    @Test
+    fun `an empty club still gets the built-in catalog`() = runTest {
+        assertEquals(16, repo().catalog().all.size)
+    }
+
+    @Test
+    fun `saving the same id twice replaces the role`() = runTest {
+        val repo = repo()
+        repo.save(guard)
+        repo.save(guard.copy(name = "Ночной сторож"))
+
+        assertEquals(listOf("Ночной сторож"), repo.observeAll().first().map { it.name })
+    }
+
+    @Test
+    fun `a role that fails validation is refused`() = runTest {
+        // CHECK без reveals — движок такую роль не выразит, и в базу ей попадать незачем.
+        val broken = guard.copy(
+            id = RoleId("broken"),
+            abilities = listOf(guard.abilities.single().copy(action = ActionKind.CHECK, reveals = null)),
+        )
+
+        assertFailsWith<IllegalArgumentException> { repo().save(broken) }
+    }
+
+    @Test
+    fun `a role may not take a built-in id`() = runTest {
+        assertFailsWith<IllegalArgumentException> { repo().save(guard.copy(id = BuiltInRoles.SHERIFF)) }
+    }
+
+    @Test
+    fun `a saved role is never built-in, whatever the caller claims`() = runTest {
+        val repo = repo()
+        repo.save(guard.copy(builtIn = true))
+
+        assertTrue(repo.observeAll().first().none { it.builtIn })
+    }
+
+    @Test
+    fun `a deleted role leaves the catalog`() = runTest {
+        val repo = repo()
+        repo.save(guard)
+        repo.delete(RoleId("guard"))
+
+        assertEquals(16, repo.catalog().all.size)
+    }
+}

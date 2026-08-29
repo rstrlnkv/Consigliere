@@ -1,0 +1,40 @@
+package me.strlnkv.mafia.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.RoleValidator
+
+interface CustomRoleRepository {
+    fun observeAll(): Flow<List<Role>>
+    suspend fun save(role: Role)
+    suspend fun delete(id: RoleId)
+
+    /** Встроенные роли плюс самодельные. Это и есть каталог, которым играют. */
+    suspend fun catalog(): RoleCatalog
+}
+
+internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : CustomRoleRepository {
+
+    override fun observeAll(): Flow<List<Role>> = dao.observeAll().map { rows -> rows.map { RoleJson.decode(it.json) } }
+
+    override suspend fun save(role: Role) {
+        // Роль, которую движок не выразит, не должна доживать до стола: RosterValidator
+        // поймает её при сборке состава, но лучше не пустить её в базу вовсе.
+        val faults = RoleValidator.validate(role)
+        require(faults.isEmpty()) { "Роль неисправна: $faults" }
+        require(!RoleCatalog.builtIn().contains(role.id)) {
+            "Идентификатор ${role.id.value} занят встроенной ролью"
+        }
+
+        val stored = role.copy(builtIn = false)
+        dao.upsert(CustomRoleEntity(stored.id.value, RoleJson.encode(stored)))
+    }
+
+    override suspend fun delete(id: RoleId) = dao.delete(id.value)
+
+    override suspend fun catalog(): RoleCatalog =
+        RoleCatalog.builtIn().withCustom(dao.all().map { RoleJson.decode(it.json) })
+}
