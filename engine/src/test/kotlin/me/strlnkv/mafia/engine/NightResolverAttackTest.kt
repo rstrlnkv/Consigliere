@@ -9,9 +9,38 @@ class NightResolverAttackTest {
         NightAction(seat, roleId, abilityIndex = 0, target = target)
 
     @Test
-    fun `single attack kills the target and names the killer`() {
+    fun `a collective shot kills the target and leaves no hand`() {
+        // Стреляет фракция, а не место: даже когда заявку подал один её член,
+        // подписывать смерть его номером — значит назвать стрелка, которого не было.
         val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
         val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MAFIA, seat(2))))
+        assertEquals(listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = null)), outcome.deaths)
+    }
+
+    @Test
+    fun `three members of one faction shooting together name no hand at all`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.GODFATHER,
+                BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.DON, seat(5)),
+                attackBy(seat(2), BuiltInRoles.MAFIA, seat(5)),
+                attackBy(seat(3), BuiltInRoles.GODFATHER, seat(5)),
+            ),
+        )
+        assertEquals(listOf(Death(seat(5), DeathCause.NIGHT_ATTACK, by = null)), outcome.deaths)
+    }
+
+    @Test
+    fun `a lone killer is still named as the hand`() {
+        // Маньяк стреляет сам за себя — тут рука настоящая, и она обязана остаться.
+        val state = gameWith(listOf(BuiltInRoles.MANIAC, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val outcome = NightResolver.resolve(state, catalog, listOf(attackBy(seat(1), BuiltInRoles.MANIAC, seat(2))))
         assertEquals(listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1))), outcome.deaths)
     }
 
@@ -150,9 +179,10 @@ class NightResolverAttackTest {
     }
 
     @Test
-    fun `a death from two simultaneous shots names the lower seat as the killer, regardless of input order`() {
+    fun `a death from two simultaneous shots names no killer, regardless of input order`() {
         // Мафия (место 1) и маньяк (место 2) стреляют в одну цель. Атаки одновременны,
-        // поэтому «кто убил» не может зависеть от того, чью заявку ведущий ввёл первой.
+        // и чья долетела — неизвестно: рука остаётся пустой. Исход по-прежнему не зависит
+        // от того, чью заявку ведущий ввёл первой.
         val state = gameWith(
             listOf(BuiltInRoles.MAFIA, BuiltInRoles.MANIAC, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
         )
@@ -162,7 +192,7 @@ class NightResolverAttackTest {
         val forward = NightResolver.resolve(state, catalog, listOf(mafiaShot, maniacShot))
         val backward = NightResolver.resolve(state, catalog, listOf(maniacShot, mafiaShot))
 
-        assertEquals(listOf(Death(seat(4), DeathCause.NIGHT_ATTACK, seat(1))), forward.deaths)
+        assertEquals(listOf(Death(seat(4), DeathCause.NIGHT_ATTACK, by = null)), forward.deaths)
         assertEquals(forward, backward, "исход не должен зависеть от порядка ввода заявок")
     }
 }

@@ -108,10 +108,13 @@ object NightResolver {
             }
 
             if (remaining > 0) {
-                // Атаки одновременны, поэтому при нескольких выстрелах на исход
-                // не должен влиять порядок ввода заявок — берём место поменьше,
-                // а не «кто ввёл последним» или «кто ввёл первым».
-                val killer = attacksOn.getValue(target).minOf { it.actorSeat }
+                // Рука ставится, только когда она настоящая: единственная атака,
+                // и та — одиночной роли. Коллективный выстрел подаёт вся фракция,
+                // и любое выбранное из её заявок место было бы выдумкой; при
+                // нескольких атаках неизвестно, чья долетела. Ведущий читает разбор
+                // вслух — пусть лучше руки не будет, чем будет придуманная.
+                val lone = attacksOn.getValue(target).singleOrNull()
+                val killer = lone?.takeIf { ability(it, catalog).actor == Actor.SOLO }?.actorSeat
                 deaths += Death(target, DeathCause.NIGHT_ATTACK, killer)
             }
         }
