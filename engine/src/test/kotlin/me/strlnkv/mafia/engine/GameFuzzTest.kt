@@ -39,10 +39,9 @@ class GameFuzzTest {
                             game.endDay()
                         } else {
                             val victim = alive.random(random)
-                            game.commitVote(
-                                rounds = listOf(VoteRound(listOf(victim), mapOf(victim to alive.size))),
-                                eliminated = if (victim in game.state.voteProtected) emptyList() else listOf(victim),
-                            )
+                            // Итог считает движок: если ведущий выставит подзащитного адвоката,
+                            // фасад сам не даст изгнать его в архив.
+                            game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to alive.size))))
                         }
                     }
                     else -> fail("Неожиданная фаза $phase в партии $iteration")
@@ -81,7 +80,7 @@ class GameFuzzTest {
                 is Phase.Night -> game.commitNight(randomActions(game.state, random))
                 is Phase.Day -> {
                     val victim = game.state.alivePlayers.map { it.seat }.random(random)
-                    game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to 5))), listOf(victim))
+                    game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to 5))))
                 }
                 else -> return@repeat
             }

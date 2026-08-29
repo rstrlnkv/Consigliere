@@ -9,9 +9,31 @@ class Game(private val catalog: RoleCatalog) {
     var state: GameState = GameReducer.fold(emptyList(), catalog)
         private set
 
+    /**
+     * Записать событие как есть, без проверок. Это дверь для воспроизведения архива;
+     * ход в живой партии делается именованным методом, который сначала проверит, что ход законен.
+     */
     fun apply(event: GameEvent) {
         log += event
         state = GameReducer.reduce(state, event, catalog)
+    }
+
+    /** Собрать стол: состав, места, роли — снимок, которым партия будет читаться и годы спустя. */
+    fun start(config: TableConfig, seats: List<Seat>, roles: List<Role>) {
+        check(events.isEmpty()) { "Стол уже собран" }
+        apply(GameEvent.TableSet(config, seats, roles))
+    }
+
+    /** Раздать роли по местам, вручную или через `RoleDealer`. */
+    fun assignRoles(bySeat: Map<SeatNo, RoleId>) {
+        check(state.phase == Phase.RoleAssignment) { "Роли раздают до первой ночи, сейчас ${state.phase}" }
+        apply(GameEvent.RolesAssigned(bySeat))
+    }
+
+    /** Игрок выбывает вне ночи и голосования: решение ведущего или уход со стола. */
+    fun removePlayer(seat: SeatNo, reason: RemovalReason) {
+        requirePlayable()
+        apply(GameEvent.PlayerRemoved(seat, reason))
     }
 
     /** Отменяется только последнее событие: всё, что после, посчитано по несуществующей истории. */
@@ -51,11 +73,28 @@ class Game(private val catalog: RoleCatalog) {
         return outcome
     }
 
-    fun commitVote(rounds: List<VoteRound>, eliminated: List<SeatNo>, raiseAllAnswer: Boolean? = null) {
+    /**
+     * Итог голосования считает движок. Раньше список изгнанных приходил снаружи, и любой,
+     * кто забыл про защиту адвоката, писал в архив изгнание, которого по правилам не было.
+     */
+    fun commitVote(rounds: List<VoteRound>, raiseAllAnswer: Boolean? = null): VoteStep {
         requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
             ?: throw IllegalStateException("Голосование возможно только днём, сейчас ${state.phase}")
+        require(!(day == 1 && state.config.firstDayNoVote)) {
+            "Первый день без голосования — так настроен стол"
+        }
+
+        val step = VoteResolver.next(state, rounds)
+        val eliminated = when {
+            raiseAllAnswer != null && step is VoteStep.RaiseAll ->
+                VoteResolver.afterRaiseAll(state, step.candidates, raiseAllAnswer)
+            step is VoteStep.Decided -> step.eliminated
+            else -> throw IllegalStateException("Голосование не закончено: $step")
+        }
+
         apply(GameEvent.VoteResolved(day, rounds, eliminated, raiseAllAnswer))
+        return step
     }
 
     /**
@@ -68,6 +107,13 @@ class Game(private val catalog: RoleCatalog) {
         val day = (state.phase as? Phase.Day)?.n
             ?: throw IllegalStateException("Закончить день можно только днём, сейчас ${state.phase}")
         apply(GameEvent.DayEnded(day))
+    }
+
+    /** Закрыть партию. Единственный выход из состояния, которое запрещает `requirePlayable`. */
+    fun finish() {
+        val win = winState()
+        check(win != WinState.Continue) { "Партия ещё не решена" }
+        apply(GameEvent.GameFinished((win as? WinState.Won)?.faction))
     }
 
     fun winState(): WinState = WinChecker.check(state, catalog)

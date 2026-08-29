@@ -8,18 +8,14 @@ import kotlin.test.assertTrue
 
 class GameTest {
 
+    private val roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2)
+    private val seats = listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря"), Seat(seat(3), "Вика"))
+
     private fun startedGame(): Game {
         val game = Game(catalog)
-        game.apply(
-            tableSet(
-                mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2),
-                listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря"), Seat(seat(3), "Вика")),
-            )
-        )
-        game.apply(
-            GameEvent.RolesAssigned(
-                mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN, seat(3) to BuiltInRoles.CIVILIAN)
-            )
+        game.start(config(roster), seats, roster.keys.map { catalog.role(it) })
+        game.assignRoles(
+            mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN, seat(3) to BuiltInRoles.CIVILIAN)
         )
         return game
     }
@@ -34,7 +30,7 @@ class GameTest {
     @Test
     fun `undo removes the last event and its effect`() {
         val game = startedGame()
-        game.apply(GameEvent.PlayerRemoved(seat(2), RemovalReason.HOST_DECISION))
+        game.removePlayer(seat(2), RemovalReason.HOST_DECISION)
         assertFalse(game.state.player(seat(2)).alive)
 
         game.undo()
@@ -61,12 +57,12 @@ class GameTest {
     }
 
     @Test
-    fun `finishing the game is a separate event the caller applies`() {
+    fun `finishing the game is a separate move the caller makes`() {
         val game = startedGame()
         game.commitNight(listOf(NightAction(seat(1), BuiltInRoles.MAFIA, 0, seat(2))))
         assertEquals(WinState.Won(Faction.BLACK), game.winState())
 
-        game.apply(GameEvent.GameFinished(Faction.BLACK))
+        game.finish()
         assertEquals(Phase.Finished, game.state.phase)
         assertEquals(Faction.BLACK, game.state.winner)
     }
@@ -90,19 +86,10 @@ class GameTest {
 
     @Test
     fun `the intro night refuses actions`() {
-        val roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2)
         val game = Game(catalog)
-        game.apply(
-            tableSet(
-                roster,
-                listOf(Seat(seat(1), "Аня"), Seat(seat(2), "Боря"), Seat(seat(3), "Вика")),
-                config(roster, firstNightIsIntro = true),
-            )
-        )
-        game.apply(
-            GameEvent.RolesAssigned(
-                mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN, seat(3) to BuiltInRoles.CIVILIAN)
-            )
+        game.start(config(roster, firstNightIsIntro = true), seats, roster.keys.map { catalog.role(it) })
+        game.assignRoles(
+            mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN, seat(3) to BuiltInRoles.CIVILIAN)
         )
 
         assertFailsWith<IllegalArgumentException> {
@@ -122,7 +109,7 @@ class GameTest {
         // Победа есть, GameFinished ещё нет — фасад не даёт продолжать вслепую.
         assertFailsWith<IllegalStateException> { game.endDay() }
 
-        game.apply(GameEvent.GameFinished(Faction.BLACK))
+        game.finish()
         assertFailsWith<IllegalStateException> { game.commitNight(emptyList()) }
     }
 
@@ -141,5 +128,87 @@ class GameTest {
     fun `ending a day is refused at night`() {
         val game = startedGame()
         assertFailsWith<IllegalStateException> { game.endDay() }
+    }
+
+    // --- 18.5: именованные ходы вместо голого apply ---
+
+    @Test
+    fun `start refuses to run on a table that is already set`() {
+        val game = startedGame()
+        assertFailsWith<IllegalStateException> {
+            game.start(config(mapOf(BuiltInRoles.CIVILIAN to 1)), listOf(Seat(seat(1), "Х")), listOf(catalog.role(BuiltInRoles.CIVILIAN)))
+        }
+    }
+
+    @Test
+    fun `assignRoles refuses outside the role-assignment phase`() {
+        val game = startedGame()
+        game.commitNight(emptyList())
+        assertFailsWith<IllegalStateException> {
+            game.assignRoles(mapOf(seat(1) to BuiltInRoles.MAFIA))
+        }
+    }
+
+    @Test
+    fun `removePlayer refuses once the game is decided`() {
+        val game = startedGame()
+        game.commitNight(listOf(NightAction(seat(1), BuiltInRoles.MAFIA, 0, seat(2))))
+        game.finish()
+        assertFailsWith<IllegalStateException> { game.removePlayer(seat(3), RemovalReason.LEFT_TABLE) }
+    }
+
+    @Test
+    fun `finish refuses while the game is still undecided`() {
+        val game = startedGame()
+        assertFailsWith<IllegalStateException> { game.finish() }
+    }
+
+    // --- 18.4: фасад считает исход голосования сам ---
+
+    @Test
+    fun `commitVote refuses on the first day when the table has no first-day vote`() {
+        val game = Game(catalog)
+        game.start(config(roster, firstDayNoVote = true), seats, roster.keys.map { catalog.role(it) })
+        game.assignRoles(
+            mapOf(seat(1) to BuiltInRoles.MAFIA, seat(2) to BuiltInRoles.CIVILIAN, seat(3) to BuiltInRoles.CIVILIAN)
+        )
+        game.commitNight(emptyList())
+
+        assertFailsWith<IllegalArgumentException> {
+            game.commitVote(listOf(VoteRound(listOf(seat(2)), mapOf(seat(2) to 2))))
+        }
+    }
+
+    @Test
+    fun `commitVote will not record an elimination the vote rules would not have produced`() {
+        // Чёрных должно остаться меньше прочих, иначе паритет чёрных наступает
+        // ещё до голосования и партия решена раньше, чем мы успеваем её проверить.
+        val lawyerRoster = mapOf(BuiltInRoles.LAWYER to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 3)
+        val lawyerSeats = listOf(
+            Seat(seat(1), "А"), Seat(seat(2), "Б"), Seat(seat(3), "В"), Seat(seat(4), "Г"), Seat(seat(5), "Д"),
+        )
+        val game = Game(catalog)
+        game.start(config(lawyerRoster), lawyerSeats, lawyerRoster.keys.map { catalog.role(it) })
+        game.assignRoles(
+            mapOf(
+                seat(1) to BuiltInRoles.LAWYER,
+                seat(2) to BuiltInRoles.MAFIA,
+                seat(3) to BuiltInRoles.CIVILIAN,
+                seat(4) to BuiltInRoles.CIVILIAN,
+                seat(5) to BuiltInRoles.CIVILIAN,
+            )
+        )
+
+        // Адвокат защищает место 3 от завтрашнего голосования.
+        game.commitNight(listOf(NightAction(seat(1), BuiltInRoles.LAWYER, 0, seat(3))))
+        assertEquals(setOf(seat(3)), game.state.voteProtected)
+
+        // Ведущий выставляет подзащитного единственным кандидатом с большинством голосов —
+        // без 18.4 фасад молча записал бы его в изгнанные, раз список приходил снаружи.
+        val step = game.commitVote(listOf(VoteRound(listOf(seat(3)), mapOf(seat(3) to 3))))
+
+        assertEquals(VoteStep.Decided(emptyList(), VoteEnd.PROTECTED), step)
+        assertTrue(game.state.player(seat(3)).alive, "адвокат защитил место, изгнания быть не должно")
+        assertEquals(emptyList(), (game.events.last() as GameEvent.VoteResolved).eliminated)
     }
 }
