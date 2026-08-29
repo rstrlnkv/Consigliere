@@ -29,13 +29,14 @@ import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 
-private data class Section(val title: String, val lines: List<String>)
+internal data class Section(val title: String, val lines: List<String>)
 
 /**
  * Разбор ночи — полный, а не только список погибших (вопрос 7 брейнсторма). Пустые
@@ -106,7 +107,7 @@ private fun AnimatedSection(section: Section, delayMillis: Int) {
     }
 }
 
-private fun buildSections(
+internal fun buildSections(
     outcome: NightOutcome,
     actions: List<NightAction>,
     players: List<PlayerState>,
@@ -116,12 +117,31 @@ private fun buildSections(
     fun roleNameOf(seat: SeatNo): String =
         players.firstOrNull { it.seat == seat }?.roleId?.let { catalog.role(it).name } ?: "?"
 
-    /** Кто подал заявку данного действия на эту цель — блокировки и защита голосования
-     * несут только цель в `NightOutcome`, актора для них приходится искать в самих заявках. */
-    fun actorFor(action: ActionKind, target: SeatNo): SeatNo? =
-        actions.firstOrNull { a ->
+    /** Заявки данного действия на эту цель — блокировки и защита голосования несут
+     * в `NightOutcome` только цель, а смерть не несёт и стрелявшего. Всё, чего в исходе
+     * нет, ищется в самих заявках. */
+    fun claimsOn(action: ActionKind, target: SeatNo): List<NightAction> =
+        actions.filter { a ->
             a.target == target && catalog.role(a.roleId).abilities[a.abilityIndex].action == action
-        }?.actorSeat
+        }
+
+    fun actorFor(action: ActionKind, target: SeatNo): SeatNo? =
+        claimsOn(action, target).firstOrNull()?.actorSeat
+
+    /**
+     * Кто стрелял в эту цель — по способности, а не по `Death.by`: у коллективного
+     * выстрела нет одной руки, и движок её больше не выдумывает. `FACTION` называется
+     * фракцией, `SOLO` — своей ролью. Три заявки мафии — один стрелок «Мафия».
+     */
+    fun attackersOn(target: SeatNo): List<String> =
+        claimsOn(ActionKind.ATTACK, target).map { a ->
+            val role = catalog.role(a.roleId)
+            if (role.abilities[a.abilityIndex].actor == Actor.FACTION) {
+                factionActorNoun(role.faction)
+            } else {
+                role.name
+            }
+        }.distinct()
 
     val sections = mutableListOf<Section>()
 
@@ -129,7 +149,15 @@ private fun buildSections(
         sections += Section(
             "Погибшие",
             outcome.deaths.map { death ->
-                val by = death.by?.let { " — от руки места ${it.value}" } ?: ""
+                // Названы стрелявшие, а не место: номер здесь только у погибшего.
+                // Атаки одновременны — если их было несколько, чья долетела, не знает
+                // никто, поэтому перечисляются все, а не выбирается одна.
+                val attackers = attackersOn(death.seat)
+                val by = when (attackers.size) {
+                    0 -> ""
+                    1 -> " — выстрел: ${attackers.single()}"
+                    else -> " — выстрелы: ${attackers.joinToString(", ")}"
+                }
                 "Погиб игрок ${death.seat.value} — ${name(death.seat)}$by"
             },
         )

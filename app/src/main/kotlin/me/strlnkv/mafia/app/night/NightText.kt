@@ -8,14 +8,44 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Русские подписи для ночи в одном месте — доска, мастер и разбор берут отсюда,
- * чтобы «Чёрные стреляют» на шаге и «Чёрные стреляют → 6» на доске не разъехались
+ * чтобы «Мафия стреляет» на шаге и «Мафия стреляет в место 6» на доске не разъехались
  * в двух независимо написанных строках.
  */
 
-fun factionNounPlural(faction: Faction): String = when (faction) {
+/**
+ * Как называется фракция, когда ходит целиком. Чёрные за столом — «Мафия», а не
+ * «Чёрные»: роль-представитель между ночами не закреплена, поэтому цвет был
+ * единственным честным словом, но говорят не так.
+ *
+ * Слово единственного числа, и глагол к нему согласуют `factionCue` и `factionClaim` —
+ * чтобы «Мафия стреляют» не собралось где-нибудь заново. Ответ проверки этим словом
+ * не пользуется: там роль называют цветом (`factionNounSingular`).
+ */
+fun factionActorNoun(faction: Faction): String = when (faction) {
     Faction.RED -> "Красные"
-    Faction.BLACK -> "Чёрные"
+    Faction.BLACK -> "Мафия"
     Faction.NEUTRAL -> "Нейтралы"
+}
+
+private fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
+    Faction.BLACK -> true
+    Faction.RED, Faction.NEUTRAL -> false
+}
+
+/** Реплика коллективного шага: «Мафия стреляет», «Красные стреляют». */
+fun factionCue(faction: Faction, action: ActionKind): String {
+    val verb = if (factionActorIsSingular(faction)) actionVerbSingular(action) else actionVerbPlural(action)
+    return "${factionActorNoun(faction)} $verb"
+}
+
+/** Та же реплика с целью — строка коллективной заявки на доске. */
+fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo): String {
+    val phrase = if (factionActorIsSingular(faction)) {
+        actionPhraseWithTargetSingular(action, target)
+    } else {
+        actionPhraseWithTargetPlural(action, target)
+    }
+    return "${factionActorNoun(faction)} $phrase"
 }
 
 fun factionNounSingular(faction: Faction): String = when (faction) {
@@ -42,11 +72,11 @@ fun actionVerbPlural(action: ActionKind): String = when (action) {
     ActionKind.PROTECT_VOTE -> "прикрывают"
 }
 
-/** Строка заявки на доске — третье лицо единственного числа, с именем роли. */
+/** То же самое, единственное число — для фракции, названной словом в единственном. */
 fun actionVerbSingular(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "стреляет в"
+    ActionKind.ATTACK -> "стреляет"
     ActionKind.CHECK -> "проверяет"
-    ActionKind.BLOCK -> "идёт к"
+    ActionKind.BLOCK -> "идёт"
     ActionKind.PROTECT_NIGHT -> "защищает"
     ActionKind.PROTECT_VOTE -> "прикрывает"
 }

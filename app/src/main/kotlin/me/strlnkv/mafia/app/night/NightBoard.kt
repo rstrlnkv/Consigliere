@@ -116,7 +116,7 @@ internal fun claimsFor(player: PlayerState, steps: List<NightStep>, draft: Night
         val ability = catalog.role(step.roleId).abilities[step.abilityIndex]
         if (step.actor == Actor.FACTION) {
             val faction = catalog.role(step.roleId).faction
-            "${factionNounPlural(faction)} ${actionPhraseWithTargetPlural(ability.action, target)}"
+            factionClaim(faction, ability.action, target)
         } else {
             val phrase = actionPhraseWithTargetSingular(ability.action, target)
             catalog.role(step.roleId).name + " " + phrase

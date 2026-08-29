@@ -52,7 +52,7 @@ class NightBoardTest {
             "личная проверка дона на месте 4 обязана быть видна на доске: $donClaims",
         )
         assertTrue(
-            donClaims.any { it.contains("Чёрные") && it.contains("3") },
+            donClaims.any { it.contains("Мафия") && it.contains("3") },
             "коллективный выстрел в место 3 обязан остаться видимым рядом с проверкой: $donClaims",
         )
     }

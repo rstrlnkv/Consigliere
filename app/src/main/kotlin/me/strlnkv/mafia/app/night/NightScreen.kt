@@ -104,7 +104,7 @@ fun NightScreen(
 private fun WakeGutter(wakeStack: List<WakeItem>, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         wakeStack.forEach { item ->
-            val label = item.faction?.let { factionNounPlural(it) } ?: item.roleName.orEmpty()
+            val label = item.faction?.let { factionActorNoun(it) } ?: item.roleName.orEmpty()
             val color = when (item.status) {
                 WakeStatus.CURRENT -> MafiaColors.text
                 WakeStatus.PAST -> MafiaColors.textInert
@@ -170,7 +170,7 @@ private fun ColumnScope.CollectivePrompt(
 ) {
     val action = prompt.action
     CueBlock(
-        cue = "${factionNounPlural(prompt.faction)} ${actionVerbPlural(action)}",
+        cue = factionCue(prompt.faction, action),
         sub = "будишь " + prompt.wakingSeats.joinToString(" · ") { it.value.toString() },
     )
     Text(text = questionFor(action), style = MafiaType.question, color = MafiaColors.textDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))

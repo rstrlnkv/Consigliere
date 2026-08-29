@@ -25,7 +25,7 @@ sealed interface NightPrompt {
     /** Ночь знакомства без шагов или мастер, дошедший до конца, — доске решать, что дальше. */
     data object None : NightPrompt
 
-    /** «Чёрные стреляют»: подписано фракцией и действием, ниже — кто встаёт (`wakingSeats`). */
+    /** «Мафия стреляет»: подписано фракцией и действием, ниже — кто встаёт (`wakingSeats`). */
     data class Collective(
         val step: NightStep,
         val faction: Faction,
