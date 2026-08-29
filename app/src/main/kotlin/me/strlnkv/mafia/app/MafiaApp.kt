@@ -35,6 +35,7 @@ import me.strlnkv.mafia.app.night.NightBoard
 import me.strlnkv.mafia.app.night.NightScreen
 import me.strlnkv.mafia.app.night.NightSummaryScreen
 import me.strlnkv.mafia.app.night.NightViewModel
+import me.strlnkv.mafia.app.over.GameOverScreen
 import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
@@ -373,7 +374,24 @@ fun MafiaApp(data: MafiaData) {
                         )
                     }
                 }
-                Screen.GameOver -> PlaceholderScreen("Итог партии", onTap = { returnToMain() })
+                Screen.GameOver -> {
+                    val s = session
+                    if (s == null) {
+                        PlaceholderScreen("Итог партии", onTap = { returnToMain() })
+                    } else {
+                        val gameState by s.state.collectAsStateWithLifecycle()
+                        GameOverScreen(
+                            win = s.winState(),
+                            players = gameState.players,
+                            events = s.events,
+                            catalog = s.catalog,
+                            // Партия уже закрыта в архиве (`GameSession.finish`), и сессия
+                            // отпускается вместе с экраном: `returnToMain` — единственная
+                            // дверь на главный экран с живой партией на руках.
+                            onHome = { returnToMain() },
+                        )
+                    }
+                }
                 }
             }
 

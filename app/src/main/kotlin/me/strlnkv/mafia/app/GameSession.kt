@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
@@ -31,6 +32,13 @@ class GameSession(
 
     private val _state = MutableStateFlow(game.state)
     val state: StateFlow<GameState> = _state
+
+    /**
+     * История партии как есть. Экрану конца партии она нужна не ради красоты: в состоянии
+     * от смерти остаётся только `DeathCause`, а «снят ведущим» и «ушёл со стола» — это
+     * `RemovalReason`, который живёт только в событии, и номера ночей вместе с ним.
+     */
+    val events: List<GameEvent> get() = game.events
 
     suspend fun commitNight(actions: List<NightAction>): NightOutcome =
         record { game.commitNight(actions) }
