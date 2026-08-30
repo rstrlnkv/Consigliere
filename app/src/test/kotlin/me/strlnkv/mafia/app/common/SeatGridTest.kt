@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -9,7 +10,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.theme.Golos
 import me.strlnkv.mafia.app.theme.MafiaPalette
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.PlexMono
+import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
@@ -110,13 +115,19 @@ class SeatGridTest {
 
     // ── Остальные состояния ──────────────────────────────────────────────────────
 
+    /**
+     * **Светлота достаётся имени, а не номеру.** Номер дублирует то, что сетка уже сообщает
+     * позицией, — порядок построчный и он же порядок рассадки; имя не дублирует ничего.
+     * Пока `text` носил номер, самый сильный из оставшихся каналов тратился на известное
+     * из координаты плитки.
+     */
     @Test
-    fun `живое место — граница outline, цифра text, имя textDim`() {
+    fun `живое место — граница outline, имя text, номер textDim`() {
         val live = ink()
 
         assertEquals(colors.border, live.border)
-        assertEquals(colors.text, live.number)
-        assertEquals(colors.textDim, live.name)
+        assertEquals(colors.text, live.name)
+        assertEquals(colors.textDim, live.number)
         assertTrue(live.tappable)
     }
 
@@ -125,9 +136,25 @@ class SeatGridTest {
         val chosen = ink(selected = true)
 
         assertEquals(colors.text, chosen.fill)
-        assertEquals(colors.ground, chosen.number)
         assertEquals(colors.ground, chosen.name)
+        assertEquals(colors.ground.copy(alpha = 0.5f), chosen.number, "номер тем же цветом на 50 %")
         assertNull(chosen.border, "инвертированная плитка и есть граница")
+    }
+
+    /**
+     * Иерархия обязана быть **одна на все состояния**: инверсия меняет цвета, а не то,
+     * что на плитке главное. Иначе выбранная плитка читается по другому правилу,
+     * чем все соседние.
+     */
+    @Test
+    fun `имя нигде не тусклее номера`() {
+        for (state in SeatState.entries) {
+            val ink = seatTileInk(state, colors)
+            assertTrue(
+                ink.name.alpha >= ink.number.alpha,
+                "$state: номер не может быть заметнее имени",
+            )
+        }
     }
 
     /** Заливка — самый сильный канал, и достаётся она ровно одному состоянию. */
@@ -240,17 +267,170 @@ class SeatGridTest {
     // ── Имя ──────────────────────────────────────────────────────────────────────
 
     /**
-     * «Александра» — 78 dp, и обрезок здесь читается хуже пустого места: он врёт про длину,
-     * а по длине имени за столом узнают человека раньше, чем прочитают буквы.
+     * «Александра» — 92.3 dp в поле 60, и обрезок здесь читается хуже пустого места: он врёт
+     * про длину, а по длине имени за столом узнают человека раньше, чем прочитают буквы.
      */
     @Test
     fun `имя рисуется целиком или не рисуется вовсе`() {
         val tile = 72.dp
 
-        assertTrue(SeatNameRule.fits(24.dp, tile), "Ира")
-        assertTrue(SeatNameRule.fits(48.dp, tile), "Кирилл")
-        assertFalse(SeatNameRule.fits(78.dp, tile), "Александра")
+        assertTrue(SeatNameRule.fits(nameWidth("Ира"), tile))
+        assertTrue(SeatNameRule.fits(nameWidth("Кирилл"), tile))
+        assertFalse(SeatNameRule.fits(nameWidth("Александра"), tile))
     }
+
+    // ── Иерархия плитки ──────────────────────────────────────────────────────────
+
+    /**
+     * **Главное на плитке — имя, а не место.** Проверяется не то, как плитка выглядит,
+     * а то, что кегль и вес расставлены в том же порядке, в каком расставлено внимание:
+     * имя крупнее и тяжелее номера. Перевёрнутая иерархия — рабочий код, и на скриншоте
+     * одной плитки она выглядит просто как плитка.
+     */
+    @Test
+    fun `имя крупнее и тяжелее номера`() {
+        assertEquals(15f, SeatTileType.name.fontSize.value, "имя 15 sp")
+        assertEquals(FontWeight.SemiBold, SeatTileType.name.fontWeight, "600")
+        assertEquals(Golos, SeatTileType.name.fontFamily, "имя — язык, а не колонка цифр")
+
+        assertEquals(13f, SeatTileType.number.fontSize.value, "номер 13 sp")
+        assertEquals(PlexMono, SeatTileType.number.fontFamily, "номер стоит в колонке — моноширинный")
+
+        assertTrue(
+            SeatTileType.name.fontSize.value > SeatTileType.number.fontSize.value,
+            "имя обязано быть крупнее номера",
+        )
+        assertTrue(
+            SeatTileType.name.fontWeight!!.weight > MafiaType.label.fontWeight!!.weight,
+            "имя прибавило в весе, а не только в кегле",
+        )
+        assertTrue(
+            SeatTileType.number.fontSize.value < MafiaType.seatNumber.fontSize.value,
+            "номер ушёл с 28 sp в служебную метку",
+        )
+    }
+
+    /**
+     * Счёт голосов встаёт на место номера **по значимости**, а не только по координате:
+     * 26 sp вместо 22. Иначе перестановка была бы перестановкой, а не сменой иерархии.
+     */
+    @Test
+    fun `счёт голосов встаёт на место номера`() {
+        assertEquals(26f, SeatTileType.count.fontSize.value)
+        assertEquals(PlexMono, SeatTileType.count.fontFamily)
+        assertTrue(
+            SeatTileType.count.fontSize.value > MafiaType.count.fontSize.value,
+            "счёт вырос с ${MafiaType.count.fontSize} — иначе он не главнее ничего",
+        )
+        assertTrue(
+            SeatTileType.count.fontSize.value > SeatTileType.name.fontSize.value,
+            "на голосовании считают руки, и счёт крупнее имени",
+        )
+    }
+
+    /**
+     * Счёт стоит на плитке **один**, и поэтому помещается на самом узком телефоне.
+     * Прежнее лицо ставило номер 20 sp и счёт 22 sp одной строкой: 50.4 dp при внутренних
+     * 50 на 320 dp — не помещалось уже при масштабе 1.0, и срезалось молча (§7а).
+     */
+    @Test
+    fun `счёт помещается в плитку на 320 dp`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(320.dp)
+        val room = SeatNameRule.room(tile)
+
+        assertTrue(
+            TypeMetrics.width("16", SeatTileType.count) < room,
+            "счёт ${TypeMetrics.width("16", SeatTileType.count)} не влезает в $room",
+        )
+        assertTrue(
+            TypeMetrics.width("16", SeatTileType.number) < 20.dp,
+            "номер в углу мельче любого поля, куда его ставят",
+        )
+    }
+
+    // ── Предел имени ─────────────────────────────────────────────────────────────
+
+    /**
+     * **Предел имени — шесть букв, и он померен, а не назначен.** Мерено по самому файлу
+     * `res/font/golos_text.ttf` ([TypeMetrics]), тем же шрифтом, каким приложение и набрано:
+     * оценка по средней ширине глифа врёт в обе стороны и врёт молча.
+     *
+     * Числа — Golos 600 при 15 sp, поле плитки 60 dp (`72 − 12`). «Кирилл» 57.8 влезает,
+     * «Светлана» 72.4 — нет.
+     */
+    @Test
+    fun `шесть букв влезают, семь уже нет`() {
+        assertDp(60f, SeatNameRule.room(72.dp), "поле под имя на плитке 360 dp")
+
+        assertDp(28.9f, nameWidth("Аня"))
+        assertDp(36.2f, nameWidth("Глеб"))
+        assertDp(55.0f, nameWidth("Ульяна"))
+        assertDp(57.8f, nameWidth("Кирилл"))
+        assertDp(72.4f, nameWidth("Светлана"))
+        assertDp(92.3f, nameWidth("Александра"))
+
+        for (name in listOf("Аня", "Глеб", "Ульяна", "Кирилл")) {
+            assertTrue(SeatNameRule.fits(nameWidth(name), 72.dp), "«$name» обязано влезать")
+        }
+        for (name in listOf("Светлана", "Александра")) {
+            assertFalse(SeatNameRule.fits(nameWidth(name), 72.dp), "«$name» обязано не влезать")
+        }
+    }
+
+    /**
+     * Замер дизайна и наш — **об одном и том же файле шрифта**, и совпасть они обязаны.
+     * Расходятся ровно на объявленный запас оси `wght`: Java ось выставить не умеет,
+     * поэтому [TypeMetrics] прибавляет 4 % на весе 600 и прибавляет их **в сторону
+     * воздуха, а не срезанной строки**.
+     */
+    @Test
+    fun `наш замер сошёлся с замером дизайна`() {
+        val drawn = mapOf(
+            "Аня" to 28f,
+            "Глеб" to 34f,
+            "Ульяна" to 53f,
+            "Кирилл" to 56f,
+            "Светлана" to 70f,
+            "Александра" to 90f,
+        )
+
+        for ((name, design) in drawn) {
+            val ours = nameWidth(name).value
+            assertTrue(ours >= design, "«$name»: наш замер $ours уже дизайнерских $design")
+            assertTrue(
+                ours <= (design + 1f) * 1.04f,
+                "«$name»: наш замер $ours больше дизайнерских $design сверх запаса оси 4 %",
+            )
+        }
+    }
+
+    /**
+     * **Монотонность по масштабу.** Системный шрифт растёт — имён на плитке становится
+     * меньше, а не больше, и ни на одной ступени масштаба порядок не переворачивается.
+     * Проверяется потому, что с Android 14 масштаб перестал быть множителем: крупные кегли
+     * растут медленнее мелких, и «проверено на 1.0 и 1.3» больше не значит «проверено».
+     */
+    @Test
+    fun `с ростом масштаба имён на плитке становится меньше`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(360.dp)
+        val names = listOf("Аня", "Глеб", "Лена", "Ульяна", "Кирилл", "Светлана", "Александра")
+
+        var fitting = names.size + 1
+        var previousWidth = 0f
+        for (scale in listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 2f)) {
+            val width = TypeMetrics.width("Кирилл", SeatTileType.name, scale).value
+            assertTrue(width > previousWidth, "на масштабе $scale имя не выросло")
+            previousWidth = width
+
+            val now = names.count { SeatNameRule.fits(TypeMetrics.width(it, SeatTileType.name, scale), tile) }
+            assertTrue(now <= fitting, "на масштабе $scale влезло больше имён, чем на предыдущем")
+            fitting = now
+        }
+        assertEquals(1, fitting, "на удвоенном шрифте остаётся одна «Аня» — 57.7 dp в поле 60")
+    }
+
+    /** Имя меряется тем же стилем, каким рисуется. */
+    private fun nameWidth(name: String): Dp = TypeMetrics.width(name, SeatTileType.name)
 
     /**
      * **Ширина имени на плитке — `tile − 12`, а не 66 dp.** 66 верно на 360 dp и только там:

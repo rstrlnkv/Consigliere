@@ -61,7 +61,7 @@ class ClubViewModelTest {
         vm.add(name = "Александра", shortName = "Саша", accusative = "Александру", gender = Gender.FEMALE)
 
         val added = vm.state.value.players.single()
-        assertEquals("Саша", added.shortName, "в плитку места помещается 66 dp, «Александра» — 78")
+        assertEquals("Саша", added.shortName, "в плитку места помещается 60 dp, «Александра» — 92.3")
         assertEquals("Александру", added.accusative)
         assertEquals(Gender.FEMALE, added.gender)
     }
