@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -666,6 +667,7 @@ private fun SeatNameLine(name: String, color: Color, tileWidth: Dp) {
             name = name,
             style = style,
             color = color,
+            measured = measured,
             travel = SeatNameRule.travel(measured, tileWidth),
         )
     }
@@ -690,7 +692,7 @@ private fun SeatNameLine(name: String, color: Color, tileWidth: Dp) {
  * реестром `ReduceMotionTest` — тем же, что стережёт два других места вне композиции.
  */
 @Composable
-private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
+private fun Marquee(name: String, style: TextStyle, color: Color, measured: Dp, travel: Dp) {
     val travelPx = with(LocalDensity.current) { travel.toPx() }
     val shift = if (LocalReduceMotion.current) 0f else sweep(travelPx)
 
@@ -724,7 +726,17 @@ private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,
-            modifier = Modifier.graphicsLayer { translationX = -shift },
+            modifier = Modifier
+                // **Строка выкладывается во всю свою длину, а не в ширину окна.**
+                // Без этого `Text` меряется потолком родителя, то есть окном: буквы за
+                // окном не выкладываются вовсе, и сдвиг увозит из окна короткую строку,
+                // а не проводит длинную мимо глаза. На телефоне владельца это выглядело
+                // так: к концу хода в плитке оставалась одна буква, а потом пустота —
+                // то самое «имён там вообще нет», ради которого маятник и заводили.
+                // `requiredWidth` берёт то же число, которым [SeatNameRule.fit] решал,
+                // что имя не влезло: разойтись им нельзя, иначе ход не совпадёт с длиной.
+                .requiredWidth(measured)
+                .graphicsLayer { translationX = -shift },
         )
     }
 }
