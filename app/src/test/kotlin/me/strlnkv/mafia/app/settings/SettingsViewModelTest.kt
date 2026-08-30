@@ -53,6 +53,32 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `the brightness knob reaches the repository`() = runTest {
+        val settings = FakeSettingsRepository()
+
+        SettingsViewModel(settings).setGameBrightness(0.25f)
+
+        assertEquals(0.25f, settings.observe().first().gameBrightness)
+    }
+
+    /**
+     * Ползунок отдаёт долю своего диапазона, а диапазон правится одной строкой на экране.
+     * Настройка, которой ведущий гасит себе экран посреди ночи, чинится перезапуском
+     * приложения, поэтому край держится в модели, а не только на чтении с диска.
+     */
+    @Test
+    fun `the brightness never reaches the repository outside its range`() = runTest {
+        val settings = FakeSettingsRepository()
+        val vm = SettingsViewModel(settings)
+
+        vm.setGameBrightness(0f)
+        assertEquals(0.1f, settings.observe().first().gameBrightness)
+
+        vm.setGameBrightness(3f)
+        assertEquals(1f, settings.observe().first().gameBrightness)
+    }
+
+    @Test
     fun `the default deal mode reaches the repository`() = runTest {
         val settings = FakeSettingsRepository()
 
@@ -72,6 +98,7 @@ class SettingsViewModelTest {
         val vm = SettingsViewModel(settings)
 
         vm.setKeepScreenOn(false)
+        vm.setGameBrightness(0.3f)
         vm.setIgnoreSystemFontScaleInGame(true)
 
         val saved = settings.observe().first()

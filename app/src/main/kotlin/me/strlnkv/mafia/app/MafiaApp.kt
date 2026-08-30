@@ -39,6 +39,7 @@ import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.ScreenMotion
+import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.common.screenMotion
 import me.strlnkv.mafia.app.common.transitionFor
 import me.strlnkv.mafia.app.common.SeatNames
@@ -205,6 +206,20 @@ fun MafiaApp(data: MafiaData) {
         if (appState.leaving) activity?.finish()
     }
 
+    // Свет гасят не «когда началась партия», а там же, где стоит кроссфейд (§9б): на раздаче
+    // `inGame` ещё false, а карточки роли показывают уже в темноте. Предикат один на оба —
+    // `Screen.dimmed`, см. `screenBrightnessFor`.
+    //
+    // Яркость окна живёт здесь, а не в `MainActivity`: окно у Activity, а экран знает только
+    // это дерево. Ключ эффекта — само применяемое число, поэтому лишних записей в окно нет,
+    // а `-1` возвращает системную яркость на выходе из партии и вместе с уходом приложения
+    // в фон: переопределение живёт ровно столько, сколько живёт окно.
+    val screenBrightness = screenBrightnessFor(appState.screen, hostSettings)
+    LaunchedEffect(activity, screenBrightness) {
+        val window = activity?.window ?: return@LaunchedEffect
+        window.attributes = window.attributes.also { it.screenBrightness = screenBrightness }
+    }
+
     // Переключатель раздаётся деревом, а не параметром: 11b и 11c — всплывающие листы
     // внутри голосования, и протаскивать флаг через два уровня частных composable значило бы
     // завести два места, где его можно забыть (и где его уже забыли однажды).
@@ -278,6 +293,9 @@ fun MafiaApp(data: MafiaData) {
                     SettingsScreen(
                         settings = hostSettings,
                         onKeepScreenOnChange = { on -> scope.launch { settingsViewModel.setKeepScreenOn(on) } },
+                        onGameBrightnessChange = { value ->
+                            scope.launch { settingsViewModel.setGameBrightness(value) }
+                        },
                         onIgnoreSystemFontScaleChange = { on ->
                             scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(on) }
                         },
