@@ -185,6 +185,28 @@ class ArchiveViewModelTest {
     }
 
     /**
+     * §8: цвет не называется там, где приложение сообщает **факт про партию**, а не имя группы
+     * на игровом экране. У одного факта одно имя — ведущий не должен держать «Мафии нет»
+     * в мастере и «чёрные» в архиве.
+     *
+     * Проверка идёт по всем четырём причинам сразу, а не по одной исправленной: словарь
+     * `EndingCause` закрыт движком, и пятая причина, добавленная цветом, должна уронить тест,
+     * а не разъехаться молча.
+     */
+    @Test
+    fun `ни одна причина конца партии не называет цвет`() {
+        val colours = Regex("чёрн|черн|красн", RegexOption.IGNORE_CASE)
+        for (cause in EndingCause.entries) {
+            val line = outcomeLine(ArchiveOutcome.Ended(GameEnding(Faction.RED, cause, Phase.Night(2))))
+            assertFalse(colours.containsMatchIn(line), "«$line» называет цвет вместо вывода")
+        }
+        assertEquals(
+            "мафии не осталось",
+            outcomeLine(ArchiveOutcome.Ended(GameEnding(Faction.RED, EndingCause.TABLE_CLEARED, Phase.Night(2)))),
+        )
+    }
+
+    /**
      * Продолжают **последнюю** незакрытую партию, а не любую. Новая партия за столом
      * означает, что предыдущую бросили: она уходит в архив недоигранной и остаётся там
      * записью о вечере, а не отложенным ходом.

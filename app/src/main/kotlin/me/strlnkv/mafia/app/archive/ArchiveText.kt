@@ -39,9 +39,18 @@ fun unreadableHint(outcome: ArchiveOutcome.Unreadable): String =
     if (outcome.recordedByNewerBuild) "обнови приложение — она откроется, данные целы"
     else "данные на месте, разобрать их эта сборка не смогла"
 
+/**
+ * `TABLE_CLEARED` говорит **«мафии не осталось»**, а не «чёрных».
+ *
+ * Строка про конкретную партию, а не про имя группы на игровом экране, и §8 запрещает
+ * называть цвет там, где приложение сообщает факт: у одного факта одно имя, и ведущий
+ * не должен держать «Мафии нет» в мастере и «чёрные» в архиве. Довод сильнее ещё и
+ * арифметикой: цветовой словарь не покрывает область — у нейтрала цвета нет вовсе,
+ * и `LAST_NEUTRAL` рядом уже говорит выводом.
+ */
 private fun causeLine(ending: GameEnding): String = when (ending.cause) {
     EndingCause.PARITY -> "паритет ${phasePhrase(ending.at)}"
-    EndingCause.TABLE_CLEARED -> "чёрных не осталось"
+    EndingCause.TABLE_CLEARED -> "мафии не осталось"
     EndingCause.LAST_NEUTRAL -> "остался последним"
     EndingCause.NO_ONE_ALIVE -> "живых не осталось"
 }

@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
@@ -487,8 +489,18 @@ private fun SeatRow(
 
         Spacer(Modifier.width(8.dp))
         Column {
-            TextButton(onClick = onMoveUp) { Text("▲") }
-            TextButton(onClick = onMoveDown) { Text("▼") }
+            // Подпись обязательна: без неё TalkBack читает сам глиф — «чёрный треугольник
+            // вверх», — то есть форму значка вместо действия. Номер места в подписи стоит
+            // затем, что подряд идут шестнадцать одинаковых пар, и «Вверх» без номера
+            // не говорит, что именно поедет.
+            TextButton(
+                onClick = onMoveUp,
+                modifier = Modifier.semantics { contentDescription = "Место $seatNo выше" },
+            ) { Text("▲") }
+            TextButton(
+                onClick = onMoveDown,
+                modifier = Modifier.semantics { contentDescription = "Место $seatNo ниже" },
+            ) { Text("▼") }
         }
     }
 }
