@@ -1,0 +1,120 @@
+package me.strlnkv.mafia.app.common
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+
+/**
+ * Знак в строке списка — там, где действие **повторяется в каждой строке** (§5).
+ *
+ * Слово выигрывает у силуэта, который надо заучивать, и системных иконок в приложении нет.
+ * У правила есть граница, и она проходит по повторению: **слово, повторённое четырнадцать раз
+ * вдоль списка, перестаёт называть и начинает шуметь.** «В отставку» на каждой строке клуба —
+ * это восемьдесят dp текста, из которых ведущий за вечер нажмёт один; «−» занимает 32 и
+ * говорит не меньше.
+ *
+ * Набор закрыт и состоит из **знаков шрифта**, а не из иконок: «+» и «−» — та же типографика,
+ * что «·» в подписи действия и «—» на месте нуля голосов. Четвёртого знака здесь не будет:
+ * набор значков — ровно то, чего §5 не заводит.
+ *
+ * Оба знака говорят про **список**, а не про человека и не про роль: «+» добавляет в него
+ * строку, «−» убирает. Отсюда и то, что «−» никогда не значит «удалить навсегда»: в клубе это
+ * отставка, а партии игрока остаются в архиве.
+ */
+enum class RowSign(val glyph: String) {
+    /** Прибавить в список: вернуть в клуб, завести копию роли. */
+    ADD("+"),
+
+    /** Убрать из списка: отставка в клубе, удаление своей роли. */
+    REMOVE("−"),
+}
+
+/** Размеры строки списка. Живут рядом со знаком, потому что связаны они друг с другом. */
+object ListRow {
+    /** Видимый круг знака: 32 dp, волосяной контур — как в макете `screens.html` §02. */
+    val SIGN: Dp = 32.dp
+
+    /**
+     * Цель касания знака — 48 dp (§4 требует 48 для всех целей касания). Круг рисуется
+     * меньше цели: знак в строке не обязан быть таким же крупным, как палец.
+     */
+    val SLOT: Dp = 48.dp
+
+    /**
+     * Пол строки списка, и он **не ниже цели касания**. От этого зависит больше, чем видно:
+     * пока пол выше слота знака, появление знака не может поменять высоту строки — а значит,
+     * «Править» в шапке не сдвинет список под пальцем ведущего.
+     */
+    val FLOOR: Dp = 64.dp
+
+    /**
+     * Высота строки списка: текст в ней стоит в одну строку каждой своей строкой, знак
+     * занимает свой слот, и берётся большее из трёх.
+     *
+     * **Утверждение здесь одно: [sign] на результат не влияет.** Держится оно тем, что пол
+     * не ниже слота, — и ровно это проверяет `ListRowTest`. Правило то же, что закрепление
+     * слотов шапки на игровых экранах: список не имеет права поехать под пальцем оттого,
+     * что ведущий позвал управление.
+     */
+    fun height(text: Dp, sign: Boolean): Dp = maxOf(FLOOR, text, if (sign) SLOT else 0.dp)
+
+    /**
+     * Подпись переключателя вида в шапке списка. «Готово» — не «Отмена»: правка в списке
+     * применяется сразу, и выход из вида ничего не отменяет.
+     */
+    fun modeLabel(editing: Boolean): String = if (editing) "Готово" else "Править"
+}
+
+/**
+ * Круг со знаком в конце строки списка.
+ *
+ * Касание берётся со всего слота 48 dp, а круг рисуется 32 — цель касания и рисунок здесь
+ * разные вещи (§7а). Подпись для TalkBack обязательна и называет действие словами: знак
+ * экономит место на экране, а не смысл.
+ */
+@Composable
+fun RowSignButton(
+    sign: RowSign,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(ListRow.SLOT)
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = label)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(ListRow.SIGN)
+                .clip(CircleShape)
+                .border(1.dp, LocalMafiaColors.current.border, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Кегль строки, а не крупнее: знак стоит в ряду с именем и не спорит с ним
+            // за первенство. Круг задан в dp и от системного масштаба не растёт, поэтому
+            // взять сюда ступень выше значило бы однажды обрезать знак его же кругом.
+            Text(
+                text = sign.glyph,
+                style = MafiaType.body,
+                color = LocalMafiaColors.current.text,
+            )
+        }
+    }
+}

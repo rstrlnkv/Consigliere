@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.archive
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,17 +103,32 @@ fun ArchiveScreen(
 }
 
 /**
- * Строка партии. У нечитаемой нет ни одной кнопки, и это правильное состояние, а не
+ * Строка партии. У нечитаемой нет ни одной двери, и это правильное состояние, а не
  * недоделанное: единственная сегодняшняя причина — запись сделана более новой сборкой,
  * данные при этом целы, и «Удалить» уничтожило бы восстановимое. Янтарь, а не красный:
  * партия не потеряна, доступ к ней отложен.
+ *
+ * **Карточка открывается тапом по строке, а не кнопкой «Карточка».** Она есть у каждой
+ * читаемой партии, то есть у всех строк архива сразу; слово, повторённое вдоль всего списка,
+ * перестаёт называть (§5). «Продолжить» осталось словом: незакрытая партия в списке одна —
+ * ради неё архив и затевался, — и это действие тут называют, а не повторяют.
  */
 @Composable
 private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Unit, onOpen: () -> Unit) {
     val unreadable = entry.outcome as? ArchiveOutcome.Unreadable
 
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .then(
+                if (entry.openable) {
+                    Modifier.clickable(onClick = onOpen, onClickLabel = "Карточка партии")
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -132,17 +148,8 @@ private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Un
         }
 
         // Незакрытая партия несёт обе двери: её можно доиграть и можно разобрать. Разбор
-        // тише — «Продолжить» здесь главное действие, а карточка никуда не денется.
-        if (entry.openable) {
-            TextButton(onClick = onOpen) {
-                Text(
-                    text = "Карточка",
-                    style = if (entry.resumable) MafiaType.label else MafiaType.body,
-                    color = if (entry.resumable) LocalMafiaColors.current.textDim else LocalMafiaColors.current.text,
-                )
-            }
-        }
-
+        // открывается тапом по строке — как и у закрытой партии, — а «Продолжить» стоит
+        // словом: здесь оно главное действие, и второй такой строки в списке нет.
         if (entry.resumable) {
             TextButton(onClick = onResume) { Text(text = "Продолжить", style = MafiaType.body) }
         }

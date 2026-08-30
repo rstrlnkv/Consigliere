@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.club
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.ListRow
+import me.strlnkv.mafia.app.common.RowSign
+import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.ClubPlayer
@@ -35,6 +40,11 @@ import me.strlnkv.mafia.data.Gender
  * Штатный список M3 (§7: клуб — намеренно простой экран, используется до темноты,
  * раз за вечер). Отставка — без диалога подтверждения: она обратима по смыслу,
  * и лишний диалог на каждое маленькое действие только утомляет.
+ *
+ * **Два вида одного списка, и переключаются они в шапке.** Клуб читают чаще, чем правят:
+ * спокойный вид показывает только данные, «Править» достаёт знак в каждую строку. Карточка
+ * при этом открывается тапом по строке в обоих видах — прятать её за режим значило бы
+ * потерять действие, которым клуб и правят по-настоящему.
  *
  * Заведение и правка — одна и та же карточка: имя, короткое имя за столом, вторая форма имени
  * и род. Отдельного «переименовать» больше нет — короткое имя и падеж живут рядом с именем,
@@ -53,10 +63,31 @@ fun ClubScreen(
     modifier: Modifier = Modifier,
 ) {
     var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<ClubPlayer?>(null) }
+    var card by remember { mutableStateOf<ClubPlayer?>(null) }
+    // Клуб читают чаще, чем правят: спокойный вид показывает только данные, а управление
+    // приходит по зову. Вид не переживает уход с экрана — намеренно: правка кончается вместе
+    // с делом, ради которого её открыли.
+    var editing by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Игроки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Игроки",
+                style = MafiaType.cue,
+                color = LocalMafiaColors.current.text,
+                modifier = Modifier.weight(1f),
+            )
+            // Пустому клубу править нечего, и переключатель там был бы дверью в пустую комнату.
+            if (state.players.isNotEmpty()) {
+                TextButton(onClick = { editing = !editing }) {
+                    Text(
+                        text = ListRow.modeLabel(editing),
+                        style = MafiaType.body,
+                        color = LocalMafiaColors.current.text,
+                    )
+                }
+            }
+        }
 
         Button(
             onClick = { adding = true },
@@ -100,7 +131,8 @@ fun ClubScreen(
                 items(state.players, key = { it.id }) { player ->
                     ClubPlayerRow(
                         player = player,
-                        onEdit = { editing = player },
+                        sign = clubRowSign(player, editing),
+                        onOpen = { card = player },
                         onRetire = { onRetire(player.id) },
                         onUnretire = { onUnretire(player.id) },
                     )
@@ -123,29 +155,61 @@ fun ClubScreen(
         )
     }
 
-    editing?.let { player ->
+    card?.let { player ->
         PlayerCard(
             title = "Карточка игрока",
             initial = PlayerDraft.of(player),
             isReady = { it.readyToEdit },
             onConfirm = { draft ->
                 onEdit(player.id, draft)
-                editing = null
+                card = null
             },
-            onDismiss = { editing = null },
+            onDismiss = { card = null },
         )
     }
 }
 
+/**
+ * Что стоит справа в строке клуба.
+ *
+ * В спокойном виде — ничего: клуб читают чаще, чем правят, и «−» на каждой из четырнадцати
+ * строк был бы той же текстурой, что «В отставку» словом. «Править» в шапке достаёт знак
+ * в каждую строку, и он говорит про список: «−» убирает из него человека, «+» возвращает.
+ *
+ * Отставка при этом не удаление: партии игрока остаются в архиве, и вернуть его — то же
+ * одно касание. Поэтому у знака нет ни диалога подтверждения, ни красного.
+ */
+internal fun clubRowSign(player: ClubPlayer, editing: Boolean): RowSign? = when {
+    !editing -> null
+    player.active -> RowSign.REMOVE
+    else -> RowSign.ADD
+}
+
+/**
+ * Строка клуба: имя, вторая строка мелким и знак справа.
+ *
+ * **Карточка открывается тапом по строке, а не кнопкой «Карточка».** Действие тут одно
+ * на строку и повторяется во всех четырнадцати; слово, повторённое четырнадцать раз, перестаёт
+ * называть (§5). Тап по строке человека — единственный жест, которому не надо учить.
+ *
+ * **Строка не переносится, и это не про красоту.** Оба текста в одну строку, поэтому высота
+ * строки не зависит от того, сколько ширины у неё отобрал знак справа. Без этого «Править»
+ * в шапке менял бы высоту каждой строки, и список прыгал бы под пальцем — тот же дефект,
+ * который на игровых экранах закрыт закреплением слотов (`PinnedHeaderTest`).
+ */
 @Composable
 private fun ClubPlayerRow(
     player: ClubPlayer,
-    onEdit: () -> Unit,
+    sign: RowSign?,
+    onOpen: () -> Unit,
     onRetire: () -> Unit,
     onUnretire: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ListRow.FLOOR)
+            .clickable(onClick = onOpen, onClickLabel = "Карточка игрока"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -153,6 +217,8 @@ private fun ClubPlayerRow(
                 text = player.name,
                 style = MafiaType.body,
                 color = if (player.active) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             // Короткое имя показывается только когда оно и правда короче: строка «Глеб · Глеб»
             // сообщала бы ведущему ровно ничего.
@@ -166,14 +232,19 @@ private fun ClubPlayerRow(
                     text = second.joinToString(" · "),
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        TextButton(onClick = onEdit) { Text("Карточка") }
-        if (player.active) {
-            TextButton(onClick = onRetire) { Text("В отставку") }
-        } else {
-            TextButton(onClick = onUnretire) { Text("Вернуть") }
+        // Знака нет в спокойном виде, и высота строки от этого не меняется: пол строки
+        // не ниже цели касания знака, а тексты стоят в одну строку каждый.
+        sign?.let {
+            RowSignButton(
+                sign = it,
+                label = if (player.active) "В отставку: ${player.name}" else "Вернуть в клуб: ${player.name}",
+                onClick = if (player.active) onRetire else onUnretire,
+            )
         }
     }
 }
