@@ -35,7 +35,7 @@ class TableCatalogTest {
         val roles = FakeCustomRoleRepository()
         roles.save(guard)
 
-        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository())
+        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository(), playerCount = 10)
 
         assertTrue(setup.catalog.contains(guard.id), "самодельная роль обязана доехать до стола")
         assertEquals("Сторож", setup.catalog.role(guard.id).name)
@@ -43,7 +43,7 @@ class TableCatalogTest {
 
     @Test
     fun `the built-in roles are still there`() = runTest {
-        val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository())
+        val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository(), playerCount = 10)
 
         assertEquals(21, setup.catalog.all.size)
     }
@@ -55,7 +55,7 @@ class TableCatalogTest {
         // перестаёт быть самодостаточной (см. KDoc `GameEvent.TableSet`).
         val roles = FakeCustomRoleRepository()
         roles.save(guard)
-        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository())
+        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository(), playerCount = 10)
 
         roles.save(guard.copy(name = "Ночной сторож"))
 
@@ -79,6 +79,28 @@ class TableCatalogTest {
         assertTrue(
             app.readText().contains("TableSetupViewModel.forNewTable"),
             "стол собирается каталогом из репозитория — иначе редактор ролей декоративен",
+        )
+    }
+
+    /**
+     * **Стол пересобирается, только если рассадка изменила число мест.**
+     *
+     * Ведущий ходит между рассадкой и составом стола: правит роли, вспоминает, что Лену
+     * зовут Еленой, возвращается и идёт вперёд снова. Безусловный `forNewTable` на каждом
+     * таком заходе заводил бы стол заново — то есть стирал бы правки состава всякий раз,
+     * когда ведущий поправил букву в имени, и заодно перечитывал бы каталог посреди сборки
+     * одного и того же стола.
+     *
+     * Проверка на исходном тексте по той же причине, что и соседняя: правка тут — одна
+     * строка, и в диффе она выглядит безобидно.
+     */
+    @Test
+    fun `the table is rebuilt only when the seating changed the number of seats`() {
+        val app = sourceFile("MafiaApp.kt").readText()
+
+        assertTrue(
+            "if (tableSetupViewModel?.state?.playerCount != seats) {" in app,
+            "стол снова пересобирается на каждом проходе с рассадки — вместе с правками состава",
         )
     }
 

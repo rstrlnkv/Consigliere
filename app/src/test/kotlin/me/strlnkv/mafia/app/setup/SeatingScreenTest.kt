@@ -4,7 +4,9 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.SeatColumn
+import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -64,19 +66,94 @@ class SeatingScreenTest {
 
     /**
      * **Кнопка называет, куда ведёт, а не то, что она следующая.** «Дальше» верно на любом
-     * экране и потому не говорит ничего; за рассадкой стоит раздача ролей, и все четыре
-     * плиты макета подписывают кнопку ею.
+     * экране и потому не говорит ничего.
+     *
+     * Правило то же, что и раньше, а ответ у него теперь другой: партия начинается с людей,
+     * рассадка стоит **перед** составом стола, и за ней идёт он, а не раздача ролей. Подпись
+     * «Раздать роли» уехала вместе с ним на следующий экран (`TableSetupScreenTest`).
+     *
+     * **Макеты 04–04d этого хода ещё не знают** и подписывают кнопку рассадки «Раздать роли»
+     * — как и плита 03, где под составом стола стоит «Дальше». Сверять подпись с ними здесь
+     * поэтому нечем: они описывают прежний порядок экранов целиком, вплоть до подписи под
+     * счётчиком («место существует с момента, когда задано число игроков»), и правит их
+     * владелец, а не эта проверка.
      */
     @Test
-    fun `кнопка внизу рассадки названа макетом`() {
-        for (id in listOf("rassadka", "table", "drag", "round")) {
+    fun `кнопка внизу рассадки называет, куда ведёт`() {
+        assertTrue("""text = "Состав стола",""" in source, "кнопка рассадки перестала называть, куда ведёт")
+        assertTrue(""""Дальше"""" !in source, "«Дальше» вернулось на рассадку")
+        assertTrue(
+            """text = "Раздать роли",""" !in source,
+            "рассадка снова обещает раздачу ролей, хотя за ней стоит состав стола",
+        )
+    }
+
+    /**
+     * **Места заводят и убирают внизу экрана.** Правило владельца про органы управления:
+     * действия живут в нижней части — там, где их достаёт большой палец. Проверяется порядок
+     * в разметке: счётчик мест стоит после списка и перед главной кнопкой, а не в шапке
+     * рядом с переключателем вида.
+     */
+    @Test
+    fun `счётчик мест стоит внизу, между списком и главной кнопкой`() {
+        val screen = source.substringAfter("fun SeatingScreen(").substringBefore("\nprivate fun ")
+        val list = screen.indexOf("SeatingView.LIST -> LazyColumn(")
+        val counter = screen.indexOf("SeatCounter(")
+        val next = screen.indexOf("""text = "Состав стола",""")
+
+        assertTrue(list in 0 until counter, "счётчик мест поднялся выше списка")
+        assertTrue(counter in 0 until next, "счётчик мест оказался ниже главной кнопки")
+    }
+
+    /**
+     * **Знаки счётчика называются подписью, а не глифом.** Без неё TalkBack читает «минус»
+     * и «плюс» — арифметику вместо того, что за столом станет одним стулом меньше. Ровно та же
+     * причина, по которой подписаны ▲▼ в строке места.
+     */
+    @Test
+    fun `знаки счётчика мест названы словами`() {
+        for (label in listOf("Убрать место", "Добавить место")) {
             assertTrue(
-                """<button class="b b-m b-full">Раздать роли</button>""" in plate(id),
-                "макет «$id» перестал подписывать кнопку «Раздать роли»",
+                """contentDescription = "$label"""" in source,
+                "знак счётчика мест остался без подписи: TalkBack прочитает фигуру",
             )
         }
-        assertTrue("""text = "Раздать роли",""" in source, "кнопка рассадки названа не по макету")
-        assertTrue(""""Дальше"""" !in source, "«Дальше» вернулось на рассадку")
+    }
+
+    /**
+     * **Пара подписанных кнопок вместо знаков не встаёт, и это замер.** «Убрать место»
+     * и «Добавить место» ступенью S просят 126.9 и 144.3 dp; вместе с зазором это 279.2 при
+     * системном масштабе 1.0 — ещё влезает в 312, — и 341.2 при 1.3, то есть ряд перестаёт
+     * помещаться у первого же ведущего, увеличившего шрифт. Знаки ± ширины не меняют вовсе:
+     * растёт только число между ними, а ему отведено 28 dp минимума и ни одной границы сверху.
+     */
+    @Test
+    fun `подписанные кнопки мест в строку не встают`() {
+        assertDp(126.9f, sButton("Убрать место"))
+        assertDp(144.3f, sButton("Добавить место"))
+
+        val row = sButton("Убрать место") + sButton("Добавить место") + GAP
+        assertDp(279.2f, row, "две подписанные кнопки и зазор")
+        assertTrue(row < inner(360f), "при масштабе 1.0 они бы ещё поместились")
+
+        val bigger = sButton("Убрать место", fontScale = 1.3f) + sButton("Добавить место", fontScale = 1.3f) + GAP
+        assertDp(341.2f, bigger, "они же при первом шаге системного масштаба")
+        assertTrue(bigger > inner(360f), "замер обязан показать, что при 1.3 ряд уже не влезает")
+    }
+
+    /**
+     * А **счётчик мест помещается и при системном шрифте вдвое**: «Мест» просит 99 dp,
+     * знаки ± по 32, число «24» — 52.8, зазоры 16. Итого 231.8 против 312. Иначе замер выше
+     * доказывал бы только то, что одно плохо, ничего не сказав про выбранное.
+     */
+    @Test
+    fun `счётчик мест держится даже при шрифте вдвое`() {
+        val row = text("Мест", MafiaType.question, fontScale = 2f) +
+            2 * MOVE_SIGN + 2 * GAP +
+            maxOf(28f, text("24", MafiaType.count, fontScale = 2f))
+
+        assertDp(231.8f, row, "строка счётчика мест при масштабе 2")
+        assertTrue(row < inner(360f), "счётчик мест не помещается при шрифте вдвое")
     }
 
     // ── Переключатель формы ──────────────────────────────────────────────────────
@@ -240,6 +317,10 @@ class SeatingScreenTest {
     private fun text(value: String, fontScale: Float = 1f): Float =
         TypeMetrics.width(value, MafiaType.body, fontScale).value
 
+    /** Ширина текста заданным стилем шкалы §3. */
+    private fun text(value: String, style: androidx.compose.ui.text.TextStyle, fontScale: Float = 1f): Float =
+        TypeMetrics.width(value, style, fontScale).value
+
     /** Что остаётся полю в строке: экран минус номер, зазоры и стрелки. */
     private fun fieldSlot(): Float =
         inner(360f) - numberColumn() - NUMBER_GAP - ARROWS_GAP - MOVE_SIGN
@@ -253,6 +334,11 @@ class SeatingScreenTest {
     /** Столбец номера считается замером, а не числом, — как и на самом экране. */
     private fun numberColumn(): Float =
         SeatColumn.width(TypeMetrics.width("16", MafiaType.seatNumber)).value
+
+    /** Ширина кнопки ступени S: подпись её кеглем плюс поля по 16 dp с каждой стороны. */
+    private fun sButton(text: String, fontScale: Float = 1f): Float =
+        TypeMetrics.width(text, mafiaButtonTextStyle(MafiaButtonSize.S, filled = false), fontScale).value +
+            2 * MafiaButtonSize.S.padding.value
 
     /** Ширина пилюли: подпись стилем `label` плюс поля по 12 dp с каждой стороны. */
     private fun pill(text: String, fontScale: Float = 1f): Float =

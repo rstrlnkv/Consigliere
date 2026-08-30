@@ -57,26 +57,32 @@ class FullGameTest {
     // ---------------------------------------------------------------- сборка стола
 
     /**
-     * Стол собирается тем же путём, что и на экранах: настройка — рассадка — раздача,
+     * Стол собирается тем же путём, что и на экранах: **рассадка — состав — раздача**,
      * и только потом `Game`. Копия `MafiaApp.onFinish`, ужатая до того, что делает модель.
+     *
+     * Порядок здесь не косметика: число игроков рождается на рассадке и уезжает в состав
+     * стола, а не наоборот. Партия начинается с людей.
      */
     private suspend fun assemble(archive: FakeArchive, id: String): GameSession {
-        val setup = TableSetupViewModel(catalog, FakeSettingsRepository())
+        val settings = FakeSettingsRepository()
+
+        val seating = SeatingViewModel.forNewTable(settings)
+        assertEquals(10, seating.state.slots.size, "спортивная десятка — стол по умолчанию")
+        names.forEachIndexed { index, name -> seating.assignGuest(index, name) }
+        assertTrue(seating.state.canProceed, "рассажены все десять")
+
+        val setup = TableSetupViewModel(catalog, settings, playerCount = seating.state.slots.size)
         // Ночь знакомства выключена: тесту нужны три настоящие ночи, а не две и пролог.
         setup.setFirstNightIsIntro(false)
         setup.setDealMode(DealMode.APP_DEALS)
 
-        assertEquals(10, setup.state.playerCount, "спортивная десятка — состав по умолчанию")
+        assertEquals(10, setup.state.playerCount, "число игроков приезжает с рассадки")
         assertEquals(
             mapOf(BuiltInRoles.DON to 1, BuiltInRoles.MAFIA to 2, BuiltInRoles.SHERIFF to 1, BuiltInRoles.CIVILIAN to 6),
             setup.state.roster,
             "подсказчик обязан предложить спортивную классику, иначе тест играет не тот стол",
         )
         assertTrue(setup.state.canStart, "состав по умолчанию не должен содержать ошибок")
-
-        val seating = SeatingViewModel(setup.state.playerCount)
-        names.forEachIndexed { index, name -> seating.assignGuest(index, name) }
-        assertTrue(seating.state.canProceed, "рассажены все десять")
 
         val deal = DealViewModel(
             seats = seating.seats(),

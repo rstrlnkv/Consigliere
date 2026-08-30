@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -75,7 +76,11 @@ import me.strlnkv.mafia.data.ClubPlayer
 import kotlin.math.abs
 
 /**
- * Рассадка — два вида одного стола, и переключаются они в шапке.
+ * Рассадка — **первый экран новой партии** и два вида одного стола, переключаются они в шапке.
+ *
+ * Партия начинается с людей, а не с ролей: ведущий сперва видит, кто пришёл, и уже потом
+ * решает, сколько мафии на этот состав. Поэтому число мест задаётся здесь — счётчиком внизу
+ * экрана, — а состав стола его читает готовым.
  *
  * «Список» — умолчание и самый быстрый способ **завести** людей: номер, поле имени,
  * ручки ▲▼ для порядка. «Стол» — схема, на которой их **рассаживают** так, как они
@@ -101,6 +106,8 @@ fun SeatingScreen(
     onSwap: (Int, Int) -> Unit,
     onViewChange: (SeatingView) -> Unit,
     onShapeChange: (TableShape) -> Unit,
+    onAddSeat: () -> Unit,
+    onRemoveSeat: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -216,11 +223,85 @@ fun SeatingScreen(
             )
         }
 
+        // **Места заводят и убирают внизу**, а не в шапке: это действия, а действия
+        // на этом пульте живут в нижней части экрана — там, где их достаёт большой палец,
+        // и там же, где кончается список, к которому они прибавляют строку.
+        //
+        // Счётчик, а не пара подписанных кнопок: «Убрать место» и «Добавить место» рядом
+        // просят 279.2 dp при системном масштабе 1.0 и уже 341.2 при 1.3 — то есть перестают
+        // помещаться в 312 у первого же ведущего, увеличившего шрифт (`SeatingScreenTest`).
+        // Знаки ± ширины не меняют вовсе, а называет их TalkBack (`contentDescription`) —
+        // ровно как ▲▼ в строке места.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Мест",
+                style = MafiaType.question,
+                color = LocalMafiaColors.current.text,
+                modifier = Modifier.weight(1f),
+            )
+            SeatCounter(
+                value = state.slots.size,
+                canAdd = state.canAddSeat,
+                canRemove = state.canRemoveSeat,
+                onAdd = onAddSeat,
+                onRemove = onRemoveSeat,
+            )
+        }
+
+        // Подпись называет, куда ведёт: за рассадкой стоит состав стола — сколько мафии
+        // на этих людей и по каким правилам играют. «Дальше» верно на любом экране
+        // и потому не говорит ничего.
         MafiaButton(
-            text = "Раздать роли",
+            text = "Состав стола",
             onClick = onNext,
             enabled = state.canProceed,
             modifier = Modifier.fillMaxWidth().padding(24.dp),
+        )
+    }
+}
+
+/**
+ * Счётчик мест: «−», число, «+». Тот же рисунок, что у счётчиков ролей на следующем экране, —
+ * ведущий учится ему один раз.
+ *
+ * Знаки называются подписью, а не глифом: без неё TalkBack читает «минус» и «плюс», то есть
+ * арифметику, а не то, что за столом станет одним стулом меньше. Ширина задана явно по той же
+ * причине, что и у ▲▼: `ButtonDefaults.MinWidth` растянул бы круг 32 dp в пилюлю на 58.
+ */
+@Composable
+private fun SeatCounter(
+    value: Int,
+    canAdd: Boolean,
+    canRemove: Boolean,
+    onAdd: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MafiaOutlinedButton(
+            text = "−",
+            onClick = onRemove,
+            enabled = canRemove,
+            size = MafiaButtonSize.XS,
+            modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Убрать место" },
+        )
+        Text(
+            text = value.toString(),
+            style = MafiaType.count,
+            color = LocalMafiaColors.current.text,
+            modifier = Modifier.widthIn(min = 28.dp),
+        )
+        MafiaOutlinedButton(
+            text = "+",
+            onClick = onAdd,
+            enabled = canAdd,
+            size = MafiaButtonSize.XS,
+            modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Добавить место" },
         )
     }
 }

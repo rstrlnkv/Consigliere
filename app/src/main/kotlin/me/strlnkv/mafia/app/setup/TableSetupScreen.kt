@@ -48,7 +48,6 @@ import me.strlnkv.mafia.engine.RosterWarning
 fun TableSetupScreen(
     state: TableSetupUiState,
     catalog: RoleCatalog,
-    onPlayerCountChange: (Int) -> Unit,
     onCountChange: (RoleId, Int) -> Unit,
     onResetToSuggestion: () -> Unit,
     onDealModeChange: (DealMode) -> Unit,
@@ -72,16 +71,20 @@ fun TableSetupScreen(
         item {
             Text(text = "Состав стола", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
+            // **Число игроков здесь читается, а не задаётся, и степпера у него нет.**
+            // Его назвала рассадка — тем, что ведущий рассадил столько людей, сколько
+            // пришло (`SeatingViewModel`). Контрол стоит там, где кончается его власть,
+            // и власть над числом мест кончилась на предыдущем экране; здесь оно —
+            // условие задачи, ровно как в макете 03.
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = "Игроков", style = MafiaType.question, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
-                Stepper(
-                    value = state.playerCount,
-                    onChange = onPlayerCountChange,
-                    min = TableSetupViewModel.MIN_PLAYER_COUNT,
-                    max = TableSetupViewModel.MAX_PLAYER_COUNT,
+                Text(
+                    text = state.playerCount.toString(),
+                    style = MafiaType.count,
+                    color = LocalMafiaColors.current.text,
                 )
             }
 
@@ -170,8 +173,10 @@ fun TableSetupScreen(
                 }
             }
 
+            // Подпись называет, куда ведёт: за составом стола стоит раздача ролей.
+            // «Дальше» верно на любом экране и потому не говорит ничего.
             MafiaButton(
-                text = "Дальше",
+                text = "Раздать роли",
                 onClick = onNext,
                 enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
