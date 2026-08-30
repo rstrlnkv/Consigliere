@@ -2,7 +2,6 @@ package me.strlnkv.mafia.app.setup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
-import me.strlnkv.mafia.app.night.NightRhythm
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
@@ -60,26 +58,13 @@ fun TableSetupScreen(
 ) {
     val byFaction = catalog.all.groupBy { it.faction }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-    // Предел стола объявляется **здесь**, а не в момент раздачи: узнать, что стол не поведут,
-    // надо до того, как за него сели. И он **вычисляется** — тем же ритмом, которым потом
-    // будет строиться мастер ночи, а не сравнивается с числом: «ниже 560 dp не больше
-    // десяти» было неверно в обе стороны (при 560 помещаются шестнадцать, а на 320 × 480
-    // не помещается и шесть).
-    //
-    // Экран и высота меряются, а не берутся из модели устройства: режим навигации меняет
-    // высоту на 24 dp (§7б), и это больше первого шага уплотнения.
-    val fitting = NightRhythm.maxSeats(
-        available = maxHeight,
-        screenWidth = maxWidth,
-        ceiling = TableSetupViewModel.MAX_PLAYER_COUNT,
-    )
-    // Ниже минимального стола счётчик не опускается: сколько бы ни насчитала раскладка,
-    // партия на трёх человек — это не партия. Мастер ночи на таком экране честно скажет,
-    // что стол не помещается, и прокрутит сетку.
-    val maxSeats = fitting.coerceAtLeast(TableSetupViewModel.MIN_PLAYER_COUNT)
-
-    LazyColumn(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
+    // **Предела стола по высоте экрана больше нет** (§7а). Он тут стоял, потому что мастер
+    // ночи отказывался вести стол, который не помещается, — и объявить об этом надо было
+    // до того, как за стол сели. Отказа больше нет: уступки кончаются полом касания
+    // и боковой прокруткой, и стол на шестнадцать показывается на любом устройстве,
+    // где приложение запускается. Ведущий не может убрать человека из-за стола, потому
+    // что телефон низкий, — и счётчик больше не делает вид, что может.
+    LazyColumn(modifier = modifier.fillMaxWidth().padding(24.dp)) {
         item {
             Text(text = "Состав стола", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
@@ -92,12 +77,8 @@ fun TableSetupScreen(
                     value = state.playerCount,
                     onChange = onPlayerCountChange,
                     min = TableSetupViewModel.MIN_PLAYER_COUNT,
-                    max = maxSeats,
+                    max = TableSetupViewModel.MAX_PLAYER_COUNT,
                 )
-            }
-
-            if (maxSeats < TableSetupViewModel.MAX_PLAYER_COUNT) {
-                ReasonLine(text = tooShortForBigTable(maxSeats))
             }
 
             TextButton(onClick = onResetToSuggestion, modifier = Modifier.padding(top = 4.dp)) {
@@ -178,23 +159,12 @@ fun TableSetupScreen(
 
             Button(
                 onClick = onNext,
-                // Запомненный стол мог быть собран на другом телефоне: строка выше объясняет,
-                // а мёртвая кнопка не даёт сесть за стол, который приложение не поведёт (§4).
-                enabled = state.canStart && state.playerCount <= maxSeats,
+                enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
             ) { Text("Дальше") }
         }
     }
-    }
 }
-
-/**
- * Причина, по которой стол ограничен. Названа числом мест, а не высотой экрана: ведущий
- * управляет числом мест, а не тем, сколько у него пикселей.
- */
-internal fun tooShortForBigTable(maxSeats: Int): String =
-    "Экран слишком низкий: приложение берётся вести стол не больше $maxSeats. " +
-        "На большем сетка мест перестала бы помещаться целиком"
 
 /** Мёртвый путь вперёд говорит громче цвета — причина ошибки идёт обычным текстом с левой линейкой. */
 @Composable

@@ -25,76 +25,73 @@ class NightRhythmTest {
 
     /**
      * Резерв под ответ проверки — 26 dp, а не 122: вопрос и ответ занимают одну строку,
-     * потому что это один ход разговора (§7а).
+     * потому что это один ход разговора (§7а). Кроме шапки с кнопками, у ритма резервов нет.
      */
     @Test
     fun `the check answer lives in the question slot and reserves nothing of its own`() {
         assertEquals(26.dp, NightRhythm.QUESTION_SLOT)
         assertEquals(
-            NightRhythm.gridSpace(700.dp, NightRhythm.fit(700.dp, seats = 16)),
             700.dp - NightRhythm.headerAndControls(),
-            "кроме шапки с кнопками, у ритма резервов нет",
+            NightRhythm.gridSpace(700.dp, NightRhythm.layout(700.dp, seats = 16).fit),
         )
     }
 
-    @Test
-    fun `ten seats take three rows of four, sixteen take four`() {
-        assertEquals(256.dp, NightRhythm.gridHeight(10, DRAWN))
-        assertEquals(256.dp, NightRhythm.gridHeight(12, DRAWN))
-        assertEquals(344.dp, NightRhythm.gridHeight(16, DRAWN))
-    }
-
-    @Test
-    fun `an empty table asks for no grid at all`() {
-        assertEquals(0.dp, NightRhythm.gridHeight(0, DRAWN))
-    }
-
     /**
-     * **Правило колонок и плитки живёт в одном месте.** Ритму рост сетки нужен до того, как
-     * сетка измерена, и он однажды посчитал его сам: три колонки при N ≤ 9, четыре иначе,
-     * плитка 96 или 80. На 360 dp это совпадало с `SeatGrid`, на любой другой ширине — нет,
-     * потому что плитка вычисляется по ширине, а не задаётся.
+     * **Правило колонок и плитки живёт в одном месте.** Ритму форма сетки нужна до того,
+     * как сетка измерена, и он однажды посчитал её сам: три колонки при N ≤ 9, четыре иначе,
+     * плитка 96 или 80. На 360 dp это совпадало с `SeatGrid`, на любой другой ширине — нет.
      *
-     * Сверяется не с числом, а **с тем самым путём, которым `SeatGrid` себя и строит**:
-     * поля экрана, [SeatGridMetrics.tileWidth] с его полом и потолком, пропорция от колонок.
+     * Сверяется не с числом, а **с тем самым путём, которым `SeatGrid` себя и строит**.
      * Именно поэтому проверка ловит возврат зашитой константы: любая пара чисел верна ровно
      * на одной ширине, а здесь их четыре.
      */
     @Test
-    fun `the rhythm asks the grid for its height instead of recomputing it`() {
+    fun `the rhythm asks the grid for its shape instead of recomputing it`() {
         for (seats in listOf(6, 9, 10, 16)) {
             for (screen in listOf(320.dp, 360.dp, 393.dp, 480.dp)) {
+                val grid = NightRhythm.layout(2000.dp, seats, screenWidth = screen).grid
+
+                assertEquals(SeatGridMetrics.columns(seats), grid.columns, "колонки на $seats × $screen")
+                assertEquals(SeatGridMetrics.rows(seats), grid.rows, "ряды на $seats × $screen")
                 assertEquals(
-                    asTheGridLaysItOut(seats, screen),
-                    NightRhythm.gridHeight(seats, screen),
-                    "сетка на $seats местах при экране $screen",
+                    SeatGridMetrics.tileWidthOnScreen(screen, SeatGridMetrics.columns(seats)),
+                    grid.tileWidth,
+                    "плитка на $seats × $screen",
                 )
             }
         }
     }
 
     /**
-     * И якоря, на которых держится сама [SeatGridMetrics]: если потолок плитки или пропорция
-     * поедут там, проверка выше промолчит (оба читателя поедут вместе), а эти — нет.
-     *
-     * 360 — экран, на котором мерена §7: 72 × 80 в четыре колонки. На 480 плитка упирается
-     * в потолок 96, и сетка растёт ровно до него, а не до ширины экрана.
+     * И якоря, на которых держится сама [SeatGridMetrics]: если пропорция или потолок
+     * контента поедут там, проверка выше промолчит (оба читателя поедут вместе), а эта — нет.
      */
     @Test
     fun `the drawn tile is the one the spec measured, and the ceiling really is a ceiling`() {
         assertEquals(80.dp, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
         assertEquals(114.dp, SeatGridMetrics.tileWidthOnScreen(528.dp), "потолок контента, не плитки")
-        assertEquals(477.33.dp.round(), NightRhythm.gridHeight(16, 480.dp).round())
-        assertTrue(
-            NightRhythm.gridHeight(16, 480.dp) > NightRhythm.gridHeight(16, 360.dp),
-            "на широком экране сетка выше — плитка вычисляется по ширине, а не задаётся",
-        )
+        assertEquals(114.dp, SeatGridMetrics.tileWidthOnScreen(800.dp), "планшет не растягивает сетку")
+    }
+
+    /** Высота, которой сетка встаёт при вдоволь доступной: ряды по нарисованной пропорции. */
+    @Test
+    fun `ten seats take three rows of four, sixteen take four`() {
+        assertEquals(3, SeatGridMetrics.rows(10))
+        assertEquals(3, SeatGridMetrics.rows(12))
+        assertEquals(4, SeatGridMetrics.rows(16))
+        assertEquals(256.dp, gridHeightWhenRoomy(10, DRAWN))
+        assertEquals(344.dp, gridHeightWhenRoomy(16, DRAWN))
+    }
+
+    @Test
+    fun `an empty table asks for no grid at all`() {
+        assertEquals(0, SeatGridMetrics.rows(0))
+        assertEquals(0.dp, SeatGridMetrics.gridHeight(0, 80.dp))
     }
 
     /**
      * Строка «отменить голосование» снимается **с экрана**, а не с одной сетки: ритм
-     * считается уже по тому, что осталось. Ночь, из которой отменять нечего, при этом
-     * считается ровно теми же числами §7, какими считалась всегда.
+     * считается уже по тому, что осталось.
      */
     @Test
     fun `the vote undo line is taken off the screen before the rhythm is laid out`() {
@@ -107,8 +104,7 @@ class NightRhythmTest {
 
     /**
      * И **лестница уплотнения видит эту высоту**, а не узнаёт о ней после раскладки. Иначе
-     * на низком экране шапка со строкой отмены наехала бы на сетку молча, а строка «стол
-     * не помещается» продолжала бы уверять, что всё поместилось.
+     * на низком экране шапка со строкой отмены наехала бы на сетку молча.
      *
      * Проверяется не число, а направление: со строкой отмены раскладка не бывает щедрее,
      * чем без неё, ни на одной высоте экрана, — и хоть на одной высоте она беднее, иначе
@@ -118,43 +114,25 @@ class NightRhythmTest {
     fun `the compression ladder sees the vote undo line, it does not learn of it too late`() {
         var differed = false
         for (height in 480..900 step 4) {
-            val plain = NightRhythm.fit(height.dp, seats = 12, screenWidth = DRAWN)
-            val undo = NightRhythm.fit(
+            val plain = NightRhythm.layout(height.dp, seats = 12, screenWidth = DRAWN)
+            val undo = NightRhythm.layout(
                 NightRhythm.availableFor(height.dp, voteUndo = true),
                 seats = 12,
                 screenWidth = DRAWN,
             )
 
-            assertTrue(undo.gapAroundGroup <= plain.gapAroundGroup, "зазоры на $height dp")
-            assertTrue(plain.showWakeVerb || !undo.showWakeVerb, "глагол пробуждения на $height dp")
-            assertTrue(plain.fits || !undo.fits, "отказ на $height dp")
+            // Сравнивается **цена раскладки**, а не отдельные её признаки: две строки —
+            // уступка дороже всей лестницы, и на них шапка возвращается к нетронутой.
+            // Проверять «зазоры не шире» значило бы называть подорожание удешевлением.
+            assertTrue(undo.cost >= plain.cost, "цена раскладки на $height dp")
             if (undo != plain) differed = true
         }
         assertTrue(differed, "строка отмены не стоила раскладке ничего ни на одной высоте — её не считают")
     }
 
-    /** Тот же расчёт, которым живёт `SeatGrid`: поля экрана снаружи, колонки и плитка внутри. */
-    private fun asTheGridLaysItOut(seats: Int, screenWidth: Dp): Dp {
-        val columns = SeatGridMetrics.columns(seats)
-        val tileWidth = SeatGridMetrics.tileWidth(SeatGridMetrics.contentWidth(screenWidth), columns)
-        val tileHeight = SeatGridMetrics.proportionalHeight(tileWidth)
-        val rows = (seats + columns - 1) / columns
-        return tileHeight * rows + SeatGridMetrics.GAP * (rows - 1)
-    }
-
-    /** Плитка вычисляется делением, и хвост в сотую долю dp — не расхождение правил. */
-    private fun Dp.round(): Dp = (Math.round(value * 100f) / 100f).dp
-
-    private companion object {
-        val DRAWN = NightRhythm.DRAWN_WIDTH
-    }
-
     /**
      * **Лента закреплена на двух строках**, и высота шапки перестала зависеть от содержимого
      * редактора ролей — а вместе с ней перестал зависеть и ответ на вопрос «помещается ли».
-     *
-     * Колонка выше двух ролей прокручивается внутри себя: пять чёрных (мафия, дон, адвокат,
-     * тихушник, крёстный) добавляли бы к шапке 54 dp, которых на этом экране нет.
      */
     @Test
     fun `the ribbon is two rows tall whatever the roster holds`() {
@@ -162,5 +140,15 @@ class NightRhythmTest {
         assertEquals(2, NightRhythm.RIBBON_ROLES)
         assertEquals(NightRhythm.RIBBON_ROW * 2, NightRhythm.RIBBON_ROLES_HEIGHT)
         assertEquals(NightRhythm.RIBBON - NightRhythm.RIBBON_ROW, NightRhythm.RIBBON_SINGLE_ROW)
+    }
+
+    /** Сетка при вдоволь доступной высоты: плитка встаёт нарисованной пропорцией. */
+    private fun gridHeightWhenRoomy(seats: Int, screenWidth: Dp): Dp {
+        val grid = NightRhythm.layout(4000.dp, seats, screenWidth = screenWidth).grid
+        return grid.height
+    }
+
+    private companion object {
+        val DRAWN = NightRhythm.DRAWN_WIDTH
     }
 }

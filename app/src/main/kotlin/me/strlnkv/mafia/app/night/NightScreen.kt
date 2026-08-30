@@ -1,7 +1,6 @@
 package me.strlnkv.mafia.app.night
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -40,7 +39,6 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.PinnedSlot
-import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
@@ -49,11 +47,9 @@ import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.pinnedToSlot
-import me.strlnkv.mafia.app.common.seatGridForm
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
-import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.PlayerState
@@ -138,16 +134,18 @@ fun NightScreen(
         // на сетку молча. Внутри ночи величина не меняется — до «Закончить ночь» партия
         // стоит на месте, — поэтому и раскладка на всех шагах ночи одна и та же.
         val available = NightRhythm.availableFor(maxHeight, undoVoteDay != null)
-        val fit = NightRhythm.fit(available, players.size, maxWidth, rows)
+        val layout = NightRhythm.layout(available, players.size, maxWidth, rows)
 
-        // Отказ с выходом показывается **только когда виноват системный масштаб**: тот же
-        // расчёт прогоняется на масштабе 1.0, и если там стол помещается, кнопка «не
-        // масштабировать игровые экраны» действительно чинит экран. Если не помещается
-        // и там — виноват телефон, а не шрифт, и врать ведущему кнопкой нельзя: он получит
-        // строку «стол не помещается» и прокручиваемую сетку.
+        // **Вести стол приложение не отказывается ни на одном экране** (§7а): уступки
+        // кончаются полом касания, а не словами. Единственный оставшийся отказ — про
+        // системный масштаб, и показывается он **только когда виноват масштаб**: тот же
+        // расчёт прогоняется на 1.0, и если плитку туда загнал шрифт, кнопка «не
+        // масштабировать игровые экраны» действительно чинит экран. Если плитка зажата
+        // полом и без масштаба — виноват телефон, а не шрифт, и врать ведущему кнопкой
+        // нельзя: он получит прокручиваемую сетку, а не отказ.
         val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f), scale)
-        val fitsUnscaled = NightRhythm.fit(available, players.size, maxWidth, unscaled).fits
-        if (!fit.fits && fitsUnscaled) {
+        val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
+        if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",
                 reason = gameSlotRefusal(
@@ -162,27 +160,11 @@ fun NightScreen(
             return@BoxWithConstraints
         }
 
-        // Слот строки «не помещается» считается по её содержимому и ширине экрана: на 320 dp
-        // та же фраза встаёт в три ряда вместо двух (§7а).
-        val noticeSpace = if (fit.fits) {
-            0.dp
-        } else {
-            NightRhythm.noticeSlot(maxWidth, LocalDensity.current.fontScale) + NightRhythm.GAP_INSIDE_GROUP
-        }
-
-        // Форма сетки считается **здесь и один раз**, и та же самая уезжает в `SeatGrid`:
-        // ширину задаёт экран, высоту — остаток (§7а). Пока правило стояло в двух местах,
-        // оно разошлось на широком экране, а разъехавшись, дало сетку, съехавшую между
-        // шагами, — то единственное, чего §7 не разрешает.
-        val gridSpace = (NightRhythm.gridSpace(available, fit) - noticeSpace)
-            .coerceAtLeast(NightRhythm.MIN_GRID)
-        val grid = seatGridForm(players.size, maxWidth - NightRhythm.SIDE_PAD * 2, gridSpace)
-
         CompositionLocalProvider(LocalGameTypeScale provides scale) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Header(
                     columns = columns,
-                    fit = fit,
+                    fit = layout.fit,
                     copy = copy,
                     answer = checkAnswer(prompt, copy, catalog),
                     undoVoteDay = undoVoteDay,
@@ -191,25 +173,14 @@ fun NightScreen(
                     modifier = Modifier.weight(1f),
                 )
 
-                if (!fit.fits) {
-                    // Высоту строка берёт свою, без слота и без `clipToBounds`: место под неё
-                    // выше уже посчитано, а нож ей не нужен ни при каком промахе расчёта —
-                    // строку, объясняющую, что ничего не срезано, срезать нельзя.
-                    ReasonNote(
-                        text = NightRhythm.NOTICE,
-                        modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
-                    )
-                    Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
-                }
-
                 SeatGrid(
                     tiles = tilesFor(prompt, players, catalog, LocalMafiaColors.current),
                     onTap = onChoose,
                     modifier = Modifier
                         .padding(horizontal = NightRhythm.SIDE_PAD)
                         .fillMaxWidth()
-                        .height(grid.height),
-                    form = grid,
+                        .height(layout.grid.height),
+                    form = layout.grid,
                 )
 
                 Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))

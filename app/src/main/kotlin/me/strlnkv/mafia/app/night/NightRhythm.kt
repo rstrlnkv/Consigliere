@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameTypeScale
+import me.strlnkv.mafia.app.common.SeatGridForm
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 
 /**
@@ -189,27 +190,6 @@ object NightRhythm {
     }
 
     /**
-     * Сколько по вертикали занимает сетка на столе из [seats] мест при ширине экрана
-     * [screenWidth].
-     *
-     * Правило здесь не повторяется, а **спрашивается** у [SeatGridMetrics] — у того самого
-     * кода, которым `SeatGrid` себя и строит. Ритму рост сетки нужен до того, как сетка
-     * измерена, но «нужен раньше» — причина позвать правило, а не переписать его: пока оно
-     * стояло тут вторым экземпляром, три колонки и 96 dp были верны ровно на 360 dp,
-     * а на 448 ритм резервировал под шестнадцать мест 344 вместо 442, и нижний ряд стола
-     * молча уезжал под кнопки.
-     *
-     * Ширина экрана, а не ширина сетки: поля [SIDE_PAD] — те же 24, что вычитает
-     * `SeatGridMetrics.SIDE`, и вычитаются они внутри.
-     */
-    fun gridHeight(seats: Int, screenWidth: Dp): Dp {
-        val columns = SeatGridMetrics.columns(seats)
-        val rows = SeatGridMetrics.rows(seats, columns)
-        val tile = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns)
-        return SeatGridMetrics.gridHeight(rows, SeatGridMetrics.proportionalHeight(tile))
-    }
-
-    /**
      * Лента, ужатая до одной строки: только текущая фаза и роль в ней.
      *
      * Заголовок и **одна** строка — то есть минус [RIBBON_ROW], 18 dp, а не 29. Третий шаг
@@ -218,106 +198,25 @@ object NightRhythm {
     val RIBBON_SINGLE_ROW = RIBBON_HEAD + RIBBON_ROW
 
     /**
-     * Строка «стол не помещается». Слот появляется только когда сжимать больше нечего,
-     * и стоит на всех шагах разом: своя высота, а не всплывающая.
-     *
-     * **Строку, объясняющую, что ничего не срезано, срезать нельзя** — это ровно тот молчаливый
-     * отказ, против которого написан §7а. Поэтому слот считается [noticeSlot] по содержимому
-     * и ширине, а не стоит константой: закреплённые 42 dp были посчитаны на две строки `note`
-     * при 360 dp, и на 320 та же фраза встаёт в три ряда, из которых третий выпадал за слот.
-     *
-     * По той же причине тире здесь пережило проход §9г, где такие же склейки стали двоеточием
-     * и точкой: перенос считается по словам, а не по знакам, и «срезано:» без пробела перед
-     * знаком переставляет перенос — на 360 dp при масштабе 1.15 фраза уезжает с трёх рядов
-     * на четыре, и слот вырастает. Это уже размер, а не слово. Само тире при этом законное:
-     * оно вводит следствие («ничего не срезано, потому что сетка прокручивается»).
-     */
-    const val NOTICE = "Стол не помещается целиком. Ничего не срезано — сетка прокручивается."
-
-    /** Ряд `note`: интерлиньяж 21 при кегле 15. Масштаб шрифта растит и его. */
-    private val NOTE_LINE = 21.dp
-
-    /**
-     * Средняя ширина знака `note` в Golos Text при кегле 15. Снята с самого файла шрифта
-     * (`res/font/golos_text.ttf`), а не угадана: по фразам этого экрана выходит 8.07…8.18 dp.
-     */
-    private val NOTE_CHAR = 8.2.dp
-
-    /**
-     * Запас в два знака на строку. Средняя ширина знака — средняя, и на отдельной фразе
-     * она промахивается в обе стороны; промахи стоят разного. Лишний ряд стоит 21 dp воздуха
-     * в шапке, недостающий — строки, которая объясняет, что ничего не срезано.
-     *
-     * Двух знаков хватает ровно: с ними расчёт на всех ширинах от 180 до 520 dp и на всех
-     * масштабах шрифта ни разу не насчитал рядов **меньше**, чем встаёт на самом деле,
-     * и при этом совпал точно на каждой ширине из таблицы §7а — 320, 360, 393, 411, 480.
-     */
-    private const val NOTE_SLACK = 2
-
-    /** Волосяная линия слева и 12 до текста — так устроен `ReasonNote`, которым строка рисуется. */
-    private val NOTE_RULE = 13.dp
-
-    /**
-     * Высота строки «стол не помещается» на экране шириной [screenWidth] при системном
-     * масштабе шрифта [fontScale].
-     *
-     * Масштаб входит дважды и в разные стороны: ряд становится выше, а знаки — шире, то есть
-     * их влезает меньше. Считать только первое значило бы поймать 1.3 и проглядеть 1.15.
-     */
-    fun noticeSlot(screenWidth: Dp, fontScale: Float = 1f): Dp =
-        NOTE_LINE * fontScale * noticeLines(NOTICE, screenWidth, fontScale)
-
-    /**
-     * Во сколько рядов встанет [text] на экране шириной [screenWidth]. Перенос жадный —
-     * тот же, что у `Text`: слово целиком либо переезжает, либо, если само длиннее строки,
-     * рвётся.
-     */
-    fun noticeLines(text: String, screenWidth: Dp, fontScale: Float = 1f): Int {
-        val available = screenWidth - SIDE_PAD * 2 - NOTE_RULE
-        val perLine = ((available / (NOTE_CHAR * fontScale)).toInt() - NOTE_SLACK).coerceAtLeast(1)
-
-        var lines = 0
-        var filled = 0
-        text.split(' ').filter { it.isNotEmpty() }.forEach { word ->
-            val withWord = if (filled == 0) word.length else filled + 1 + word.length
-            when {
-                withWord <= perLine -> filled = withWord
-                // Слово не влезает даже в пустую строку — рвётся, и остаток продолжает эту.
-                word.length > perLine -> {
-                    if (filled > 0) lines++
-                    lines += (word.length - 1) / perLine
-                    filled = word.length % perLine
-                    if (filled == 0) filled = perLine
-                }
-                else -> {
-                    lines++
-                    filled = word.length
-                }
-            }
-        }
-        return if (filled > 0) lines + 1 else lines.coerceAtLeast(1)
-    }
-
-    /**
-     * Меньше одного ряда плиток сетку не ужимают. Ниже этого места на экране не остаётся
-     * вовсе, и честнее показать один ряд с прокруткой, чем полосу в четыре пикселя.
-     */
-    val MIN_GRID = 88.dp
-
-    /**
-     * Экран, на котором мерена вся §7: 360 dp в ширину. Числа раздела — 795 dp на шестнадцати
-     * местах с проверкой, 355 на шапку с кнопками — сказаны про него, и умолчание стоит здесь
-     * ровно затем, чтобы их можно было проверять теми же словами, какими они написаны.
+     * Экран, на котором мерена вся §7: 360 dp в ширину. Числа раздела сказаны про него,
+     * и умолчание стоит здесь ровно затем, чтобы их можно было проверять теми же словами,
+     * какими они написаны.
      */
     val DRAWN_WIDTH = 360.dp
 
+    /** Ужатый зазор вокруг группы. Внутренний зазор 8 не трогается: он и есть группировка. */
+    private val TIGHT_GAP = 20.dp
+
     /**
-     * Раскладка, ужатая ровно настолько, насколько не хватило высоты.
+     * Шапка, ужатая ровно настолько, насколько не хватило высоты.
      *
-     * [fits] `false` значит, что не хватило и после третьей ступени. Экран тогда **говорит
-     * об этом**, а не режет: молча резать не разрешается нигде.
+     * [fits] здесь больше нет намеренно: **отказа нет ни на одном шаге**. Раскладка всегда
+     * возвращает то, что рисовать, — уступки кончаются полом касания, а не словами «стол
+     * не помещается».
      */
     data class NightFit(
+        /** Номер ступени лестницы, 0 — нетронутая шапка. Часть ответа, а не служебное поле. */
+        val step: Int,
         val gapAroundGroup: Dp,
         val cueSlot: Dp,
         val ribbon: Dp,
@@ -325,86 +224,136 @@ object NightRhythm {
         val questionSlot: Dp,
         val showWakeVerb: Boolean,
         val ribbonSingleRow: Boolean,
-        val fits: Boolean,
     )
 
     /**
-     * Ужимать — **в фиксированном порядке**, шаг за шагом, до первого попадания:
+     * Раскладка целиком: шапка и форма сетки под ней.
      *
-     * 1. зазоры вокруг группы 28 → 20, минус 16;
-     * 2. верхняя строка реплики скрывается, остаётся имя группы, минус 38;
-     * 3. лента фаз в одну строку, только текущая фаза, минус 18.
+     * @param strained уступки кончились, и плитка зажата полом касания. Сетка тогда
+     *   прокручивается — но не срезается: молча резать не разрешается нигде.
+     */
+    data class NightLayout(
+        val fit: NightFit,
+        val grid: SeatGridForm,
+        val strained: Boolean,
+    ) {
+        /**
+         * **Чего стоила эта раскладка** — по фиксированному порядку §7а: ступени шапки
+         * дешевле перестройки сетки, поэтому две строки прибавляют сразу через всю лестницу.
+         *
+         * Число это не рисуют и не показывают. Оно тут затем, что «порядок уступок
+         * фиксирован» — утверждение проверяемое, и проверяется оно ровно им: чем больше
+         * высоты, тем меньше цена, и ни на одном шаге наоборот.
+         */
+        val cost: Int get() = fit.step + if (grid.sideScroll) LADDER_STEPS else 0
+    }
+
+    /** Ступеней в лестнице шапки — по ним и считается цена раскладки. */
+    const val LADDER_STEPS = 4
+
+    /**
+     * **Четыре уступки, и отказа среди них нет** (§7а).
+     *
+     * Прежняя редакция при нехватке места отказывалась вести стол и предлагала убрать
+     * игроков. Это неверно по существу: **ведущий не может убрать человека из-за стола,
+     * потому что телефон низкий.** Стол на шестнадцать обязан показываться на любом
+     * устройстве, где приложение запускается, включая 320 × 480.
+     *
+     * 1. **высота плитки** — до целевых 56 dp; ширина не трогается вовсе;
+     * 2. **лестница шапки** — зазоры 28 → 20 (−16), верхняя строка реплики, лента
+     *    в одну строку (−18); ступень стоит **ровно то, что стоит убранное**: на компактной
+     *    шкале строка реплики это 32 dp, а не 38, и вычитать надо её, а не число из таблицы;
+     * 3. **две строки с боковой прокруткой** — сетка 2 × ⌈N/2⌉, и лестница отрабатывает
+     *    заново с самого верха;
+     * 4. **пол 48 dp** — минимум касания M3, ниже не опускаемся.
      *
      * Порядок фиксирован намеренно: **один и тот же стол на одном и том же телефоне обязан
      * выглядеть одинаково от партии к партии**, иначе выученная позиция места перестаёт быть
-     * выученной. Поэтому решение принимается по столу и экрану — и никогда по тому, какой шаг
-     * сейчас открыт. Со слотом ответа, слитым в строку вопроса, спрашивать про шаг
-     * стало и нечего: расширяться слоту больше не от чего.
+     * выученной. Поэтому решение принимается по столу, экрану и шкале — и никогда по тому,
+     * какой шаг сейчас открыт.
+     *
+     * Лестница отрабатывает заново, а не продолжается с той ступени, на которой оборвалась:
+     * две строки — уступка дороже любой ступени шапки, и платить сперва обеими значило бы
+     * отдавать шапку там, где хватило бы одной перестройки сетки.
      *
      * **Попадание считается по плитке, а не по сумме слотов.** Лестница даёт фиксированные
      * 72 dp, а дефицит фиксированным не является: плитка растёт с шириной, ряды растут
      * с плиткой, бюджет высоты не растёт, — и на 411 × 731 не хватало 86 dp, которых
-     * в лестнице нет и не будет. Уплотняется плитка (§7а, второй член формулы), а лестница
-     * добирает ей высоты; шаг считается годным, когда плитка не ушла ниже пола 56.
+     * в лестнице нет и не будет.
      */
-    fun fit(
+    fun layout(
         available: Dp,
         seats: Int,
         screenWidth: Dp = DRAWN_WIDTH,
         rows: SlotRows = SlotRows(),
-    ): NightFit {
+    ): NightLayout {
+        val columns = SeatGridMetrics.columns(seats)
+        val gridRows = SeatGridMetrics.rows(seats, columns)
+        val tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns)
+        val ladder = ladder(rows)
+
+        ladder.forEach { step ->
+            val height = tileHeight(step, available, tileWidth, gridRows)
+            if (height >= SeatGridMetrics.TARGET) {
+                return NightLayout(step, form(columns, gridRows, tileWidth, height), strained = false)
+            }
+        }
+
+        // Третья уступка имеет смысл только там, где рядов больше двух: при ⌈N/cols⌉ ≤ 2
+        // перестройка в две строки не убирает ни одного ряда, а колонок добавляет.
+        val rebuild = gridRows > 2
+        val finalColumns = if (rebuild) (seats + 1) / 2 else columns
+        val finalRows = if (rebuild) 2 else gridRows
+
+        if (rebuild) {
+            ladder.forEach { step ->
+                val height = tileHeight(step, available, tileWidth, finalRows)
+                if (height >= SeatGridMetrics.TARGET) {
+                    return NightLayout(
+                        step,
+                        form(finalColumns, finalRows, tileWidth, height, sideScroll = true),
+                        strained = false,
+                    )
+                }
+            }
+        }
+
+        val last = ladder.last()
+        val wanted = tileHeight(last, available, tileWidth, finalRows)
+        return NightLayout(
+            last,
+            form(finalColumns, finalRows, tileWidth, wanted.coerceAtLeast(SeatGridMetrics.FLOOR), rebuild),
+            strained = wanted < SeatGridMetrics.FLOOR,
+        )
+    }
+
+    /**
+     * Ступени шапки, от нетронутой к самой ужатой. Список, а не цепочка условий: порядок
+     * уступок — это и есть решение, и он обязан читаться сверху вниз одним взглядом.
+     */
+    private fun ladder(rows: SlotRows): List<NightFit> {
         val two = rows.cueTwoRows
         val one = rows.cueOneRow
         val act = rows.actionSlot
         val ask = rows.questionSlot
-        val ladder = listOf(
-            NightFit(GAP_AROUND_GROUP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, one, RIBBON, act, ask, showWakeVerb = false, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, one, RIBBON_SINGLE_ROW, act, ask, showWakeVerb = false, ribbonSingleRow = true, fits = true),
+        return listOf(
+            NightFit(0, GAP_AROUND_GROUP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false),
+            NightFit(1, TIGHT_GAP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false),
+            NightFit(2, TIGHT_GAP, one, RIBBON, act, ask, showWakeVerb = false, ribbonSingleRow = false),
+            NightFit(3, TIGHT_GAP, one, RIBBON_SINGLE_ROW, act, ask, showWakeVerb = false, ribbonSingleRow = true),
         )
-
-        ladder.forEach { step ->
-            if (tile(step, available, seats, screenWidth) >= SeatGridMetrics.TARGET) {
-                return step
-            }
-        }
-        return ladder.last().copy(fits = false)
     }
 
-    /**
-     * **Самый большой стол, который приложение берётся вести на этом экране.**
-     *
-     * Считается тем же кодом, что раскладку, — [fit] прогоняется по числам мест сверху вниз
-     * до первого, который помещается. Прошлая редакция сравнивала высоту с числом 560
-     * и резала стол до десяти; счёт показывает, что при 560 доступных шестнадцать мест
-     * помещаются (плитка 56.9 после лестницы), а на 320 × 480 не помещается и стол на шесть.
-     * **Порог — исход счёта, а не константа**, и свой он у каждой пары «экран — стол».
-     *
-     * Перебор, а не формула: обратить [fit] нельзя — в ней лестница из четырёх шагов,
-     * скачок с трёх колонок на четыре и два пола сразу. Двадцать четыре прогона чистой
-     * арифметики стоят меньше, чем второй экземпляр правила, который разойдётся с первым
-     * молча (та же причина, по которой [gridHeight] спрашивает `SeatGridMetrics`,
-     * а не повторяет его).
-     *
-     * Считается по **обычному шагу**, без слота ответа. Слот проверки — принадлежность шага,
-     * а не ночи: там, где он не помещается, §7а уже отвечает строкой «стол не помещается»
-     * и прокруткой сетки, и это не отказ вести стол. Отказ — это когда не помещается сама
-     * ночь.
-     */
-    fun maxSeats(
-        available: Dp,
-        screenWidth: Dp = DRAWN_WIDTH,
-        ceiling: Int,
-        rows: SlotRows = SlotRows(),
-    ): Int = (ceiling downTo 1).firstOrNull { seats ->
-        fit(available, seats, screenWidth, rows).fits
-    } ?: 0
+    private fun form(
+        columns: Int,
+        rows: Int,
+        tileWidth: Dp,
+        tileHeight: Dp,
+        sideScroll: Boolean = false,
+    ) = SeatGridForm(columns, rows, tileWidth, tileHeight, sideScroll)
 
     /**
-     * Сколько высоты остаётся сетке на этом шаге лестницы. Строка «стол не помещается» сюда
-     * не входит намеренно: она появляется **после** того, как лестница кончилась, и считать
-     * её заранее значило бы отнимать место у того, что ещё могло влезть.
+     * Сколько высоты остаётся сетке на этом шаге лестницы.
      */
     fun gridSpace(
         available: Dp,
@@ -412,21 +361,7 @@ object NightRhythm {
     ): Dp = available -
         headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot)
 
-    /** Плитка, которую просит этот шаг лестницы, — до пола: по ней и решают, попал ли шаг. */
-    private fun tile(
-        fit: NightFit,
-        available: Dp,
-        seats: Int,
-        screenWidth: Dp,
-    ): Dp {
-        val columns = SeatGridMetrics.columns(seats)
-        return SeatGridMetrics.tileHeight(
-            tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns),
-            gridHeight = gridSpace(available, fit),
-            rows = SeatGridMetrics.rows(seats, columns),
-        )
-    }
-
-    /** Ужатый зазор вокруг группы. Внутренний зазор 8 не трогается: он и есть группировка. */
-    private val TIGHT_GAP = 20.dp
+    /** Плитка, которую просит этот шаг лестницы, — **до пола**: по ней и решают, попал ли шаг. */
+    private fun tileHeight(fit: NightFit, available: Dp, tileWidth: Dp, rows: Int): Dp =
+        SeatGridMetrics.tileHeight(tileWidth, gridSpace(available, fit), rows)
 }

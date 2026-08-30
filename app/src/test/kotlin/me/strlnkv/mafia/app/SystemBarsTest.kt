@@ -223,7 +223,7 @@ class SystemBarsTest {
             "решение «помещается ли стол» больше не берёт измеренную высоту `BoxWithConstraints`",
         )
         assertTrue(
-            "NightRhythm.fit(available," in text,
+            "NightRhythm.layout(available," in text,
             "высота, посчитанная от замера, больше не доезжает до лестницы уплотнения",
         )
 
