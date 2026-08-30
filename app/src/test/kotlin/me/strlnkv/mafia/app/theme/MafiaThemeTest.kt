@@ -1,8 +1,13 @@
 package me.strlnkv.mafia.app.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.ResourceFont
 import androidx.compose.ui.unit.TextUnit
@@ -306,6 +311,33 @@ class MafiaThemeTest {
             MafiaType.body, MafiaType.note, MafiaType.label, MafiaType.micro,
         )
         assertTrue(language.all { it.fontFamily == Golos }, "ступень языка набрана не Golos")
+    }
+
+    /**
+     * §4 назначает листу, диалогу и карточке показа роли радиус **28**, полю ввода — **12**.
+     * Ни то ни другое в теме не объявлено, и это не пропуск: умолчания M3 дают ровно эти
+     * числа, а `MafiaTheme` их не переопределяет — объявить их значило бы переписать
+     * умолчание умолчанием.
+     *
+     * Но зависимость от чужих умолчаний невидима, и обновление библиотеки сдвинет её молча:
+     * лист поедет с 28 на что-нибудь другое, а дифф покажет только версию в `libs.versions`.
+     * Проверка делает зависимость видимой — она падает не на нашей правке, а на чужой.
+     *
+     * Расширенные ступени M3 Expressive (`extraExtraLarge`, `largeIncreased`,
+     * `extraLargeIncreased`) помечены `internal`, из нашего кода их не выставить вовсе;
+     * поэтому шкала §4 держится на пяти открытых ступенях, а не на десяти.
+     */
+    @Test
+    fun `the shape scale the app leans on is the one Material still ships`() {
+        val shapes = Shapes()
+        fun radius(shape: Shape): Float = (shape as RoundedCornerShape).topStart
+            .toPx(Size(1000f, 1000f), Density(1f))
+
+        assertEquals(4f, radius(shapes.extraSmall))
+        assertEquals(8f, radius(shapes.small))
+        assertEquals(12f, radius(shapes.medium), "поле ввода §4 просит 12")
+        assertEquals(16f, radius(shapes.large))
+        assertEquals(28f, radius(shapes.extraLarge), "лист, диалог и карточка показа роли §4 просят 28")
     }
 
     private fun TextUnit.sp(): Int = value.toInt()
