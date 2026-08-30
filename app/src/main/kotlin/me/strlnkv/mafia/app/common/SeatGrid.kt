@@ -1,11 +1,18 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,11 +33,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,26 +59,29 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Одна плитка места — данные, а не решение. Экран, который строит список `SeatTile`,
- * решает, что дырка, что выбрано и что действует; сама плитка спеки §4 только рисует.
+ * решает, кто мёртв, кто недоступен и что выбрано; сама плитка §6 только рисует.
  *
- * `faction`/`roleName` независимы: значок фракции виден всегда (кроме дыры), точная роль —
- * только под долгим нажатием, и то в пилюле рядом, никогда печатью на самой плитке (§4:
- * «Название роли на плитке не печатается никогда»).
+ * `faction`/`roleName` независимы: значок фракции виден всегда (кроме мёртвого), точная роль —
+ * только под долгим нажатием, и то в пилюле рядом, никогда печатью на самой плитке
+ * (§5: «На плитке места знака роли нет никогда» — плитка читается через плечо соседа).
  */
 data class SeatTile(
     val seatNo: SeatNo,
     val name: String,
     val faction: Faction? = null,
     val dead: Boolean = false,
-    /** Недопустимая на этом шаге цель — не мертва, но тоже дыра (без диагонали, в отличие от мёртвой). */
+    /**
+     * Допустимая цель этого шага. **Недопустимая — не мёртвая:** это живой человек,
+     * который через шаг снова станет доступен, и красится он `textDim`, а не `textInert`.
+     */
     val eligible: Boolean = true,
     val selected: Boolean = false,
     /** Линейка снизу — место действует на этом шаге. Цвет её независим от `faction` этого места. */
     val actingColor: Color? = null,
     val roleName: String? = null,
     /**
-     * Режим голосования (§4): счёт занимает правую половину плитки, цифра места ужимается
-     * влево. Ноль рисуется прочерком, а не «0», — тогда любая светящаяся цифра означает,
+     * Режим голосования (§6): цифра места и счёт стоят одной строкой сверху, имя под ними
+     * во всю ширину. Ноль рисуется прочерком, а не «0», — тогда любая цифра означает,
      * что голоса есть, и ведущий ищет глазами свет.
      */
     val count: Int? = null,
@@ -70,7 +90,12 @@ data class SeatTile(
 )
 
 /**
- * Одна геометрия сетки, три режима экрана — спека §4. 3 колонки при N ≤ 9, 4 иначе.
+ * Одна геометрия сетки, три режима экрана — §6. 3 колонки при N ≤ 9, 4 иначе.
+ *
+ * Размер плитки **вычисляется по ширине** ([SeatGridMetrics]), а не зашит: 72 × 80 — это
+ * размер на 360 dp, а не размер вообще. Ряд занимает ровно свою ширину и центрируется:
+ * на широком экране растягиваться нечему — плитка упирается в потолок 96, а сетка должна
+ * доставаться пальцу, а не заполнять стол.
  *
  * Список `tiles` обязан покрывать все места стола, включая мёртвые и недопустимые —
  * фильтровать его нельзя (§10, ловушка «переверстка»): форма сетки замораживается
@@ -82,47 +107,39 @@ fun SeatGrid(
     onTap: (SeatNo) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val columns = if (tiles.size <= 9) 3 else 4
-    val tileHeight = if (tiles.size <= 9) 96.dp else 80.dp
+    val columns = SeatGridMetrics.columns(tiles.size)
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier,
-    ) {
-        items(tiles, key = { it.seatNo.value }) { tile ->
-            SeatTileView(tile = tile, height = tileHeight, onTap = onTap)
+    BoxWithConstraints(modifier = modifier) {
+        val tileWidth = SeatGridMetrics.tileWidth(maxWidth, columns)
+        val tileHeight = SeatGridMetrics.tileHeight(tileWidth, columns)
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+            verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+            modifier = Modifier
+                .width(SeatGridMetrics.rowWidth(tileWidth, columns))
+                .align(Alignment.TopCenter),
+        ) {
+            items(tiles, key = { it.seatNo.value }) { tile ->
+                SeatTileView(tile = tile, width = tileWidth, height = tileHeight, onTap = onTap)
+            }
         }
     }
 }
 
 @Composable
-private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
+private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) -> Unit) {
     val colors = LocalMafiaColors.current
-    val hole = tile.dead || !tile.eligible
+    val ink = seatTileInk(seatState(tile), colors)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
-
-    val background = if (tile.selected) colors.text else Color.Transparent
-    val numberColor = when {
-        tile.selected -> colors.ground
-        hole -> colors.textInert
-        else -> colors.text
-    }
-    val nameColor = when {
-        tile.selected -> colors.ground
-        hole -> colors.textInert
-        else -> colors.textDim
-    }
 
     var tileModifier = Modifier
         .fillMaxWidth()
         .height(height)
-        .background(background, RoundedCornerShape(8.dp))
-    if (!hole && !tile.selected) {
-        tileModifier = tileModifier.border(1.dp, colors.border, RoundedCornerShape(8.dp))
-    }
-    if (!hole) {
+        .background(ink.fill, TILE_SHAPE)
+    ink.border?.let { tileModifier = tileModifier.border(1.dp, it, TILE_SHAPE) }
+    if (ink.tappable) {
         tileModifier = tileModifier.pointerInput(tile.seatNo) {
             detectTapGestures(
                 onPress = {
@@ -136,69 +153,32 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
     }
 
     Box(modifier = tileModifier) {
-        if (tile.faction != null && !hole) {
+        if (tile.faction != null && ink.glyph) {
             FactionGlyph(
                 faction = tile.faction,
-                color = if (tile.selected) colors.ground else factionColor(tile.faction),
+                color = if (ink.fill == colors.text) colors.ground else factionColor(tile.faction),
                 modifier = Modifier.padding(6.dp).align(Alignment.TopStart),
             )
         }
 
         if (tile.count != null) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = tile.seatNo.value.toString(),
-                        // §4, режим голосования: 20 sp вместо 28 — счёту нужна правая половина.
-                        style = MafiaType.seatNumber.copy(fontSize = 20.sp, lineHeight = 22.sp),
-                        color = numberColor,
-                    )
-                    if (tile.name.isNotBlank()) {
-                        Text(text = tile.name, style = MafiaType.label, color = nameColor, maxLines = 1)
-                    }
-                    if (tile.note != null) {
-                        Text(text = tile.note, style = MafiaType.micro, color = nameColor, maxLines = 1)
-                    }
-                }
-                Text(
-                    text = if (tile.count > 0) tile.count.toString() else "—",
-                    style = MafiaType.count,
-                    color = when {
-                        tile.selected -> colors.ground
-                        tile.count > 0 -> colors.text
-                        else -> colors.textInert
-                    },
-                )
-            }
+            VotingFace(tile = tile, ink = ink, width = width, colors = colors)
         } else {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = tile.seatNo.value.toString(), style = MafiaType.seatNumber, color = numberColor)
-                    if (tile.name.isNotBlank()) {
-                        Text(text = tile.name, style = MafiaType.label, color = nameColor, maxLines = 1)
-                    }
-                    if (tile.note != null) {
-                        Text(text = tile.note, style = MafiaType.micro, color = nameColor, maxLines = 1)
-                    }
-                }
-            }
+            NightFace(tile = tile, ink = ink, width = width)
         }
 
-        if (tile.dead) {
+        if (ink.diagonal) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawLine(
-                    color = colors.textInert.copy(alpha = 0.4f),
+                    color = colors.textInert.copy(alpha = SeatGridMetrics.DEAD_DIAGONAL_ALPHA),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx(),
+                    strokeWidth = SeatGridMetrics.DEAD_DIAGONAL.toPx(),
                 )
             }
         }
 
-        if (tile.actingColor != null && !hole) {
+        if (tile.actingColor != null && !tile.dead) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -222,7 +202,151 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
     }
 }
 
-/** Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на 8 dp даже без цвета (§2). */
+/** Ночь, раздача, доска: цифра по центру, имя под ней. */
+@Composable
+private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = tile.seatNo.value.toString(), style = MafiaType.seatNumber, color = ink.number)
+            SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = false)
+            if (tile.note != null) {
+                Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Голосование — та же геометрия: цифра 20 sp и счёт 22 sp одной строкой сверху, имя под ними
+ * во всю ширину плитки. Имя получает всю ширину именно здесь, потому что здесь оно и нужно:
+ * ведущий читает список голосующих вслух.
+ */
+@Composable
+private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: MafiaColors) {
+    val count = tile.count ?: 0
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = tile.seatNo.value.toString(),
+                // 20 sp вместо 28: счёту нужна правая половина строки.
+                style = MafiaType.seatNumber.copy(fontSize = 20.sp, lineHeight = 22.sp),
+                color = ink.number,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                // Прочерк, а не «0»: ноль голосов — это отсутствие, и оно не должно
+                // выглядеть как число, которое можно спутать с восьмёркой в темноте.
+                text = if (count > 0) count.toString() else "—",
+                style = MafiaType.count,
+                color = when {
+                    ink.fill == colors.text -> colors.ground
+                    count > 0 -> ink.number
+                    // Прочерк сообщает — значит не ниже `textDim` (§2).
+                    else -> colors.textDim
+                },
+            )
+        }
+
+        Column {
+            SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = true)
+            if (tile.note != null) {
+                Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Имя целиком или никак ([SeatNameRule]). Ширина имени меряется, а не угадывается по числу
+ * букв: «Шшш» и «Ilil» — три и четыре знака, и разница между ними больше, чем между «Ира»
+ * и «Кирилл».
+ */
+@Composable
+private fun SeatNameLine(name: String, color: Color, tileWidth: Dp, voting: Boolean) {
+    if (name.isBlank()) return
+
+    val style = MafiaType.label
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val measured = remember(name, style, density) {
+        with(density) { measurer.measure(name, style, maxLines = 1).size.width.toDp() }
+    }
+
+    when (SeatNameRule.fit(measured, tileWidth, voting)) {
+        SeatNameFit.HIDDEN -> Unit
+        SeatNameFit.WHOLE -> Text(text = name, style = style, color = color, maxLines = 1)
+        SeatNameFit.MARQUEE -> Marquee(
+            name = name,
+            style = style,
+            color = color,
+            travel = SeatNameRule.travel(measured, tileWidth),
+        )
+    }
+}
+
+/**
+ * Маятник: 7 с в одну сторону, разворот, ещё 7 обратно. **Единственная петлевая анимация
+ * приложения**, и живёт она только на голосовании — дневной фазе. Ночью движущийся источник
+ * света в тёмной комнате не окупается ничем.
+ *
+ * Разворот, а не прокрутка по кругу: у бегущей строки имя разрывается на склейке, и на долю
+ * секунды за столом видно «драАлексан».
+ */
+@Composable
+private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
+    val travelPx = with(LocalDensity.current) { travel.toPx() }
+    val shift by rememberInfiniteTransition(label = "seat-name").animateFloat(
+        initialValue = 0f,
+        targetValue = travelPx,
+        animationSpec = infiniteRepeatable(
+            animation = tween(SeatNameRule.SWEEP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "sweep",
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SeatNameRule.EDGE)
+            .clipToBounds()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                // Растушёвка обоих краёв: имя уходит в темноту, а не обрывается о границу.
+                // `DstIn` по альфе градиента — маска, а не подмешанный цвет: подмешанный
+                // светился бы на инвертированной плитке.
+                val feather = (SeatNameRule.FEATHER.toPx() / size.width).coerceIn(0f, 0.5f)
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        feather to Color.Black,
+                        1f - feather to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        Text(
+            text = name,
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.graphicsLayer { translationX = -shift },
+        )
+    }
+}
+
+/** Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на 8 dp даже без цвета (§5). */
 @Composable
 fun FactionGlyph(faction: Faction, modifier: Modifier = Modifier, color: Color = factionColor(faction)) {
     Canvas(modifier = modifier.height(8.dp).width(8.dp)) {
@@ -258,3 +382,6 @@ fun factionColor(faction: Faction, colors: MafiaColors): Color = when (faction) 
 @Composable
 @ReadOnlyComposable
 fun factionColor(faction: Faction): Color = factionColor(faction, LocalMafiaColors.current)
+
+/** Радиус 16 из shape scale. Плитка **не морфит** при нажатии: §4 требует нулевого отклика. */
+private val TILE_SHAPE = RoundedCornerShape(16.dp)

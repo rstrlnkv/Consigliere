@@ -1,0 +1,282 @@
+package me.strlnkv.mafia.app.common
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.theme.MafiaPalette
+import me.strlnkv.mafia.engine.SeatNo
+
+/**
+ * Плитка места — единственный компонент, который нельзя купить у Material, и единственный,
+ * который ведущий читает боковым зрением в темноте. Проверяется здесь не то, как она
+ * выглядит, а то, **чем состояния отличаются друг от друга**: на скриншоте разница между
+ * `textInert` и `textDim` не видна, а за столом она означает разницу между трупом и живым.
+ */
+class SeatGridTest {
+
+    private val colors = MafiaPalette
+
+    private fun tile(
+        dead: Boolean = false,
+        eligible: Boolean = true,
+        selected: Boolean = false,
+    ) = SeatTile(seatNo = SeatNo(7), name = "Глеб", dead = dead, eligible = eligible, selected = selected)
+
+    private fun ink(
+        dead: Boolean = false,
+        eligible: Boolean = true,
+        selected: Boolean = false,
+    ) = seatTileInk(seatState(tile(dead, eligible, selected)), colors)
+
+    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
+        assertTrue(
+            abs(actual.value - expected) < 0.5f,
+            "ожидалось ${expected} dp, получено ${actual.value} dp $hint",
+        )
+    }
+
+    // ── Недопустимая цель против мёртвой ─────────────────────────────────────────
+
+    /**
+     * Дефект, ради которого писался этот файл: `hole = dead || !eligible` схлопывал два
+     * разных состояния в одно, и живой игрок, недоступный на этом шаге, был нарисован
+     * контрастом трупа. Диагональ его отличала — но она была единственным отличием,
+     * а диагональ живёт на волосяной линии и на дешёвой матрице может не отрисоваться.
+     */
+    @Test
+    fun `недопустимая цель не покрашена как мёртвая`() {
+        val blocked = ink(eligible = false)
+        val dead = ink(dead = true)
+
+        assertNotEquals(dead.number, blocked.number, "цифра недопустимой цели не должна быть цифрой трупа")
+        assertNotEquals(dead.name, blocked.name, "имя недопустимой цели не должно быть именем трупа")
+        assertNotEquals(dead.border, blocked.border, "граница — второй по силе канал, и она обязана их разводить")
+    }
+
+    /**
+     * `textInert` (2.77:1) зарезервирован за неприкасаемым. Недопустимая цель — живой
+     * человек, который через шаг снова станет доступен, и ниже `textDim` (6.4:1) он
+     * опускаться не имеет права (§2).
+     */
+    @Test
+    fun `textInert достаётся только мёртвому`() {
+        for (state in SeatState.entries) {
+            val ink = seatTileInk(state, colors)
+            if (state == SeatState.DEAD) {
+                assertEquals(colors.textInert, ink.number)
+                assertEquals(colors.textInert, ink.name)
+            } else {
+                assertNotEquals(colors.textInert, ink.number, "$state носит цвет трупа на цифре")
+                assertNotEquals(colors.textInert, ink.name, "$state носит цвет трупа на имени")
+            }
+        }
+    }
+
+    @Test
+    fun `недопустимая цель остаётся на месте — с границей и на textDim`() {
+        val blocked = ink(eligible = false)
+
+        assertEquals(colors.textDim, blocked.number)
+        assertEquals(colors.textDim, blocked.name)
+        assertEquals(colors.hairline, blocked.border, "outlineVariant: место на столе, а не дыра")
+        assertFalse(blocked.diagonal, "диагональ — знак смерти, а не недоступности")
+        assertFalse(blocked.tappable)
+    }
+
+    @Test
+    fun `у мёртвого снята граница и погашен значок`() {
+        val dead = ink(dead = true)
+
+        assertNull(dead.border)
+        assertTrue(dead.diagonal)
+        assertFalse(dead.glyph)
+        assertFalse(dead.tappable)
+    }
+
+    /** «Значок роли гасится только смертью» (§08 макетов): недопустимая цель его сохраняет. */
+    @Test
+    fun `значок фракции гасит только смерть`() {
+        assertTrue(ink().glyph)
+        assertTrue(ink(selected = true).glyph)
+        assertTrue(ink(eligible = false).glyph)
+        assertFalse(ink(dead = true).glyph)
+    }
+
+    // ── Остальные состояния ──────────────────────────────────────────────────────
+
+    @Test
+    fun `живое место — граница outline, цифра text, имя textDim`() {
+        val live = ink()
+
+        assertEquals(colors.border, live.border)
+        assertEquals(colors.text, live.number)
+        assertEquals(colors.textDim, live.name)
+        assertTrue(live.tappable)
+    }
+
+    @Test
+    fun `выбранное место — полная инверсия`() {
+        val chosen = ink(selected = true)
+
+        assertEquals(colors.text, chosen.fill)
+        assertEquals(colors.ground, chosen.number)
+        assertEquals(colors.ground, chosen.name)
+        assertNull(chosen.border, "инвертированная плитка и есть граница")
+    }
+
+    /** Заливка — самый сильный канал, и достаётся она ровно одному состоянию. */
+    @Test
+    fun `заливку получает только выбранное`() {
+        for (state in SeatState.entries) {
+            val expected = if (state == SeatState.SELECTED) colors.text else androidx.compose.ui.graphics.Color.Transparent
+            assertEquals(expected, seatTileInk(state, colors).fill, "заливка $state")
+        }
+    }
+
+    // ── Приоритет при столкновении ───────────────────────────────────────────────
+
+    @Test
+    fun `мёртвое бьёт всё`() {
+        assertEquals(SeatState.DEAD, seatState(tile(dead = true, selected = true)))
+        assertEquals(SeatState.DEAD, seatState(tile(dead = true, eligible = false)))
+    }
+
+    /** Шагнул назад, цель стала недопустимой — выбор снимается, а не спорит с ней. */
+    @Test
+    fun `недопустимое бьёт выбранное`() {
+        assertEquals(SeatState.INELIGIBLE, seatState(tile(eligible = false, selected = true)))
+    }
+
+    // ── Диагональ ────────────────────────────────────────────────────────────────
+
+    /**
+     * 1.5 dp, а не 1. На mdpi 1 dp при 40 % — это один пиксель на 40 %, который может
+     * не отрисоваться вовсе; тогда мёртвое место отличается от живого только светлотой
+     * текста, то есть каналом предпоследним по периферийной читаемости.
+     */
+    @Test
+    fun `диагональ толще волосяной линии`() {
+        assertTrue(
+            SeatGridMetrics.DEAD_DIAGONAL >= 1.5.dp,
+            "диагональ ${SeatGridMetrics.DEAD_DIAGONAL} — на mdpi она пропадёт",
+        )
+    }
+
+    // ── Размер плитки ────────────────────────────────────────────────────────────
+
+    /** Числа — из таблицы §7а спеки, посчитанной для реальных телефонов. */
+    @Test
+    fun `плитка вычисляется по ширине экрана`() {
+        assertDp(62f, SeatGridMetrics.tileWidthOnScreen(320.dp), "320 dp — нижняя граница реальных телефонов")
+        assertDp(72f, SeatGridMetrics.tileWidthOnScreen(360.dp), "360 dp — как нарисовано")
+        assertDp(80f, SeatGridMetrics.tileWidthOnScreen(393.dp), "Pixel")
+        assertDp(85f, SeatGridMetrics.tileWidthOnScreen(411.dp))
+    }
+
+    @Test
+    fun `высота идёт за шириной`() {
+        assertDp(69f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(320.dp)))
+        assertDp(80f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
+        assertDp(89f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(393.dp)))
+    }
+
+    /**
+     * Потолок не декоративный: сетка шириной 600 dp уводит первое место из-под большого
+     * пальца, а приложение обещает быть одноручным.
+     */
+    @Test
+    fun `от 480 dp плитка упирается в потолок`() {
+        assertDp(96f, SeatGridMetrics.tileWidthOnScreen(480.dp))
+        assertDp(96f, SeatGridMetrics.tileWidthOnScreen(800.dp), "планшет не растягивает сетку")
+        assertDp(107f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(480.dp)))
+    }
+
+    @Test
+    fun `пол не достигается ни на одном телефоне и всё же есть`() {
+        assertDp(56f, SeatGridMetrics.tileWidthOnScreen(200.dp), "страховка, а не режим")
+        assertTrue(SeatGridMetrics.tileWidthOnScreen(320.dp) > SeatGridMetrics.MIN)
+    }
+
+    /**
+     * Ряд занимает ровно свою ширину — остаток уходит в поля, а не в плитки. Иначе
+     * «центрируется» превращается в «растягивается», и потолок ничего не значит.
+     */
+    @Test
+    fun `ряд не шире экрана и не растягивается`() {
+        for (screen in listOf(320.dp, 360.dp, 393.dp, 411.dp, 480.dp, 800.dp)) {
+            val tile = SeatGridMetrics.tileWidthOnScreen(screen)
+            val row = SeatGridMetrics.rowWidth(tile, 4)
+            assertTrue(row <= screen - SeatGridMetrics.SIDE * 2, "ряд $row не влезает в $screen")
+        }
+        assertDp(408f, SeatGridMetrics.rowWidth(96.dp, 4), "четыре по 96 плюс три промежутка")
+    }
+
+    @Test
+    fun `колонок три при девяти местах и четыре дальше`() {
+        assertEquals(3, SeatGridMetrics.columns(6))
+        assertEquals(3, SeatGridMetrics.columns(9))
+        assertEquals(4, SeatGridMetrics.columns(10))
+        assertEquals(4, SeatGridMetrics.columns(16))
+    }
+
+    /** Три колонки — своя нарисованная плитка, 98 × 96, а не растянутая четырёхколоночная. */
+    @Test
+    fun `три колонки почти квадратны`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(360.dp, columns = 3)
+        assertDp(96f, tile, "98.67 упирается в потолок 96")
+        assertDp(94f, SeatGridMetrics.tileHeight(tile, columns = 3))
+    }
+
+    // ── Имя ──────────────────────────────────────────────────────────────────────
+
+    /**
+     * Замеры из §6: в плитку 72 помещается 66 dp. «Александра» — 78, и обрезок здесь
+     * читается хуже пустого места: он врёт про длину, а по длине имени за столом узнают
+     * человека раньше, чем прочитают буквы.
+     */
+    @Test
+    fun `имя рисуется целиком или не рисуется вовсе`() {
+        val tile = 72.dp
+
+        assertTrue(SeatNameRule.fits(24.dp, tile), "Ира")
+        assertTrue(SeatNameRule.fits(48.dp, tile), "Кирилл")
+        assertTrue(SeatNameRule.fits(58.dp, tile), "Светлана")
+        assertFalse(SeatNameRule.fits(78.dp, tile), "Александра")
+    }
+
+    @Test
+    fun `поле под имя — 66 dp в плитке 72`() {
+        assertDp(66f, SeatNameRule.room(72.dp))
+        assertDp(90f, SeatNameRule.room(96.dp), "на широком экране влезает больше — и это тоже вычисляется")
+    }
+
+    /**
+     * Маятник — единственная петлевая анимация приложения, и допустима она только днём.
+     * Ночью движущийся источник света в тёмной комнате не окупается ничем, поэтому там
+     * имя, которое не влезло, просто исчезает.
+     */
+    @Test
+    fun `маятник живёт только на голосовании`() {
+        assertEquals(SeatNameFit.MARQUEE, SeatNameRule.fit(78.dp, 72.dp, voting = true))
+        assertEquals(SeatNameFit.HIDDEN, SeatNameRule.fit(78.dp, 72.dp, voting = false))
+    }
+
+    @Test
+    fun `влезшее имя не ездит ни днём ни ночью`() {
+        assertEquals(SeatNameFit.WHOLE, SeatNameRule.fit(58.dp, 72.dp, voting = true))
+        assertEquals(SeatNameFit.WHOLE, SeatNameRule.fit(58.dp, 72.dp, voting = false))
+    }
+
+    /** Ход маятника считается от окна, не доезжающего до краёв 6 dp с каждой стороны. */
+    @Test
+    fun `маятник проезжает ровно невлезшее`() {
+        assertDp(18f, SeatNameRule.travel(78.dp, 72.dp), "78 − (72 − 12)")
+        assertDp(0f, SeatNameRule.travel(40.dp, 72.dp), "влезшему ездить некуда")
+    }
+}
