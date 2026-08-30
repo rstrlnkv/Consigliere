@@ -18,6 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -149,6 +150,23 @@ fun measuredTextHeight(
     density: Density,
     style: TextStyle,
     text: String,
+    width: Dp,
+): Dp = measuredTextHeight(measurer, density, style, AnnotatedString(text), width)
+
+/**
+ * То же для строки, набранной **не одним начертанием**: подпись действия мастера ночи — это
+ * «Прикрывает» полужирным и «· один раз за партию» тише, и переносится она как одна строка,
+ * а не как два соседа.
+ *
+ * Перегрузка, а не второй расчёт: пока подпись была `Row` из двух `Text`, перенос был
+ * невозможен вовсе — `Row` ширину делит, а не переносит, — и обе половины стояли
+ * с `maxLines = 1`, то есть резались по правому краю молча.
+ */
+fun measuredTextHeight(
+    measurer: TextMeasurer,
+    density: Density,
+    style: TextStyle,
+    text: AnnotatedString,
     width: Dp,
 ): Dp = with(density) {
     measurer.measure(
