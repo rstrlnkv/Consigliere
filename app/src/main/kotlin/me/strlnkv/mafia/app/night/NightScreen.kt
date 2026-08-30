@@ -174,17 +174,6 @@ fun NightScreen(
         val unscaled =
             slotRows(measurer, Density(density.density, fontScale = 1f), scale, maxWidth, catalog, players)
         val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
-        android.util.Log.d(
-            "NIGHTPROBE",
-            "maxW=${maxWidth} maxH=${maxHeight} avail=$available scale=$scale " +
-                "cue2=${rows.cueTwoRows} cue1=${rows.cueOneRow} act=${rows.actionSlot} q=${rows.questionSlot} " +
-                "ribbon=${rows.ribbon} head=${rows.ribbonHead} roles=${rows.ribbonRoles} " +
-                "step=${layout.fit.step} strained=${layout.strained} strainedUnscaled=$strainedUnscaled " +
-                "tileH=${layout.grid.tileHeight} tileW=${layout.grid.tileWidth} rows=${layout.grid.rows} " +
-                "cols=${layout.grid.columns} side=${layout.grid.sideScroll} gridH=${layout.grid.height} " +
-                "gridSpace=${NightRhythm.gridSpace(available, layout.fit)} " +
-                "headerNeed=${NightRhythm.headerAndControls(layout.fit.gapAroundGroup, layout.fit.cueSlot, layout.fit.ribbon, layout.fit.actionSlot, layout.fit.questionSlot)}",
-        )
         if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",
