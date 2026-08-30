@@ -39,22 +39,6 @@ class AppStateTest {
     }
 
     @Test
-    fun `the shield covers whatever screen you are on`() {
-        val state = AppState().go(Screen.Night).shield(true)
-
-        assertTrue(state.shielded)
-        assertEquals(Screen.Night, state.screen, "ширма закрывает экран, а не меняет его")
-    }
-
-    @Test
-    fun `back lowers the shield before doing anything else`() {
-        val state = AppState().go(Screen.Club).shield(true).back()
-
-        assertFalse(state.shielded)
-        assertEquals(Screen.Club, state.screen, "первое «назад» убирает ширму, а не уводит с экрана")
-    }
-
-    @Test
     fun `finishing a game goes to the result and cannot be backed out of`() {
         val state = AppState().startGame().finishGame()
 

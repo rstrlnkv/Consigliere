@@ -51,7 +51,6 @@ import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.actingRulerShown
-import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.measuredRowsHeight
@@ -127,7 +126,6 @@ fun NightScreen(
     onBack: () -> Unit,
     onOpenBoard: () -> Unit,
     onUndoVote: () -> Unit,
-    onRaiseShield: () -> Unit,
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -201,7 +199,6 @@ fun NightScreen(
                     answer = checkAnswer(prompt, copy, catalog),
                     undoVoteDay = undoVoteDay,
                     onUndoVote = onUndoVote,
-                    onRaiseShield = onRaiseShield,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -373,7 +370,6 @@ private fun Header(
     answer: CheckAnswer?,
     undoVoteDay: Int?,
     onUndoVote: () -> Unit,
-    onRaiseShield: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -390,7 +386,6 @@ private fun Header(
             // не поднимает ничто.
             .then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .pointerInput(Unit) {
-                detectVerticalDragGestures { _, dragAmount -> if (dragAmount > 0f) onRaiseShield() }
             },
     ) {
         Spacer(Modifier.height(NightRhythm.TOP_GAP + NightRhythm.TOP_PAD))
@@ -405,9 +400,6 @@ private fun Header(
                 rolesHeight = ribbonRoles,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
-            // Поле 24 — то же, что у всей шапки; свои 12 кнопка добирает сама, и «Скрыть»
-            // встаёт от края ровно там же, где на раздаче и голосовании.
-            ShieldButton(onRaise = onRaiseShield, modifier = Modifier.padding(end = NightRhythm.SIDE_PAD))
         }
 
         Spacer(Modifier.height(fit.gapAroundGroup))

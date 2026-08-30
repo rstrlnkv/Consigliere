@@ -48,7 +48,6 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
-import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.measuredTextHeight
@@ -80,7 +79,6 @@ fun DealScreen(
     onMarkShown: (SeatNo) -> Unit,
     onAdvance: () -> Unit,
     onFinish: () -> Unit,
-    onRaiseShield: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val activity = LocalContext.current as? Activity
@@ -96,7 +94,6 @@ fun DealScreen(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val title = if (state.mode == DealMode.MANUAL) "Ночь знакомства" else "Раздача ролей"
             Text(text = title, style = MafiaType.label, color = LocalMafiaColors.current.textDim, modifier = Modifier.weight(1f))
-            ShieldButton(onRaise = onRaiseShield)
         }
 
         when (state.mode) {

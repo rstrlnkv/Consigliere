@@ -33,7 +33,6 @@ data class AppState(
     val screen: Screen = Screen.Main,
     val backStack: List<Screen> = emptyList(),
     val inGame: Boolean = false,
-    val shielded: Boolean = false,
     val leaving: Boolean = false,
 ) {
 
@@ -41,7 +40,6 @@ data class AppState(
         screen = target,
         backStack = backStack + screen,
         inGame = if (target == Screen.Main) false else inGame,
-        shielded = false,
     )
 
     /**
@@ -57,10 +55,8 @@ data class AppState(
 
     fun finishGame(): AppState = copy(screen = Screen.GameOver, backStack = emptyList())
 
-    fun shield(up: Boolean): AppState = copy(shielded = up)
 
     fun back(): AppState = when {
-        shielded -> copy(shielded = false)
         screen == Screen.GameOver -> this
         inGame -> this
         backStack.isEmpty() -> copy(leaving = true)

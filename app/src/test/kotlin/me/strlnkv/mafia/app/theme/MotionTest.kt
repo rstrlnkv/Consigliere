@@ -211,7 +211,6 @@ class MotionTest {
         "night/NightSummaryScreen.kt",
         "night/PhaseRibbon.kt",
         "vote/VoteScreen.kt",
-        "common/Shield.kt",
         "common/SeatGrid.kt",
         "common/Buttons.kt",
     ).map { source(it) }
@@ -220,7 +219,8 @@ class MotionTest {
     @Test
     fun `проверка правда видит исходники`() {
         assertTrue(sources.size >= 20, "в $SOURCE_PATH нашлось всего ${sources.size} файлов")
-        assertTrue(gameScreens.size >= 9)
+        // Восемь, а не девять: ширму владелец убрал из приложения, и файла больше нет.
+        assertTrue(gameScreens.size >= 8, "игровых экранов нашлось ${gameScreens.size}")
     }
 
     private companion object {

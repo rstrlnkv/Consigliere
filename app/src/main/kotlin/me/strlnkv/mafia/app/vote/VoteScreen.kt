@@ -38,13 +38,11 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.PinnedSlot
-import me.strlnkv.mafia.app.common.SHIELD_LABEL
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
-import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
@@ -96,7 +94,6 @@ fun VoteScreen(
     onContinue: () -> Unit,
     /** Отменить решённое голосование и пересчитать день заново. */
     onCancel: () -> Unit,
-    onRaiseShield: () -> Unit,
     /** Единственный выход из отказа по системному масштабу — снять его с игровых экранов. */
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
@@ -135,7 +132,6 @@ fun VoteScreen(
                             color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.weight(1f),
                         )
-                        ShieldButton(onRaise = onRaiseShield)
                     }
 
                     when {
@@ -473,15 +469,9 @@ private fun roundSlots(
     skipOffered: Boolean,
 ): VoteRhythm.RoundSlots {
     val scale = LocalGameTypeScale.current
-    // Кнопка ширмы забирает у строки дня свою ширину — её и надо вычесть, а не угадать:
-    // «День 1 · голосование» на 320 dp при масштабе 1.5 встаёт в два ряда, и строка
-    // становится выше цели касания.
-    val shield = measuredTextWidth(
-        measurer,
-        density,
-        mafiaButtonTextStyle(MafiaButtonSize.XS, filled = false),
-        SHIELD_LABEL,
-    ) + MafiaButtonSize.XS.padding * 2
+    // Ширмы больше нет, и вычитать из строки дня нечего: она получает всю ширину.
+    // Замер под неё остаётся — «День 1 · голосование» на 320 dp при масштабе 1.5 всё равно
+    // может встать в два ряда, и слот обязан это выдержать.
     return VoteRhythm.RoundSlots(
         dayRow = VoteRhythm.dayRowHeight(
             measuredTextHeight(
@@ -489,7 +479,7 @@ private fun roundSlots(
                 density,
                 MafiaType.label,
                 VoteRhythm.dayLine(day),
-                (width - shield).coerceAtLeast(0.dp),
+                width,
             ),
         ),
         title = VoteRhythm.titleSlot(title, seats) { text ->

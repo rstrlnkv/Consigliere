@@ -43,7 +43,6 @@ import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.common.screenMotion
 import me.strlnkv.mafia.app.common.transitionFor
 import me.strlnkv.mafia.app.common.SeatNames
-import me.strlnkv.mafia.app.common.Shield
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
@@ -526,7 +525,6 @@ fun MafiaApp(data: MafiaData) {
                                 }
                             }
                         },
-                        onRaiseShield = { appState = appState.shield(true) },
                     )
                     }
                 }
@@ -600,7 +598,6 @@ fun MafiaApp(data: MafiaData) {
                                     }
                                 }
                             },
-                            onRaiseShield = { appState = appState.shield(true) },
                             // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
                             // Выход из отказа один: снять масштабирование с игровых экранов.
                             onIgnoreScale = { turnOffGameFontScale() },
@@ -691,7 +688,6 @@ fun MafiaApp(data: MafiaData) {
                             // Ведущий ошибся в подсчёте: голосование снимается вместе
                             // с событием, если оно уже записано, и день считается заново.
                             onCancel = { scope.launch { vm.cancel() } },
-                            onRaiseShield = { appState = appState.shield(true) },
                             // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
                             // Выход из него один и тот же на всех игровых экранах.
                             onIgnoreScale = { turnOffGameFontScale() },
@@ -744,11 +740,6 @@ fun MafiaApp(data: MafiaData) {
                 }
             }
 
-            Shield(
-                visible = appState.shielded,
-                onTap = { appState = appState.back() },
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
     }
