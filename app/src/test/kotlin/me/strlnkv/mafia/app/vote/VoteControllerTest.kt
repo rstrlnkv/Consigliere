@@ -441,4 +441,52 @@ class VoteControllerTest {
         assertTrue(controller.awaitingRaiseAll)
         assertFalse(controller.canPutSkipToCity, "город отвечает на другой вопрос — этот ждёт")
     }
+    /**
+     * **Порядок бюллетеней — договор, а не случайность реализации.** На нём стоит кнопка
+     * «Отменить голос»: она снимает **последнюю записанную** руку, и «последняя» берётся
+     * из порядка [VoteController.ballots], а не из второго списка рядом.
+     *
+     * Проверяется и то, что снятие с повторной подачей ставит место в конец: ведущий,
+     * исправивший голос, ждёт, что следующее «отменить» снимет именно это исправление.
+     */
+    @Test
+    fun `ballots keep the order the hands were recorded in`() {
+        val controller = VoteController(state(civilians(6)), catalog)
+
+        controller.castVote(SeatNo(4), SeatNo(1))
+        controller.castVote(SeatNo(2), SeatNo(3))
+        controller.castVote(SeatNo(6), SeatNo(1))
+
+        assertEquals(
+            listOf(SeatNo(4), SeatNo(2), SeatNo(6)),
+            controller.ballots.keys.toList(),
+            "порядок бюллетеней не порядок подачи — «отменить голос» снимет не ту руку",
+        )
+
+        controller.retractVote(SeatNo(2))
+        controller.castVote(SeatNo(2), SeatNo(5))
+
+        assertEquals(
+            listOf(SeatNo(4), SeatNo(6), SeatNo(2)),
+            controller.ballots.keys.toList(),
+            "переподанный голос обязан встать в конец: он и есть последний записанный",
+        )
+        assertEquals(SeatNo(5), controller.ballots.values.last(), "снялась не та рука")
+    }
+
+    /**
+     * Голоса **взвешены**, а рук — столько, сколько людей. Мэр отдаёт один голос весом два,
+     * и две строки экрана обязаны разойтись: «подано 2» при «отдано 1 из 4».
+     */
+    @Test
+    fun `a cast hand is one hand even when its vote weighs two`() {
+        val mayor = listOf(PlayerState(SeatNo(1), "Мэр", roleId = BuiltInRoles.MAYOR)) +
+            (2..4).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) }
+        val controller = VoteController(state(mayor), catalog)
+
+        controller.castVote(SeatNo(1), SeatNo(3))
+
+        assertEquals(2, controller.votesCast, "вес мэра обязан считаться в поданных")
+        assertEquals(1, controller.ballots.size, "рука у мэра одна, сколько бы ни весил его голос")
+    }
 }

@@ -208,6 +208,57 @@ object VoteRhythm {
      */
     const val QUESTION = "Кто голосует?"
 
+    // ── Строка отданных голосов и снятие голоса (11) ─────────────────────────────
+
+    /**
+     * Сколько рук уже записано — **головами, а не весами**.
+     *
+     * Строка счёта выше говорит «подано», и это взвешенный итог: голос мэра там весит два.
+     * Здесь считаются люди, отдавшие голос, и на столе с мэром два числа честно расходятся:
+     * подано 6 при отданных 5. Разные слова у разных величин — не украшение: одинаковые
+     * означали бы, что одно из двух врёт.
+     *
+     * Стоит внизу, у кнопки снятия, а не третьей строкой шапки: это подпись к действию
+     * рядом («сколько тут есть, что снимать»), а не четвёртое число сверху. Строкой шапки
+     * она стоила бы своей высоты и повторяла бы то же, что «живых 8 · не голосовали 2»
+     * уже сказали вычитанием.
+     */
+    fun castLine(cast: Any, alive: Any): String = "Отдано $cast из $alive"
+
+    /** Та же мера, что у [widestScoreLines]: ни отдавших, ни живых не больше, чем мест. */
+    fun widestCastLines(seats: Int): List<String> = (0..9).map { digit ->
+        val widest = widest(seats, digit)
+        castLine(widest, widest)
+    }
+
+    fun castSlot(current: String, seats: Int, measure: (String) -> Dp): Dp =
+        pinnedHeaderSlot(current, widestCastLines(seats), measure)
+
+    /**
+     * Стиль строки отданных: та же ступень, что у подписи порога на отказе города, и те же
+     * табличные цифры, что у строки счёта. Причина табличных здесь та же и даже прямее:
+     * число меняется под пальцем ведущего каждой поднятой рукой, а строка стоит вплотную
+     * к кнопке — дёргаясь по горизонтали, она двигала бы цель касания.
+     */
+    val castStyle: TextStyle = MafiaType.micro.copy(fontFeatureSettings = "tnum")
+
+    /**
+     * Подпись кнопки снятия. **Голос, а не голосование:** «отменить голосование» на экране
+     * исхода отменяет весь день и пересчитывает его заново, а эта снимает одну руку —
+     * последнюю записанную. Два разных действия с одним словом в подписи были бы худшим
+     * видом экономии.
+     */
+    const val UNDO_VOTE = "Отменить голос"
+
+    /**
+     * Рост ряда со снятием: **не ниже цели касания, но и не ниже собственной подписи**.
+     *
+     * Кнопка ступени XS рисуется на 32 и занимает 48 — цель касания, — а подпись «Отдано 10
+     * из 16» рядом с ней при крупном системном шрифте встаёт в два ряда и просит больше.
+     * Сорок восемь были бы верны на нарисованном телефоне и молча неверны на узком.
+     */
+    fun undoRowHeight(line: Dp): Dp = maxOf(MafiaButtonSize.TOUCH, line)
+
     // ── Строка предупреждения круга (11) ─────────────────────────────────────────
 
     fun missedSkipLine(raised: Any, alive: Any, needed: Any): String =
@@ -388,6 +439,15 @@ object VoteRhythm {
          */
         val showQuestion: Boolean,
         /**
+         * Ряд «Отдано N из M» со снятием голоса стоит на экране.
+         *
+         * Отдаётся после ряда кнопок и раньше ленты: снятие остаётся достижимым и без него —
+         * место снимают из того же листа, каким его отмечали, — то есть уходит короткий
+         * путь, а не возможность. Ровно поэтому ряд и можно отдать: у ленты и у резерва
+         * замены нет.
+         */
+        val showUndo: Boolean,
+        /**
          * Лента кругов стоит на экране. Предпоследняя ступень: она одна говорит, что после
          * этого круга может быть ещё перестрелка, — заголовок называет только текущий круг.
          */
@@ -421,6 +481,8 @@ object VoteRhythm {
         val score: Dp,
         /** Слот вопроса круга — по замеру [QUESTION] той же шкалой, что и на ночи. */
         val question: Dp,
+        /** Ряд «Отдано N из M» со снятием голоса ([undoRowHeight]). */
+        val undoRow: Dp,
         val missedSkip: Dp,
         /** Рост кнопки во всю ширину — по замеру её подписи. */
         val button: Dp,
@@ -446,9 +508,11 @@ object VoteRhythm {
      *    выше: «Кто голосует?» под заголовком «Голосуем»;
      * 4. **кнопки круга в один ряд** (−64) — та же пара, что уже стоит рядом на листе выбора
      *    и на отказе города, то есть не новый вид, а тот же;
-     * 5. **лента кругов** — предпоследняя: она одна говорит, что после этого круга может
+     * 5. **ряд «Отдано N из M» со снятием голоса** — уходит короткий путь, а не возможность:
+     *    голос снимается тем же листом, каким его отмечали;
+     * 6. **лента кругов** — предпоследняя: она одна говорит, что после этого круга может
      *    быть ещё перестрелка, и заменить её нечем;
-     * 6. **резерв под строку промаха** (−52 при масштабе 1.0, −103 при 1.5) — самая дорогая
+     * 7. **резерв под строку промаха** (−52 при масштабе 1.0, −103 при 1.5) — самая дорогая
      *    и потому последняя: без резерва строка забирает высоту у сетки, пока висит.
      *
      * Дневной экран платит именно этим, а не строкой счёта и не кнопками круга: счёт —
@@ -456,9 +520,9 @@ object VoteRhythm {
      * с экрана не убирают.
      *
      * Порядок — по тому, что теряет **ведущий**, а не по числу dp. Ряд кнопок не теряет
-     * ничего: обе кнопки на месте, обе полного роста. Отданный резерв стоит дороже всего —
-     * пока строка висит, сетка прокручивается, — и потому стоит ниже ленты, хотя даёт
-     * больше и её.
+     * ничего: обе кнопки на месте, обе полного роста, и потому стоит выше ряда снятия,
+     * хотя даёт вдвое больше. Отданный резерв стоит дороже всего — пока строка висит,
+     * сетка прокручивается, — и потому стоит ниже ленты, хотя даёт больше и её.
      */
     fun roundLadder(slots: RoundSlots): List<RoundFit> = listOf(
         fit(0, slots, tight = false, twoRowTitle = true),
@@ -466,10 +530,14 @@ object VoteRhythm {
         fit(2, slots, tight = true, twoRowTitle = false),
         fit(3, slots, tight = true, twoRowTitle = false, question = false),
         fit(4, slots, tight = true, twoRowTitle = false, question = false, buttonsInRow = true),
-        fit(5, slots, tight = true, twoRowTitle = false, question = false, buttonsInRow = true, ribbon = false),
+        fit(5, slots, tight = true, twoRowTitle = false, question = false, buttonsInRow = true, undo = false),
         fit(
             6, slots, tight = true, twoRowTitle = false, question = false,
-            buttonsInRow = true, ribbon = false, reserve = false,
+            buttonsInRow = true, undo = false, ribbon = false,
+        ),
+        fit(
+            7, slots, tight = true, twoRowTitle = false, question = false,
+            buttonsInRow = true, undo = false, ribbon = false, reserve = false,
         ),
     )
 
@@ -481,6 +549,7 @@ object VoteRhythm {
         twoRowTitle: Boolean,
         question: Boolean = true,
         buttonsInRow: Boolean = false,
+        undo: Boolean = true,
         ribbon: Boolean = true,
         reserve: Boolean = true,
     ) = RoundFit(
@@ -490,6 +559,7 @@ object VoteRhythm {
         titleSlot = if (twoRowTitle) maxOf(slots.title, slots.titleFloor) else slots.title,
         buttonsInRow = buttonsInRow,
         showQuestion = question,
+        showUndo = undo,
         showRibbon = ribbon,
         reserveMissedSkip = reserve,
     )
@@ -513,12 +583,13 @@ object VoteRhythm {
         }
         val ribbon = if (fit.showRibbon) GAP_ABOVE_RIBBON + slots.ribbon else 0.dp
         val question = if (fit.showQuestion) GAP_ABOVE_QUESTION + slots.question else 0.dp
+        val undo = if (fit.showUndo) GAP_ABOVE_BUTTON + slots.undoRow else 0.dp
         return SCREEN_PAD * 2 + slots.dayRow + ribbon + fit.gapAboveTitle + fit.titleSlot +
-            GAP_ABOVE_SCORE + slots.score + question + fit.gapUnderHeader + missed + buttons
+            GAP_ABOVE_SCORE + slots.score + question + fit.gapUnderHeader + missed + undo + buttons
     }
 
     /** Ступеней в лестнице круга — по ним считается цена раскладки ([Layout.cost]). */
-    const val LADDER_STEPS = 7
+    const val LADDER_STEPS = 8
 
     /**
      * Раскладка сетки на дневном экране: какая ступень лестницы взята и что рисовать.

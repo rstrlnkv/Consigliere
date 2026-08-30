@@ -190,6 +190,53 @@ class VoteRhythmTest {
         )
     }
 
+    // ── Строка отданных голосов ──────────────────────────────────────────────────
+
+    /**
+     * Слот «Отдано N из M» снят с самой широкой пары чисел стола, а не с той, что стоит
+     * в нём сейчас: число меняется под пальцем ведущего с каждой поднятой рукой.
+     */
+    @Test
+    fun `слот отданных держит любую пару чисел этого стола`() {
+        val seats = 12
+        val slot = VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats, measure)
+
+        for (cast in 0..seats) {
+            for (alive in cast..seats) {
+                val line = VoteRhythm.castLine(cast, alive)
+                assertTrue(measure(line) <= slot, "строка «$line» просит ${measure(line)} при слоте $slot")
+                assertEquals(slot, VoteRhythm.castSlot(line, seats, measure), "слот поехал на «$line»")
+            }
+        }
+    }
+
+    /** Те же табличные цифры и по той же причине: строка стоит вплотную к цели касания. */
+    @Test
+    fun `числа в строке отданных набраны табличными цифрами`() {
+        assertEquals("tnum", VoteRhythm.castStyle.fontFeatureSettings)
+    }
+
+    /**
+     * **Ряд снятия не ниже цели касания и не ниже своей подписи.** Первое — про палец,
+     * второе — про системный шрифт: подпись, переехавшая на второй ряд, обязана растить ряд,
+     * а не выезжать из него.
+     */
+    @Test
+    fun `ряд снятия держит и палец, и выросшую подпись`() {
+        assertEquals(48.dp, VoteRhythm.undoRowHeight(20.dp), "ряд ниже цели касания — по кнопке не попасть")
+        assertEquals(62.dp, VoteRhythm.undoRowHeight(62.dp), "выросшая подпись обязана растить ряд")
+    }
+
+    /**
+     * Подпись на кнопке говорит про **голос**, а не про голосование: рядом, на экране
+     * исхода, живёт «отменить голосование», и это другое действие — пересчёт всего дня.
+     */
+    @Test
+    fun `снятие голоса и отмена голосования называются по-разному`() {
+        assertEquals("Отменить голос", VoteRhythm.UNDO_VOTE)
+        assertFalse("голосование" in VoteRhythm.UNDO_VOTE, "две разные кнопки получили одно слово")
+    }
+
     // ── Строка счёта ─────────────────────────────────────────────────────────────
 
     /**
@@ -333,6 +380,7 @@ class VoteRhythmTest {
         titleFloor = if (scale15) 68.67.dp else 65.33.dp,
         score = if (scale15) 59.dp else 42.33.dp,
         question = if (scale15) 28.33.dp else 20.33.dp,
+        undoRow = if (scale15) 62.dp else 48.dp,
         missedSkip = if (!skipOffered) 0.dp else if (scale15) 95.dp else 44.33.dp,
         button = 56.dp,
         buttonInRow = when {
@@ -404,8 +452,9 @@ class VoteRhythmTest {
 
             assertFalse(last.showRibbon, "лента обязана быть отдана на последней ступени")
             assertFalse(last.showQuestion)
+            assertFalse(last.showUndo)
 
-            val bare = slots.copy(ribbon = 0.dp, question = 0.dp)
+            val bare = slots.copy(ribbon = 0.dp, question = 0.dp, undoRow = 0.dp)
             assertEquals(
                 VoteRhythm.roundChrome(last, bare),
                 VoteRhythm.roundChrome(last, slots),
@@ -423,6 +472,63 @@ class VoteRhythmTest {
             layout(available = 428.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15).space,
             "320 × 480 при масштабе 1.5",
         )
+    }
+
+    /**
+     * **Платят за ленту те экраны, у которых высота была.** На 412 × 892 стол
+     * на шестнадцать мест спускается на три ступени и отдаёт вопрос круга; на десяти
+     * местах — не платит ничем и показывает шапку целиком.
+     *
+     * Числа сняты тем же замером, что и остальные: chrome[0] = 574, chrome[3] = 526.
+     */
+    @Test
+    fun `просторный экран платит ступенями, а не сеткой`() {
+        val roomy = slots().copy(title = 78.67.dp, titleFloor = 78.67.dp, score = 50.dp, question = 24.dp)
+
+        val full = layout(available = 810.dp, screen = 412.dp, slots = roomy, floor = voteFloor, seats = 16)
+        assertEquals(3, full.step, "шестнадцать мест на 412 × 892 отдают вопрос круга и больше ничего")
+        assertFalse(full.strained)
+        assertEquals(4, full.grid.rows)
+        assertDp(284f, full.space)
+
+        val ten = layout(available = 810.dp, screen = 412.dp, slots = roomy, floor = voteFloor, seats = 10)
+        assertEquals(0, ten.step, "стол на десять мест показывает шапку целиком: ленту, вопрос и ряд снятия")
+        assertFalse(ten.strained)
+        assertEquals(3, ten.grid.rows)
+    }
+
+    /**
+     * **320 × 480 при масштабе 1.5 — экран, где стола не было вовсе.** Сетке доставался
+     * 1 dp, и проголосовать было нельзя. Уступки кончаются и здесь, но кончаются они
+     * **прокруткой, а не пропажей**: плитка стоит на своём полу, все шестнадцать мест
+     * доступны, нижний край растушёван.
+     */
+    @Test
+    fun `на 320 x 480 при крупном шрифте сетка прокручивается, а не пропадает`() {
+        val fit = layout(available = 428.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15)
+
+        assertTrue(fit.strained, "места и вправду не хватает")
+        assertTrue(fit.grid.scrolls, "прокрутка без растушёвки читается как конец стола")
+        assertEquals(16, fit.grid.rows * fit.grid.columns, "все места на месте — ни одно не убрано")
+        assertDp(81.33f, fit.grid.tileHeight, "плитка встала на свой пол, а не на 48")
+        assertTrue(fit.grid.height > fit.space, "сетка выше отданного места — потому и прокручивается")
+    }
+
+    /**
+     * **Пол содержимого выше потолка пропорции — и побеждает пол.** На 320 dp пропорция
+     * 80/72 даёт 68.9, а лицо голосования при масштабе 1.5 просит 81.3. Оставленный потолок
+     * означал бы обрезку имени краем плитки: форма плитки — предпочтение, вместимость —
+     * требование.
+     */
+    @Test
+    fun `пол содержимого выше потолка пропорции`() {
+        val proportional = me.strlnkv.mafia.app.common.SeatGridMetrics.proportionalHeight(62.dp)
+        assertTrue(proportional < voteFloor15, "иначе проверка ниже ничего не проверяет: $proportional")
+
+        val fit = layout(available = 900.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15)
+
+        assertFalse(fit.strained, "высоты вдоволь")
+        assertDp(81.33f, fit.grid.tileHeight, "потолок пропорции поднялся до пола содержимого")
     }
 
     /**
@@ -499,13 +605,18 @@ class VoteRhythmTest {
             "ряд кнопок убирает ровно одну строку кнопки с её зазором",
         )
         assertDp(
-            (VoteRhythm.GAP_ABOVE_RIBBON + slots.ribbon).value,
+            (VoteRhythm.GAP_ABOVE_BUTTON + slots.undoRow).value,
             chrome[4] - chrome[5],
-            "предпоследняя ступень убирает ленту кругов с её зазором",
+            "пятая ступень убирает ряд снятия голоса с его зазором",
+        )
+        assertDp(
+            (VoteRhythm.GAP_ABOVE_RIBBON + slots.ribbon).value,
+            chrome[5] - chrome[6],
+            "шестая ступень убирает ленту кругов с её зазором",
         )
         assertDp(
             (VoteRhythm.GAP_ABOVE_BUTTON + slots.missedSkip).value,
-            chrome[5] - chrome[6],
+            chrome[6] - chrome[7],
             "последняя ступень отдаёт резерв под строку промаха с её зазором",
         )
     }
@@ -521,6 +632,7 @@ class VoteRhythmTest {
 
         ladder.zipWithNext { lower, higher ->
             assertTrue(lower.showQuestion >= higher.showQuestion, "вопрос вернулся на ступени ${higher.step}")
+            assertTrue(lower.showUndo >= higher.showUndo, "ряд снятия вернулся на ступени ${higher.step}")
             assertTrue(lower.showRibbon >= higher.showRibbon, "лента вернулась на ступени ${higher.step}")
             assertTrue(
                 lower.reserveMissedSkip >= higher.reserveMissedSkip,
@@ -529,12 +641,12 @@ class VoteRhythmTest {
             assertTrue(lower.buttonsInRow <= higher.buttonsInRow, "кнопки разъехались обратно на ${higher.step}")
         }
         assertEquals(
-            listOf(true, true, true, false, false, false, false),
+            listOf(true, true, true, false, false, false, false, false),
             ladder.map { it.showQuestion },
             "вопрос отдаётся третьей ступенью — раньше всего, что вообще убирается",
         )
         assertEquals(
-            listOf(true, true, true, true, true, false, false),
+            listOf(true, true, true, true, true, true, false, false),
             ladder.map { it.showRibbon },
             "лента отдаётся предпоследней: заменить её нечем",
         )
@@ -550,7 +662,7 @@ class VoteRhythmTest {
         val chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) }
 
         assertEquals(chrome[3], chrome[4], "ряда кнопок из одной кнопки не бывает")
-        assertEquals(chrome[5], chrome[6], "резервировать нечего — строки промаха не будет")
+        assertEquals(chrome[6], chrome[7], "резервировать нечего — строки промаха не будет")
     }
 
     /**

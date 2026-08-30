@@ -59,6 +59,15 @@ data class VoteUiState(
     fun votersFor(candidate: SeatNo): List<SeatNo> =
         ballots.filterValues { it == candidate }.keys.sorted()
 
+    /**
+     * Последняя записанная рука — голосующий и кандидат, — или `null`, пока круг пуст.
+     *
+     * Держится **порядком** [ballots], а не отдельным полем: контроллер копит бюллетени
+     * в `LinkedHashMap`, и «последний» там — свойство самой карты, а не второе её описание,
+     * которое можно забыть обновить (`VoteController.ballots`).
+     */
+    val lastBallot: Pair<SeatNo, SeatNo>?
+        get() = ballots.entries.lastOrNull()?.let { it.key to it.value }
 }
 
 /**

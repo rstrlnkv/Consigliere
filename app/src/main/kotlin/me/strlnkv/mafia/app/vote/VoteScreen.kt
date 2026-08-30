@@ -176,6 +176,7 @@ fun VoteScreen(
                             available = available,
                             screenWidth = screenWidth,
                             onPick = { picking = it },
+                            onSetVoters = onSetVoters,
                             onFinishRound = onFinishRound,
                             skipMissed = skipMissed,
                             onAskSkip = {
@@ -235,6 +236,7 @@ private fun ColumnScope.Round(
     available: Dp,
     screenWidth: Dp,
     onPick: (SeatNo) -> Unit,
+    onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
     onFinishRound: () -> Unit,
     skipMissed: Int?,
     onAskSkip: () -> Unit,
@@ -396,6 +398,10 @@ private fun ColumnScope.Round(
         }
     }
 
+    if (fit.showUndo) {
+        UndoRow(ui = ui, height = slots.undoRow, onSetVoters = onSetVoters)
+    }
+
     RoundButtons(
         inRow = fit.buttonsInRow,
         skipOffered = ui.skipOffered,
@@ -427,6 +433,53 @@ private fun VoteRibbon(columns: List<PhaseColumn>, height: Dp) {
             .height(height),
         sidePad = 0.dp,
     )
+}
+
+/**
+ * Сколько рук записано — и как снять последнюю.
+ *
+ * **Кнопка снимает один голос, а не круг.** «Отменить голосование» на экране исхода
+ * пересчитывает день заново; эта возвращает к неголосовавшим одно место — то, чью руку
+ * записали последней. Просчёт случается в момент, а не через три места, и путь к нему
+ * должен быть в одно нажатие, а не в четыре (открыть кандидата, найти место, снять
+ * отметку, подтвердить).
+ *
+ * **Снятие идёт тем же `onSetVoters`, каким шла отметка.** Второго пути записи голоса
+ * заводить нельзя: контроллер и так умеет «вот полный список рук за этого кандидата»,
+ * и снятие — это тот же список без одного места. Отдельный `retractVote` наружу дал бы
+ * два способа менять один и тот же круг, и разойтись они смогли бы молча.
+ *
+ * Кнопки нет, пока снимать нечего, а **ряд стоит всегда**: пропадающий ряд двигал бы сетку
+ * под пальцем ведущего ровно в тот момент, когда он подаёт первый голос.
+ */
+@Composable
+private fun ColumnScope.UndoRow(
+    ui: VoteUiState,
+    height: Dp,
+    onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
+) {
+    val last = ui.lastBallot
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = VoteRhythm.GAP_ABOVE_BUTTON)
+            .heightIn(min = height),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = VoteRhythm.castLine(ui.ballots.size, ui.alive.size),
+            style = VoteRhythm.castStyle,
+            color = LocalMafiaColors.current.textDim,
+        )
+        if (last != null) {
+            MafiaOutlinedButton(
+                text = VoteRhythm.UNDO_VOTE,
+                onClick = { onSetVoters(last.second, ui.votersFor(last.second).toSet() - last.first) },
+                size = MafiaButtonSize.XS,
+            )
+        }
+    }
 }
 
 /** Чего не хватило городу в последней попытке отказаться. Пусто, пока попытки не было. */
@@ -552,6 +605,16 @@ private fun roundSlots(
     // Ширмы больше нет, и вычитать из строки дня нечего: она получает всю ширину.
     // Замер под неё остаётся — «День 1 · голосование» на 320 dp при масштабе 1.5 всё равно
     // может встать в два ряда, и слот обязан это выдержать.
+    // Ширина, на которой рисуется «Отдано N из M»: ряд она делит с кнопкой снятия,
+    // и мерить строку по всему экрану значило бы недосчитать ряда. Ширина кнопки —
+    // её подпись плюс собственные поля, то есть ровно то, чем она встанет.
+    val undoButton = measuredTextWidth(
+        measurer,
+        density,
+        mafiaButtonTextStyle(MafiaButtonSize.XS, filled = false),
+        VoteRhythm.UNDO_VOTE,
+    ) + MafiaButtonSize.XS.padding * 2
+    val castRoom = (width - undoButton - VoteRhythm.BUTTON_GAP).coerceAtLeast(0.dp)
     return VoteRhythm.RoundSlots(
         dayRow = VoteRhythm.dayRowHeight(
             measuredTextHeight(
@@ -574,6 +637,11 @@ private fun roundSlots(
             measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
         },
         question = measuredTextHeight(measurer, density, scale.question, VoteRhythm.QUESTION, width),
+        undoRow = VoteRhythm.undoRowHeight(
+            VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats) { text ->
+                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, castRoom)
+            },
+        ),
         missedSkip = if (skipOffered) {
             VoteRhythm.missedSkipSlot(seats) { text ->
                 measuredTextHeight(measurer, density, MafiaType.body, text, width)
