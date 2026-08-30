@@ -302,8 +302,13 @@ private fun RoleRow(
             // модификатор» видно с одного взгляда, а не собирается по одной роли за партию.
             RoleGlyph(role = role, modifier = Modifier.padding(end = 12.dp))
             Column(modifier = Modifier.weight(1f)) {
+                // **Женская форма стоит при имени, а не в перечислении способностей.**
+                // В цепочке «чёрные · Воровка · блокировка» она читалась ещё одним умением
+                // или вторым именем роли — заглавная в середине списка строчных как раз
+                // и означает имя собственное. Здесь же она очевидно второе имя того же:
+                // «Вор · Воровка», как «Александра · Саша» в клубе.
                 Text(
-                    text = role.name,
+                    text = roleTitle(role),
                     style = MafiaType.body,
                     color = if (idle) LocalMafiaColors.current.textInert else LocalMafiaColors.current.text,
                     maxLines = 1,
@@ -350,7 +355,16 @@ private fun ReasonLine(text: String) {
 }
 
 /**
- * Вторая строка роли: изменена ли она, фракция, вторая форма имени, что роль умеет.
+ * Имя роли в строке списка: обе формы, если вторая заведена.
+ *
+ * Разделитель тот же « · », что во второй строке, и это не совпадение: строка списка целиком
+ * читается перечислением, и второе имя — часть **первого** перечисления, а не второго.
+ */
+internal fun roleTitle(role: Role): String =
+    listOfNotNull(role.name, role.nameFeminine).joinToString(" · ")
+
+/**
+ * Вторая строка роли: изменена ли она, фракция, что роль умеет.
  *
  * «Изменена» идёт первым словом, а не последним: у правленой встроенной роли всё
  * остальное в строке — уже поля ведущего, и читать их, не зная этого, значит читать
@@ -362,7 +376,6 @@ internal fun describe(role: Role, changed: Boolean = false): String = listOfNotN
     // перечислением, и заглавная в её середине читалась бы именем собственным. Третья копия
     // стояла здесь и была больна тем же: «красная / чёрная / нейтрал».
     factionLabel(role.faction).lowercase(),
-    role.nameFeminine,
     role.abilities.takeIf { it.isNotEmpty() }?.joinToString(" · ") { actionLabel(it.action) },
     passiveLabel(role.passive),
 ).joinToString(" · ")
