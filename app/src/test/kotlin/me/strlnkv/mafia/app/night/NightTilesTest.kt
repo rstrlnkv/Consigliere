@@ -3,11 +3,13 @@ package me.strlnkv.mafia.app.night
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.SeatState
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.seatState
+import me.strlnkv.mafia.app.common.seatTileInk
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -91,20 +93,27 @@ class NightTilesTest {
     }
 
     /**
-     * Одиночный шаг любой роли: место действует одно. Шаг собирается прямо, без планировщика, —
-     * проверяется правило про **размер группы**, и подгонять под него состав стола значило бы
-     * проверять заодно и планировщик.
+     * Одиночный шаг роли, у которой [holders] носителей; спрашивают сейчас у [actorSeat].
+     * Шаг собирается прямо, без планировщика, — проверяется правило про **число носителей
+     * произнесённого слова**, и подгонять под него состав стола значило бы проверять заодно
+     * и планировщик.
      */
-    private fun solo(roleId: RoleId, actorSeat: SeatNo) = NightPrompt.Individual(
-        step = NightStep(roleId = roleId, abilityIndex = 0, actor = Actor.SOLO, actorSeats = listOf(actorSeat)),
+    private fun solo(
+        roleId: RoleId,
+        actorSeat: SeatNo,
+        holders: List<SeatNo> = listOf(actorSeat),
+        chosen: SeatNo? = null,
+        allowed: List<SeatNo>? = null,
+    ) = NightPrompt.Individual(
+        step = NightStep(roleId = roleId, abilityIndex = 0, actor = Actor.SOLO, actorSeats = holders),
         roleName = catalog.role(roleId).name,
         actorSeat = actorSeat,
-        position = 1,
-        total = 1,
+        position = holders.indexOf(actorSeat) + 1,
+        total = holders.size,
         // Себя не защищают и себя не проверяют — та самая недопустимая цель, с которой
         // линейка и столкнулась на сборке.
-        allowedTargets = players.filter { it.alive && it.seat != actorSeat }.map { it.seat },
-        chosen = null,
+        allowedTargets = allowed ?: players.filter { it.alive && it.seat != actorSeat }.map { it.seat },
+        chosen = chosen,
         checkResult = null,
     )
 
@@ -147,7 +156,7 @@ class NightTilesTest {
         assertTrue(acting.all { it.faction == null }, "и при этом значка на них по-прежнему нет")
     }
 
-    // ── Линейка достаётся группе, а не одиночке (§6) ─────────────────────────────
+    // ── Линейка достаётся тому, кого реплика не назвала (§6) ─────────────────────
 
     /**
      * Находка со сборки: шаг телохранителя, стол на шестнадцать, и под плиткой действующего —
@@ -158,7 +167,7 @@ class NightTilesTest {
      * сообщает тот же факт третий раз. У состояния плитки второго канала нет.
      */
     @Test
-    fun `на одиночном шаге линейки нет ни у одной плитки`() {
+    fun `у роли с единственным носителем линейки нет ни у одной плитки`() {
         val steps = mapOf(
             BuiltInRoles.BODYGUARD to SeatNo(5),
             BuiltInRoles.SHERIFF to SeatNo(3),
@@ -170,15 +179,119 @@ class NightTilesTest {
             assertEquals(
                 emptyList(),
                 lined,
-                "на шаге ${catalog.role(roleId).name} линейку получили места $lined — а действующий один",
+                "на шаге ${catalog.role(roleId).name} линейку получили места $lined — а носитель один",
             )
         }
     }
 
     /**
-     * Правило про размер группы, а не про вид шага. Коллективный шаг, на котором до утра
-     * дожил один мафиози, — это тоже одиночка: реплика назовёт «Мафия», сетка подсветит
-     * одно место, и линейка снова заспорит с его состоянием.
+     * **Регрессия, ради которой правило и переписано.** Реплика одиночного шага называет роль,
+     * а не человека, — «Просыпается Доктор». Пока имя действующего стояло в хвосте подписи,
+     * ответ на экране был; хвост сменили на частоту, и на столе с двумя докторами ведущий
+     * читает «Лечит · каждую ночь · 2 из 2», не зная, у кого из двух спрашивают.
+     *
+     * Линейка достаётся тому, у кого спрашивают **сейчас**, и только ему: второй доктор
+     * этой ночью тоже действует, но его очередь — отдельный шаг и отдельный вопрос.
+     */
+    @Test
+    fun `у двух докторов линейку носит тот, у кого спрашивают сейчас`() {
+        val holders = listOf(SeatNo(4), SeatNo(5))
+
+        for (asked in holders) {
+            val lined = tiles(solo(BuiltInRoles.DOCTOR, asked, holders))
+                .filter { it.actingColor != null }
+                .map { it.seatNo }
+
+            assertEquals(
+                listOf(asked),
+                lined,
+                "спрашивают у ${asked.value}, а линейку носят $lined",
+            )
+        }
+    }
+
+    /**
+     * Половина, без которой предыдущее утверждение можно было бы «исполнить», раздав линейку
+     * всем носителям сразу: цвет у неё фракционный, и красится она фракцией роли шага.
+     */
+    @Test
+    fun `линейка одиночного шага красится фракцией роли`() {
+        val lined = tiles(solo(BuiltInRoles.DOCTOR, SeatNo(4), listOf(SeatNo(4), SeatNo(5)))).single {
+            it.actingColor != null
+        }
+
+        assertEquals(factionColor(catalog.role(BuiltInRoles.DOCTOR).faction, colors), lined.actingColor)
+        assertNull(lined.faction, "и значка фракции на ней по-прежнему нет")
+    }
+
+    /**
+     * **Мёртвое и выбранное линейку по-прежнему гасят.** Мёртвый не ходит, а выбранная плитка
+     * инвертирована целиком — полоска на светлом фоне перестаёт читаться полоской.
+     *
+     * Раздача цвета (`tilesFor`) и разбор приоритета (`seatTileInk`) живут врозь, поэтому
+     * утверждение прогоняется через оба: цвет на плитку кладётся, а нарисован не будет.
+     */
+    @Test
+    fun `мёртвый и выбранный линейки не получают и на шаге двух докторов`() {
+        val holders = listOf(SeatNo(4), SeatNo(5))
+        val cases = mapOf(
+            // Себя доктор лечить вправе, поэтому «выбранный» тут и достижим: место остаётся
+            // допустимой целью и получает инверсию, а не тусклость.
+            "выбранный" to solo(BuiltInRoles.DOCTOR, SeatNo(4), holders, chosen = SeatNo(4), allowed = listOf(SeatNo(4))),
+            "мёртвый" to solo(BuiltInRoles.DOCTOR, SeatNo(6), holders + SeatNo(6)),
+        )
+
+        for ((name, prompt) in cases) {
+            val tile = tiles(prompt).single { it.seatNo == (prompt as NightPrompt.Individual).actorSeat }
+            assertFalse(
+                seatTileInk(seatState(tile), colors).ruler,
+                "$name и линейка — два канала на одной плитке",
+            )
+        }
+    }
+
+    /**
+     * **Ради чего линейка и заводилась.** Стол запрещает команде стрелять в своих, и на шаге
+     * мафии все встающие чёрные — недопустимые цели разом. Приоритет «недопустимое бьёт
+     * линейку» гасил тогда подсветку группы **у всех**, то есть отменял её ровно на том
+     * единственном шаге, где имя группы местом не назвать.
+     *
+     * Список целей берётся у планировщика, а не выписан рукой: правило живёт в движке,
+     * и уедет оно — ломаться обязано здесь.
+     *
+     * Проверяется мутацией: вернуть `ruler = true` только у `SeatState.LIVE` обязано уронить
+     * именно этот тест.
+     */
+    @Test
+    fun `на шаге мафии линейку носят все встающие, хотя свои недоступны как цель`() {
+        for (mayShootItsOwn in listOf(false, true)) {
+            val table = state.copy(config = state.config.copy(factionMayShootItsOwn = mayShootItsOwn))
+            val step = steps.first { it.actor == Actor.FACTION }
+            val prompt = NightPrompt.Collective(
+                step = step,
+                faction = Faction.BLACK,
+                action = ActionKind.ATTACK,
+                wakingSeats = step.actorSeats,
+                allowedTargets = NightPlanner.allowedTargets(table, catalog, step, step.actorSeats.first()),
+                chosen = null,
+            )
+
+            val lined = tiles(prompt)
+                .filter { it.actingColor != null && seatTileInk(seatState(it), colors).ruler }
+                .map { it.seatNo }
+
+            assertEquals(
+                step.actorSeats.sorted(),
+                lined.sorted(),
+                "запрет стрелять в своих = $mayShootItsOwn: линейку носят $lined, а встают ${step.actorSeats}",
+            )
+        }
+    }
+
+    /**
+     * Правило про число носителей, а не про вид шага. Коллективный шаг, на котором до утра
+     * дожил один мафиози, — это тоже одиночка: «Мафия» носит теперь один человек, ведущий
+     * знает какой, и линейка снова заспорила бы с его состоянием.
      */
     @Test
     fun `коллективный шаг с одним уцелевшим тоже остаётся без линейки`() {

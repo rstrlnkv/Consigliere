@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
@@ -218,12 +219,6 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
         )
         TextButton(onClick = { if (value < max) onChange(value + 1) }, enabled = value < max) { Text("+") }
     }
-}
-
-private fun factionLabel(faction: Faction): String = when (faction) {
-    Faction.RED -> "Красные"
-    Faction.BLACK -> "Чёрные"
-    Faction.NEUTRAL -> "Нейтралы"
 }
 
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */

@@ -59,14 +59,20 @@ class PinnedHeaderTest {
         Slot(ScaledGameScreen.DEALING, "реплика ночи знакомства", roles) { step, others, measure ->
             IntroRhythm.cueSlot(step, others, measure)
         },
-        Slot(ScaledGameScreen.NIGHT_MASTER, "реплика", roles) { _, _, measure ->
-            NightRhythm.SlotRows(cueRow = measure(sampleRow)).cueTwoRows
+        // Мастер ночи меряет свои слоты **настоящим текстом на настоящей ширине**, а не
+        // образцом ряда: образец отвечает «во сколько dp встанет одна строка», а сколько их
+        // будет — вопрос про ширину, и без него подпись резалась по правому краю молча.
+        // Закрепление от этого не пропало, а стало проверяемым: максимум по всем шагам —
+        // одно число на все шаги.
+        Slot(ScaledGameScreen.NIGHT_MASTER, "реплика", roles) { step, others, measure ->
+            val who = pinnedHeaderSlot(step, others, measure)
+            NightRhythm.SlotRows(cueRow = measure(sampleRow), cue = measure(sampleRow) + who).cueTwoRows
         },
-        Slot(ScaledGameScreen.NIGHT_MASTER, "подпись действия", nightActions) { _, _, measure ->
-            NightRhythm.SlotRows(action = measure(sampleRow)).actionSlot
+        Slot(ScaledGameScreen.NIGHT_MASTER, "подпись действия", nightActions) { step, others, measure ->
+            NightRhythm.SlotRows(action = pinnedHeaderSlot(step, others, measure)).actionSlot
         },
-        Slot(ScaledGameScreen.NIGHT_MASTER, "вопрос", nightQuestions) { _, _, measure ->
-            NightRhythm.SlotRows(question = measure(sampleRow)).questionSlot
+        Slot(ScaledGameScreen.NIGHT_MASTER, "вопрос", nightQuestions) { step, others, measure ->
+            NightRhythm.SlotRows(question = pinnedHeaderSlot(step, others, measure)).questionSlot
         },
         // Заголовок круга: «Голосуем» и «Перестрелка · выставлено N». Пол в два ряда —
         // из макета, рост сверх пола даёт замер; и то и другое от шага не зависит.
@@ -234,17 +240,29 @@ class PinnedHeaderTest {
             .map(VoteRhythm::voterPickerTitle)
 
         /**
-         * Подписи действий мастера ночи — по одной на шаг, вместе с хвостом «чьё место
-         * сейчас спрашивают»: подпись рисуется одной строкой, и длина её от шага зависит.
+         * Подписи действий мастера ночи — по одной на шаг, вместе с хвостом: как часто
+         * способность применяют и который из носителей отвечает сейчас. Подпись рисуется
+         * одной строкой, и длина её от шага зависит.
+         *
+         * Последняя — от самодельной роли, и она же самая длинная: редактор ролей отдан
+         * ведущему, и слот обязан держать то, что ведущий в нём соберёт.
          */
         val nightActions = listOf(
             "Стреляет",
-            "Проверяет · 12 — Александра",
-            "Лечит · 3 — Пётр",
-            "Усыпляет",
+            "Проверяет · каждую ночь",
+            "Лечит · каждую ночь · 2 из 2",
+            "Прикрывает · один раз за партию",
         )
 
-        /** Вопросы мастера ночи — по одному на шаг. */
-        val nightQuestions = listOf("Кого стреляют?", "Кого проверяет?", "Кого лечит?", "К кому идёт?")
+        /**
+         * Вопросы мастера ночи — по одному на шаг, вместе с двумя, что стоят в том же слоте
+         * на шагах без действия: до первой заявки и после последней.
+         */
+        val nightQuestions = listOf(
+            "Кого стреляют?",
+            "Кого проверяешь?",
+            "Кого прикрываешь на голосовании?",
+            "Открой доску, чтобы закончить ночь",
+        )
     }
 }

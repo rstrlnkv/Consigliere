@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,14 +21,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,11 +58,16 @@ import me.strlnkv.mafia.app.common.pinnedToSlot
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RevealedInfo
+import me.strlnkv.mafia.engine.Reveals
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
@@ -67,13 +78,18 @@ import me.strlnkv.mafia.engine.SeatNo
  * Ритм задан в [NightRhythm] и закреплён по высоте весь, до последнего слота. Смысл именно
  * в закреплении: **сетка обязана стоять на одном месте все шесть шагов ночи**, иначе
  * выученная позиция места перестаёт быть выученной. Поэтому реплика, подпись действия
- * и вопрос сидят в слотах 76 / 18 / 26 и не растут за содержимым, а слот ответа проверки
- * стоит на шагах `CHECK` даже пустым.
+ * и вопрос сидят в слотах 76 / 18 / 26 и **не растут за текущим шагом**, а слот ответа
+ * проверки стоит на шагах `CHECK` даже пустым.
  *
- * Помещается ли текст в эти три слота, решает **замер, а не порог**: высота меряется
- * `TextMeasurer` до раскладки и сравнивается со слотом. Ни `clipToBounds`, ни жёсткая
- * `height` на них не стоят — это и есть молчаливая обрезка, а вместо неё экран отказывает
- * словами и предлагает выход.
+ * Закреплено — не значит «назначено числом»: 76 / 18 / 26 это **пол**, а высоту слота даёт
+ * замер по всем шагам ночи разом. Слот держит то, что покажет любой из них, — и потому
+ * от текущего одинаково не зависит.
+ *
+ * Помещается ли текст в эти три слота, решает **замер, а не порог**, и меряется он
+ * `TextMeasurer` до раскладки — **по обеим осям**. Ширина входит в замер наравне с масштабом:
+ * перенос это ответ про ширину, и без неё вопрос «сколько тут строк» задать нельзя. Ни
+ * `clipToBounds`, ни жёсткая `height`, ни `maxLines` на слотах не стоят — все трое режут
+ * молча, первые два снизу, третий справа.
  *
  * Движение: выбор плитки — 0 мс. Переход шага — 120 мс кроссфейд только текста реплики;
  * сетка не двигается, потому что тут её не пересобирают — `SeatGrid` получает новый список
@@ -128,7 +144,7 @@ fun NightScreen(
         // высота до вычета строки отмены голосования: шкала — свойство экрана, а не ночи,
         // и меняться от того, есть ли что отменять, она не должна.
         val scale = GameTypeScale.forAvailableHeight(maxHeight)
-        val rows = slotRows(measurer, density, scale, maxWidth)
+        val rows = slotRows(measurer, density, scale, maxWidth, catalog, players)
         // Строка «отменить голосование» снимается с экрана **до** расчёта, а не
         // вычитается потом у одной сетки: иначе на низком экране лестница и строка
         // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
@@ -144,7 +160,8 @@ fun NightScreen(
         // масштабировать игровые экраны» действительно чинит экран. Если плитка зажата
         // полом и без масштаба — виноват телефон, а не шрифт, и врать ведущему кнопкой
         // нельзя: он получит прокручиваемую сетку, а не отказ.
-        val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f), scale, maxWidth)
+        val unscaled =
+            slotRows(measurer, Density(density.density, fontScale = 1f), scale, maxWidth, catalog, players)
         val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
         if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
@@ -200,11 +217,22 @@ fun NightScreen(
 }
 
 /**
- * Замер трёх закреплённых слотов: по одной строке каждого стиля.
+ * Замер закреплённых слотов — **по всем шагам этой ночи разом**.
  *
- * Меряется строка, а не текст шага: решение обязано зависеть от стиля и системного масштаба,
- * но не от того, какое слово стоит на экране сейчас, — иначе шапка перестраивалась бы
- * посреди ночи, а §7 держится ровно на том, что она не перестраивается.
+ * Раньше мерился образец в одну строку каждого стиля, и довод был верным: решение обязано
+ * зависеть от стиля и системного масштаба, но не от того, какое слово стоит на экране сейчас.
+ * Верным был довод, а не расчёт: образец отвечает «во сколько dp встанет **одна** строка»,
+ * а сколько их будет, подразумевалось единицей — и на 320 dp при крупном системном шрифте
+ * «Прикрывает · один раз за партию» в одну строку не встаёт. Подразумеваемая единица означала
+ * обрезку по правому краю, молча.
+ *
+ * Максимум по всем шагам ночи довод сохраняет целиком: слот от текущего шага по-прежнему
+ * не зависит — он держит то, что покажет любой из них. Это тот же приём, каким считает свой
+ * заголовок голосование (`pinnedHeaderSlot`), и та же строчка §7а: «резервируется максимум,
+ * а не фактическое».
+ *
+ * Ширина в замер входит наравне с масштабом: перенос — это ответ про ширину, и без неё
+ * вопрос «сколько тут строк» задать нельзя.
  */
 @Composable
 private fun slotRows(
@@ -212,12 +240,23 @@ private fun slotRows(
     density: Density,
     scale: GameTypeScale,
     width: Dp,
-): NightRhythm.SlotRows =
-    NightRhythm.SlotRows(
+    catalog: RoleCatalog,
+    players: List<PlayerState>,
+): NightRhythm.SlotRows {
+    val colors = LocalMafiaColors.current
+    // Замер не зависит ни от шага, ни от чего-либо ещё, что меняется под пальцем: состав
+    // стола заморожен на рассадке, ширина и масштаб — свойства экрана. Пересчитывать сотню
+    // строк на каждый тап по плитке незачем.
+    val lines = remember(measurer, density, scale, width, catalog, players, colors) {
+        measuredLines(measurer, density, scale, width, catalog, players, colors)
+    }
+    return NightRhythm.SlotRows(
         scale = scale,
         cueRow = measuredRowsHeight(measurer, density, scale.cue, rows = 1),
-        action = measuredRowsHeight(measurer, density, scale.label, rows = 1),
-        question = measuredRowsHeight(measurer, density, scale.question, rows = 1),
+        action = lines.action,
+        question = lines.question,
+        cue = lines.cue,
+        cueNoVerb = lines.cueNoVerb,
         // Лента меряется тем же замерщиком и в тот же расчёт: её высота была числом 36,
         // то есть двумя строками по 18 **при масштабе 1.0**. На 1.5 строка занимает около 27,
         // и вторая роль выглядела срезанной пополам — хотя формально колонка прокручивалась.
@@ -228,6 +267,62 @@ private fun slotRows(
         ribbonHeadRow = measuredTextHeight(measurer, density, RibbonTitleStyle, RIBBON_SAMPLE, width),
         ribbonRow = measuredTextHeight(measurer, density, RibbonRoleStyle, RIBBON_SAMPLE, width),
     )
+}
+
+/** Что намерено у трёх закреплённых строк шапки. */
+private data class MeasuredLines(val cue: Dp, val cueNoVerb: Dp, val action: Dp, val question: Dp)
+
+/**
+ * Сколько высоты просит каждая из трёх строк на самом высоком из шагов ночи.
+ *
+ * Ширина берётся та же, на которой строку и рисуют: шапка стоит в полях [NightRhythm.SIDE_PAD]
+ * с обеих сторон, а строка ответа проверки уступает начало знаку фракции — и знак этот занимает
+ * ширину, которой строке уже не досталось.
+ *
+ * Тексты собираются **теми же функциями, что и рисуются** (`nightCopy`, `checkAnswer`,
+ * [actionLine]): второй набор строк, написанный ради замера, разошёлся бы с первым молча —
+ * ровно так, как разошлись бы два определения группы.
+ */
+private fun measuredLines(
+    measurer: TextMeasurer,
+    density: Density,
+    scale: GameTypeScale,
+    width: Dp,
+    catalog: RoleCatalog,
+    players: List<PlayerState>,
+    colors: MafiaColors,
+): MeasuredLines {
+    val room = width - NightRhythm.SIDE_PAD * 2
+    val cueStyle = scale.cue.pinnedToSlot()
+    val verbStyle = cueStyle.copy(fontWeight = FontWeight.Normal)
+    val labelStyle = scale.label.pinnedToSlot()
+
+    var cue = 0.dp
+    var cueNoVerb = 0.dp
+    var action = 0.dp
+    var question = 0.dp
+
+    for (prompt in nightSteps(catalog, players)) {
+        val copy = nightCopy(prompt, catalog)
+        val who = measuredTextHeight(measurer, density, cueStyle, copy.who, room)
+        val verb = copy.wakeVerb?.let { measuredTextHeight(measurer, density, verbStyle, it, room) } ?: 0.dp
+        cue = maxOf(cue, verb + who)
+        cueNoVerb = maxOf(cueNoVerb, who)
+
+        actionLine(copy, colors)?.let { line ->
+            action = maxOf(action, measuredTextHeight(measurer, density, labelStyle, line, room))
+        }
+
+        val answer = checkAnswer(prompt, copy, catalog)
+        // Знак фракции стоит слева от ответа и занимает ширину до строки, а не в ней.
+        val lead = if (answer?.faction != null) ANSWER_GLYPH + ANSWER_GLYPH_GAP else 0.dp
+        val questionStyle = scale.question.copy(fontWeight = questionInk(answer, colors).weight).pinnedToSlot()
+        val text = answer?.text ?: copy.question
+        question = maxOf(question, measuredTextHeight(measurer, density, questionStyle, text, room - lead))
+    }
+
+    return MeasuredLines(cue = cue, cueNoVerb = cueNoVerb, action = action, question = question)
+}
 
 /**
  * Шапка: лента фаз с кнопкой ширмы, реплика, подпись действия, вопрос — и воздух под ними.
@@ -350,14 +445,12 @@ private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
                 text = verb,
                 style = LocalGameTypeScale.current.cue.copy(fontWeight = FontWeight.Normal).pinnedToSlot(),
                 color = colors.textDim,
-                maxLines = 1,
             )
         }
         Text(
             text = copy.who,
             style = LocalGameTypeScale.current.cue.pinnedToSlot(),
             color = colors.text,
-            maxLines = if (verb == null) 1 else 1,
         )
     }
 }
@@ -372,25 +465,37 @@ private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
 @Composable
 private fun ActionSlot(copy: NightCopy, slot: Dp) {
     val colors = LocalMafiaColors.current
-    Row(
+    val line = actionLine(copy, colors)
+    Box(
         modifier = Modifier.fillMaxWidth().heightIn(min = slot),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterStart,
     ) {
+        if (line != null) {
+            Text(text = line, style = LocalGameTypeScale.current.label.pinnedToSlot())
+        }
+    }
+}
+
+/**
+ * Подпись действия одной строкой: «Прикрывает» полным весом и «· один раз за партию» тише.
+ *
+ * **Одним `Text` с двумя начертаниями, а не `Row` из двух `Text`.** `Row` ширину делит,
+ * а не переносит: половины стояли с `maxLines = 1` и резались по правому краю каждая своя.
+ * Строка это одна, и переноситься она обязана как одна — тогда её и померить можно целиком.
+ */
+internal fun actionLine(copy: NightCopy, colors: MafiaColors): AnnotatedString? {
+    if (copy.action == null && copy.actionTail == null) return null
+    return buildAnnotatedString {
         if (copy.action != null) {
-            Text(
-                text = copy.action,
-                style = LocalGameTypeScale.current.label.copy(fontWeight = FontWeight.SemiBold).pinnedToSlot(),
-                color = colors.text,
-                maxLines = 1,
-            )
+            withStyle(SpanStyle(color = colors.text, fontWeight = FontWeight.SemiBold)) {
+                append(copy.action)
+            }
         }
         if (copy.actionTail != null) {
-            Text(
-                text = " · " + copy.actionTail,
-                style = LocalGameTypeScale.current.label.pinnedToSlot(),
-                color = colors.textDim,
-                maxLines = 1,
-            )
+            withStyle(SpanStyle(color = colors.textDim)) {
+                append(" · ")
+                append(copy.actionTail)
+            }
         }
     }
 }
@@ -429,7 +534,7 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
                 faction = answer.faction,
                 color = factionColor(answer.faction),
                 glyphSize = ANSWER_GLYPH,
-                modifier = Modifier.padding(end = 8.dp),
+                modifier = Modifier.padding(end = ANSWER_GLYPH_GAP),
             )
         }
         val ink = questionInk(answer, colors)
@@ -437,13 +542,18 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
             text = answer?.text ?: copy.question,
             style = LocalGameTypeScale.current.question.copy(fontWeight = ink.weight).pinnedToSlot(),
             color = ink.color,
-            maxLines = 1,
         )
     }
 }
 
 /** Знак фракции в строке ответа — 12 dp против 10 на плитке (§7а). */
 private val ANSWER_GLYPH = 12.dp
+
+/**
+ * Воздух между знаком и словом. Числом стоит здесь, а не в модификаторе, потому что его
+ * вычитает и замер: ширину, ушедшую под знак, строка ответа не получает.
+ */
+private val ANSWER_GLYPH_GAP = 8.dp
 
 /**
  * Голос строки: вес и светлота.
@@ -614,6 +724,78 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
 }
 
 /**
+ * Все шаги, которые мастер покажет за эту ночь, — тем же типом, каким он их и показывает.
+ *
+ * Нужны они замеру закреплённых слотов: слот держит **всё, что в нём когда-либо встанет**,
+ * и набор известен заранее — состав стола заморожен на рассадке, а роль на столе знает свои
+ * способности. Собирать набор строк отдельно от `nightCopy` значило бы завести второе место
+ * правды: расходятся такие пары молча.
+ *
+ * Места здесь — первые попавшиеся: строки шапки номеров не называют вовсе (§9г), а число
+ * носителей в них входит («2 из 2») и берётся из состава.
+ *
+ * Ответ проверки живёт в строке вопроса и потому входит в тот же набор: у проверки на фракцию
+ * это три слова словаря, у проверки на точную роль — любое имя роли со стола.
+ */
+internal fun nightSteps(catalog: RoleCatalog, players: List<PlayerState>): List<NightPrompt> {
+    val seats = players.map { it.seat }
+    val holders = players.mapNotNull { it.roleId }.groupingBy { it }.eachCount()
+    val prompts = mutableListOf<NightPrompt>(NightPrompt.Empty, NightPrompt.Done)
+
+    for ((roleId, count) in holders) {
+        if (!catalog.contains(roleId)) continue
+        val role = catalog.role(roleId)
+        val actors = seats.take(count)
+        if (actors.isEmpty()) continue
+
+        role.abilities.forEachIndexed { index, ability ->
+            // Ведомая способность своего шага не имеет: цель ей достаётся от ведущей,
+            // и ведущего про неё не спрашивают (`NightPlanner`). Строк у неё поэтому тоже нет.
+            if (ability.sharesTargetWith != null) return@forEachIndexed
+            val step = NightStep(
+                roleId = roleId,
+                abilityIndex = index,
+                actor = ability.actor,
+                actorSeats = actors,
+            )
+            if (ability.actor == Actor.FACTION) {
+                prompts += NightPrompt.Collective(
+                    step = step,
+                    faction = role.faction,
+                    action = ability.action,
+                    wakingSeats = actors,
+                    allowedTargets = emptyList(),
+                    chosen = null,
+                )
+            } else {
+                for (revealed in checkOutcomes(ability, holders.keys)) {
+                    prompts += NightPrompt.Individual(
+                        step = step,
+                        roleName = role.name,
+                        actorSeat = actors.first(),
+                        // Последний носитель: хвост подписи говорит «2 из 2», и из всех
+                        // положений это самое длинное.
+                        position = count,
+                        total = count,
+                        allowedTargets = emptyList(),
+                        chosen = null,
+                        checkResult = revealed,
+                    )
+                }
+            }
+        }
+    }
+    return prompts
+}
+
+/** Чем может кончиться шаг: `null` — цель ещё не выбрана, и в строке стоит вопрос. */
+private fun checkOutcomes(ability: Ability, roles: Set<RoleId>): List<RevealedInfo?> = when {
+    ability.action != ActionKind.CHECK -> listOf(null)
+    ability.reveals == Reveals.EXACT_ROLE -> listOf(null) + roles.map(RevealedInfo::OfRole)
+    else -> listOf(null) + Faction.entries.map(RevealedInfo::OfFaction)
+}
+
+/**
  * Плитки мастера ночи.
  *
  * **Фракция сюда не попадает ни у одного места.** Значок фракции на плитке — 10 dp в углу,
@@ -628,11 +810,19 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
  * на доске, в разборе ночи и на конце партии: доска и разбор — для ведущего, конец партии —
  * для всех.
  *
- * **Линейку получает группа, а не одиночка** (`actingRulerShown`, §6). На шаге телохранителя
- * действующий один, его уже назвала реплика, и линейка сообщала бы то же третий раз — на
- * плитке, которая в этот момент несёт своё состояние: себя не защищают, значит она
- * недопустимая цель. Здесь решается только «кому цвет вообще класть»; спор линейки
- * с состоянием разбирает `seatTileInk`.
+ * **Линейку получает тот, кого реплика не назвала** (`actingRulerShown`, §6). Реплика
+ * произносит имя группы или имя роли, и адресом это слово бывает ровно тогда, когда носитель
+ * у него один: телохранитель на столе один, и линейка сообщала бы тот же факт третий раз — на
+ * плитке, которая в этот момент несёт своё состояние (себя не защищают, значит она недопустимая
+ * цель). Двое докторов носят одно слово на двоих, и тогда линейка — единственное, чем экран
+ * отвечает «у кого спрашивают сейчас».
+ *
+ * Считается поэтому не размер действующей группы, а `namedByCue` — сколько мест носит слово
+ * реплики: у коллективного шага это встающая группа, у одиночного — `total`, то есть все
+ * носители роли на шаге (тот же `step.actorSeats`, что даёт хвосту подписи «2 из 2»).
+ * Линейку при этом получают только `actingSeats` — на одиночном шаге это одно место,
+ * то, у которого спрашивают сейчас. Здесь решается только «кому цвет вообще класть»; спор
+ * линейки с состоянием разбирает `seatTileInk`.
  *
  * `roleName` при этом остаётся: он рисуется только под долгим нажатием и исчезает
  * при отпускании (§5), то есть его показывают, а не оставляют висеть.
@@ -647,6 +837,7 @@ internal fun tilesFor(
     val chosen: SeatNo?
     val actingSeats: List<SeatNo>
     val actingFaction: Faction?
+    val namedByCue: Int
 
     when (prompt) {
         NightPrompt.Empty, NightPrompt.Done -> {
@@ -654,22 +845,28 @@ internal fun tilesFor(
             chosen = null
             actingSeats = emptyList()
             actingFaction = null
+            namedByCue = 0
         }
         is NightPrompt.Collective -> {
             allowed = prompt.allowedTargets
             chosen = prompt.chosen
             actingSeats = prompt.wakingSeats
             actingFaction = prompt.faction
+            // Реплика говорит «Мафия» — имя всей встающей группы, и носят его все её места.
+            namedByCue = prompt.wakingSeats.size
         }
         is NightPrompt.Individual -> {
             allowed = prompt.allowedTargets
             chosen = prompt.chosen
             actingSeats = listOf(prompt.actorSeat)
             actingFaction = catalog.role(prompt.step.roleId).faction
+            // Реплика говорит «Доктор» — имя роли, и носят его все носители на шаге, а не
+            // одно спрашиваемое место. Это то же число, что стоит в хвосте подписи: «2 из 2».
+            namedByCue = prompt.total
         }
     }
 
-    val ruler = actingRulerShown(actingSeats.size)
+    val ruler = actingRulerShown(namedByCue)
 
     return players.sortedBy { it.seat.value }.map { player ->
         val role = player.roleId?.let(catalog::role)

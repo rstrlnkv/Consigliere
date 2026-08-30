@@ -139,9 +139,13 @@ class GameScaleTest {
      * `clipToBounds` и жёсткая `height` на трёх закреплённых слотах — **это и есть молчаливая
      * обрезка**, против которой написан весь раздел. Проверяется исходный текст, потому что
      * на скриншоте срезанная строка выглядит как короткая строка.
+     *
+     * `maxLines` в этом списке третьим и по той же причине, только по другой оси: он режет
+     * не снизу, а справа. «Сколько тут будет строк» — это ответ замера, а не число в вёрстке,
+     * и написанная единица означала обрезку каждой строки, которая в неё не встала.
      */
     @Test
-    fun `закреплённые слоты не режут и не заданы жёсткой высотой`() {
+    fun `закреплённые слоты не режут ни по высоте, ни по ширине`() {
         val night = File(sourceRoot, "me/strlnkv/mafia/app/night/NightScreen.kt")
         assertTrue(night.isFile, "не найден ${night.path} — тест смотрит в пустоту")
 
@@ -150,6 +154,7 @@ class GameScaleTest {
             val sins = buildList {
                 if ("clipToBounds" in body) add("clipToBounds")
                 if (Regex("""\.height\(""").containsMatchIn(body)) add(".height(")
+                if ("maxLines" in body) add("maxLines")
             }
             if (sins.isEmpty()) null else "$name: $sins"
         }

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
+import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.night.factionVerdict
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -171,17 +172,14 @@ private fun ReasonLine(text: String) {
  */
 internal fun describe(role: Role, changed: Boolean = false): String = listOfNotNull(
     "изменена".takeIf { changed },
-    factionLabel(role.faction),
+    // Тот же словарь, что у состава стола и у редактора роли, только строчными: строка идёт
+    // перечислением, и заглавная в её середине читалась бы именем собственным. Третья копия
+    // стояла здесь и была больна тем же: «красная / чёрная / нейтрал».
+    factionLabel(role.faction).lowercase(),
     role.nameFeminine,
     role.abilities.takeIf { it.isNotEmpty() }?.joinToString(" · ") { actionLabel(it.action) },
     passiveLabel(role.passive),
 ).joinToString(" · ")
-
-internal fun factionLabel(faction: Faction): String = when (faction) {
-    Faction.RED -> "красная"
-    Faction.BLACK -> "чёрная"
-    Faction.NEUTRAL -> "нейтрал"
-}
 
 internal fun actionLabel(action: ActionKind): String = when (action) {
     ActionKind.BLOCK -> "блокировка"

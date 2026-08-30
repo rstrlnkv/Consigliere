@@ -4,6 +4,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.ResourceFont
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.dp
 import java.awt.Font
 import java.awt.font.FontRenderContext
@@ -36,9 +38,29 @@ object TypeMetrics {
      */
     fun width(text: String, style: TextStyle, fontScale: Float = 1f): Dp {
         val weight = style.fontWeight ?: FontWeight.Normal
-        val font = awtFont(style, weight).deriveFont(style.fontSize.value * fontScale)
+        val size = style.fontSize.value * fontScale
+        val font = awtFont(style, weight).deriveFont(size)
         val advance = font.getStringBounds(text, FRC).width
-        return (advance * axisSlack(style, weight)).dp
+        return (advance * axisSlack(style, weight) + text.length * tracking(style, size, fontScale)).dp
+    }
+
+    /**
+     * Трекинг ступени — часть её ширины, а не украшение. `label` набрана с +2 % (§3), и на
+     * подписи действия из тридцати знаков это восемь dp: та самая величина, на которой строка
+     * либо влезает в 320 dp, либо нет.
+     *
+     * AWT про `letterSpacing` не знает вовсе — он живёт в стиле Compose, а не в файле шрифта, —
+     * поэтому прибавляется здесь и **после каждого знака**, ровно как его кладёт Compose.
+     */
+    private fun tracking(style: TextStyle, size: Float, fontScale: Float): Double {
+        val spacing = style.letterSpacing
+        return when {
+            spacing.isUnspecified || spacing.value == 0f -> 0.0
+            spacing.type == TextUnitType.Em -> spacing.value.toDouble() * size
+            // Единственная оставшаяся единица шкалы — sp, и системный масштаб растит её так же,
+            // как кегль.
+            else -> spacing.value.toDouble() * fontScale
+        }
     }
 
     /**
