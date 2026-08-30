@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
@@ -83,20 +85,15 @@ fun RoleListScreen(
                 modifier = Modifier.weight(1f),
             )
             if (editable) {
-                TextButton(onClick = { editRequested = !editing }) {
-                    Text(
-                        text = ListRow.modeLabel(editing),
-                        style = MafiaType.body,
-                        color = LocalMafiaColors.current.text,
-                    )
-                }
+                ListModeButton(editing = editing, onClick = { editRequested = !editing })
             }
         }
 
-        Button(
+        MafiaButton(
+            text = "Завести роль",
             onClick = onCreate,
             modifier = Modifier.padding(top = 24.dp),
-        ) { Text("Завести роль") }
+        )
 
         state.error?.let { message ->
             ReasonLine(message)
@@ -233,7 +230,9 @@ private fun RoleRow(
                 )
             }
             val signs = roleRowSigns(editing, deletable = onDelete != null)
-            onRevert?.takeIf { editing }?.let { TextButton(onClick = it) { Text("Вернуть исходную") } }
+            onRevert?.takeIf { editing }?.let {
+                MafiaOutlinedButton(text = "Вернуть исходную", onClick = it, size = MafiaButtonSize.S)
+            }
             if (RowSign.REMOVE in signs) {
                 onDelete?.let {
                     RowSignButton(sign = RowSign.REMOVE, label = "Удалить роль: ${role.name}", onClick = it)
