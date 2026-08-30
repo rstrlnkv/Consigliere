@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.ArchivedGame
 import java.text.SimpleDateFormat
@@ -46,7 +46,7 @@ fun MainScreen(
             .padding(PaddingValues(horizontal = 24.dp, vertical = 48.dp)),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(text = "Мафия", style = MafiaType.result, color = MafiaColors.text)
+        Text(text = "Мафия", style = MafiaType.result, color = LocalMafiaColors.current.text)
 
         Column(
             modifier = Modifier.padding(top = 48.dp),
@@ -72,7 +72,7 @@ fun MainScreen(
             Text(
                 text = message,
                 style = MafiaType.body,
-                color = MafiaColors.warn,
+                color = LocalMafiaColors.current.warn,
                 modifier = Modifier.padding(top = 24.dp),
             )
         }
@@ -94,8 +94,8 @@ private fun MainMenuButton(
             .fillMaxWidth()
             .heightIn(min = 56.dp),
         colors = ButtonDefaults.buttonColors(
-            disabledContainerColor = MafiaColors.hairline,
-            disabledContentColor = MafiaColors.textInert,
+            disabledContainerColor = LocalMafiaColors.current.hairline,
+            disabledContentColor = LocalMafiaColors.current.textInert,
         ),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

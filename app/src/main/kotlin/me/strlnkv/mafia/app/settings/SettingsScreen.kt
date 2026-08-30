@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.HostSettings
 import me.strlnkv.mafia.engine.DealMode
@@ -44,7 +44,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
     ) {
-        Text(text = "Настройки", style = MafiaType.cue, color = MafiaColors.text)
+        Text(text = "Настройки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
         if (settings == null) return@Column
 
@@ -81,7 +81,7 @@ private fun GroupTitle(text: String) {
     Text(
         text = text,
         style = MafiaType.label,
-        color = MafiaColors.textDim,
+        color = LocalMafiaColors.current.textDim,
         modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
     )
 }
@@ -94,10 +94,10 @@ private fun SwitchRow(title: String, reason: String, checked: Boolean, onChange:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(text = title, style = MafiaType.body, color = MafiaColors.text)
-            Text(text = reason, style = MafiaType.micro, color = MafiaColors.textDim)
+            Text(text = title, style = MafiaType.body, color = LocalMafiaColors.current.text)
+            Text(text = reason, style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }
-    HorizontalDivider(color = MafiaColors.hairline)
+    HorizontalDivider(color = LocalMafiaColors.current.hairline)
 }

@@ -35,7 +35,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -75,7 +75,7 @@ fun DealScreen(
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val title = if (state.mode == DealMode.MANUAL) "Ночь знакомства" else "Раздача ролей"
-            Text(text = title, style = MafiaType.label, color = MafiaColors.textDim, modifier = Modifier.weight(1f))
+            Text(text = title, style = MafiaType.label, color = LocalMafiaColors.current.textDim, modifier = Modifier.weight(1f))
             ShieldButton(onRaise = onRaiseShield)
         }
 
@@ -119,7 +119,7 @@ private fun IntroNight(
     val question = state.currentQuestion
     if (question == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Спрашивать не о ком", style = MafiaType.body, color = MafiaColors.textDim)
+            Text("Спрашивать не о ком", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
         }
         return
     }
@@ -130,13 +130,13 @@ private fun IntroNight(
         Text(
             text = "Просыпается ${role.name}",
             style = MafiaType.cue,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             text = if (question.count == 1) "Кто это?" else "Кто это? Отмечено ${state.markedNow.size} из ${question.count}",
             style = MafiaType.question,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 4.dp),
         )
 
@@ -144,7 +144,7 @@ private fun IntroNight(
         // сдвигает сетку под пальцем ведущего, и следующий тап попадает не в то место.
         Box(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 8.dp)) {
             state.error?.let { message ->
-                Text(text = message, style = MafiaType.body, color = MafiaColors.warn)
+                Text(text = message, style = MafiaType.body, color = LocalMafiaColors.current.warn)
             }
         }
 
@@ -190,7 +190,7 @@ private fun AppDeal(
     val seat = state.currentSeat
     if (seat == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Раздать роли не для кого", style = MafiaType.body, color = MafiaColors.textDim)
+            Text("Раздать роли не для кого", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
         }
         return
     }
@@ -230,7 +230,7 @@ private fun AppDeal(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(top = 24.dp)
-                .background(MafiaColors.raised, RoundedCornerShape(12.dp))
+                .background(LocalMafiaColors.current.raised, RoundedCornerShape(12.dp))
                 .pointerInput(seat.no) {
                     detectTapGestures(
                         onPress = {
@@ -245,20 +245,20 @@ private fun AppDeal(
         ) {
             when {
                 revealing && role != null ->
-                    Text(text = catalog.role(role).name, style = MafiaType.result, color = MafiaColors.text)
+                    Text(text = catalog.role(role).name, style = MafiaType.result, color = LocalMafiaColors.current.text)
                 alreadyShown ->
-                    Text(text = "передай дальше", style = MafiaType.question, color = MafiaColors.textDim)
+                    Text(text = "передай дальше", style = MafiaType.question, color = LocalMafiaColors.current.textDim)
                 else ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                         Text(
                             text = "Игрок ${seat.no.value}${seat.name.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""}, возьми телефон",
                             style = MafiaType.question,
-                            color = MafiaColors.text,
+                            color = LocalMafiaColors.current.text,
                         )
                         Text(
                             text = "Зажми, чтобы увидеть роль",
                             style = MafiaType.body,
-                            color = MafiaColors.textDim,
+                            color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }

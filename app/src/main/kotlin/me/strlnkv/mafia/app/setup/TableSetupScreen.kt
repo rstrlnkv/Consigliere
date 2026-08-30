@@ -26,7 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.Faction
@@ -64,13 +64,13 @@ fun TableSetupScreen(
 
     LazyColumn(modifier = modifier.fillMaxWidth().padding(24.dp)) {
         item {
-            Text(text = "Состав стола", style = MafiaType.cue, color = MafiaColors.text)
+            Text(text = "Состав стола", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = "Игроков", style = MafiaType.question, color = MafiaColors.text, modifier = Modifier.weight(1f))
+                Text(text = "Игроков", style = MafiaType.question, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
                 Stepper(
                     value = state.playerCount,
                     onChange = onPlayerCountChange,
@@ -91,7 +91,7 @@ fun TableSetupScreen(
                     Text(
                         text = factionLabel(faction),
                         style = MafiaType.label,
-                        color = MafiaColors.textDim,
+                        color = LocalMafiaColors.current.textDim,
                         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
                     )
                 }
@@ -106,7 +106,7 @@ fun TableSetupScreen(
         }
 
         item {
-            HorizontalDivider(color = MafiaColors.hairline, modifier = Modifier.padding(vertical = 16.dp))
+            HorizontalDivider(color = LocalMafiaColors.current.hairline, modifier = Modifier.padding(vertical = 16.dp))
 
             ToggleRow(
                 title = "Раздаёт приложение",
@@ -148,7 +148,7 @@ fun TableSetupScreen(
                         Text(
                             text = describeWarning(warning),
                             style = MafiaType.body,
-                            color = MafiaColors.warn,
+                            color = LocalMafiaColors.current.warn,
                             modifier = Modifier.padding(vertical = 2.dp),
                         )
                     }
@@ -168,9 +168,9 @@ fun TableSetupScreen(
 @Composable
 private fun ReasonLine(text: String) {
     Row(modifier = Modifier.padding(vertical = 4.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(20.dp).background(MafiaColors.border))
+        Box(modifier = Modifier.width(3.dp).height(20.dp).background(LocalMafiaColors.current.border))
         Spacer(Modifier.width(8.dp))
-        Text(text = text, style = MafiaType.body, color = MafiaColors.text)
+        Text(text = text, style = MafiaType.body, color = LocalMafiaColors.current.text)
     }
 }
 
@@ -180,7 +180,7 @@ private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MafiaType.body, color = MafiaColors.text, modifier = Modifier.weight(1f))
+        Text(text = title, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
@@ -192,7 +192,7 @@ private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FactionGlyph(role.faction, modifier = Modifier.padding(end = 10.dp))
-        Text(text = role.name, style = MafiaType.body, color = MafiaColors.text, modifier = Modifier.weight(1f))
+        Text(text = role.name, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
         Stepper(value = count, onChange = onChange, min = 0, max = 20)
     }
 }
@@ -204,7 +204,7 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
         Text(
             text = value.toString(),
             style = MafiaType.count,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
             modifier = Modifier.widthIn(min = 28.dp),
         )
         TextButton(onClick = { if (value < max) onChange(value + 1) }, enabled = value < max) { Text("+") }
@@ -214,10 +214,11 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
 /** Три силуэта из §2 — круг/ромб/треугольник, различимые на 8 dp и при дальтонизме. Цвет — нейтральный: на этом экране фракции держатся глифом и группировкой, не оттенком. */
 @Composable
 private fun FactionGlyph(faction: Faction, modifier: Modifier = Modifier) {
+    val glyph = LocalMafiaColors.current.textDim
     Canvas(modifier = modifier.size(8.dp)) {
         when (faction) {
-            Faction.RED -> drawCircle(color = MafiaColors.textDim)
-            Faction.BLACK -> rotate(45f) { drawRect(color = MafiaColors.textDim, size = Size(size.width, size.height)) }
+            Faction.RED -> drawCircle(color = glyph)
+            Faction.BLACK -> rotate(45f) { drawRect(color = glyph, size = Size(size.width, size.height)) }
             Faction.NEUTRAL -> drawPath(
                 path = Path().apply {
                     moveTo(size.width / 2f, 0f)
@@ -225,7 +226,7 @@ private fun FactionGlyph(faction: Faction, modifier: Modifier = Modifier) {
                     lineTo(0f, size.height)
                     close()
                 },
-                color = MafiaColors.textDim,
+                color = glyph,
             )
         }
     }

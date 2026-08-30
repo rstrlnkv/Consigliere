@@ -26,7 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
@@ -60,11 +60,11 @@ fun NightSummaryScreen(
         RolesOpenBand()
 
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            Text(text = "Разбор ночи · Ночь $night", style = MafiaType.cue, color = MafiaColors.text)
+            Text(text = "Разбор ночи · Ночь $night", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
             LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
                 if (sections.isEmpty()) {
-                    item { Text("Эта ночь прошла тихо", style = MafiaType.body, color = MafiaColors.textDim) }
+                    item { Text("Эта ночь прошла тихо", style = MafiaType.body, color = LocalMafiaColors.current.textDim) }
                 }
                 itemsIndexed(sections) { index, section ->
                     AnimatedSection(section = section, delayMillis = index * 40)
@@ -94,9 +94,9 @@ private fun AnimatedSection(section: Section, delayMillis: Int) {
         enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { fullHeight -> fullHeight / 40 },
     ) {
         Column(modifier = Modifier.padding(bottom = 20.dp)) {
-            Text(text = section.title, style = MafiaType.label, color = MafiaColors.textDim)
+            Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
             section.lines.forEach { line ->
-                Text(text = line, style = MafiaType.body, color = MafiaColors.text, modifier = Modifier.padding(top = 4.dp))
+                Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

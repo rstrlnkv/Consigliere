@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.SeatNo
@@ -94,7 +94,7 @@ fun VoteScreen(
                 Text(
                     text = "День $day · голосование",
                     style = MafiaType.label,
-                    color = MafiaColors.textDim,
+                    color = LocalMafiaColors.current.textDim,
                     modifier = Modifier.weight(1f),
                 )
                 ShieldButton(onRaise = onRaiseShield)
@@ -168,11 +168,11 @@ private fun ColumnScope.Round(
     } else {
         "Голосуем"
     }
-    Text(text = title, style = MafiaType.cue, color = MafiaColors.text, modifier = Modifier.padding(top = 16.dp))
+    Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 16.dp))
     Text(
         text = "подано ${ui.votesCast} · живых ${ui.alive.size} · не голосовали ${ui.remainingVoters.size}",
         style = MafiaType.question,
-        color = MafiaColors.textDim,
+        color = LocalMafiaColors.current.textDim,
         modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
     )
 
@@ -180,7 +180,7 @@ private fun ColumnScope.Round(
         Text(
             text = "Голосов больше, чем игроков за столом",
             style = MafiaType.body,
-            color = MafiaColors.warn,
+            color = LocalMafiaColors.current.warn,
             modifier = Modifier.padding(bottom = 12.dp),
         )
     }
@@ -205,7 +205,7 @@ private fun ColumnScope.Round(
         Text(
             text = "Город не отказался голосовать: за пропуск $skipMissed из ${ui.alive.size}, нужно ${ui.skipNeeded}",
             style = MafiaType.body,
-            color = MafiaColors.warn,
+            color = LocalMafiaColors.current.warn,
             modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -249,18 +249,18 @@ private fun SkipPicker(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MafiaColors.raised)
+            .background(LocalMafiaColors.current.raised)
             .padding(24.dp),
     ) {
         Text(
             text = "Кто за то, чтобы не голосовать",
             style = MafiaType.cue,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
         )
         Text(
             text = "за пропуск ${chosen.size} · живых ${ui.alive.size} · нужно ${ui.skipNeeded}",
             style = MafiaType.question,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
 
@@ -311,18 +311,18 @@ private fun VoterPicker(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MafiaColors.raised)
+            .background(LocalMafiaColors.current.raised)
             .padding(24.dp),
     ) {
         Text(
             text = "Кто голосует за ${seatWithName(candidate, players)}",
             style = MafiaType.cue,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
         )
         Text(
             text = "отметь все поднятые руки и подтверди разом",
             style = MafiaType.question,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
 
@@ -366,11 +366,11 @@ private fun ColumnScope.RaiseAllQuestion(
     onAnswer: (Boolean) -> Unit,
 ) {
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = "Равенство второй раз", style = MafiaType.cue, color = MafiaColors.text)
+        Text(text = "Равенство второй раз", style = MafiaType.cue, color = LocalMafiaColors.current.text)
         Text(
             text = "Город поднимает всех: " + ui.raiseAllCandidates.joinToString(" и ") { seatWithName(it, players) } + "?",
             style = MafiaType.question,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 12.dp),
         )
     }
@@ -403,9 +403,9 @@ private fun ColumnScope.Outcome(
 ) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = outcomeTitle(outcome, ui.leaders, players), style = MafiaType.result, color = MafiaColors.text)
+        Text(text = outcomeTitle(outcome, ui.leaders, players), style = MafiaType.result, color = LocalMafiaColors.current.text)
         outcomeAside(outcome, ui.alive.size)?.let { aside ->
-            Text(text = aside, style = MafiaType.body, color = MafiaColors.textDim, modifier = Modifier.padding(top = 12.dp))
+            Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
     Row(modifier = Modifier.fillMaxWidth()) {

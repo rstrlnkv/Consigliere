@@ -30,6 +30,7 @@ import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
@@ -70,8 +71,8 @@ fun NightScreen(
 
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Ночь $night", style = MafiaType.label, color = MafiaColors.textDim, modifier = Modifier.weight(1f))
-                TextButton(onClick = onOpenBoard) { Text("Доска", style = MafiaType.label, color = MafiaColors.textDim) }
+                Text(text = "Ночь $night", style = MafiaType.label, color = LocalMafiaColors.current.textDim, modifier = Modifier.weight(1f))
+                TextButton(onClick = onOpenBoard) { Text("Доска", style = MafiaType.label, color = LocalMafiaColors.current.textDim) }
                 ShieldButton(onRaise = onRaiseShield)
             }
 
@@ -106,9 +107,9 @@ private fun WakeGutter(wakeStack: List<WakeItem>, modifier: Modifier = Modifier)
         wakeStack.forEach { item ->
             val label = item.faction?.let { factionActorNoun(it) } ?: item.roleName.orEmpty()
             val color = when (item.status) {
-                WakeStatus.CURRENT -> MafiaColors.text
-                WakeStatus.PAST -> MafiaColors.textInert
-                WakeStatus.FUTURE -> MafiaColors.textDim.copy(alpha = 0.3f)
+                WakeStatus.CURRENT -> LocalMafiaColors.current.text
+                WakeStatus.PAST -> LocalMafiaColors.current.textInert
+                WakeStatus.FUTURE -> LocalMafiaColors.current.textDim.copy(alpha = 0.3f)
             }
             Text(
                 text = label,
@@ -125,11 +126,11 @@ private fun WakeGutter(wakeStack: List<WakeItem>, modifier: Modifier = Modifier)
 private fun ColumnScope.EmptyPrompt(canGoBack: Boolean, onPrevious: () -> Unit) {
     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = "Действий этой ночью нет", style = MafiaType.cue, color = MafiaColors.text)
+            Text(text = "Действий этой ночью нет", style = MafiaType.cue, color = LocalMafiaColors.current.text)
             Text(
                 text = "Открой доску, чтобы свести ночь",
                 style = MafiaType.body,
-                color = MafiaColors.textDim,
+                color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -150,9 +151,9 @@ private fun CueBlock(cue: String, sub: String?) {
         modifier = Modifier.padding(top = 16.dp),
     ) { text ->
         Column {
-            Text(text = text, style = MafiaType.cue, color = MafiaColors.text)
+            Text(text = text, style = MafiaType.cue, color = LocalMafiaColors.current.text)
             if (sub != null) {
-                Text(text = sub, style = MafiaType.body, color = MafiaColors.textDim, modifier = Modifier.padding(top = 4.dp))
+                Text(text = sub, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -173,10 +174,10 @@ private fun ColumnScope.CollectivePrompt(
         cue = factionCue(prompt.faction, action),
         sub = "будишь " + prompt.wakingSeats.joinToString(" · ") { it.value.toString() },
     )
-    Text(text = questionFor(action), style = MafiaType.question, color = MafiaColors.textDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+    Text(text = questionFor(action), style = MafiaType.question, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
 
     SeatGrid(
-        tiles = tilesFor(players, catalog, prompt.allowedTargets, prompt.chosen, prompt.wakingSeats, prompt.faction),
+        tiles = tilesFor(players, catalog, prompt.allowedTargets, prompt.chosen, prompt.wakingSeats, prompt.faction, LocalMafiaColors.current),
         onTap = onChoose,
         modifier = Modifier.weight(1f).fillMaxWidth(),
     )
@@ -208,10 +209,10 @@ private fun ColumnScope.IndividualPrompt(
         }
     }
     CueBlock(cue = header, sub = null)
-    Text(text = questionFor(action), style = MafiaType.question, color = MafiaColors.textDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+    Text(text = questionFor(action), style = MafiaType.question, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
 
     SeatGrid(
-        tiles = tilesFor(players, catalog, prompt.allowedTargets, prompt.chosen, listOf(prompt.actorSeat), role.faction),
+        tiles = tilesFor(players, catalog, prompt.allowedTargets, prompt.chosen, listOf(prompt.actorSeat), role.faction, LocalMafiaColors.current),
         onTap = onChoose,
         modifier = Modifier.weight(1f).fillMaxWidth(),
     )
@@ -237,7 +238,7 @@ private fun CheckResultSlot(catalog: RoleCatalog, checkResult: RevealedInfo?) {
                 if (checkResult is RevealedInfo.OfFaction) {
                     FactionGlyph(faction = checkResult.faction, color = factionColor(checkResult.faction), modifier = Modifier.padding(end = 12.dp))
                 }
-                Text(text = revealedText(checkResult, catalog), style = MafiaType.result, color = MafiaColors.text)
+                Text(text = revealedText(checkResult, catalog), style = MafiaType.result, color = LocalMafiaColors.current.text)
             }
         }
     }
@@ -259,6 +260,7 @@ private fun tilesFor(
     chosen: SeatNo?,
     actingSeats: List<SeatNo>,
     actingFaction: me.strlnkv.mafia.engine.Faction,
+    colors: MafiaColors,
 ): List<SeatTile> = players.sortedBy { it.seat.value }.map { player ->
     val role = player.roleId?.let(catalog::role)
     SeatTile(
@@ -268,7 +270,7 @@ private fun tilesFor(
         dead = !player.alive,
         eligible = player.alive && player.seat in allowedTargets,
         selected = chosen == player.seat,
-        actingColor = if (player.seat in actingSeats) factionColor(actingFaction) else null,
+        actingColor = if (player.seat in actingSeats) factionColor(actingFaction, colors) else null,
         roleName = role?.name,
     )
 }

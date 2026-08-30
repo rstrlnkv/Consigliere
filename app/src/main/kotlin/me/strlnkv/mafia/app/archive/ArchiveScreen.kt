@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -39,7 +39,7 @@ fun ArchiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Архив", style = MafiaType.cue, color = MafiaColors.text)
+        Text(text = "Архив", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
         // Счётчик появляется, только когда есть что считать: «0 партий» над словами
         // «партий пока нет» — это одно и то же, сказанное дважды.
@@ -47,7 +47,7 @@ fun ArchiveScreen(
             Text(
                 text = archiveCount(state.total, state.unreadable),
                 style = MafiaType.label,
-                color = MafiaColors.textDim,
+                color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -56,7 +56,7 @@ fun ArchiveScreen(
             Text(
                 text = message,
                 style = MafiaType.body,
-                color = MafiaColors.warn,
+                color = LocalMafiaColors.current.warn,
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
@@ -67,11 +67,11 @@ fun ArchiveScreen(
                 modifier = Modifier.padding(top = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(text = "Партий пока нет", style = MafiaType.body, color = MafiaColors.text)
+                Text(text = "Партий пока нет", style = MafiaType.body, color = LocalMafiaColors.current.text)
                 Text(
                     text = "Сыгранные партии собираются здесь по вечерам — сыграйте первую.",
                     style = MafiaType.micro,
-                    color = MafiaColors.textDim,
+                    color = LocalMafiaColors.current.textDim,
                 )
             }
         }
@@ -82,7 +82,7 @@ fun ArchiveScreen(
                     Text(
                         text = eveningTitle(evening.date, state.today),
                         style = MafiaType.label,
-                        color = MafiaColors.textDim,
+                        color = LocalMafiaColors.current.textDim,
                         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
                     )
                 }
@@ -94,7 +94,7 @@ fun ArchiveScreen(
                         onResume = { onResume(entry.id) },
                         onOpen = { onOpen(entry) },
                     )
-                    HorizontalDivider(color = MafiaColors.hairline)
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
         }
@@ -119,15 +119,15 @@ private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Un
             Text(
                 text = gameLine(entry, zone),
                 style = MafiaType.body,
-                color = if (unreadable != null) MafiaColors.textDim else MafiaColors.text,
+                color = if (unreadable != null) LocalMafiaColors.current.textDim else LocalMafiaColors.current.text,
             )
             Text(
                 text = outcomeLine(entry.outcome),
                 style = MafiaType.micro,
-                color = if (unreadable != null) MafiaColors.warn else MafiaColors.textDim,
+                color = if (unreadable != null) LocalMafiaColors.current.warn else LocalMafiaColors.current.textDim,
             )
             unreadable?.let {
-                Text(text = unreadableHint(it), style = MafiaType.micro, color = MafiaColors.textDim)
+                Text(text = unreadableHint(it), style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
             }
         }
 
@@ -138,7 +138,7 @@ private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Un
                 Text(
                     text = "Карточка",
                     style = if (entry.resumable) MafiaType.label else MafiaType.body,
-                    color = if (entry.resumable) MafiaColors.textDim else MafiaColors.text,
+                    color = if (entry.resumable) LocalMafiaColors.current.textDim else LocalMafiaColors.current.text,
                 )
             }
         }

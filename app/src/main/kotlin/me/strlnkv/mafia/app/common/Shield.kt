@@ -15,7 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -39,14 +39,14 @@ fun Shield(visible: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MafiaColors.shield)
+                .background(LocalMafiaColors.current.shield)
                 .clickable(onClick = onTap),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(24.dp)
-                    .border(width = 1.dp, color = MafiaColors.text.copy(alpha = 0.12f)),
+                    .border(width = 1.dp, color = LocalMafiaColors.current.text.copy(alpha = 0.12f)),
             )
         }
     }
@@ -60,6 +60,6 @@ fun Shield(visible: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun ShieldButton(onRaise: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onRaise, modifier = modifier) {
-        Text("Скрыть", style = MafiaType.label, color = MafiaColors.textDim)
+        Text("Скрыть", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
     }
 }

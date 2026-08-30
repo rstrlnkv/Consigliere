@@ -53,7 +53,7 @@ import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.Game
@@ -603,8 +603,8 @@ private fun PlaceholderScreen(title: String, subtitle: String? = null, onTap: ((
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = "$title — экран впереди", style = MafiaType.body, color = MafiaColors.textDim)
-            subtitle?.let { Text(text = it, style = MafiaType.micro, color = MafiaColors.textDim) }
+            Text(text = "$title — экран впереди", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
+            subtitle?.let { Text(text = it, style = MafiaType.micro, color = LocalMafiaColors.current.textDim) }
         }
     }
 }

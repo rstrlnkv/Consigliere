@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -49,7 +49,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
 @Composable
 fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Статистика", style = MafiaType.cue, color = MafiaColors.text)
+        Text(text = "Статистика", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
         // Счётчик появляется, только когда есть что считать: «в счёт: 0 партий из 0»
         // над словами «партий пока нет» — это одно и то же, сказанное дважды.
@@ -57,7 +57,7 @@ fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
             Text(
                 text = statsScope(state.counted, state.total, state.unfinished, state.unreadable),
                 style = MafiaType.label,
-                color = MafiaColors.textDim,
+                color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -94,7 +94,7 @@ fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
 
                 items(state.table, key = { it.playerId }) { player ->
                     PlayerRow(player)
-                    HorizontalDivider(color = MafiaColors.hairline)
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
         }
@@ -107,8 +107,8 @@ private fun EmptyNote(title: String, hint: String) {
         modifier = Modifier.padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(text = title, style = MafiaType.body, color = MafiaColors.text)
-        Text(text = hint, style = MafiaType.micro, color = MafiaColors.textDim)
+        Text(text = title, style = MafiaType.body, color = LocalMafiaColors.current.text)
+        Text(text = hint, style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
     }
 }
 
@@ -117,7 +117,7 @@ private fun SectionTitle(text: String, top: Dp) {
     Text(
         text = text,
         style = MafiaType.label,
-        color = MafiaColors.textDim,
+        color = LocalMafiaColors.current.textDim,
         modifier = Modifier.padding(top = top, bottom = 4.dp),
     )
 }
@@ -136,13 +136,13 @@ private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate) {
         Text(
             text = player.name,
             style = MafiaType.body,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = "последняя — ${lastCalledText(player.lastPlayedAt, zone, today)}",
             style = MafiaType.micro,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
         )
     }
 }
@@ -160,14 +160,14 @@ private fun TableHeader() {
         Text(
             text = "игрок",
             style = MafiaType.label,
-            color = MafiaColors.textInert,
+            color = LocalMafiaColors.current.textInert,
             modifier = Modifier.weight(1f),
         )
-        HeaderCell(text = "партий", width = COUNT_COLUMN, color = MafiaColors.textInert)
-        HeaderCell(text = "побед", width = COUNT_COLUMN, color = MafiaColors.textInert)
-        HeaderCell(text = RED_SIGN, width = RATE_COLUMN, color = MafiaColors.factionRed)
-        HeaderCell(text = BLACK_SIGN, width = RATE_COLUMN, color = MafiaColors.factionBlack)
-        HeaderCell(text = NEUTRAL_SIGN, width = RATE_COLUMN, color = MafiaColors.factionNeutral)
+        HeaderCell(text = "партий", width = COUNT_COLUMN, color = LocalMafiaColors.current.textInert)
+        HeaderCell(text = "побед", width = COUNT_COLUMN, color = LocalMafiaColors.current.textInert)
+        HeaderCell(text = RED_SIGN, width = RATE_COLUMN, color = LocalMafiaColors.current.factionRed)
+        HeaderCell(text = BLACK_SIGN, width = RATE_COLUMN, color = LocalMafiaColors.current.factionBlack)
+        HeaderCell(text = NEUTRAL_SIGN, width = RATE_COLUMN, color = LocalMafiaColors.current.factionNeutral)
     }
 }
 
@@ -195,8 +195,8 @@ private fun PlayerRow(player: PlayerStats) {
         Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
             Text(
                 text = player.name,
-                style = MafiaType.seatName,
-                color = if (player.active) MafiaColors.text else MafiaColors.textDim,
+                style = MafiaType.label,
+                color = if (player.active) LocalMafiaColors.current.text else LocalMafiaColors.current.textDim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -204,15 +204,15 @@ private fun PlayerRow(player: PlayerStats) {
                 Text(
                     text = rolesText(player.roles),
                     style = MafiaType.micro,
-                    color = MafiaColors.textInert,
+                    color = LocalMafiaColors.current.textInert,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
 
-        Figure(text = "${player.games}", width = COUNT_COLUMN, color = MafiaColors.textDim)
-        Figure(text = "${player.wins}", width = COUNT_COLUMN, color = MafiaColors.textDim)
+        Figure(text = "${player.games}", width = COUNT_COLUMN, color = LocalMafiaColors.current.textDim)
+        Figure(text = "${player.wins}", width = COUNT_COLUMN, color = LocalMafiaColors.current.textDim)
         RateCell(player.red)
         RateCell(player.black)
         RateCell(player.neutral)
@@ -227,9 +227,9 @@ private fun PlayerRow(player: PlayerStats) {
 @Composable
 private fun RateCell(record: FactionRecord) {
     val color = when {
-        record.games == 0 -> MafiaColors.textInert
-        record.outlier -> MafiaColors.text
-        else -> MafiaColors.textDim
+        record.games == 0 -> LocalMafiaColors.current.textInert
+        record.outlier -> LocalMafiaColors.current.text
+        else -> LocalMafiaColors.current.textDim
     }
     Figure(text = percentText(record.winRate), width = RATE_COLUMN, color = color)
 }

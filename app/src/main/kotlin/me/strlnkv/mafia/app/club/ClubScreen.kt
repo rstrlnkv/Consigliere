@@ -26,7 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
@@ -56,7 +56,7 @@ fun ClubScreen(
     var editing by remember { mutableStateOf<ClubPlayer?>(null) }
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Игроки", style = MafiaType.cue, color = MafiaColors.text)
+        Text(text = "Игроки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
         Button(
             onClick = { adding = true },
@@ -67,7 +67,7 @@ fun ClubScreen(
             Text(
                 text = message,
                 style = MafiaType.body,
-                color = MafiaColors.warn,
+                color = LocalMafiaColors.current.warn,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -86,13 +86,13 @@ fun ClubScreen(
                 modifier = Modifier.padding(top = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(text = "Пока никого", style = MafiaType.question, color = MafiaColors.text)
+                Text(text = "Пока никого", style = MafiaType.question, color = LocalMafiaColors.current.text)
                 Text(
                     text = "Заведите тех, кто играет у вас за столом. Один раз — дальше они " +
                         "будут в каждой партии: рассадка предложит их по именам, а статистика " +
                         "начнёт считать, кого давно не звали.",
                     style = MafiaType.body,
-                    color = MafiaColors.textDim,
+                    color = LocalMafiaColors.current.textDim,
                 )
             }
 
@@ -104,7 +104,7 @@ fun ClubScreen(
                         onRetire = { onRetire(player.id) },
                         onUnretire = { onUnretire(player.id) },
                     )
-                    HorizontalDivider(color = MafiaColors.hairline)
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
         }
@@ -152,7 +152,7 @@ private fun ClubPlayerRow(
             Text(
                 text = player.name,
                 style = MafiaType.body,
-                color = if (player.active) MafiaColors.text else MafiaColors.textInert,
+                color = if (player.active) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
             )
             // Короткое имя показывается только когда оно и правда короче: строка «Глеб · Глеб»
             // сообщала бы ведущему ровно ничего.
@@ -165,7 +165,7 @@ private fun ClubPlayerRow(
                 Text(
                     text = second.joinToString(" · "),
                     style = MafiaType.micro,
-                    color = MafiaColors.textDim,
+                    color = LocalMafiaColors.current.textDim,
                 )
             }
         }
@@ -240,7 +240,7 @@ private fun PlayerCard(
 @Composable
 private fun GenderChoice(gender: Gender?, onChange: (Gender?) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(text = "Род", style = MafiaType.micro, color = MafiaColors.textDim)
+        Text(text = "Род", style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
         Row(modifier = Modifier.padding(top = 8.dp)) {
             GenderButton("Мужской", Gender.MALE, gender, onChange)
             Spacer(Modifier.width(12.dp))
