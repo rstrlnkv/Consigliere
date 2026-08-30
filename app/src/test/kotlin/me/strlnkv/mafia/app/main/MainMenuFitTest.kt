@@ -35,15 +35,15 @@ class MainMenuFitTest {
     @Test
     fun `одна строка заголовка занимает 52,8 dp, а не назначенные 46`() {
         assertDp(52.8f, TypeMetrics.lineHeight(MafiaType.result), "«Мафия» 44 sp Golos 600")
-        assertDp(24f, TypeMetrics.lineHeight(MafiaType.body), "подпись кнопки 17 sp — интерлиньяж больше замера")
+        assertDp(19.2f, TypeMetrics.lineHeight(MainMenu.LABEL), "подпись кнопки 16 sp — замер больше интерлиньяжа")
         assertDp(14f, TypeMetrics.lineHeight(MafiaType.micro), "вторая строка 11 sp")
     }
 
     /** Самая длинная подпись меню — «Продолжить партию»; на узком телефоне запаса у неё 52 dp. */
     @Test
     fun `самая длинная подпись меряется, а не прикидывается`() {
-        assertDp(171.4f, TypeMetrics.width(MainMenu.RESUME, MafiaType.body), "«Продолжить партию» 17 sp")
-        assertDp(95.5f, TypeMetrics.width(MainMenu.STATS, MafiaType.body), "«Статистика» 17 sp")
+        assertDp(167.8f, TypeMetrics.width(MainMenu.RESUME, MainMenu.LABEL), "«Продолжить партию» 16 sp Golos 600")
+        assertDp(93.5f, TypeMetrics.width(MainMenu.STATS, MainMenu.LABEL), "«Статистика» 16 sp Golos 600")
         assertDp(224f, labelWidth(320.dp), "под подпись на 320 dp остаётся 224")
     }
 
@@ -142,17 +142,22 @@ class MainMenuFitTest {
 
     /**
      * Ровно тот масштаб, на котором «Продолжить партию» перестаёт быть одной строкой
-     * на узком телефоне: 1.31 (замер даёт порог 1.3065). Ниже — одна строка и кнопка 65.4 dp,
-     * выше — две и 97.2. Тридцать два лишних dp появляются от одного шага настройки шрифта,
-     * и появляются они на экране, который и без них не помещался.
+     * на узком телефоне: 1.34 (замер даёт порог 1.3348). Ниже — одна строка и кнопка
+     * 60.2 dp, выше — две и 86.2. Двадцать шесть лишних dp появляются от одного шага
+     * настройки шрифта, и появляются они на экране, который и без них не помещался.
+     *
+     * Порог переехал с 1.31, когда подпись стала подписью **ступени** — 16 sp Golos 600
+     * вместо `body` 17 sp: та же строка стала на 3.6 dp уже, и одного шага масштаба ей
+     * теперь хватает дольше. Число здесь не цель, а замер: важно, что порог существует
+     * и что за ним кнопка растёт, а не обрезается.
      */
     @Test
-    fun `на 320 dp подпись переезжает в две строки на масштабе 1,31`() {
-        assertEquals(1, rows(MainMenu.RESUME, MafiaType.body, labelWidth(320.dp), 1.30f))
-        assertEquals(2, rows(MainMenu.RESUME, MafiaType.body, labelWidth(320.dp), 1.31f))
+    fun `на 320 dp подпись переезжает в две строки на масштабе 1,34`() {
+        assertEquals(1, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.33f))
+        assertEquals(2, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.34f))
 
-        assertDp(65.4f, buttonHeight(MainMenu.RESUME, SAMPLE_SUBTITLE, 320.dp, 1.30f))
-        assertDp(97.2f, buttonHeight(MainMenu.RESUME, SAMPLE_SUBTITLE, 320.dp, 1.31f))
+        assertDp(60.2f, buttonHeight(MainMenu.RESUME, SAMPLE_SUBTITLE, 320.dp, 1.33f))
+        assertDp(86.2f, buttonHeight(MainMenu.RESUME, SAMPLE_SUBTITLE, 320.dp, 1.34f))
     }
 
     // ── Экран действительно прокручивается ───────────────────────────────────────
@@ -213,9 +218,9 @@ class MainMenuFitTest {
     /** Высота одной кнопки: тап-цель 56 — пол, а не ответ; текст растит её выше. */
     private fun buttonHeight(title: String, subtitle: String?, width: Dp, fontScale: Float): Dp {
         val available = labelWidth(width)
-        val titleRows = rows(title, MafiaType.body, available, fontScale)
+        val titleRows = rows(title, MainMenu.LABEL, available, fontScale)
         val subtitleRows = subtitle?.let { rows(it, MafiaType.micro, available, fontScale) } ?: 0
-        val text = TypeMetrics.lineHeight(MafiaType.body, fontScale) * titleRows +
+        val text = TypeMetrics.lineHeight(MainMenu.LABEL, fontScale) * titleRows +
             TypeMetrics.lineHeight(MafiaType.micro, fontScale) * subtitleRows
         return maxOf(MainMenu.BUTTON_MIN, text + MainMenu.BUTTON_PAD_V * 2)
     }

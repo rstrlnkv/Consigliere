@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -71,6 +72,16 @@ enum class MafiaButtonSize(
          * зоны не перекрывались.
          */
         val TOUCH: Dp = 48.dp
+
+        /**
+         * Поля подписи по вертикали. На всех ступенях текст с ними всё равно ниже своей
+         * высоты — 14 sp плюс 16 это 30 при XS в 32, — поэтому в покое они не двигают
+         * ничего. Работают они там, где кнопка перерастает ступень: при крупном системном
+         * шрифте подпись не упирается в собственный контур.
+         *
+         * Публичны затем, что по ним считают вместимость экранов (`MainMenuFitTest`).
+         */
+        val TEXT_PAD: Dp = 8.dp
     }
 }
 
@@ -135,9 +146,18 @@ private fun pressRadius(
     return radius
 }
 
-@Composable
-private fun buttonTextStyle(size: MafiaButtonSize, weight: FontWeight) =
-    MafiaType.body.copy(fontSize = size.fontSize, lineHeight = size.fontSize, fontWeight = weight)
+/**
+ * Подпись ступени.
+ *
+ * Не `@Composable` и не приватна затем, что по ней **меряют**: помещается ли меню главного
+ * экрана, считает `MainMenuFitTest` по этому самому стилю. Число, посчитанное по другому,
+ * разошлось бы с экраном и врало бы молча.
+ */
+fun mafiaButtonTextStyle(size: MafiaButtonSize, filled: Boolean): TextStyle = MafiaType.body.copy(
+    fontSize = size.fontSize,
+    lineHeight = size.fontSize,
+    fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
+)
 
 /**
  * Главное действие шага — ровно одно на экран. Единственная сплошная светлая заливка,
@@ -179,7 +199,7 @@ fun MafiaButton(
                 disabledContainerColor = Color.Transparent,
                 disabledContentColor = colors.textInert,
             ),
-            contentPadding = PaddingValues(horizontal = size.padding, vertical = TEXT_PAD),
+            contentPadding = PaddingValues(horizontal = size.padding, vertical = MafiaButtonSize.TEXT_PAD),
             modifier = modifier
                 .touchTarget()
                 // Высота — минимум, а не жёсткая: при крупном системном шрифте кнопка,
@@ -193,7 +213,7 @@ fun MafiaButton(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = text,
-                    style = buttonTextStyle(size, FontWeight.SemiBold),
+                    style = mafiaButtonTextStyle(size, filled = true),
                     maxLines = maxLines,
                     textAlign = TextAlign.Center,
                 )
@@ -228,7 +248,7 @@ fun MafiaOutlinedButton(
                 contentColor = colors.text,
                 disabledContentColor = colors.textInert,
             ),
-            contentPadding = PaddingValues(horizontal = size.padding, vertical = TEXT_PAD),
+            contentPadding = PaddingValues(horizontal = size.padding, vertical = MafiaButtonSize.TEXT_PAD),
             modifier = modifier
                 .touchTarget()
                 .heightIn(min = size.height)
@@ -237,18 +257,10 @@ fun MafiaOutlinedButton(
         ) {
             Text(
                 text = text,
-                style = buttonTextStyle(size, FontWeight.Medium),
+                style = mafiaButtonTextStyle(size, filled = false),
                 maxLines = maxLines,
                 textAlign = TextAlign.Center,
             )
         }
     }
 }
-
-/**
- * Поля подписи по вертикали. На всех ступенях лесенки текст с ними всё равно ниже своей
- * высоты — 14 sp плюс 16 это 30 при XS в 32, — поэтому в покое они не двигают ничего.
- * Работают они там, где кнопка перерастает ступень: при крупном системном шрифте подпись
- * не упирается в собственный контур.
- */
-private val TEXT_PAD: Dp = 8.dp
