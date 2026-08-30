@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
-import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
  * Ширма — нейтральная заставка поверх экрана партии (§2, §5). Заливка `shield` (`#000000`,
@@ -61,7 +59,5 @@ fun Shield(visible: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
  */
 @Composable
 fun ShieldButton(onRaise: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onRaise, modifier = modifier) {
-        Text("Скрыть", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-    }
+    MafiaOutlinedButton(text = "Скрыть", onClick = onRaise, size = MafiaButtonSize.XS, modifier = modifier)
 }
