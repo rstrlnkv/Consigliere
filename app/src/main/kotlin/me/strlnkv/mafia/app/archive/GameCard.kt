@@ -8,6 +8,7 @@ import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.over.SeatFate
 import me.strlnkv.mafia.app.over.seatFates
 import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.PlayerState
@@ -74,8 +75,11 @@ fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPl
     // партия читается как записана, но человека, которого ведущий с тех пор переименовал
     // или отправил в отставку, карточка всё равно назовёт по имени, а не номером.
     val names = SeatNames.of(table.seats, club)
+    // Род читается из сегодняшнего клуба — тем же вызовом, что и раскрытие внизу карточки:
+    // две карты рода на одну карточку разошлись бы молча.
+    val genders = gendersBySeat(events, club)
 
-    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog, names) }
+    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog, names, genders) }
     val ended = outcome as? ArchiveOutcome.Ended
 
     return GameCard(
@@ -87,7 +91,7 @@ fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPl
             events = events.size,
         ),
         phases = phases,
-        fates = seatFates(players, events, catalog, gendersBySeat(events, club)),
+        fates = seatFates(players, events, catalog, genders),
         finished = ended != null,
     )
 }
@@ -102,6 +106,7 @@ private fun phaseOf(
     players: List<PlayerState>,
     catalog: RoleCatalog,
     names: SeatNames,
+    genders: Map<SeatNo, Gender>,
 ): CardPhase? = when (event) {
 
     is GameEvent.TableSet -> CardPhase(
@@ -129,7 +134,7 @@ private fun phaseOf(
                     ),
                 )
             }
-            addAll(buildSections(event.outcome, event.actions, players, catalog, names))
+            addAll(buildSections(event.outcome, event.actions, players, catalog, names, genders))
         },
         gone = event.outcome.deaths.map { it.seat },
     )

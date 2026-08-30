@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.club.GenderedPhrase
+import me.strlnkv.mafia.app.club.roleNameFor
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.NightAction
@@ -58,6 +61,13 @@ internal fun claimText(
 /**
  * Разбор ночи — полный, а не только список погибших. Пустые разделы не возвращаются вовсе:
  * тихая ночь должна выглядеть тихой, а не строкой из шести «нет».
+ *
+ * Это «Себе» из §8: роли и причины смерти живут здесь, а не над разделителем. Готовую фразу
+ * столу собирает [nightAloud], и она знает про эту ночь ровно счёт.
+ *
+ * @param genders род по местам, только там, где он правда известен (`gendersBySeat`).
+ *   Умолчания нет намеренно, ровно как у `seatFates`: `emptyMap()` означал бы «весь стол
+ *   без рода» и вернулся бы молча, первым же вызовом, забывшим клуб.
  */
 internal fun buildSections(
     outcome: NightOutcome,
@@ -65,9 +75,19 @@ internal fun buildSections(
     players: List<PlayerState>,
     catalog: RoleCatalog,
     names: SeatNames,
+    genders: Map<SeatNo, Gender>,
 ): List<Section> {
-    fun roleNameOf(seat: SeatNo): String =
-        players.firstOrNull { it.seat == seat }?.roleId?.let { catalog.role(it).name } ?: "?"
+    /**
+     * Роль игрока, согласованная с ним самим: «Тихушница проверила», «Лена · мирная».
+     * Прилагательные по природе роли согласуются с человеком, а не с ролью (§8), и вторую
+     * форму несёт сам каталог — `Role.nameFeminine`, а не список склоняемых на экране.
+     */
+    fun roleOf(seat: SeatNo): String? =
+        players.firstOrNull { it.seat == seat }?.roleId
+            ?.let(catalog::role)
+            ?.let { roleNameFor(it.name, it.nameFeminine, genders[seat]) }
+
+    fun roleNameOf(seat: SeatNo): String = roleOf(seat) ?: "?"
 
     /** Заявки данного действия на эту цель — блокировки и защита голосования несут
      * в `NightOutcome` только цель, а смерть не несёт и стрелявшего. Всё, чего в исходе
@@ -100,22 +120,31 @@ internal fun buildSections(
     if (outcome.deaths.isNotEmpty()) {
         sections += Section(
             "Погибшие",
-            outcome.deaths.map { death ->
+            // Порядок — по номеру места, как отдаёт движок. Не по времени и не по важности:
+            // у одновременных атак порядка нет, и придумывать его экрану не из чего.
+            outcome.deaths.sortedBy { it.seat.value }.map { death ->
                 // Названы стрелявшие, а не место. Атаки одновременны — если их было
                 // несколько, чья долетела, не знает никто, поэтому перечисляются все,
                 // а не выбирается одна.
                 //
                 // Строка начинается с имени и на этом кончает про погибшего: «Погиб игрок 6
                 // — Лена» называло человека дважды, номером и именем, а заголовок раздела
-                // и так говорит «Погибшие». Глагола тут нет и по второй причине: «погиб»
-                // и «погибла» разошлись бы с родом, которого строка не знает.
+                // и так говорит «Погибшие». Глагол сюда не вернулся: «Погибла Лена» — это
+                // заголовок экрана ([nightAloud]), и второй раз он тут не нужен.
+                //
+                // **Причина смерти осталась назывной, и это решение, а не недосмотр.**
+                // «Убита мафией» просит творительный падеж от того, кто стрелял, а стрелявший —
+                // это `Role.name` из редактора ролей: у него есть вторая форма (женская
+                // именительная) и никакой третьей. Склонить «Красотку» в творительный экран
+                // не может, а гнуть одну только фракцию значило бы печатать один и тот же
+                // факт двумя разными фразами в одном списке.
                 val attackers = attackersOn(death.seat)
                 val by = when (attackers.size) {
-                    0 -> ""
-                    1 -> " · выстрел: ${attackers.single()}"
-                    else -> " · выстрелы: ${attackers.joinToString(", ")}"
+                    0 -> null
+                    1 -> "выстрел: ${attackers.single()}"
+                    else -> "выстрелы: ${attackers.joinToString(", ")}"
                 }
-                names.nominative(death.seat) + by
+                listOfNotNull(names.nominative(death.seat), roleOf(death.seat), by).joinToString(" · ")
             },
         )
     }
@@ -127,8 +156,15 @@ internal fun buildSections(
                 // Двоеточие вместо тире: ответ проверки — это её результат, а не второе имя цели.
                 // Словарь тот же, что у мастера ночи, и это не экономия строки: у одного факта
                 // одно имя, иначе ведущий сверяет «Мафии нет» из мастера с «Красным» отсюда (§8).
-                "${roleNameOf(check.checkerSeat)} проверял ${names.accusative(check.target)}: " +
-                    checkVerdict(check.revealed, catalog)
+                deed(
+                    who = roleNameOf(check.checkerSeat),
+                    masculine = "проверил",
+                    feminine = "проверила",
+                    noun = "проверка",
+                    target = check.target,
+                    names = names,
+                    gender = genders[check.checkerSeat],
+                ) + ": " + checkVerdict(check.revealed, catalog)
             },
         )
     }
@@ -136,7 +172,17 @@ internal fun buildSections(
     if (outcome.absorbed.isNotEmpty()) {
         sections += Section(
             "Поглощённые атаки",
-            outcome.absorbed.map { a -> "${roleNameOf(a.by)} закрыл ${names.accusative(a.target)}" },
+            outcome.absorbed.map { a ->
+                deed(
+                    who = roleNameOf(a.by),
+                    masculine = "закрыл",
+                    feminine = "закрыла",
+                    noun = "защита",
+                    target = a.target,
+                    names = names,
+                    gender = genders[a.by],
+                )
+            },
         )
     }
 
@@ -147,9 +193,19 @@ internal fun buildSections(
                 val actor = actorFor(ActionKind.BLOCK, target)
                 val who = actor?.let { roleNameOf(it) } ?: "Кто-то"
                 // «Блокировал», а не «ходил к»: с именем это был бы дательный падеж, а второй
-                // формы имени, кроме винительного, у игрока нет (см. `SeatNames`). Заодно ушло
-                // женское «ходила», которое стояло тут при любой роли, включая «Вор».
-                "$who блокировал ${names.accusative(target)}"
+                // формы имени, кроме винительного, у игрока нет (см. `SeatNames`). Род теперь
+                // берётся у игрока, а не у названия роли: «Путана» — слово женское, «Вор» —
+                // мужское, и согласовывать глагол с ними значит говорить про роль, а не про
+                // человека. Автора не нашли — рода тоже нет, и строка сама уходит в назывную.
+                deed(
+                    who = who,
+                    masculine = "блокировал",
+                    feminine = "блокировала",
+                    noun = "блокировка",
+                    target = target,
+                    names = names,
+                    gender = actor?.let { genders[it] },
+                )
             },
         )
     }
@@ -169,10 +225,151 @@ internal fun buildSections(
             outcome.voteProtected.sortedBy { it.value }.map { target ->
                 val actor = actorFor(ActionKind.PROTECT_VOTE, target)
                 val who = actor?.let { roleNameOf(it) } ?: "Кто-то"
-                "$who прикрыл ${names.accusative(target)} на завтра"
+                deed(
+                    who = who,
+                    masculine = "прикрыл",
+                    feminine = "прикрыла",
+                    noun = "прикрытие",
+                    target = target,
+                    names = names,
+                    gender = actor?.let { genders[it] },
+                    tail = "на завтра",
+                )
             },
         )
     }
 
     return sections
+}
+
+/**
+ * «Шериф проверил Глеба» — строка о том, что один игрок сделал с другим.
+ *
+ * Три формы, и третья — не мужская на всякий случай. Русский глагол прошедшего времени
+ * без рода не бывает вовсе, поэтому там, где род не спрошен, глагол уступает место
+ * отглагольному существительному, а цель встаёт в именительный падеж: «Шериф, проверка —
+ * Глеб». Приём тот же, что у судьбы в `over/Reveal.kt` («голосование, день 4»), и правило
+ * одно на оба места: **если фраза требует данных, которых у приложения может не быть,
+ * переписывается фраза** (§8).
+ *
+ * Родительного падежа тут нет и быть не может: у имени ровно две формы, именительная
+ * и винительная (см. `SeatNames`). «Проверка Глеба» собралось бы верно, а «проверка Лену» —
+ * на первом же женском имени, и разошлись бы они молча.
+ *
+ * [tail] — хвост, который у падежной формы стоит после имени, а у назывной после
+ * существительного: «прикрыл Глеба **на завтра**» против «прикрытие **на завтра** — Глеб».
+ */
+private fun deed(
+    who: String,
+    masculine: String,
+    feminine: String,
+    noun: String,
+    target: SeatNo,
+    names: SeatNames,
+    gender: Gender?,
+    tail: String = "",
+): String {
+    fun words(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" ")
+    return GenderedPhrase(
+        masculine = words(who, masculine, names.accusative(target), tail),
+        feminine = words(who, feminine, names.accusative(target), tail),
+        genderless = words("$who,", noun, tail, "—", names.nominative(target)),
+    ).forGender(gender)
+}
+
+/**
+ * «Вслух» — то, что ведущий читает столу, и подпись, по которой он это читает.
+ *
+ * Живёт рядом с «Себе» ([buildSections]) и отдельно от экрана по той же причине: разбор
+ * ночи и карточка партии — два читателя одних и тех же фактов, и вторая копия этих правил
+ * разошлась бы с первой молча.
+ *
+ * Разделение и есть смысл экрана (§8): **правда экрана и правда вслух — разные.** Роли
+ * и причины смерти сюда не попадают вовсе — над разделителем только счёт, иначе вёрстка
+ * сама предлагает произнести их целиком.
+ */
+data class NightAloud(
+    /** Заголовок: «Эта ночь прошла тихо», «Погибла Лена», «Погибли двое». */
+    val headline: String,
+    /** «погибших 1 · живых 8» — единственное, что стоит над разделителем, кроме заголовка. */
+    val counts: String,
+    /** Готовая фраза столу, которую можно прочесть не думая. */
+    val phrase: String,
+)
+
+/**
+ * Ночь для стола. [players] берутся уже сведёнными: живых считает состояние после ночи,
+ * а не до неё.
+ *
+ * @param genders род по местам (`gendersBySeat`) — им согласуется заголовок на одной смерти.
+ *   Умолчания нет по той же причине, что у [buildSections].
+ */
+internal fun nightAloud(
+    outcome: NightOutcome,
+    players: List<PlayerState>,
+    names: SeatNames,
+    genders: Map<SeatNo, Gender>,
+): NightAloud {
+    val deaths = outcome.deaths.sortedBy { it.seat.value }
+    return NightAloud(
+        headline = headline(deaths.map { it.seat }, names, genders),
+        counts = "погибших ${deaths.size} · живых ${players.count { it.alive }}",
+        phrase = phrase(deaths.map { it.seat }, names),
+    )
+}
+
+/**
+ * Заголовок по числу погибших: 0 — строка из кода, 1 — имя, 2 и больше — счёт прописью (§8).
+ *
+ * **Две смерти ломали заголовок, свёрстанный ровно под одну.** «Погибла Лена и Кирилл»
+ * не согласуется ни с чем; со второй смерти заголовок переходит на счёт, а имена уходят
+ * во фразу [phrase], где они и нужны, и не повторяются 44-м кеглем над ней.
+ *
+ * На одной смерти род берётся у погибшего, а где его не спрашивали — остаётся **одно имя**.
+ * Это не обрезанная фраза, а назывное предложение: счёт под заголовком и так говорит,
+ * что погибший один, и договаривать это глаголом, которого приложение не знает, незачем.
+ *
+ * Прежнее условие было другим и молча врало: «Эта ночь прошла тихо» стояло на пустом
+ * разборе, то есть на ночи, в которой не случилось **ничего**. Ночь с проверками и без
+ * смертей не получала заголовка вовсе, хотя тихой она была ровно в том смысле, который
+ * стол и слышит.
+ */
+private fun headline(deaths: List<SeatNo>, names: SeatNames, genders: Map<SeatNo, Gender>): String =
+    when (deaths.size) {
+        0 -> "Эта ночь прошла тихо"
+        1 -> deaths.single().let { seat ->
+            val name = names.nominative(seat)
+            GenderedPhrase("Погиб $name", "Погибла $name", name).forGender(genders[seat])
+        }
+        else -> COLLECTIVE.getOrNull(deaths.size - 2)?.let { "Погибли $it" } ?: "Погибших ${deaths.size}"
+    }
+
+/**
+ * Собирательные числительные, именительный падеж. Дальше десяти их в русском практически
+ * нет, а стол больше десяти за ночь не теряет; на всякий случай заголовок переходит
+ * на назывное «Погибших 11», а не выдумывает слово.
+ */
+private val COLLECTIVE = listOf(
+    "двое", "трое", "четверо", "пятеро", "шестеро", "семеро", "восьмеро", "девятеро", "десятеро",
+)
+
+/**
+ * Готовая фраза столу. Подлежащее «город» единственное **и потому решает сразу две задачи**:
+ * глагол не меняется ни при каком числе погибших и не требует их рода. Записано это правилом,
+ * а не удачей: если фраза требует данных, которых у приложения может не быть, переписывается
+ * фраза (§8).
+ *
+ * Имена стоят в винительном падеже, между последними — союз «и», между остальными запятые.
+ * Нерусское имя не склоняется вовсе, и это забота самого правила (`club/Accusative.kt`):
+ * «Город потерял Eva» — нормальная фраза, а «Evea» не бывает ни в каком падеже.
+ */
+private fun phrase(deaths: List<SeatNo>, names: SeatNames): String {
+    if (deaths.isEmpty()) return "Ночью город никого не потерял."
+    val spoken = deaths.map { names.accusative(it) }
+    val listed = if (spoken.size == 1) {
+        spoken.single()
+    } else {
+        spoken.dropLast(1).joinToString(", ") + " и " + spoken.last()
+    }
+    return "Ночью город потерял $listed."
 }

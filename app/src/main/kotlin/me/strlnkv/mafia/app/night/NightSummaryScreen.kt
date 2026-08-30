@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,20 +32,33 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.SeatNo
 
 /**
- * Разбор ночи — полный, а не только список погибших (вопрос 7 брейнсторма). Пустые
- * разделы не печатаются вовсе: тихая ночь должна выглядеть тихой, а не строкой из
- * шести «нет» (Task 11). Постоянная полоса «роли открыты» — как у доски, той же причине
- * (спека §8б): это тоже экран, где видно всё, и тоже только для ведущего.
+ * Разбор ночи, собранный вокруг различия, которое спека повторяет весь текст:
+ * **правда экрана и правда вслух — разные** (§8).
  *
- * Единственный экран, заслуживший настоящее движение (спека §5): секции въезжают
- * с шагом 40 мс по 160 мс каждая, в порядке чтения — ведущий читает смерти,
- * пока остальное ещё прибывает.
+ * Сверху «Вслух» — готовая фраза, которую можно прочесть не думая; ниже «Себе» — всё
+ * остальное, включая то, что столу знать нельзя. Роли и причины смерти живут в «Себе»,
+ * а над разделителем стоит только счёт: пока строка «Лена · мирная · выстрел: Мафия»
+ * стояла под заголовком, вёрстка сама предлагала произнести её целиком.
+ *
+ * Заголовок считает погибших, а не секции. Прежнее «Эта ночь прошла тихо» висело
+ * на пустом разборе — то есть на ночи, в которой не случилось ничего, — и ночь
+ * с проверками, но без смертей, заголовка не получала вовсе. Это разные вещи, и стол
+ * слышит вторую.
+ *
+ * Пустые разделы не печатаются вовсе: тихая ночь должна выглядеть тихой, а не строкой
+ * из шести «нет». Постоянная полоса «роли открыты» — как у доски, по той же причине
+ * (§8б): это тоже экран, где видно всё, и тоже только для ведущего.
+ *
+ * Единственный экран, заслуживший настоящее движение (§5): секции въезжают с шагом 40 мс
+ * по 160 мс каждая, в порядке чтения — ведущий читает «Вслух», пока «Себе» ещё прибывает.
  */
 @Composable
 fun NightSummaryScreen(
@@ -54,27 +68,80 @@ fun NightSummaryScreen(
     players: List<PlayerState>,
     names: SeatNames,
     catalog: RoleCatalog,
+    /** Род по местам — им согласуются роли и глаголы разбора (`gendersBySeat`). */
+    genders: Map<SeatNo, Gender>,
     onCancel: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sections = remember(outcome, actions, players, names) { buildSections(outcome, actions, players, catalog, names) }
+    val sections = remember(outcome, actions, players, names, genders) {
+        buildSections(outcome, actions, players, catalog, names, genders)
+    }
+    val aloud = remember(outcome, players, names, genders) { nightAloud(outcome, players, names, genders) }
+    val colors = LocalMafiaColors.current
 
     Column(modifier = modifier.fillMaxSize()) {
         RolesOpenBand()
 
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            Text(text = "Разбор ночи · Ночь $night", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            // **«Вслух» едет вместе со списком, а не стоит над ним.** Шапка тут не
+            // закреплённый слот, а текст: заголовок 44 sp переносится, фраза растёт с числом
+            // погибших, и на 320 dp при системном масштабе 1.5 одна шапка выше экрана целиком
+            // (`NightSummaryFitTest`). Закреплённая, она вытолкнула бы «Дальше» за нижний край —
+            // тупик за живым столом. Прокрутка стоит того, что заголовок уезжает; кнопки
+            // остаются внизу всегда.
+            // **Обычная прокрутка, а не `LazyColumn`.** Секции въезжают из `visible = false`,
+            // то есть с нулевой высоты, а ленивый список сочиняет ровно столько строк, сколько
+            // нужно заполнить видимую часть. Шапка её заполняла целиком — и список считал,
+            // что содержимого больше нет: секции не сочинялись, значит не получали высоту,
+            // значит прокрутке было не за что взяться. Тупик воспроизводился на 320 dp при
+            // системном масштабе 1.5 и снимался ровно этой заменой. Секций тут не больше
+            // шести — ленивость не окупалась и до того.
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            ) {
+                Caps("Разбор ночи · Ночь $night")
 
-            LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
+                Spacer(Modifier.height(8.dp))
+                Text(text = aloud.headline, style = MafiaType.result, color = colors.text)
+
+                // Единственное, что стоит над разделителем, кроме заголовка: сколько погибло
+                // и сколько осталось. Роли и причины ушли вниз — произносить их нельзя,
+                // а вёрстка, поставившая их сюда, сама это и предлагает.
+                Spacer(Modifier.height(8.dp))
+                Text(text = aloud.counts, style = MafiaType.note, color = colors.textDim)
+
+                Spacer(Modifier.height(20.dp))
+                HorizontalDivider(color = colors.hairline)
+                Spacer(Modifier.height(16.dp))
+
+                Caps("Вслух")
+                Spacer(Modifier.height(9.dp))
+                Text(text = aloud.phrase, style = MafiaType.question, color = colors.text)
+                // Граница названа словами, а не только линейкой: ведущий читает сверху вниз,
+                // и без этой строки «Себе» выглядит продолжением сказанного.
+                Spacer(Modifier.height(8.dp))
+                Text(text = "Больше вслух ничего.", style = MafiaType.label, color = colors.textDim)
+
+                Spacer(Modifier.height(18.dp))
+                HorizontalDivider(color = colors.hairline)
+                Spacer(Modifier.height(14.dp))
+
+                Caps("Себе")
+                Spacer(Modifier.height(10.dp))
+
                 if (sections.isEmpty()) {
-                    item { Text("Эта ночь прошла тихо", style = MafiaType.body, color = LocalMafiaColors.current.textDim) }
+                    // Пустой раздел объясняет, почему он пуст, — как стадия на доске.
+                    // Подпись «Себе» без единой строки под ней читалась бы как потеря записи.
+                    Text("Ночь ничего не изменила", style = MafiaType.body, color = colors.textDim)
                 }
-                itemsIndexed(sections) { index, section ->
+                sections.forEachIndexed { index, section ->
                     AnimatedSection(section = section, delayMillis = index * 40)
                 }
             }
 
+            // Геометрия кнопок не тронута: залитая «Дальше» остаётся такой, какой была,
+            // и световой бюджет §2 под неё не пересчитывается здесь.
             Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
                     Text("отменить сведение", style = MafiaType.label)
@@ -84,6 +151,20 @@ fun NightSummaryScreen(
             }
         }
     }
+}
+
+/**
+ * Подпись раздела прописными. Стиль взят у заголовка колонки ленты фаз, а не заведён
+ * второй: прописная подпись в приложении одна, и две таких разошлись бы на первой же
+ * правке разрядки — молча, потому что рядом они никогда не стоят.
+ */
+@Composable
+private fun Caps(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = RibbonTitleStyle,
+        color = LocalMafiaColors.current.textDim,
+    )
 }
 
 @Composable

@@ -49,7 +49,7 @@ class NightSummaryTest {
         outcome: NightOutcome,
         actions: List<NightAction>,
         players: List<PlayerState>,
-    ): String = buildSections(outcome, actions, players, catalog, namesOf(players))
+    ): String = buildSections(outcome, actions, players, catalog, namesOf(players), genders = emptyMap())
         .first { it.title == "Погибшие" }
         .lines
         .single()

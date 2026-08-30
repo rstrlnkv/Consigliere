@@ -578,6 +578,10 @@ fun MafiaApp(data: MafiaData) {
                             players = s.state.value.players,
                             names = seatNames,
                             catalog = s.catalog,
+                            // Род читается из клуба сейчас, а не из партии, — как и в раскрытии.
+                            // У гостя записи в клубе нет вовсе, и разбор скажет о нём без рода,
+                            // а не мужским по умолчанию.
+                            genders = gendersBySeat(s.events, clubRoster),
                             onCancel = {
                                 scope.launch {
                                     vm.cancel()
