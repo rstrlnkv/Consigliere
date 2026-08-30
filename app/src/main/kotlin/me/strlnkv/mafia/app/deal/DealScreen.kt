@@ -90,7 +90,7 @@ fun DealScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+    Column(modifier = modifier.fillMaxSize().padding(IntroRhythm.SCREEN_PAD)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val title = if (state.mode == DealMode.MANUAL) "Ночь знакомства" else "Раздача ролей"
             Text(text = title, style = MafiaType.label, color = LocalMafiaColors.current.textDim, modifier = Modifier.weight(1f))
@@ -168,7 +168,12 @@ private fun IntroNight(
             // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота вместе
             // с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу, а если замер
             // промахнулся, текст выйдет за него целым и видимым.
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = cueSlot)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = IntroRhythm.CUE_TOP)
+                    .heightIn(min = cueSlot),
+            ) {
                 Text(
                     text = IntroRhythm.cue(role.name),
                     style = MafiaType.cue,
@@ -179,12 +184,17 @@ private fun IntroNight(
                 text = if (question.count == 1) "Кто это?" else "Кто это? Отмечено ${state.markedNow.size} из ${question.count}",
                 style = MafiaType.question,
                 color = LocalMafiaColors.current.textDim,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = IntroRhythm.QUESTION_TOP),
             )
 
             // Место под отказ занято всегда, даже когда отказа нет: иначе появившаяся строка
             // сдвигает сетку под пальцем ведущего, и следующий тап попадает не в то место.
-            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 8.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = IntroRhythm.REFUSAL_SLOT)
+                    .padding(top = IntroRhythm.REFUSAL_TOP),
+            ) {
                 state.error?.let { message ->
                     Text(text = message, style = MafiaType.body, color = LocalMafiaColors.current.warn)
                 }
@@ -201,10 +211,18 @@ private fun IntroNight(
                     )
                 },
                 onTap = onMarkSeat,
-                modifier = Modifier.weight(1f).padding(top = 8.dp),
+                // Рамкой сетке служит остаток колонки, а внутри рамки она прижата к низу
+                // (§7, `SeatGrid`): до правки `weight(1f)` отдавал ей остаток, а вставала
+                // она в его верх — на 448 × 997 со столом на четыре под сеткой оставалось
+                // 374 dp пустоты, и та же сетка на соседнем шаге той же ночи стояла внизу.
+                modifier = Modifier.weight(1f).padding(top = IntroRhythm.GRID_TOP),
             )
 
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = IntroRhythm.GAP_UNDER_GRID, bottom = IntroRhythm.BOTTOM_PAD),
+            ) {
                 if (state.questionIndex > 0) {
                     MafiaOutlinedButton(text = "Назад", onClick = onPreviousRole)
                     Spacer(Modifier.width(12.dp))
