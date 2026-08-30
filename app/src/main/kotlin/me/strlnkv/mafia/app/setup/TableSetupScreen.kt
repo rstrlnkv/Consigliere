@@ -23,7 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
-import me.strlnkv.mafia.app.common.SeatGridMetrics
+import me.strlnkv.mafia.app.night.NightRhythm
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
@@ -61,11 +61,23 @@ fun TableSetupScreen(
     val byFaction = catalog.all.groupBy { it.faction }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-    // Пол по высоте объявляется **здесь**, а не в момент раздачи: ниже 560 dp доступной
-    // высоты приложение не ведёт стол больше десяти, и узнать об этом надо до того, как
-    // за стол сели. Высота меряется, а не берётся из модели устройства, — режим навигации
-    // меняет её на 24 dp (§7б), и это больше первого шага уплотнения.
-    val maxSeats = SeatGridMetrics.maxSeats(maxHeight, TableSetupViewModel.MAX_PLAYER_COUNT)
+    // Предел стола объявляется **здесь**, а не в момент раздачи: узнать, что стол не поведут,
+    // надо до того, как за него сели. И он **вычисляется** — тем же ритмом, которым потом
+    // будет строиться мастер ночи, а не сравнивается с числом: «ниже 560 dp не больше
+    // десяти» было неверно в обе стороны (при 560 помещаются шестнадцать, а на 320 × 480
+    // не помещается и шесть).
+    //
+    // Экран и высота меряются, а не берутся из модели устройства: режим навигации меняет
+    // высоту на 24 dp (§7б), и это больше первого шага уплотнения.
+    val fitting = NightRhythm.maxSeats(
+        available = maxHeight,
+        screenWidth = maxWidth,
+        ceiling = TableSetupViewModel.MAX_PLAYER_COUNT,
+    )
+    // Ниже минимального стола счётчик не опускается: сколько бы ни насчитала раскладка,
+    // партия на трёх человек — это не партия. Мастер ночи на таком экране честно скажет,
+    // что стол не помещается, и прокрутит сетку.
+    val maxSeats = fitting.coerceAtLeast(TableSetupViewModel.MIN_PLAYER_COUNT)
 
     LazyColumn(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
         item {
