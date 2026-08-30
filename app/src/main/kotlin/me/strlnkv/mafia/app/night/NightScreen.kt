@@ -40,8 +40,9 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.PinnedSlot
 import me.strlnkv.mafia.app.common.SeatGrid
-import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
+import me.strlnkv.mafia.app.common.cadenceLabel
+import me.strlnkv.mafia.app.common.actingRulerShown
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
@@ -96,7 +97,6 @@ fun NightScreen(
     prompt: NightPrompt,
     wakeStack: List<WakeItem>,
     players: List<PlayerState>,
-    names: SeatNames,
     catalog: RoleCatalog,
     canGoBack: Boolean,
     /** День, голосование которого ещё можно снять, — или `null`, когда снимать нечего. */
@@ -110,7 +110,7 @@ fun NightScreen(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = nightCopy(prompt, catalog, names)
+    val copy = nightCopy(prompt, catalog)
     val columns = phaseColumns(wakeStack)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -362,7 +362,13 @@ private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
     }
 }
 
-/** Подпись действия: «Стреляет», и следом тише — чьё место сейчас спрашивают. */
+/**
+ * Подпись действия: «Защищает», и следом тише — **как часто** эту способность можно применить.
+ *
+ * Хвостом здесь стояло имя действующего, и это был третий раз подряд: реплика над подписью
+ * называет его, линейка под сеткой называла его же. Частота — единственное, чего на экране
+ * нет больше нигде, и держать «один раз за партию» в голове весь вечер приходилось ведущему.
+ */
 @Composable
 private fun ActionSlot(copy: NightCopy, slot: Dp) {
     val colors = LocalMafiaColors.current
@@ -552,7 +558,7 @@ internal data class NightCopy(
  * действий правда не было, во второй ведущий только что ввёл заявки, доска их показывает,
  * и они ждут «Закончить ночь».
  */
-internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, names: SeatNames): NightCopy = when (prompt) {
+internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
         who = "Действий этой ночью нет",
@@ -584,15 +590,16 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, names: SeatNam
     }
 
     is NightPrompt.Individual -> {
-        val action = catalog.role(prompt.step.roleId).abilities[prompt.step.abilityIndex].action
+        val ability = catalog.role(prompt.step.roleId).abilities[prompt.step.abilityIndex]
+        val action = ability.action
         NightCopy(
             wakeVerb = wakeVerb(singular = true),
             who = prompt.roleName,
             action = actionLabel(action, singular = true),
             actionTail = buildString {
-                // Кто именно из носителей роли встал сейчас — имя, а не номер (§9г):
-                // где он сидит, сетка под репликой показывает подсвеченной плиткой.
-                append(names.nominative(prompt.actorSeat))
+                // Частота, а не имя действующего: имя реплика над подписью уже назвала,
+                // а «один раз за партию» ведущий иначе держит в голове весь вечер (§7).
+                append(cadenceLabel(ability.cadence))
                 if (prompt.total > 1) {
                     append(" · ")
                     append(prompt.position)
@@ -616,10 +623,16 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, names: SeatNam
  * цвет на плитке.
  *
  * Фракция появляется на плитке **двумя способами, и оба временные**: линейкой по нижнему краю
- * у того, кто действует на этом шаге ([SeatTile.actingColor], он независим от `faction`),
+ * у тех, кто действует на этом шаге ([SeatTile.actingColor], он независим от `faction`),
  * и ответом проверки — на той плитке, которую только что проверили. Открытый стол живёт
  * на доске, в разборе ночи и на конце партии: доска и разбор — для ведущего, конец партии —
  * для всех.
+ *
+ * **Линейку получает группа, а не одиночка** (`actingRulerShown`, §6). На шаге телохранителя
+ * действующий один, его уже назвала реплика, и линейка сообщала бы то же третий раз — на
+ * плитке, которая в этот момент несёт своё состояние: себя не защищают, значит она
+ * недопустимая цель. Здесь решается только «кому цвет вообще класть»; спор линейки
+ * с состоянием разбирает `seatTileInk`.
  *
  * `roleName` при этом остаётся: он рисуется только под долгим нажатием и исчезает
  * при отпускании (§5), то есть его показывают, а не оставляют висеть.
@@ -656,6 +669,8 @@ internal fun tilesFor(
         }
     }
 
+    val ruler = actingRulerShown(actingSeats.size)
+
     return players.sortedBy { it.seat.value }.map { player ->
         val role = player.roleId?.let(catalog::role)
         SeatTile(
@@ -664,7 +679,7 @@ internal fun tilesFor(
             dead = !player.alive,
             eligible = player.alive && player.seat in allowed,
             selected = chosen == player.seat,
-            actingColor = if (actingFaction != null && player.seat in actingSeats) {
+            actingColor = if (ruler && actingFaction != null && player.seat in actingSeats) {
                 factionColor(actingFaction, colors)
             } else {
                 null

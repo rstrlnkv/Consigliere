@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
+import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
@@ -245,8 +246,8 @@ private fun AbilityForm(
         Choices(
             label = "Как часто",
             options = listOf(
-                Cadence.EVERY_NIGHT to "Каждую ночь",
-                Cadence.ONCE_PER_GAME to "Один раз за партию",
+                Cadence.EVERY_NIGHT to cadenceLabel(Cadence.EVERY_NIGHT).replaceFirstChar { it.uppercase() },
+                Cadence.ONCE_PER_GAME to cadenceLabel(Cadence.ONCE_PER_GAME).replaceFirstChar { it.uppercase() },
             ),
             selected = ability.cadence,
             onSelect = { onChange(ability.copy(cadence = it)) },
