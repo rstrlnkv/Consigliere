@@ -49,6 +49,10 @@ import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.night.PhaseColumn
+import me.strlnkv.mafia.app.night.PhaseRibbon
+import me.strlnkv.mafia.app.night.RIBBON_SAMPLE
+import me.strlnkv.mafia.app.night.RibbonTitleStyle
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
@@ -134,21 +138,45 @@ fun VoteScreen(
                         )
                     }
 
+                    // Лента кругов — один и тот же индикатор на все три состояния дня, как
+                    // лента фаз на все шаги ночи (макет 11). Круг остаётся текущим и на экране
+                    // исхода: ведущий смотрит на результат этого круга, а не на пустоту после.
+                    val circles = VoteRhythm.circles(
+                        runoff = ui.runoff,
+                        raiseAllReached = ui.raiseAllAsked,
+                        finished = ui.finished,
+                    )
+                    val ribbon = ribbonSlot(
+                        rememberTextMeasurer(),
+                        LocalDensity.current,
+                        screenWidth - VoteRhythm.SCREEN_PAD * 2,
+                    )
+
                     when {
-                        ui.finished -> Outcome(
-                            ui = ui,
-                            names = names,
-                            onCancel = onCancel,
-                            onContinue = onContinue,
-                        )
-                        ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
+                        ui.finished -> {
+                            VoteRibbon(columns = circles, height = ribbon)
+                            Outcome(
+                                ui = ui,
+                                names = names,
+                                onCancel = onCancel,
+                                onContinue = onContinue,
+                            )
+                        }
+                        ui.awaitingRaiseAll -> {
+                            VoteRibbon(columns = circles, height = ribbon)
+                            RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
+                        }
+                        // Круг ленту рисует сам: только у него есть сетка, у которой лента
+                        // забирает высоту, и только он умеет её отдать (`showRibbon`).
                         else -> Round(
                             day = day,
                             ui = ui,
                             players = players,
+                            circles = circles,
                             available = available,
                             screenWidth = screenWidth,
                             onPick = { picking = it },
+                            onSetVoters = onSetVoters,
                             onFinishRound = onFinishRound,
                             skipMissed = skipMissed,
                             onAskSkip = {
@@ -203,10 +231,12 @@ private fun ColumnScope.Round(
     day: Int,
     ui: VoteUiState,
     players: List<PlayerState>,
+    circles: List<PhaseColumn>,
     /** Высота **всего экрана**, а не остатка: ею же живёт лестница мастера ночи (§7а). */
     available: Dp,
     screenWidth: Dp,
     onPick: (SeatNo) -> Unit,
+    onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
     onFinishRound: () -> Unit,
     skipMissed: Int?,
     onAskSkip: () -> Unit,
@@ -271,6 +301,7 @@ private fun ColumnScope.Round(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (fit.showRibbon) VoteRibbon(columns = circles, height = slots.ribbon)
         // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
         // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
         // а если замер промахнулся, текст выйдет за него целым и видимым.
@@ -293,6 +324,22 @@ private fun ColumnScope.Round(
                 style = VoteRhythm.scoreStyle(LocalGameTypeScale.current),
                 color = LocalMafiaColors.current.textDim,
             )
+        }
+        // Третья строка шапки — вопрос, как у мастера ночи и у обоих листов дня. Слот у неё
+        // один на все круги: строка не меняется, и расти ей неоткуда, кроме масштаба.
+        if (fit.showQuestion) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = VoteRhythm.GAP_ABOVE_QUESTION)
+                    .heightIn(min = slots.question),
+            ) {
+                Text(
+                    text = VoteRhythm.QUESTION,
+                    style = LocalGameTypeScale.current.question,
+                    color = LocalMafiaColors.current.textDim,
+                )
+            }
         }
         // Слота под предупреждение «голосов больше, чем игроков за столом» здесь нет:
         // с этого экрана его **нельзя получить**. Голоса вводят поимённо, `castVote`
@@ -351,12 +398,88 @@ private fun ColumnScope.Round(
         }
     }
 
+    if (fit.showUndo) {
+        UndoRow(ui = ui, height = slots.undoRow, onSetVoters = onSetVoters)
+    }
+
     RoundButtons(
         inRow = fit.buttonsInRow,
         skipOffered = ui.skipOffered,
         onFinishRound = onFinishRound,
         onAskSkip = onAskSkip,
     )
+}
+
+/**
+ * Лента кругов дня — тот же `PhaseRibbon`, что держит шаги ночи.
+ *
+ * Поля она рисует себе сама, и здесь их ноль: колонка экрана уже отступила на 24 dp,
+ * а отступ от отступа сдвинул бы ленту относительно заголовка под ней.
+ *
+ * `headsOnly` тут не выбор раскладки, а факт: у круга голосования нет ролей, которые можно
+ * было бы показать под заголовком, — и полоса ролей поэтому нулевая. Ступень ленты «только
+ * заголовки», которой ночь платит на низком экране, дню отдавать нечего: он на ней стоит
+ * с самого начала.
+ */
+@Composable
+private fun VoteRibbon(columns: List<PhaseColumn>, height: Dp) {
+    PhaseRibbon(
+        columns = columns,
+        headsOnly = true,
+        rolesHeight = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = VoteRhythm.GAP_ABOVE_RIBBON)
+            .height(height),
+        sidePad = 0.dp,
+    )
+}
+
+/**
+ * Сколько рук записано — и как снять последнюю.
+ *
+ * **Кнопка снимает один голос, а не круг.** «Отменить голосование» на экране исхода
+ * пересчитывает день заново; эта возвращает к неголосовавшим одно место — то, чью руку
+ * записали последней. Просчёт случается в момент, а не через три места, и путь к нему
+ * должен быть в одно нажатие, а не в четыре (открыть кандидата, найти место, снять
+ * отметку, подтвердить).
+ *
+ * **Снятие идёт тем же `onSetVoters`, каким шла отметка.** Второго пути записи голоса
+ * заводить нельзя: контроллер и так умеет «вот полный список рук за этого кандидата»,
+ * и снятие — это тот же список без одного места. Отдельный `retractVote` наружу дал бы
+ * два способа менять один и тот же круг, и разойтись они смогли бы молча.
+ *
+ * Кнопки нет, пока снимать нечего, а **ряд стоит всегда**: пропадающий ряд двигал бы сетку
+ * под пальцем ведущего ровно в тот момент, когда он подаёт первый голос.
+ */
+@Composable
+private fun ColumnScope.UndoRow(
+    ui: VoteUiState,
+    height: Dp,
+    onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
+) {
+    val last = ui.lastBallot
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = VoteRhythm.GAP_ABOVE_BUTTON)
+            .heightIn(min = height),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = VoteRhythm.castLine(ui.ballots.size, ui.alive.size),
+            style = VoteRhythm.castStyle,
+            color = LocalMafiaColors.current.textDim,
+        )
+        if (last != null) {
+            MafiaOutlinedButton(
+                text = VoteRhythm.UNDO_VOTE,
+                onClick = { onSetVoters(last.second, ui.votersFor(last.second).toSet() - last.first) },
+                size = MafiaButtonSize.XS,
+            )
+        }
+    }
 }
 
 /** Чего не хватило городу в последней попытке отказаться. Пусто, пока попытки не было. */
@@ -451,6 +574,16 @@ private fun buttonLabel(measurer: TextMeasurer, density: Density, width: Dp): Dp
 }
 
 /**
+ * Полоса ленты кругов по замеру её заголовка.
+ *
+ * Меряется **тем же стилем и тем же образцом, что и лента ночи** (`RibbonTitleStyle`,
+ * `RIBBON_SAMPLE`), а складывается тем же кодом (`VoteRhythm.ribbonSlot`). Лента одна
+ * на день и ночь, и второй способ посчитать её высоту разошёлся бы с первым молча.
+ */
+private fun ribbonSlot(measurer: TextMeasurer, density: Density, width: Dp): Dp =
+    VoteRhythm.ribbonSlot(measuredTextHeight(measurer, density, RibbonTitleStyle, RIBBON_SAMPLE, width))
+
+/**
  * Замеры шапки круга — все разом и по одному месту.
  *
  * Отдельной функцией потому, что считается дважды: раз при этом системном масштабе и раз
@@ -472,6 +605,16 @@ private fun roundSlots(
     // Ширмы больше нет, и вычитать из строки дня нечего: она получает всю ширину.
     // Замер под неё остаётся — «День 1 · голосование» на 320 dp при масштабе 1.5 всё равно
     // может встать в два ряда, и слот обязан это выдержать.
+    // Ширина, на которой рисуется «Отдано N из M»: ряд она делит с кнопкой снятия,
+    // и мерить строку по всему экрану значило бы недосчитать ряда. Ширина кнопки —
+    // её подпись плюс собственные поля, то есть ровно то, чем она встанет.
+    val undoButton = measuredTextWidth(
+        measurer,
+        density,
+        mafiaButtonTextStyle(MafiaButtonSize.XS, filled = false),
+        VoteRhythm.UNDO_VOTE,
+    ) + MafiaButtonSize.XS.padding * 2
+    val castRoom = (width - undoButton - VoteRhythm.BUTTON_GAP).coerceAtLeast(0.dp)
     return VoteRhythm.RoundSlots(
         dayRow = VoteRhythm.dayRowHeight(
             measuredTextHeight(
@@ -482,6 +625,7 @@ private fun roundSlots(
                 width,
             ),
         ),
+        ribbon = ribbonSlot(measurer, density, width),
         title = VoteRhythm.titleSlot(title, seats) { text ->
             measuredTextHeight(measurer, density, scale.cue, text, width)
         },
@@ -492,6 +636,12 @@ private fun roundSlots(
         score = VoteRhythm.scoreSlot(score, seats) { text ->
             measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
         },
+        question = measuredTextHeight(measurer, density, scale.question, VoteRhythm.QUESTION, width),
+        undoRow = VoteRhythm.undoRowHeight(
+            VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats) { text ->
+                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, castRoom)
+            },
+        ),
         missedSkip = if (skipOffered) {
             VoteRhythm.missedSkipSlot(seats) { text ->
                 measuredTextHeight(measurer, density, MafiaType.body, text, width)

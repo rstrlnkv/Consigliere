@@ -363,4 +363,67 @@ class VoteViewModelTest {
         assertEquals(Phase.Day(1), s.state.value.phase)
         assertTrue(s.events.none { it is GameEvent.VoteSkipped })
     }
+    /**
+     * **«Отменить голос» снимает ровно одну руку и ровно ту, что записана последней.**
+     *
+     * Экран делает это тем же `setVoters`, каким руки и отмечались, — второго пути записи
+     * голоса в круг нет. Проверка повторяет его вычисление: последний бюллетень, список
+     * его кандидата без этого места.
+     */
+    @Test
+    fun `the last hand recorded is the one the undo takes back`() = runTest {
+        val vm = VoteViewModel(session())
+
+        vm.setVoters(SeatNo(3), setOf(SeatNo(1), SeatNo(2)))
+        vm.setVoters(SeatNo(4), setOf(SeatNo(5)))
+
+        val last = checkNotNull(vm.ui.lastBallot) { "рука есть, а последней нет" }
+        assertEquals(SeatNo(5) to SeatNo(4), last)
+        assertEquals(3, vm.ui.ballots.size)
+
+        vm.setVoters(last.second, vm.ui.votersFor(last.second).toSet() - last.first)
+
+        assertEquals(2, vm.ui.ballots.size, "снялась не одна рука")
+        assertTrue(SeatNo(5) in vm.ui.remainingVoters, "место не вернулось к неголосовавшим")
+        assertEquals(mapOf(SeatNo(3) to 2), vm.ui.tally, "снятие задело чужого кандидата")
+        assertEquals(SeatNo(2) to SeatNo(3), vm.ui.lastBallot, "последней стала не предыдущая рука")
+    }
+
+    /** Пустой круг снимать нечего — кнопки на экране в этот момент и нет. */
+    @Test
+    fun `an empty round has no last hand to take back`() = runTest {
+        val vm = VoteViewModel(session())
+
+        assertEquals(null, vm.ui.lastBallot)
+        assertEquals(0, vm.ui.ballots.size)
+    }
+
+    /**
+     * **Лента кругов обязана помнить, что город уже спрашивали.** Список кандидатов
+     * пустеет вместе с ответом, и по нему «спросили и ответили» неотличимо от «не спрашивали»;
+     * колонка «Поднимать всех» на экране исхода стояла бы тогда ждущей после того,
+     * как её прошли.
+     */
+    @Test
+    fun `the state remembers the city was asked to raise all`() = runTest {
+        val vm = VoteViewModel(session())
+
+        assertFalse(vm.ui.raiseAllAsked, "никого ещё не спрашивали")
+
+        vm.setVoters(SeatNo(3), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(4), setOf(SeatNo(2)))
+        vm.finishRound()
+        vm.setVoters(SeatNo(3), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(4), setOf(SeatNo(2)))
+        vm.finishRound()
+
+        assertTrue(vm.ui.awaitingRaiseAll, "равенство второй раз — город спрашивают")
+        assertTrue(vm.ui.raiseAllAsked)
+
+        vm.answerRaiseAll(false)
+
+        assertFalse(vm.ui.awaitingRaiseAll, "вопрос закрыт")
+        assertTrue(vm.ui.raiseAllAsked, "а то, что его задавали, забывать нельзя")
+        assertTrue(vm.ui.finished)
+    }
 }
