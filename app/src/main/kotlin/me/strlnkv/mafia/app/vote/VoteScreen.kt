@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +27,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameScreenScale
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatNames
@@ -239,21 +240,19 @@ private fun ColumnScope.Round(
         )
     }
 
-    Button(
+    MafiaButton(
+        text = "Подвести круг",
         onClick = onFinishRound,
-        modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
-    ) {
-        Text("Подвести круг")
-    }
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
 
     // Кнопки нет вовсе, если стол правила не включал: ведущему нечего предлагать городу.
     if (ui.skipOffered) {
-        OutlinedButton(
+        MafiaOutlinedButton(
+            text = "Не голосовать",
             onClick = onAskSkip,
-            modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
-        ) {
-            Text("Не голосовать")
-        }
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
     }
 }
 
@@ -342,13 +341,13 @@ private fun SkipPicker(
         )
 
         Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(56.dp)) {
-                Text("Отмена")
-            }
+            MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Button(onClick = { onConfirm(chosen) }, modifier = Modifier.weight(1f).height(56.dp)) {
-                Text("Подвести · ${chosen.size}")
-            }
+            MafiaButton(
+                text = "Подвести · ${chosen.size}",
+                onClick = { onConfirm(chosen) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
     }
@@ -428,13 +427,13 @@ private fun VoterPicker(
         )
 
         Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(56.dp)) {
-                Text("Отмена")
-            }
+            MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Button(onClick = { onConfirm(chosen) }, modifier = Modifier.weight(1f).height(56.dp)) {
-                Text("Готово · ${chosen.sumOf { ui.weights[it] ?: 1 }}")
-            }
+            MafiaButton(
+                text = "Готово · ${chosen.sumOf { ui.weights[it] ?: 1 }}",
+                onClick = { onConfirm(chosen) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
     }
@@ -456,13 +455,23 @@ private fun ColumnScope.RaiseAllQuestion(
         )
     }
     Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        Button(onClick = { onAnswer(true) }, modifier = Modifier.weight(1f).height(96.dp)) {
-            Text("Да", style = MafiaType.cue)
-        }
+        // Ступень L — единственная её кнопка в приложении: рост 96 стоял здесь и до
+        // лесенки, только своим числом и с кеглем реплики. Кегль теперь тоже ступени —
+        // 22 вместо 34: лесенка держит высоту и кегль одной парой, и вынуть из неё
+        // половину значило бы завести шкалу, которой никто не следует (§4).
+        MafiaButton(
+            text = "Да",
+            onClick = { onAnswer(true) },
+            size = MafiaButtonSize.L,
+            modifier = Modifier.weight(1f),
+        )
         Spacer(Modifier.width(12.dp))
-        OutlinedButton(onClick = { onAnswer(false) }, modifier = Modifier.weight(1f).height(96.dp)) {
-            Text("Нет", style = MafiaType.cue)
-        }
+        MafiaOutlinedButton(
+            text = "Нет",
+            onClick = { onAnswer(false) },
+            size = MafiaButtonSize.L,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -489,13 +498,19 @@ private fun ColumnScope.Outcome(
         }
     }
     Row(modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-            Text("отменить голосование", style = MafiaType.label)
-        }
+        // S — тот же рост, что у этой подписи в мастере ночи: отмена там и отмена здесь
+        // это одно действие, и разной высоты у него быть не должно. Две строки — не
+        // украшение: на узком телефоне половина ряда не держит подпись в одну, и обрезать
+        // её было бы хуже, чем дать ряду вырасти.
+        MafiaOutlinedButton(
+            text = "отменить голосование",
+            onClick = onCancel,
+            size = MafiaButtonSize.S,
+            maxLines = 2,
+            modifier = Modifier.weight(1f),
+        )
         Spacer(Modifier.width(12.dp))
-        Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) {
-            Text("Дальше")
-        }
+        MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.weight(1f))
     }
 }
 
