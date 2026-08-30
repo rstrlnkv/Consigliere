@@ -150,9 +150,10 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .subslot{height:18px;flex:0 0 18px;margin-top:8px;overflow:hidden;}
 .subslot>*{display:block;width:100%;min-width:0;line-height:18px;}
 .qslot{height:26px;flex:0 0 26px;margin-top:28px;overflow:hidden;}
-.qslot.wide{height:48px;flex:0 0 48px;}
-.qslot.ansline{display:flex;align-items:center;gap:12px;}
-.qslot.ansline .ans{font-size:26px;line-height:30px;font-weight:600;letter-spacing:-.005em;}
+.qslot.ansline{display:flex;align-items:center;gap:9px;}
+.qslot.ansline>*{width:auto;flex:0 0 auto;display:block;}
+.qslot.ansline .ans{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:clip;}
+.qslot.ansline .ans{font-size:20px;line-height:26px;font-weight:500;color:var(--bone);}
 .qslot.ansline svg{flex:0 0 auto;}
 .qslot>*{display:block;width:100%;min-width:0;}
 
@@ -848,7 +849,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
           <div class="subslot"><span class="act-l"><b>Стреляет</b> <span></span></span></div>
-          <div class="qslot wide ansline"><svg width="12.5" height="12.5" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg><span class="ans">Крёстный</span></div>
+          <div class="qslot ansline"><svg width="12.5" height="12.5" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg><span class="ans">Крёстный</span></div>
           <div class="spacer"></div>
           <div class="grid">
             <div class="tile"><span class="sn">1</span><span class="nm">Аня</span></div>
@@ -1000,7 +1001,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Шериф</div></div>
           <div class="subslot"><span class="act-l"><b>Проверяет</b> <span>· один раз за ночь</span></span></div>
-          <div class="qslot wide ansline"><svg width="22.5" height="22.5" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg><span class="ans">Мафии нет</span></div>
+          <div class="qslot ansline"><svg width="12.5" height="12.5" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg><span class="ans">Мафии нет</span></div>
           <div class="spacer"></div>
           <div class="grid">
             <div class="tile"><span class="sn">1</span><span class="nm">Аня</span><span class="actbar" style="background:#FF7A5C"></span></div>
@@ -1037,7 +1038,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Шериф</div></div>
           <div class="subslot"><span class="act-l"><b>Проверяет</b> <span>· один раз за ночь</span></span></div>
-          <div class="qslot wide ansline"><svg width="22.5" height="22.5" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg><span class="ans">Мафия</span></div>
+          <div class="qslot ansline"><svg width="12.5" height="12.5" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg><span class="ans">Мафия</span></div>
           <div class="spacer"></div>
           <div class="grid">
             <div class="tile"><span class="sn">1</span><span class="nm">Аня</span><span class="actbar" style="background:#FF7A5C"></span></div>
@@ -1074,7 +1075,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Дон</div></div>
           <div class="subslot"><span class="act-l"><b>Ищет шерифа</b> <span>· один раз за ночь</span></span></div>
-          <div class="qslot wide ansline"><span class="ans">Не шериф</span></div>
+          <div class="qslot ansline"><span class="ans">Не шериф</span></div>
           <div class="spacer"></div>
           <div class="grid">
             <div class="tile"><span class="sn">1</span><span class="nm">Аня</span><span class="actbar" style="background:#FF7A5C"></span></div>

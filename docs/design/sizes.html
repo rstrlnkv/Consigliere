@@ -61,7 +61,7 @@ tr:last-child td{border-bottom:none;}
 .qslot{overflow:hidden;flex:0 0 auto;font-size:20px;line-height:26px;color:var(--dim);}
 .grid{display:grid;flex:0 0 auto;}
 .grid.scroll{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,#000 88%,transparent 100%);}
-.qslot.ans{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:600;color:var(--bone);}
+.qslot.ans{display:flex;align-items:center;gap:9px;font-weight:500;color:var(--bone);}
 .qslot.ans .fm{line-height:0;}
 .tile{position:relative;border-radius:16px;border:1px solid var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;}
 .tile .fm{position:absolute;top:6px;left:6px;line-height:0;}
@@ -152,7 +152,7 @@ tr:last-child td{border-bottom:none;}
   function plan(W,H,nav,N,check){
     var top=24, bot=(nav==='жесты')?24:48, avail=H-top-bot;
     var compact=avail<640;
-    var cue=compact?64:76, sub=compact?16:18, q=check?48:(compact?22:26), gapTop=12;
+    var cue=compact?64:76, sub=compact?16:18, q=compact?22:26, gapTop=12;
     var base=355-(76+18+26)+(cue+sub+q)+gapTop;
     var contentW=Math.min(W,528)-48;
     var cols=(N>9)?4:3;
@@ -211,7 +211,7 @@ tr:last-child td{border-bottom:none;}
        '<div class="cue-who" style="font-size:'+(p.compact?28:34)+'px;line-height:'+(p.cue/2)+'px">Мафия</div></div>';
     h+='<div class="subslot" style="height:'+p.sub+'px;flex:0 0 '+p.sub+'px;font-size:'+(p.compact?12:13)+'px;line-height:'+p.sub+'px">Стреляет</div>';
     h+=p.check
-        ? '<div class="qslot ans" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px"><span class="fm">'+MARK.red+'</span><span>Мафии нет</span></div>'
+        ? '<div class="qslot ans" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px;font-size:'+(p.compact?17:20)+'px;line-height:'+p.q+'px"><span class="fm">'+MARK.red+'</span><span>Мафии нет</span></div>'
         : '<div class="qslot" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px;font-size:'+(p.compact?17:20)+'px;line-height:'+p.q+'px">Кого стреляют?</div>';
     h+='<div class="spacer"></div>';
 
