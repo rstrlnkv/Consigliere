@@ -162,8 +162,11 @@ private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
                     color = LocalMafiaColors.current.textDim,
                 )
             }
+            // Число моноширинное, знак процента — нет: см. `percentFigure`. Табличная
+            // ширина нужна цифрам, чтобы они не дёргались под пальцем, а неразрывный
+            // пробел в моноширине занимал целую ячейку и оставлял провал шириной с цифру.
             Text(
-                text = "${brightnessPercent(position)}\u00A0%",
+                text = percentFigure(brightnessPercent(position)),
                 style = MafiaType.count,
                 color = LocalMafiaColors.current.text,
             )
