@@ -126,11 +126,14 @@ fun SeatGrid(
     form: SeatGridForm? = null,
 ) {
     val colors = LocalMafiaColors.current
+    // Поле, которое занимает сверху номер места, — по замеру, один раз на всю сетку.
+    // Цифры Plex Mono табличные, все одной высоты, и мерить достаточно одну.
+    val marks = rememberSeatTileMarks()
     BoxWithConstraints(modifier = modifier) {
         val plan = form ?: seatGridForm(tiles.size, maxWidth, maxHeight)
 
         if (plan.sideScroll) {
-            SideScrollGrid(tiles = tiles, form = plan, onTap = onTap)
+            SideScrollGrid(tiles = tiles, form = plan, marks = marks, onTap = onTap)
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(plan.columns),
@@ -141,7 +144,13 @@ fun SeatGrid(
                     .align(Alignment.TopCenter),
             ) {
                 items(tiles, key = { it.seatNo.value }) { tile ->
-                    SeatTileView(tile = tile, width = plan.tileWidth, height = plan.tileHeight, onTap = onTap)
+                    SeatTileView(
+                        tile = tile,
+                        width = plan.tileWidth,
+                        height = plan.tileHeight,
+                        marks = marks,
+                        onTap = onTap,
+                    )
                 }
             }
         }
@@ -188,7 +197,12 @@ private val BOTTOM_FEATHER = 12.dp
  * списка**, а тут за краем есть ещё места.
  */
 @Composable
-private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (SeatNo) -> Unit) {
+private fun SideScrollGrid(
+    tiles: List<SeatTile>,
+    form: SeatGridForm,
+    marks: SeatTileMarks,
+    onTap: (SeatNo) -> Unit,
+) {
     val colors = LocalMafiaColors.current
 
     Box(modifier = Modifier.fillMaxWidth().clipToBounds()) {
@@ -214,6 +228,7 @@ private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (Se
                                     tile = tiles[index],
                                     width = form.tileWidth,
                                     height = form.tileHeight,
+                                    marks = marks,
                                     onTap = onTap,
                                 )
                             }
@@ -238,7 +253,13 @@ private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (Se
 private val FEATHER = 40.dp
 
 @Composable
-private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) -> Unit) {
+private fun SeatTileView(
+    tile: SeatTile,
+    width: Dp,
+    height: Dp,
+    marks: SeatTileMarks,
+    onTap: (SeatNo) -> Unit,
+) {
     val colors = LocalMafiaColors.current
     val ink = seatTileInk(seatState(tile), colors)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
@@ -279,9 +300,9 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
         )
 
         if (tile.count != null) {
-            VotingFace(tile = tile, ink = ink, width = width, colors = colors)
+            VotingFace(tile = tile, ink = ink, width = width, height = height, marks = marks, colors = colors)
         } else {
-            NightFace(tile = tile, ink = ink, width = width)
+            NightFace(tile = tile, ink = ink, width = width, height = height, marks = marks)
         }
 
         if (ink.diagonal) {
@@ -344,8 +365,14 @@ private fun BoxScope.ActingRuler(color: Color) {
  * ([SeatNumberMark]), зеркально знаку фракции.
  */
 @Composable
-private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp, height: Dp, marks: SeatTileMarks) {
+    Box(
+        // Имя не встаёт под номер: на плитке, зажатой полом касания, оно центрируется
+        // в том, что осталось под ним. На высокой плитке отступ равен нулю, и нарисованная
+        // раскладка не двигается ни на dp (§6, `SeatNameRule.nameTop`).
+        modifier = Modifier.fillMaxSize().padding(top = marks.nameTop(height)),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = false)
             if (tile.note != null) {
@@ -365,9 +392,19 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
  * телефоне.
  */
 @Composable
-private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: MafiaColors) {
+private fun VotingFace(
+    tile: SeatTile,
+    ink: SeatTileInk,
+    width: Dp,
+    height: Dp,
+    marks: SeatTileMarks,
+    colors: MafiaColors,
+) {
     val count = tile.count ?: 0
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(top = marks.nameTop(height)),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 // Прочерк, а не «0»: ноль голосов — это отсутствие, и оно не должно
@@ -385,6 +422,40 @@ private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: Mafi
             if (tile.note != null) {
                 Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
             }
+        }
+    }
+}
+
+/**
+ * Что плитка знает о своих метках: сколько сверху занимает номер и во сколько встаёт имя.
+ *
+ * Оба числа — **замер, а не кегль, умноженный на масштаб**: кривая системного масштаба
+ * нелинейна и принадлежит Compose, а не платформе, — крупные кегли на ней почти не растут,
+ * мелкие растут в полтора раза. Номер и имя стоят на мелких ступенях, то есть растут
+ * сильно, а плитка при этом стоит на полу касания и не растёт вовсе. Отсюда и наезд.
+ */
+data class SeatTileMarks(val numberBand: Dp, val nameHeight: Dp) {
+    fun nameTop(tileHeight: Dp): Dp = SeatNameRule.nameTop(tileHeight, numberBand, nameHeight)
+}
+
+/**
+ * Метки плитки при текущей шкале и системном масштабе. Меряются один раз на всю сетку:
+ * цифры Plex Mono табличные, а имя набрано одной ступенью на всех плитках.
+ */
+@Composable
+private fun rememberSeatTileMarks(): SeatTileMarks {
+    val scale = LocalGameTypeScale.current
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(measurer, density, scale) {
+        with(density) {
+            SeatTileMarks(
+                numberBand = SeatNameRule.NUMBER_TOP +
+                    measurer.measure("8", SeatTileType.number(scale), density = this)
+                        .size.height.toDp(),
+                nameHeight = measurer.measure("Ару", SeatTileType.name(scale), density = this)
+                    .size.height.toDp(),
+            )
         }
     }
 }
