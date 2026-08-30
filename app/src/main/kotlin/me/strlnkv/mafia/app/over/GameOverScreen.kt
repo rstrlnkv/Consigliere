@@ -14,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,7 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.factionColor
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
@@ -66,7 +67,7 @@ fun GameOverScreen(
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Column(modifier = Modifier.fillMaxWidth().alpha(appear)) {
-            Text(text = "Партия окончена", style = MafiaType.label, color = MafiaColors.textDim)
+            Text(text = "Партия окончена", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
             Text(
                 text = winnerLine(win),
                 style = MafiaType.result,
@@ -78,14 +79,14 @@ fun GameOverScreen(
         Text(
             text = "все роли",
             style = MafiaType.label,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 24.dp),
         )
 
         LazyColumn(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
             items(fates, key = { it.seat.value }) { fate ->
                 FateRow(fate)
-                HorizontalDivider(color = MafiaColors.hairline)
+                HorizontalDivider(color = LocalMafiaColors.current.hairline)
             }
         }
 
@@ -109,5 +110,7 @@ internal fun winnerLine(win: WinState): String = when (win) {
     WinState.Continue -> "Партия не окончена"
 }
 
+@Composable
+@ReadOnlyComposable
 internal fun winnerColor(win: WinState): Color =
-    if (win is WinState.Won) factionColor(win.faction) else MafiaColors.text
+    if (win is WinState.Won) factionColor(win.faction) else LocalMafiaColors.current.text

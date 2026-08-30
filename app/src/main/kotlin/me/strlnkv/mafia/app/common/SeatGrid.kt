@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
@@ -97,19 +99,20 @@ fun SeatGrid(
 
 @Composable
 private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
+    val colors = LocalMafiaColors.current
     val hole = tile.dead || !tile.eligible
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
 
-    val background = if (tile.selected) MafiaColors.text else Color.Transparent
+    val background = if (tile.selected) colors.text else Color.Transparent
     val numberColor = when {
-        tile.selected -> MafiaColors.ground
-        hole -> MafiaColors.textInert
-        else -> MafiaColors.text
+        tile.selected -> colors.ground
+        hole -> colors.textInert
+        else -> colors.text
     }
     val nameColor = when {
-        tile.selected -> MafiaColors.ground
-        hole -> MafiaColors.textInert
-        else -> MafiaColors.textDim
+        tile.selected -> colors.ground
+        hole -> colors.textInert
+        else -> colors.textDim
     }
 
     var tileModifier = Modifier
@@ -117,7 +120,7 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
         .height(height)
         .background(background, RoundedCornerShape(8.dp))
     if (!hole && !tile.selected) {
-        tileModifier = tileModifier.border(1.dp, MafiaColors.border, RoundedCornerShape(8.dp))
+        tileModifier = tileModifier.border(1.dp, colors.border, RoundedCornerShape(8.dp))
     }
     if (!hole) {
         tileModifier = tileModifier.pointerInput(tile.seatNo) {
@@ -136,7 +139,7 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
         if (tile.faction != null && !hole) {
             FactionGlyph(
                 faction = tile.faction,
-                color = if (tile.selected) MafiaColors.ground else factionColor(tile.faction),
+                color = if (tile.selected) colors.ground else factionColor(tile.faction),
                 modifier = Modifier.padding(6.dp).align(Alignment.TopStart),
             )
         }
@@ -154,7 +157,7 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
                         color = numberColor,
                     )
                     if (tile.name.isNotBlank()) {
-                        Text(text = tile.name, style = MafiaType.seatName, color = nameColor, maxLines = 1)
+                        Text(text = tile.name, style = MafiaType.label, color = nameColor, maxLines = 1)
                     }
                     if (tile.note != null) {
                         Text(text = tile.note, style = MafiaType.micro, color = nameColor, maxLines = 1)
@@ -164,9 +167,9 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
                     text = if (tile.count > 0) tile.count.toString() else "—",
                     style = MafiaType.count,
                     color = when {
-                        tile.selected -> MafiaColors.ground
-                        tile.count > 0 -> MafiaColors.text
-                        else -> MafiaColors.textInert
+                        tile.selected -> colors.ground
+                        tile.count > 0 -> colors.text
+                        else -> colors.textInert
                     },
                 )
             }
@@ -175,7 +178,7 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(text = tile.seatNo.value.toString(), style = MafiaType.seatNumber, color = numberColor)
                     if (tile.name.isNotBlank()) {
-                        Text(text = tile.name, style = MafiaType.seatName, color = nameColor, maxLines = 1)
+                        Text(text = tile.name, style = MafiaType.label, color = nameColor, maxLines = 1)
                     }
                     if (tile.note != null) {
                         Text(text = tile.note, style = MafiaType.micro, color = nameColor, maxLines = 1)
@@ -187,7 +190,7 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
         if (tile.dead) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawLine(
-                    color = MafiaColors.textInert.copy(alpha = 0.4f),
+                    color = colors.textInert.copy(alpha = 0.4f),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height),
                     strokeWidth = 1.dp.toPx(),
@@ -210,10 +213,10 @@ private fun SeatTileView(tile: SeatTile, height: Dp, onTap: (SeatNo) -> Unit) {
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
-                    .background(MafiaColors.raised, RoundedCornerShape(4.dp))
+                    .background(colors.raised, RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             ) {
-                Text(text = tile.roleName, style = MafiaType.micro, color = MafiaColors.text)
+                Text(text = tile.roleName, style = MafiaType.micro, color = colors.text)
             }
         }
     }
@@ -241,8 +244,17 @@ fun FactionGlyph(faction: Faction, modifier: Modifier = Modifier, color: Color =
     }
 }
 
-fun factionColor(faction: Faction): Color = when (faction) {
-    Faction.RED -> MafiaColors.factionRed
-    Faction.BLACK -> MafiaColors.factionBlack
-    Faction.NEUTRAL -> MafiaColors.factionNeutral
+fun factionColor(faction: Faction, colors: MafiaColors): Color = when (faction) {
+    Faction.RED -> colors.factionRed
+    Faction.BLACK -> colors.factionBlack
+    Faction.NEUTRAL -> colors.factionNeutral
 }
+
+/**
+ * Та же таблица для вызова из композиции. Перегрузка, а не единственная `@Composable`-версия:
+ * цвет фракции считают и вне композиции — там, где из состояния партии собирается список
+ * плиток, — и `@Composable` заставила бы пометить этой аннотацией чистое преобразование данных.
+ */
+@Composable
+@ReadOnlyComposable
+fun factionColor(faction: Faction): Color = factionColor(faction, LocalMafiaColors.current)

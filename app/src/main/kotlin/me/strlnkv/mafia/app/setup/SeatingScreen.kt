@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.ClubPlayer
 import kotlin.math.abs
@@ -73,11 +73,11 @@ fun SeatingScreen(
         Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Рассадка", style = MafiaType.cue, color = MafiaColors.text)
+                    Text(text = "Рассадка", style = MafiaType.cue, color = LocalMafiaColors.current.text)
                     Text(
                         text = "рассажено ${state.seatedCount} из ${state.requiredCount}",
                         style = MafiaType.label,
-                        color = MafiaColors.textDim,
+                        color = LocalMafiaColors.current.textDim,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -92,7 +92,7 @@ fun SeatingScreen(
                 Text(
                     text = message,
                     style = MafiaType.body,
-                    color = MafiaColors.warn,
+                    color = LocalMafiaColors.current.warn,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -126,7 +126,7 @@ fun SeatingScreen(
                         onMoveUp = { if (index > 0) onMove(index, index - 1) },
                         onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
                     )
-                    HorizontalDivider(color = MafiaColors.hairline)
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
 
@@ -233,7 +233,7 @@ private fun TableView(
                                 fontSize = (TableSchema.NAME_SIZE_SP * scale).sp,
                                 lineHeight = (14f * scale).sp,
                             ),
-                            color = MafiaColors.textDim,
+                            color = LocalMafiaColors.current.textDim,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(top = (2f * scale).dp),
@@ -269,7 +269,7 @@ private fun TableSurface(shape: TableShape, scale: Float) {
         modifier = Modifier
             .offset(x = (70f * scale).dp, y = (top * scale).dp)
             .size((220f * scale).dp, ((bottom - top) * scale).dp)
-            .border(1.dp, MafiaColors.hairline, RoundedCornerShape((24f * scale).dp)),
+            .border(1.dp, LocalMafiaColors.current.hairline, RoundedCornerShape((24f * scale).dp)),
     )
 }
 
@@ -281,13 +281,14 @@ private fun Chip(
     source: Boolean = false,
     taken: Boolean = false,
 ) {
+    val colors = LocalMafiaColors.current
     val diameter = (TableSchema.CHIP_DP * scale).dp
     Box(
         modifier = modifier
             .size(diameter)
-            .background(if (taken) MafiaColors.text else Color.Transparent, CircleShape)
+            .background(if (taken) colors.text else Color.Transparent, CircleShape)
             .then(
-                if (!taken && !source) Modifier.border(1.dp, MafiaColors.border, CircleShape)
+                if (!taken && !source) Modifier.border(1.dp, colors.border, CircleShape)
                 else Modifier
             ),
         contentAlignment = Alignment.Center,
@@ -296,7 +297,7 @@ private fun Chip(
             Canvas(modifier = Modifier.size(diameter)) {
                 val stroke = 1.dp.toPx()
                 drawCircle(
-                    color = MafiaColors.border,
+                    color = colors.border,
                     radius = size.minDimension / 2 - stroke / 2,
                     style = Stroke(
                         width = stroke,
@@ -314,9 +315,9 @@ private fun Chip(
                 lineHeight = (22f * scale).sp,
             ),
             color = when {
-                taken -> MafiaColors.ground
-                source -> MafiaColors.textInert
-                else -> MafiaColors.text
+                taken -> colors.ground
+                source -> colors.textInert
+                else -> colors.text
             },
         )
     }
@@ -339,7 +340,7 @@ private fun <T> Segmented(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.border(1.dp, MafiaColors.border, RoundedCornerShape(8.dp)),
+        modifier = modifier.border(1.dp, LocalMafiaColors.current.border, RoundedCornerShape(8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { (value, title) ->
@@ -347,7 +348,7 @@ private fun <T> Segmented(
             Box(
                 modifier = Modifier
                     .background(
-                        if (active) MafiaColors.text else Color.Transparent,
+                        if (active) LocalMafiaColors.current.text else Color.Transparent,
                         RoundedCornerShape(8.dp),
                     ),
             ) {
@@ -355,7 +356,7 @@ private fun <T> Segmented(
                     Text(
                         text = title,
                         style = MafiaType.label,
-                        color = if (active) MafiaColors.ground else MafiaColors.textDim,
+                        color = if (active) LocalMafiaColors.current.ground else LocalMafiaColors.current.textDim,
                     )
                 }
             }
@@ -393,7 +394,7 @@ private fun SeatRow(
         Text(
             text = seatNo.toString(),
             style = MafiaType.seatNumber,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
             modifier = Modifier.widthIn(min = 32.dp),
         )
         Spacer(Modifier.width(12.dp))

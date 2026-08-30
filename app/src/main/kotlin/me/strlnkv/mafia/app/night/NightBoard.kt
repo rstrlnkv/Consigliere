@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.PlayerState
@@ -31,10 +31,10 @@ import me.strlnkv.mafia.engine.RoleCatalog
 @Composable
 fun RolesOpenBand(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().height(20.dp).background(MafiaColors.warn),
+        modifier = modifier.fillMaxWidth().height(20.dp).background(LocalMafiaColors.current.warn),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = "роли открыты", style = MafiaType.micro, color = MafiaColors.ground)
+        Text(text = "роли открыты", style = MafiaType.micro, color = LocalMafiaColors.current.ground)
     }
 }
 
@@ -69,8 +69,8 @@ fun NightBoard(
 
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Доска · Ночь $night", style = MafiaType.cue, color = MafiaColors.text, modifier = Modifier.weight(1f))
-                TextButton(onClick = onBack) { Text("Назад", style = MafiaType.label, color = MafiaColors.textDim) }
+                Text(text = "Доска · Ночь $night", style = MafiaType.cue, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
+                TextButton(onClick = onBack) { Text("Назад", style = MafiaType.label, color = LocalMafiaColors.current.textDim) }
             }
 
             LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
@@ -89,7 +89,7 @@ fun NightBoard(
                 Text(
                     text = waitingFor,
                     style = MafiaType.label,
-                    color = MafiaColors.textDim,
+                    color = LocalMafiaColors.current.textDim,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -101,18 +101,18 @@ fun NightBoard(
 private fun BoardSeatRow(player: PlayerState, catalog: RoleCatalog, claims: List<String>) {
     val role = player.roleId?.let(catalog::role)
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = player.seat.value.toString(), style = MafiaType.seatNumber, color = if (player.alive) MafiaColors.text else MafiaColors.textInert)
+        Text(text = player.seat.value.toString(), style = MafiaType.seatNumber, color = if (player.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert)
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
                 text = player.name + (role?.let { " — ${it.name}" } ?: ""),
                 style = MafiaType.body,
-                color = if (player.alive) MafiaColors.text else MafiaColors.textInert,
+                color = if (player.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
             )
             claims.forEach { claim ->
-                Text(text = claim, style = MafiaType.label, color = MafiaColors.textDim)
+                Text(text = claim, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
             }
             if (!player.alive) {
-                Text(text = "мёртв", style = MafiaType.label, color = MafiaColors.textInert)
+                Text(text = "мёртв", style = MafiaType.label, color = LocalMafiaColors.current.textInert)
             }
         }
     }

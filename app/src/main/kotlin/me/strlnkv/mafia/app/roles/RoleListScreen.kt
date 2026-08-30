@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
@@ -45,7 +45,7 @@ fun RoleListScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Роли", style = MafiaType.cue, color = MafiaColors.text)
+        Text(text = "Роли", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
         Button(
             onClick = onCreate,
@@ -67,7 +67,7 @@ fun RoleListScreen(
                         onDuplicate = { onDuplicate(role) },
                         onDelete = { onDelete(role) },
                     )
-                    HorizontalDivider(color = MafiaColors.hairline)
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
 
@@ -80,7 +80,7 @@ fun RoleListScreen(
                     onDuplicate = { onDuplicate(role) },
                     onDelete = null,
                 )
-                HorizontalDivider(color = MafiaColors.hairline)
+                HorizontalDivider(color = LocalMafiaColors.current.hairline)
             }
         }
     }
@@ -91,7 +91,7 @@ private fun SectionTitle(text: String) {
     Text(
         text = text,
         style = MafiaType.label,
-        color = MafiaColors.textDim,
+        color = LocalMafiaColors.current.textDim,
         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
     )
 }
@@ -110,12 +110,12 @@ private fun RoleRow(
                 Text(
                     text = role.name,
                     style = MafiaType.body,
-                    color = if (idle) MafiaColors.textInert else MafiaColors.text,
+                    color = if (idle) LocalMafiaColors.current.textInert else LocalMafiaColors.current.text,
                 )
                 Text(
                     text = describe(role),
                     style = MafiaType.micro,
-                    color = MafiaColors.textDim,
+                    color = LocalMafiaColors.current.textDim,
                 )
             }
             onEdit?.let { TextButton(onClick = it) { Text("Править") } }
@@ -138,9 +138,9 @@ private fun RoleRow(
 @Composable
 private fun ReasonLine(text: String) {
     Row(modifier = Modifier.padding(vertical = 4.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(20.dp).background(MafiaColors.border))
+        Box(modifier = Modifier.width(3.dp).height(20.dp).background(LocalMafiaColors.current.border))
         Spacer(Modifier.width(8.dp))
-        Text(text = text, style = MafiaType.body, color = MafiaColors.text)
+        Text(text = text, style = MafiaType.body, color = LocalMafiaColors.current.text)
     }
 }
 

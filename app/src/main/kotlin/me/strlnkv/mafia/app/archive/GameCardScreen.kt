@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.SpineItem
 import me.strlnkv.mafia.app.over.FateRow
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -54,23 +54,23 @@ fun GameCardScreen(
                     Text(
                         text = card.winner ?: "Партия",
                         style = MafiaType.cue,
-                        color = MafiaColors.text,
+                        color = LocalMafiaColors.current.text,
                     )
                     Text(
                         text = card.outcome,
                         style = MafiaType.body,
-                        color = MafiaColors.textDim,
+                        color = LocalMafiaColors.current.textDim,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Text(
                         text = card.counters,
                         style = MafiaType.micro,
-                        color = MafiaColors.textInert,
+                        color = LocalMafiaColors.current.textInert,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
                 TextButton(onClick = onBack) {
-                    Text("Назад", style = MafiaType.label, color = MafiaColors.textDim)
+                    Text("Назад", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
                 }
             }
         }
@@ -81,14 +81,14 @@ fun GameCardScreen(
             Text(
                 text = "все роли",
                 style = MafiaType.label,
-                color = MafiaColors.textDim,
+                color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 16.dp),
             )
         }
 
         items(card.fates, key = { it.seat.value }) { fate ->
             FateRow(fate)
-            HorizontalDivider(color = MafiaColors.hairline)
+            HorizontalDivider(color = LocalMafiaColors.current.hairline)
         }
 
         item { Column(modifier = Modifier.padding(bottom = 24.dp)) {} }
@@ -109,13 +109,13 @@ private fun LazyListScope.phaseSpine(card: GameCard) {
                 last = index == card.phases.lastIndex && card.finished,
                 modifier = Modifier.padding(top = if (index == 0) 24.dp else 0.dp),
             ) {
-                Text(text = phase.title, style = MafiaType.body, color = MafiaColors.text)
+                Text(text = phase.title, style = MafiaType.body, color = LocalMafiaColors.current.text)
 
                 phase.lines.forEach { line ->
                     Text(
                         text = line,
                         style = MafiaType.micro,
-                        color = MafiaColors.textDim,
+                        color = LocalMafiaColors.current.textDim,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -124,14 +124,14 @@ private fun LazyListScope.phaseSpine(card: GameCard) {
                     Text(
                         text = section.title,
                         style = MafiaType.label,
-                        color = MafiaColors.textInert,
+                        color = LocalMafiaColors.current.textInert,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     section.lines.forEach { line ->
                         Text(
                             text = line,
                             style = MafiaType.micro,
-                            color = MafiaColors.textDim,
+                            color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
@@ -145,7 +145,7 @@ private fun LazyListScope.phaseSpine(card: GameCard) {
             Text(
                 text = "здесь партию оставили — она не доиграна",
                 style = MafiaType.micro,
-                color = MafiaColors.warn,
+                color = LocalMafiaColors.current.warn,
                 modifier = Modifier.padding(start = 32.dp, bottom = 8.dp),
             )
         }

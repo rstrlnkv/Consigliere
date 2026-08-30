@@ -27,7 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -66,7 +66,7 @@ fun RoleEditorScreen(
         Text(
             text = if (draft.editing == null) "Новая роль" else "Роль",
             style = MafiaType.cue,
-            color = MafiaColors.text,
+            color = LocalMafiaColors.current.text,
         )
 
         OutlinedTextField(
@@ -85,7 +85,7 @@ fun RoleEditorScreen(
             value = draft.nameFeminine,
             onValueChange = { onChange(draft.withNameFeminine(it)) },
             label = { Text("Вторая форма имени") },
-            placeholder = { Text("нет", style = MafiaType.body, color = MafiaColors.textInert) },
+            placeholder = { Text("нет", style = MafiaType.body, color = LocalMafiaColors.current.textInert) },
             supportingText = { Text("мирный → мирная", style = MafiaType.micro) },
             textStyle = MafiaType.body,
             singleLine = true,
@@ -124,7 +124,7 @@ fun RoleEditorScreen(
             onSelect = { onChange(draft.withPassive(it)) },
         )
 
-        HorizontalDivider(color = MafiaColors.hairline, modifier = Modifier.padding(top = 24.dp))
+        HorizontalDivider(color = LocalMafiaColors.current.hairline, modifier = Modifier.padding(top = 24.dp))
 
         draft.abilities.forEachIndexed { index, ability ->
             AbilityForm(
@@ -146,7 +146,7 @@ fun RoleEditorScreen(
             Text(
                 text = "Больше двух способностей роль не носит",
                 style = MafiaType.micro,
-                color = MafiaColors.textDim,
+                color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 16.dp),
             )
         }
@@ -178,7 +178,7 @@ private fun AbilityForm(
             Text(
                 text = "Способность ${index + 1}",
                 style = MafiaType.label,
-                color = MafiaColors.textDim,
+                color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onRemove) { Text("Убрать") }
@@ -195,7 +195,7 @@ private fun AbilityForm(
         Text(
             text = consequenceOf(ability.action),
             style = MafiaType.micro,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 4.dp),
         )
 
@@ -244,7 +244,7 @@ private fun AbilityForm(
             onSelect = { onChange(ability.copy(actor = it)) },
         )
 
-        HorizontalDivider(color = MafiaColors.hairline, modifier = Modifier.padding(top = 16.dp))
+        HorizontalDivider(color = LocalMafiaColors.current.hairline, modifier = Modifier.padding(top = 16.dp))
     }
 }
 
@@ -260,7 +260,7 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
             Text(
                 text = "Порядок пробуждения",
                 style = MafiaType.body,
-                color = MafiaColors.text,
+                color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
             )
             TextButton(
@@ -270,7 +270,7 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
             Text(
                 text = draft.wakeOrder.toString(),
                 style = MafiaType.count,
-                color = MafiaColors.text,
+                color = LocalMafiaColors.current.text,
                 modifier = Modifier.widthIn(min = 28.dp),
             )
             TextButton(
@@ -284,7 +284,7 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
                 after?.let { "до: ${it.name}" },
             ).joinToString(" · ").ifEmpty { "будят первой" },
             style = MafiaType.micro,
-            color = MafiaColors.textDim,
+            color = LocalMafiaColors.current.textDim,
         )
     }
 }
@@ -301,7 +301,7 @@ private fun <T> Choices(
     onSelect: (T) -> Unit,
 ) {
     Column(modifier = Modifier.padding(top = 12.dp)) {
-        Text(text = label, style = MafiaType.label, color = MafiaColors.textDim)
+        Text(text = label, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
         options.forEach { (value, title) ->
             Row(
                 modifier = Modifier
@@ -314,7 +314,7 @@ private fun <T> Choices(
                     modifier = Modifier
                         .size(8.dp)
                         .background(
-                            color = if (value == selected) MafiaColors.text else MafiaColors.hairline,
+                            color = if (value == selected) LocalMafiaColors.current.text else LocalMafiaColors.current.hairline,
                             shape = CircleShape,
                         ),
                 )
@@ -322,7 +322,7 @@ private fun <T> Choices(
                 Text(
                     text = title,
                     style = MafiaType.body,
-                    color = if (value == selected) MafiaColors.text else MafiaColors.textDim,
+                    color = if (value == selected) LocalMafiaColors.current.text else LocalMafiaColors.current.textDim,
                 )
             }
         }
@@ -332,8 +332,8 @@ private fun <T> Choices(
 @Composable
 private fun ReasonLine(text: String) {
     Row(modifier = Modifier.padding(top = 16.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(20.dp).background(MafiaColors.border))
+        Box(modifier = Modifier.width(3.dp).height(20.dp).background(LocalMafiaColors.current.border))
         Spacer(Modifier.width(8.dp))
-        Text(text = text, style = MafiaType.body, color = MafiaColors.text)
+        Text(text = text, style = MafiaType.body, color = LocalMafiaColors.current.text)
     }
 }

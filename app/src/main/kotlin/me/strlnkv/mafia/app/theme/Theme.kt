@@ -1,161 +1,296 @@
 package me.strlnkv.mafia.app.theme
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /**
- * Палитра пульта ведущего. Значения — из `docs/superpowers/specs/2026-08-29-app-design.md`, §2.
- * Не изобретать заново: контраст к фону там уже посчитан и подписан.
+ * Токены, которым в схеме Material нет слота: фракции и «нельзя коснуться». У M3 нет роли
+ * для фракции — она не состояние и не акцент, она принадлежность, — поэтому они живут
+ * рядом со схемой, а не внутри неё (§2 визуальной системы).
  *
- * Тёмная и единственная тема: приложением пользуются в полумраке, и светлый экран
- * слепит ведущего и подсвечивает его лицо игрокам (§1).
+ * Раздаётся через [LocalMafiaColors], а не статическим объектом: палитра одна, но читается
+ * она из композиции, и превью с другой палитрой не требует править экраны.
+ *
+ * Числа контраста в комментариях посчитаны к [ground] и закреплены тестом
+ * `MafiaThemeTest`. Правка палитры «на глаз» их ломает молча: в тёмной комнате
+ * и 6.4:1, и 1.7:1 читаются одинаково «приглушённо».
  */
-object MafiaColors {
+@Immutable
+data class MafiaColors(
     /** Основа всего. Чуть поднятый тёплый чёрный, а не `#000000` — §2 объясняет почему двумя причинами. */
-    val ground = Color(0xFF0E0D0C)
-
+    val ground: Color,
     /** Шторки и доска — ровно два экрана, а не общая тональная высота M3. */
-    val raised = Color(0xFF161412)
-
-    /** Только разделители. Контраст к фону 1.3:1 — на большее не претендует. */
-    val hairline = Color(0xFF2A2724)
-
-    /** Границы плиток и контролов, 3.1:1 — проходит WCAG 1.4.11 для непунктирных границ. */
-    val border = Color(0xFF666059)
-
+    val raised: Color,
+    /** Только разделители. Контраст к фону 1.31:1 — на большее не претендует. */
+    val hairline: Color,
+    /** Границы плиток и контролов, 3.13:1 — проходит WCAG 1.4.11 для непунктирных границ. */
+    val border: Color,
     /** Тёплый костяной текст, 15.1:1. Чистый белый здесь был бы маленьким прожектором. */
-    val text = Color(0xFFE8E2D6)
-
-    /** Имена, вторые строки, 6.4:1. */
-    val textDim = Color(0xFF9A938A)
-
-    /** Мёртвые места, потраченные способности, 2.8:1 — сознательно тише текста. */
-    val textInert = Color(0xFF5E5852)
-
+    val text: Color,
+    /** Имена, вторые строки, 6.4:1. Нижняя граница для всего, что сообщает или нажимается. */
+    val textDim: Color,
+    /** Только то, чего нельзя коснуться: мёртвые места, потраченные способности. 2.77:1. */
+    val textInert: Color,
     /** Красные — фракция, не ошибка. Никогда не значит «ошибка» на игровых экранах (§2). */
-    val factionRed = Color(0xFFFF7A5C)
-
+    val factionRed: Color,
     /** Чёрные. */
-    val factionBlack = Color(0xFF3FA9C9)
-
+    val factionBlack: Color,
     /** Нейтралы — бледное золото, ярче и светлее обеих команд. */
-    val factionNeutral = Color(0xFFF2D98C)
-
+    val factionNeutral: Color,
     /** Предупреждения настройки и полоса «роли открыты». Не используется как цвет ошибки. */
-    val warn = Color(0xFFD98E2B)
-
+    val warn: Color,
     /** Единственное место, где чистый чёрный уместен — ширма. */
-    val shield = Color(0xFF000000)
-}
-
-/**
- * `darkColorScheme` без тональной высоты: `surface` и `surfaceVariant` равны `background`.
- * M3 выражает высоту осветлением поверхностей — в комнате со свечами каждая ступень
- * такого осветления это свет, направленный в лицо ведущего. Иерархию строят волосяные линии
- * и отступы, а не эта шкала (§1, §2).
- *
- * `primary`/`secondary`/`error` здесь — нейтральные заглушки поверх тех же тёплых токенов,
- * а не изобретённый акцент: экраны позже сами решают, чем заливать главную кнопку и плитки
- * (§1: «заливка выдана ровно двум вещам»), и эта задача про каркас, не про экраны.
- */
-private val MafiaColorScheme = darkColorScheme(
-    background = MafiaColors.ground,
-    surface = MafiaColors.ground,
-    surfaceVariant = MafiaColors.ground,
-    onBackground = MafiaColors.text,
-    onSurface = MafiaColors.text,
-    onSurfaceVariant = MafiaColors.textDim,
-    outline = MafiaColors.border,
-    outlineVariant = MafiaColors.hairline,
-    primary = MafiaColors.text,
-    onPrimary = MafiaColors.ground,
-    secondary = MafiaColors.textDim,
-    onSecondary = MafiaColors.ground,
+    val shield: Color,
 )
 
 /**
- * Шкала кеглей пульта, §3. Девять ступеней, системными шрифтами — Golos Text и IBM Plex Mono
- * подключаются отдельной задачей и не сдвинут разметку, когда придут: размеры и интерлиньяж
- * уже настоящие, меняется только начертание.
+ * Единственная палитра приложения. Светлой темы не существует и `isSystemInDarkTheme()`
+ * не читается: приложением пользуются в полумраке, светлый экран слепит ведущего
+ * и подсвечивает его лицо игрокам (§1).
+ */
+val MafiaPalette = MafiaColors(
+    ground = Color(0xFF0E0D0C),
+    raised = Color(0xFF161412),
+    hairline = Color(0xFF2A2724),
+    border = Color(0xFF666059),
+    text = Color(0xFFE8E2D6),
+    textDim = Color(0xFF9A938A),
+    textInert = Color(0xFF5E5852),
+    factionRed = Color(0xFFFF7A5C),
+    factionBlack = Color(0xFF3FA9C9),
+    factionNeutral = Color(0xFFF2D98C),
+    warn = Color(0xFFD98E2B),
+    shield = Color(0xFF000000),
+)
+
+/**
+ * `staticCompositionLocalOf`, а не `compositionLocalOf`: палитра не меняется за время жизни
+ * приложения, и наблюдение за ней стоило бы перекомпозиции на каждый чтение впустую.
+ */
+val LocalMafiaColors = staticCompositionLocalOf { MafiaPalette }
+
+/**
+ * Схема Material без тональной высоты: **все девять `surface*` схлопнуты в две ступени**,
+ * `#0E0D0C` и `#161412`. M3 выражает высоту осветлением поверхности — в комнате со свечами
+ * каждая такая ступень это свет, направленный в лицо ведущего, и свет без сообщения.
+ * Иерархию строят волосяные линии и отступы (§1, §2).
  *
- * Табличные цифры (`seatNumber`, `count`) временно берут `FontFamily.Monospace` — ближайшее,
- * что даёт системный шрифт к «моноширинные и табличные», до появления Plex Mono.
+ * Задавать роли поодиночке нельзя: **незаданная роль — это не «решим потом», это
+ * «Material решил за нас»**, и решает он фиолетовой тональной палитрой по умолчанию.
+ * Меню, нижние листы и диалоги читают `surfaceContainer` и `surfaceContainerHigh`,
+ * а не `surface`, — экран выглядел бы верно ровно до первого выпадающего меню, а меню
+ * в приложении есть: выбор игрока из клуба на рассадке и выбор роли на раздаче.
+ *
+ * `surfaceTint` по умолчанию равен `primary`, то есть костяному, — приподнятые поверхности
+ * красились бы в сторону того самого цвета, который в приложении означает «выбрано».
+ * Здесь он равен фону, и именно фону, а не `Color.Transparent`: при прозрачном проступает тень.
+ *
+ * Заливку получают ровно две вещи — главная кнопка шага (`primary`) и выбранная плитка
+ * (`inverseSurface`). Обе костяные и обе одно событие: иначе ведущий учит два языка вместо
+ * одного (§2).
+ */
+val MafiaScheme = darkColorScheme(
+    primary = MafiaPalette.text,
+    onPrimary = MafiaPalette.ground,
+    primaryContainer = Color(0xFF2A2724),
+    onPrimaryContainer = MafiaPalette.text,
+    secondary = MafiaPalette.textDim,
+    onSecondary = MafiaPalette.ground,
+    secondaryContainer = Color(0xFF221F1C),
+    onSecondaryContainer = MafiaPalette.text,
+    // Янтарь — только полоса «роли открыты». Красный занят фракцией и не может значить ошибку,
+    // поэтому `error` — тот же янтарь, а не красный (§2).
+    tertiary = MafiaPalette.warn,
+    onTertiary = MafiaPalette.ground,
+    error = MafiaPalette.warn,
+    onError = MafiaPalette.ground,
+    errorContainer = Color(0xFF241A0D),
+    onErrorContainer = MafiaPalette.warn,
+    background = MafiaPalette.ground,
+    onBackground = MafiaPalette.text,
+    surface = MafiaPalette.ground,
+    onSurface = MafiaPalette.text,
+    surfaceVariant = MafiaPalette.ground,
+    onSurfaceVariant = MafiaPalette.textDim,
+    surfaceDim = MafiaPalette.ground,
+    surfaceBright = MafiaPalette.ground,
+    surfaceContainerLowest = MafiaPalette.ground,
+    surfaceContainerLow = MafiaPalette.ground,
+    surfaceContainer = MafiaPalette.ground,
+    surfaceContainerHigh = MafiaPalette.raised,
+    surfaceContainerHighest = MafiaPalette.raised,
+    surfaceTint = MafiaPalette.ground,
+    outline = MafiaPalette.border,
+    outlineVariant = MafiaPalette.hairline,
+    inverseSurface = MafiaPalette.text,
+    inverseOnSurface = MafiaPalette.ground,
+    scrim = MafiaPalette.shield,
+)
+
+/**
+ * Шкала кеглей пульта, §3. Десять ступеней: Golos Text для языка, IBM Plex Mono для цифр,
+ * которые стоят в колонках, — номер места и счёт голосов.
+ *
+ * Кегли кнопок (14 / 16 / 22) сюда не входят: они следуют размеру кнопки, а не тексту, и
+ * смешать их со шкалой значит однажды объяснять, почему `body` вдруг стал 16 (§3).
  */
 object MafiaType {
-    val cue = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
-        lineHeight = 38.sp,
-    )
+    /** Победитель, роль при раздаче, заголовок разбора. */
     val result = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Golos,
         fontWeight = FontWeight.SemiBold,
         fontSize = 44.sp,
         lineHeight = 46.sp,
     )
+
+    /** Реплика мастера: две строки. */
+    val cue = TextStyle(
+        fontFamily = Golos,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 38.sp,
+    )
+
+    /** Цифра на плитке. */
     val seatNumber = TextStyle(
-        fontFamily = FontFamily.Monospace,
+        fontFamily = PlexMono,
         fontWeight = FontWeight.Medium,
         fontSize = 28.sp,
         lineHeight = 28.sp,
     )
+
+    /**
+     * Ответ проверки и роль под долгим нажатием. Не 44: ответ на 44 читался через стол —
+     * ровно то, чего нельзя (§10).
+     */
+    val answer = TextStyle(
+        fontFamily = Golos,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 30.sp,
+    )
+
+    /** Счёт голосов, номер места в списке рассадки. */
     val count = TextStyle(
-        fontFamily = FontFamily.Monospace,
+        fontFamily = PlexMono,
         fontWeight = FontWeight.Medium,
         fontSize = 22.sp,
         lineHeight = 22.sp,
     )
+
+    /** «Кого стреляют?», фраза «Вслух», цифра на плитке при голосовании. */
     val question = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Golos,
         fontWeight = FontWeight.Normal,
         fontSize = 20.sp,
         lineHeight = 26.sp,
     )
+
+    /** Строки списков, имена в ведомостях. */
     val body = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Golos,
         fontWeight = FontWeight.Normal,
         fontSize = 17.sp,
         lineHeight = 24.sp,
     )
-    val seatName = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 16.sp,
+
+    /**
+     * Вторые строки доски, разбора и карточки партии. Ступень заслуженная: 13 sp для целого
+     * предложения на плотной поверхности мало, а 17 sp отнимает у имени первенство в строке (§3).
+     */
+    val note = TextStyle(
+        fontFamily = Golos,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
     )
 
-    /** «Шаг 2 из 4», заголовки секций — на +2% трекинга шире, чем `seatName` того же кегля. */
+    /** Имя на плитке, подписи действий, заголовки секций. +2 % трекинга — часть ступени. */
     val label = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Golos,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.02.em,
     )
+
+    /** Колонки фаз, метка ответа, «×2», третьи строки. */
     val micro = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Golos,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
     )
 }
 
+/** Умолчания Material — источник кеглей для ролей, которых нет в шкале §3. */
+private val M3Defaults = Typography()
+
+/**
+ * Шкала, положенная на роли M3 — по колонке «Роль M3E» из §3. Нужно ровно по той же причине,
+ * по которой заданы все девять поверхностей: незаданная роль не остаётся пустой, её заполняет
+ * Material. Диалог, меню и подпись кнопки берут кегль и гарнитуру отсюда, а не из вызова на экране.
+ *
+ * Ролям вне шкалы кегль остаётся материаловский, а гарнитура ставится наша: заводить под них
+ * ступень значит расширять шкалу молча, а оставить им системный шрифт значит набрать им
+ * половину кнопок приложения.
+ */
+val MafiaTypography = Typography(
+    displaySmall = MafiaType.result,
+    headlineMedium = MafiaType.cue,
+    titleLarge = MafiaType.question,
+    bodyLarge = MafiaType.body,
+    bodyMedium = MafiaType.note,
+    labelMedium = MafiaType.label,
+    labelSmall = MafiaType.micro,
+    // Роли, которых в шкале нет: приложение не зовёт их само, но зовут диалог, меню
+    // и подпись кнопки. Кегль у них остаётся материаловский — заводить под них ступень
+    // значит расширять шкалу молча, — а гарнитура наша: иначе половина кнопок в приложении
+    // была бы набрана системным шрифтом, и это единственное, что было бы видно.
+    displayLarge = M3Defaults.displayLarge.copy(fontFamily = Golos),
+    displayMedium = M3Defaults.displayMedium.copy(fontFamily = Golos),
+    headlineLarge = M3Defaults.headlineLarge.copy(fontFamily = Golos),
+    headlineSmall = M3Defaults.headlineSmall.copy(fontFamily = Golos),
+    titleMedium = M3Defaults.titleMedium.copy(fontFamily = Golos),
+    titleSmall = M3Defaults.titleSmall.copy(fontFamily = Golos),
+    bodySmall = M3Defaults.bodySmall.copy(fontFamily = Golos),
+    labelLarge = M3Defaults.labelLarge.copy(fontFamily = Golos),
+)
+
 /**
  * Тёмная и только тёмная тема — системная светлая/тёмная настройка телефона не влияет.
- * `isSystemInDarkTheme()` не читается специально: приложение не следует системе, оно ей не бывает.
+ *
+ * `LocalIndication` и `LocalRippleConfiguration` раздаются **внутри** `MaterialTheme`,
+ * а не вокруг него: `MaterialTheme` сам кладёт в `LocalIndication` свой ripple, и провайдер
+ * снаружи был бы им перекрыт молча — экран остался бы прежним, а дифф выглядел бы сделанным.
  */
 @Composable
 fun MafiaTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = MafiaColorScheme,
-        content = content,
-    )
+        colorScheme = MafiaScheme,
+        typography = MafiaTypography,
+    ) {
+        CompositionLocalProvider(
+            LocalMafiaColors provides MafiaPalette,
+            LocalIndication provides MafiaIndication,
+            // Компоненты Material зашивают `indication = ripple()` мимо `LocalIndication`
+            // (`Surface`, `IconButton`, `DropdownMenuItem`, `Checkbox`, `RadioButton`).
+            // Единственный поддерживаемый выключатель для них — `null` здесь. Без него
+            // «ноль ripple во всём приложении» кончалось бы на первой же `Button`.
+            LocalRippleConfiguration provides null,
+            content = content,
+        )
+    }
 }

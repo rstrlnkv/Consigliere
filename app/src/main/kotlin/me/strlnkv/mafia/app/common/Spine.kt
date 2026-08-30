@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 
 /**
  * Спина с точками — вертикальная нитка, вдоль которой стоят шаги.
@@ -35,6 +35,7 @@ fun SpineItem(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = LocalMafiaColors.current
     Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Canvas(modifier = Modifier.width(SPINE_WIDTH).fillMaxHeight()) {
             val x = SPINE_WIDTH.toPx() / 2
@@ -43,13 +44,13 @@ fun SpineItem(
 
             // Нитка не выходит за первый и последний шаг: спина — это партия, и торчащий
             // за её край хвост обещал бы фазу, которой нет.
-            if (!first) drawLine(MafiaColors.hairline, Offset(x, 0f), Offset(x, y - radius), strokeWidth = LINE.toPx())
-            if (!last) drawLine(MafiaColors.hairline, Offset(x, y + radius), Offset(x, size.height), strokeWidth = LINE.toPx())
+            if (!first) drawLine(colors.hairline, Offset(x, 0f), Offset(x, y - radius), strokeWidth = LINE.toPx())
+            if (!last) drawLine(colors.hairline, Offset(x, y + radius), Offset(x, size.height), strokeWidth = LINE.toPx())
 
             if (filled) {
-                drawCircle(MafiaColors.textDim, radius = radius, center = Offset(x, y))
+                drawCircle(colors.textDim, radius = radius, center = Offset(x, y))
             } else {
-                drawCircle(MafiaColors.border, radius = radius, center = Offset(x, y), style = Stroke(width = LINE.toPx()))
+                drawCircle(colors.border, radius = radius, center = Offset(x, y), style = Stroke(width = LINE.toPx()))
             }
         }
 

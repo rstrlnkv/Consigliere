@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.factionColor
-import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
@@ -109,7 +109,7 @@ private fun deathLines(events: List<GameEvent>): Map<SeatNo, String> {
 /** Строка раскрытия. Одна и та же на экране конца партии и внизу карточки партии. */
 @Composable
 fun FateRow(fate: SeatFate, modifier: Modifier = Modifier) {
-    val nameColor = if (fate.alive) MafiaColors.text else MafiaColors.textInert
+    val nameColor = if (fate.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -127,10 +127,10 @@ fun FateRow(fate: SeatFate, modifier: Modifier = Modifier) {
                 Text(
                     text = fate.roleName ?: "без роли",
                     style = MafiaType.body,
-                    color = fate.faction?.let(::factionColor) ?: MafiaColors.textDim,
+                    color = fate.faction?.let { factionColor(it) } ?: LocalMafiaColors.current.textDim,
                 )
             }
-            Text(text = fate.name, style = MafiaType.seatName, color = MafiaColors.textDim)
+            Text(text = fate.name, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
         }
         Text(text = fate.fate, style = MafiaType.label, color = nameColor)
     }
