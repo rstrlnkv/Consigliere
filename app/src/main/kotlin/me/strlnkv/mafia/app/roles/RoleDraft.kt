@@ -26,6 +26,13 @@ data class AbilityDraft(
     val target: TargetRule = TargetRule.NOT_SELF,
     val cadence: Cadence = Cadence.EVERY_NIGHT,
     val actor: Actor = Actor.SOLO,
+    /**
+     * Общая цель с другой способностью (`Ability.sharesTargetWith`). Форма это поле пока
+     * не спрашивает — редактор узнает о связке отдельной задачей, — но **проносит его
+     * через себя**: иначе ведущий, открывший красотку хотя бы посмотреть, сохранил бы
+     * роль, которая спрашивает цель дважды.
+     */
+    val sharesTargetWith: Int? = null,
 ) {
     /**
      * `reveals` гасится у всего, кроме проверки: поле осталось от прошлого выбора действия,
@@ -38,6 +45,7 @@ data class AbilityDraft(
         cadence = cadence,
         actor = actor,
         priority = priorityOf(action),
+        sharesTargetWith = sharesTargetWith,
     )
 
     companion object {
@@ -47,6 +55,7 @@ data class AbilityDraft(
             target = ability.target,
             cadence = ability.cadence,
             actor = ability.actor,
+            sharesTargetWith = ability.sharesTargetWith,
         )
     }
 }
@@ -108,8 +117,17 @@ data class RoleDraft(
     fun withAbility(index: Int, value: AbilityDraft): RoleDraft =
         copy(abilities = abilities.mapIndexed { i, old -> if (i == index) value else old })
 
-    fun withoutAbility(index: Int): RoleDraft =
-        copy(abilities = abilities.filterIndexed { i, _ -> i != index })
+    /**
+     * Связка общей цели снимается вместе со способностью: ссылаться становится не на что,
+     * а форма номеров не показывает — ведущий увидел бы только кнопку «Сохранить», которая
+     * почему-то не работает. Способностей здесь две, и после удаления остаётся одна,
+     * которой не с кем делить цель.
+     */
+    fun withoutAbility(index: Int): RoleDraft = copy(
+        abilities = abilities
+            .filterIndexed { i, _ -> i != index }
+            .map { it.copy(sharesTargetWith = null) },
+    )
 
     fun toRole(): Role = Role(
         id = RoleId(id),
@@ -148,10 +166,13 @@ data class RoleDraft(
         RoleProblem.COLLECTIVE_REPEAT_RULE ->
             "«Не в ту же цель, что вчера» тоже считается по игроку, а ходит фракцией каждую ночь кто угодно"
         // Досюда форма дойти не даёт: способностей она держит две, `reveals` гасит сама,
-        // а приоритет и вовсе не спрашивает. Строки на всякий случай, не для чтения вслух.
+        // приоритет не спрашивает вовсе, а общую цель пока только проносит через себя,
+        // не давая её править. Строки на всякий случай, не для чтения вслух.
         RoleProblem.TOO_MANY_ABILITIES,
         RoleProblem.REVEALS_ON_NON_CHECK,
         RoleProblem.PRIORITY_OUT_OF_RANGE,
+        RoleProblem.SHARED_TARGET_BROKEN_LINK,
+        RoleProblem.SHARED_TARGET_MISMATCH,
         -> "Роль неисправна: ${fault.problem}"
     }
 

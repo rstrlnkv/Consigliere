@@ -35,12 +35,15 @@ class NightResolverBlockTest {
     }
 
     /**
-     * Красотка — единственная роль каталога, чья одна заявка и снимает способность,
+     * Красотка — единственная роль каталога, чья **одна** заявка и снимает способность,
      * и закрывает от смерти. Обе половины обязаны сработать за одну ночь: без блока
      * она телохранитель, без защиты — путана.
+     *
+     * Заявка тут одна: вторую половину резолвер достраивает сам из данных роли, а не
+     * ждёт, что ведущий назовёт то же место второй раз.
      */
     @Test
-    fun `the beauty blocks and shields the same seat in one night`() {
+    fun `one claim of the beauty both blocks and shields the same seat`() {
         val state = gameWith(
             listOf(BuiltInRoles.BEAUTY, BuiltInRoles.MAFIA, BuiltInRoles.SEER, BuiltInRoles.CIVILIAN)
         )
@@ -48,7 +51,6 @@ class NightResolverBlockTest {
             state, catalog,
             listOf(
                 NightAction(seat(1), BuiltInRoles.BEAUTY, 0, seat(3)),
-                NightAction(seat(1), BuiltInRoles.BEAUTY, 1, seat(3)),
                 NightAction(seat(3), BuiltInRoles.SEER, 0, seat(2)),
                 NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(3)),
             ),
@@ -58,6 +60,87 @@ class NightResolverBlockTest {
         assertEquals(emptyList(), outcome.checks, "проверка ясновидящего снята блоком")
         assertEquals(emptyList(), outcome.deaths, "и убит он тоже не был")
         assertEquals(listOf(AttackAbsorbed(seat(3), seat(1))), outcome.absorbed)
+    }
+
+    /**
+     * Одна заявка, но **две стадии**: блок стоит на 10, ночная защита на 30, и общий
+     * вопрос ведущему не имеет права их слить.
+     *
+     * Красотка идёт к доктору. Если блок отработал раньше защиты, доктор пациента не
+     * вылечил и тот погиб; сам доктор при этом закрыт. Слейся стадии в одну — лечение
+     * попало бы в защиту раньше, чем блок его снял, и пациент бы выжил.
+     */
+    @Test
+    fun `the shared claim keeps the block ahead of the shield`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.BEAUTY, BuiltInRoles.DOCTOR, BuiltInRoles.MAFIA,
+                BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.BEAUTY, 0, seat(2)),
+                NightAction(seat(2), BuiltInRoles.DOCTOR, 0, seat(4)),
+                NightAction(seat(3), BuiltInRoles.MAFIA, 0, seat(4)),
+            ),
+        )
+
+        assertEquals(setOf(seat(2)), outcome.blocked)
+        assertEquals(emptyList(), outcome.absorbed, "лечение доктора снято блоком и до стадии защиты не дошло")
+        assertEquals(listOf(seat(4)), outcome.deaths.map { it.seat }, "пациент погиб — блок отработал раньше защиты")
+    }
+
+    /**
+     * Встречный блок по красотке застаёт её заявку на двух разных стадиях, и это видно:
+     * защита снимается вместе с её ходом, а блок — нет, потому что «блок нельзя
+     * заблокировать» и блокировки одновременны. Правило старше этой задачи, свёртка
+     * заявки его не трогает.
+     */
+    @Test
+    fun `blocking the beauty takes away her shield, but not her block`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.BEAUTY, BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA,
+                BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(2), BuiltInRoles.COURTESAN, 0, seat(1)),
+                NightAction(seat(1), BuiltInRoles.BEAUTY, 0, seat(5)),
+                NightAction(seat(3), BuiltInRoles.MAFIA, 0, seat(5)),
+            ),
+        )
+
+        assertEquals(setOf(seat(1), seat(5)), outcome.blocked, "блокировки одновременны — блок красотки уцелел")
+        assertEquals(emptyList(), outcome.absorbed, "а её защита снята вместе с ходом")
+        assertEquals(listOf(seat(5)), outcome.deaths.map { it.seat })
+    }
+
+    /**
+     * Правило меняет форму заявок, а партии владельца со старой формой уже записаны:
+     * там красотка стоит двумя строками. Свёртка терпима к прошлому — достроенная
+     * половина совпадает с записанной, и обе формы дают один и тот же исход.
+     */
+    @Test
+    fun `an old archive, where the beauty is written as two claims, resolves the same`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.BEAUTY, BuiltInRoles.MAFIA, BuiltInRoles.SEER, BuiltInRoles.CIVILIAN)
+        )
+        val rest = listOf(
+            NightAction(seat(3), BuiltInRoles.SEER, 0, seat(2)),
+            NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(3)),
+        )
+        val oneClaim = listOf(NightAction(seat(1), BuiltInRoles.BEAUTY, 0, seat(3)))
+        val twoClaims = oneClaim + NightAction(seat(1), BuiltInRoles.BEAUTY, 1, seat(3))
+
+        assertEquals(
+            NightResolver.resolve(state, catalog, oneClaim + rest),
+            NightResolver.resolve(state, catalog, twoClaims + rest),
+        )
     }
 
     @Test

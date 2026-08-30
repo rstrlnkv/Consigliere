@@ -58,11 +58,15 @@ fun actionLabel(action: ActionKind, singular: Boolean): String {
 }
 
 /** Та же реплика с целью — строка коллективной заявки на доске. */
-fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: SeatNames): String {
+fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: SeatNames): String =
+    factionClaim(faction, listOf(action), target, names)
+
+/** Та же строка, когда следствий у одной заявки несколько (см. `actionPhraseWithTargetSingular`). */
+fun factionClaim(faction: Faction, actions: List<ActionKind>, target: SeatNo, names: SeatNames): String {
     val phrase = if (factionActorIsSingular(faction)) {
-        actionPhraseWithTargetSingular(action, target, names)
+        actionPhraseWithTargetSingular(actions, target, names)
     } else {
-        actionPhraseWithTargetPlural(action, target, names)
+        actionPhraseWithTargetPlural(actions, target, names)
     }
     return "${factionActorNoun(faction)} $phrase"
 }
@@ -110,27 +114,59 @@ fun actionVerbSingular(action: ActionKind): String = when (action) {
  * то есть падежа не требуют. Расходятся здесь не слова про одно и то же, а разговор
  * с игроком и запись для ведущего.
  */
-fun actionPhraseWithTargetPlural(action: ActionKind, target: SeatNo, names: SeatNames): String {
-    val whom = names.accusative(target)
-    return when (action) {
-        ActionKind.ATTACK -> "стреляют в $whom"
-        ActionKind.CHECK -> "проверяют $whom"
-        ActionKind.BLOCK -> "блокируют $whom"
-        ActionKind.PROTECT_NIGHT -> "защищают $whom"
-        ActionKind.PROTECT_VOTE -> "прикрывают $whom"
-    }
-}
+fun actionPhraseWithTargetPlural(action: ActionKind, target: SeatNo, names: SeatNames): String =
+    actionPhraseWithTargetPlural(listOf(action), target, names)
 
 /** То же самое, единственное число — шаг `SOLO` с целью. */
-fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: SeatNames): String {
-    val whom = names.accusative(target)
-    return when (action) {
-        ActionKind.ATTACK -> "стреляет в $whom"
-        ActionKind.CHECK -> "проверяет $whom"
-        ActionKind.BLOCK -> "блокирует $whom"
-        ActionKind.PROTECT_NIGHT -> "защищает $whom"
-        ActionKind.PROTECT_VOTE -> "прикрывает $whom"
-    }
+fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: SeatNames): String =
+    actionPhraseWithTargetSingular(listOf(action), target, names)
+
+/**
+ * **Одна заявка, несколько следствий — одна строка:** «блокирует и защищает Глеба».
+ *
+ * Так ходит красотка: указывает на одного, и выбранный этой ночью не пользуется
+ * способностями и не может быть убит. Двумя строками на одно и то же место ведущий
+ * читал бы это как два совпавших хода, а ход один.
+ *
+ * Имя стоит один раз и достаётся всем глаголам сразу — падеж у них общий, винительный.
+ * Глагол с предлогом («стреляет в») уходит в конец: имя обязано стоять сразу за ним,
+ * иначе собирается «стреляет в и проверяет Глеба». Порядок глаголов в строке ничего
+ * не говорит об очерёдности стадий — её знает движок, а не эта фраза.
+ */
+fun actionPhraseWithTargetSingular(actions: List<ActionKind>, target: SeatNo, names: SeatNames): String =
+    phrase(actions, target, names, ::verbSingular)
+
+/** То же для множественного числа — коллективная заявка с несколькими следствиями. */
+fun actionPhraseWithTargetPlural(actions: List<ActionKind>, target: SeatNo, names: SeatNames): String =
+    phrase(actions, target, names, ::verbPlural)
+
+private fun phrase(
+    actions: List<ActionKind>,
+    target: SeatNo,
+    names: SeatNames,
+    verbOf: (ActionKind) -> String,
+): String {
+    val verbs = actions.sortedBy { needsPreposition(it) }.map(verbOf)
+    return verbs.joinToString(" и ") + " " + names.accusative(target)
+}
+
+/** Единственный глагол заявки, которому мало винительного падежа: «стреляет **в** Глеба». */
+private fun needsPreposition(action: ActionKind): Boolean = action == ActionKind.ATTACK
+
+private fun verbSingular(action: ActionKind): String = when (action) {
+    ActionKind.ATTACK -> "стреляет в"
+    ActionKind.CHECK -> "проверяет"
+    ActionKind.BLOCK -> "блокирует"
+    ActionKind.PROTECT_NIGHT -> "защищает"
+    ActionKind.PROTECT_VOTE -> "прикрывает"
+}
+
+private fun verbPlural(action: ActionKind): String = when (action) {
+    ActionKind.ATTACK -> "стреляют в"
+    ActionKind.CHECK -> "проверяют"
+    ActionKind.BLOCK -> "блокируют"
+    ActionKind.PROTECT_NIGHT -> "защищают"
+    ActionKind.PROTECT_VOTE -> "прикрывают"
 }
 
 /**

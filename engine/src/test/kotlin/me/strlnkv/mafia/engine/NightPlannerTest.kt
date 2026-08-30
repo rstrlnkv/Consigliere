@@ -372,13 +372,15 @@ class NightPlannerTest {
     }
 
     /**
-     * У красотки и судьи по две личных способности, и мастер ночи спрашивает каждую
-     * отдельно: «одна заявка, два следствия» модель не выражает, поэтому ведущий называет
-     * одно и то же место дважды. Пропасть ни один шаг не имеет права — иначе половина
-     * роли за столом просто не сработает.
+     * У судьи две независимых личных способности — ночная проверка и щит на завтрашний
+     * суд, — и цели у них разные. Мастер спрашивает каждую отдельно, и пропасть ни один
+     * шаг не имеет права: иначе половина роли за столом просто не сработает.
+     *
+     * Красотка стоит тут же и ровно для контраста: её вторая способность цель не выбирает,
+     * а берёт, и шага у неё нет.
      */
     @Test
-    fun `a role with two personal abilities gets a step for each`() {
+    fun `a role with two independent abilities gets a step for each`() {
         val state = gameWith(
             listOf(BuiltInRoles.BEAUTY, BuiltInRoles.JUDGE, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
         )
@@ -388,13 +390,107 @@ class NightPlannerTest {
         assertEquals(
             listOf(
                 BuiltInRoles.BEAUTY to 0,
-                BuiltInRoles.BEAUTY to 1,
                 BuiltInRoles.MAFIA to 0,
                 BuiltInRoles.JUDGE to 0,
                 BuiltInRoles.JUDGE to 1,
             ),
             plan.map { it.roleId to it.abilityIndex },
         )
+    }
+
+    /**
+     * Красотка в коробке делает **один** выбор с двумя следствиями: выбранный этой ночью
+     * не пользуется способностями и не может быть убит. Способностей у неё в модели две,
+     * но вторая связана с первой (`Ability.sharesTargetWith`) и цель у них общая —
+     * значит и вопрос ведущему один, а не два.
+     */
+    @Test
+    fun `an ability that shares a target has no step of its own`() {
+        val state = gameWith(listOf(BuiltInRoles.BEAUTY, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+
+        val plan = NightPlanner.plan(state, catalog)
+
+        assertEquals(
+            listOf(BuiltInRoles.BEAUTY to 0, BuiltInRoles.MAFIA to 0),
+            plan.map { it.roleId to it.abilityIndex },
+        )
+        assertEquals(1, plan.count { it.roleId == BuiltInRoles.BEAUTY }, "у красотки один шаг ночи, не два")
+    }
+
+    /**
+     * Правило про общую цель — свойство пары способностей, а не имени роли: самодельная
+     * роль, собранная так же, обязана вести себя так же, иначе модель врёт про себя
+     * ровно там, где ведущий её и расширяет.
+     */
+    @Test
+    fun `a custom role built the same way behaves the same way`() {
+        val homemade = Role(
+            id = RoleId("hostess"),
+            name = "Хозяйка",
+            faction = Faction.RED,
+            abilities = listOf(
+                Ability(ActionKind.BLOCK, null, TargetRule.NOT_SELF, Cadence.EVERY_NIGHT, Actor.SOLO, Priority.BLOCK),
+                Ability(
+                    ActionKind.PROTECT_NIGHT, null, TargetRule.NOT_SELF, Cadence.EVERY_NIGHT, Actor.SOLO,
+                    Priority.PROTECT, sharesTargetWith = 0,
+                ),
+            ),
+            passive = Passive.NONE,
+            wakeOrder = 70,
+            builtIn = false,
+        )
+        val withHostess = catalog.withCustom(listOf(homemade))
+        val roles = listOf(homemade.id, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
+        val roster = roles.groupingBy { it }.eachCount()
+        val seats = roles.mapIndexed { i, _ -> Seat(seat(i + 1), "Игрок ${i + 1}") }
+        val state = GameReducer.fold(
+            listOf(
+                tableSet(roster, seats, from = withHostess),
+                GameEvent.RolesAssigned(roles.mapIndexed { i, r -> seat(i + 1) to r }.toMap()),
+            ),
+            withHostess,
+        )
+
+        val plan = NightPlanner.plan(state, withHostess)
+
+        assertEquals(1, plan.count { it.roleId == homemade.id }, "один выбор — один шаг, у самодельной роли тоже")
+
+        val outcome = NightResolver.resolve(
+            state, withHostess,
+            listOf(NightAction(seat(1), homemade.id, 0, seat(3)), NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(3))),
+        )
+        assertEquals(setOf(seat(3)), outcome.blocked)
+        assertEquals(emptyList(), outcome.deaths, "вторая половина заявки закрыла ту же цель")
+    }
+
+    /**
+     * Две независимые способности по-прежнему дают два шага и две разные цели: дон
+     * стреляет вместе с фракцией и проверяет сам. Свёртка красотки не имеет права
+     * задеть этот случай — иначе дон перестанет проверять кого хочет.
+     */
+    @Test
+    fun `the don shoots with his faction and checks on his own, and those are two steps`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
+        )
+
+        val plan = NightPlanner.plan(state, catalog)
+
+        assertEquals(
+            listOf(BuiltInRoles.MAFIA to 0, BuiltInRoles.DON to 1),
+            plan.map { it.roleId to it.abilityIndex },
+            "выстрел фракции и проверка дона — разные шаги",
+        )
+
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.DON, 0, seat(3)),
+                NightAction(seat(1), BuiltInRoles.DON, 1, seat(4)),
+            ),
+        )
+        assertEquals(listOf(seat(3)), outcome.deaths.map { it.seat }, "выстрел ушёл в свою цель")
+        assertEquals(listOf(seat(4)), outcome.checks.map { it.target }, "а проверка — в свою")
     }
 
     /** Себя судья закрыть может — коробка это прямо разрешает, и мастер ночи не мешает. */
