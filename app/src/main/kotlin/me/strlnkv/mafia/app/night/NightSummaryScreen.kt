@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
@@ -178,6 +179,24 @@ private fun Caps(text: String) {
     )
 }
 
+/**
+ * Секция «Себе» со всеми её строками и врезками.
+ *
+ * **Врезка не украшение, а развязка партии.** Под строкой проверки, которая соврала, стоит
+ * то, чего не знает даже тот, кого это касается: кем цель была на самом деле. Строку выше
+ * ведущий прочтёт и запомнит неверно, если под ней ничего не стоит, — и завтрашний день
+ * будет читать не тем ключом.
+ *
+ * Левая линейка взята у [ReasonNote], а не нарисована заново. Приложение уже показывает
+ * так «причину того, что не вышло» — на мёртвой кнопке настройки стола и в списке ролей
+ * (§4), — и вторая линейка тех же двух отступов разошлась бы с первой на первой же правке,
+ * молча: рядом они не стоят никогда. Макет рисует 2 px и 13, живой контрол — 1 dp и 12;
+ * расходиться в приложении на глаз тут дороже, чем совпасть с макетом на пиксель.
+ *
+ * Врезка живёт **внутри** секции, а не отдельной строкой под ней: она принадлежит одной
+ * проверке из нескольких, и на двух проверках за ночь отдельный блок пришлось бы подписывать
+ * заново, чтобы стало понятно, к которой из них он относится.
+ */
 @Composable
 private fun AnimatedSection(section: Section, delayMillis: Int) {
     var visible by remember { mutableStateOf(false) }
@@ -192,8 +211,11 @@ private fun AnimatedSection(section: Section, delayMillis: Int) {
     ) {
         Column(modifier = Modifier.padding(bottom = 20.dp)) {
             Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-            section.lines.forEach { line ->
+            section.lines.forEachIndexed { index, line ->
                 Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 4.dp))
+                section.asides[index]?.let { aside ->
+                    ReasonNote(text = aside, modifier = Modifier.padding(top = 6.dp))
+                }
             }
         }
     }
