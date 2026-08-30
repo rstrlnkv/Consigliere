@@ -346,7 +346,7 @@ private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: Mafi
 private fun SeatNumberMark(tile: SeatTile, ink: SeatTileInk, modifier: Modifier = Modifier) {
     Text(
         text = tile.seatNo.value.toString(),
-        style = SeatTileType.number,
+        style = SeatTileType.number(LocalGameTypeScale.current),
         color = ink.number,
         modifier = modifier,
     )
@@ -368,8 +368,20 @@ object SeatTileType {
      */
     val name: TextStyle = MafiaType.note.copy(fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
 
+    /** То же имя на компактной шкале: 15 → 13 (§7а). */
+    val nameCompact: TextStyle = name.copy(fontSize = 13.sp, lineHeight = 17.sp)
+
     /** Номер места в углу: 13 sp моноширинного — кегль `label`, гарнитура `count`. */
     val number: TextStyle = MafiaType.count.copy(fontSize = 13.sp, lineHeight = 14.sp)
+
+    /** Он же на компактной шкале: 13 → 11. */
+    val numberCompact: TextStyle = number.copy(fontSize = 11.sp, lineHeight = 12.sp)
+
+    fun name(scale: GameTypeScale): TextStyle =
+        if (scale == GameTypeScale.COMPACT) nameCompact else name
+
+    fun number(scale: GameTypeScale): TextStyle =
+        if (scale == GameTypeScale.COMPACT) numberCompact else number
 
     /**
      * Счёт голосов: 26 sp вместо 22. Счёт встаёт на место номера **по значимости**,
@@ -388,7 +400,7 @@ object SeatTileType {
 private fun SeatNameLine(name: String, color: Color, tileWidth: Dp, voting: Boolean) {
     if (name.isBlank()) return
 
-    val style = SeatTileType.name
+    val style = SeatTileType.name(LocalGameTypeScale.current)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val measured = remember(name, style, density) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
+import me.strlnkv.mafia.app.common.GameTypeScale
+import me.strlnkv.mafia.app.common.LocalGameTypeScale
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -123,7 +126,12 @@ fun NightScreen(
         // на другой. Замер верен на обеих — и он же, а не константа, входит в ритм.
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
-        val rows = slotRows(measurer, density)
+        // Шкала — по **измеренной доступной высоте**, а не по модели устройства (§7а):
+        // режим навигации меняет доступное на 24 dp, и модель про это не знает. Берётся
+        // высота до вычета строки отмены голосования: шкала — свойство экрана, а не ночи,
+        // и меняться от того, есть ли что отменять, она не должна.
+        val scale = GameTypeScale.forAvailableHeight(maxHeight)
+        val rows = slotRows(measurer, density, scale)
         // Строка «отменить голосование» снимается с экрана **до** расчёта, а не
         // вычитается потом у одной сетки: иначе на низком экране лестница и строка
         // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
@@ -137,16 +145,16 @@ fun NightScreen(
         // масштабировать игровые экраны» действительно чинит экран. Если не помещается
         // и там — виноват телефон, а не шрифт, и врать ведущему кнопкой нельзя: он получит
         // строку «стол не помещается» и прокручиваемую сетку.
-        val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f))
+        val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f), scale)
         val fitsUnscaled = NightRhythm.fit(available, players.size, maxWidth, unscaled).fits
         if (!fit.fits && fitsUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",
                 reason = gameSlotRefusal(
                     listOf(
-                        PinnedSlot("реплика", NightRhythm.CUE_SLOT, rows.cueTwoRows),
-                        PinnedSlot("подпись действия", NightRhythm.ACTION_SLOT, rows.actionSlot),
-                        PinnedSlot("вопрос", NightRhythm.QUESTION_SLOT, rows.questionSlot),
+                        PinnedSlot("реплика", NightRhythm.cueSlot(scale), rows.cueTwoRows),
+                        PinnedSlot("подпись действия", NightRhythm.actionSlot(scale), rows.actionSlot),
+                        PinnedSlot("вопрос", NightRhythm.questionSlot(scale), rows.questionSlot),
                     ),
                 ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
                 onIgnoreScale = onIgnoreScale,
@@ -170,48 +178,50 @@ fun NightScreen(
             .coerceAtLeast(NightRhythm.MIN_GRID)
         val grid = seatGridForm(players.size, maxWidth - NightRhythm.SIDE_PAD * 2, gridSpace)
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            Header(
-                columns = columns,
-                fit = fit,
-                copy = copy,
-                answer = checkAnswer(prompt, copy, catalog),
-                undoVoteDay = undoVoteDay,
-                onUndoVote = onUndoVote,
-                onRaiseShield = onRaiseShield,
-                modifier = Modifier.weight(1f),
-            )
-
-            if (!fit.fits) {
-                // Высоту строка берёт свою, без слота и без `clipToBounds`: место под неё
-                // выше уже посчитано, а нож ей не нужен ни при каком промахе расчёта —
-                // строку, объясняющую, что ничего не срезано, срезать нельзя.
-                ReasonNote(
-                    text = NightRhythm.NOTICE,
-                    modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
+        CompositionLocalProvider(LocalGameTypeScale provides scale) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Header(
+                    columns = columns,
+                    fit = fit,
+                    copy = copy,
+                    answer = checkAnswer(prompt, copy, catalog),
+                    undoVoteDay = undoVoteDay,
+                    onUndoVote = onUndoVote,
+                    onRaiseShield = onRaiseShield,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
+
+                if (!fit.fits) {
+                    // Высоту строка берёт свою, без слота и без `clipToBounds`: место под неё
+                    // выше уже посчитано, а нож ей не нужен ни при каком промахе расчёта —
+                    // строку, объясняющую, что ничего не срезано, срезать нельзя.
+                    ReasonNote(
+                        text = NightRhythm.NOTICE,
+                        modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
+                    )
+                    Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
+                }
+
+                SeatGrid(
+                    tiles = tilesFor(prompt, players, catalog, LocalMafiaColors.current),
+                    onTap = onChoose,
+                    modifier = Modifier
+                        .padding(horizontal = NightRhythm.SIDE_PAD)
+                        .fillMaxWidth()
+                        .height(grid.height),
+                    form = grid,
+                )
+
+                Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
+                Controls(
+                    hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual,
+                    canGoBack = canGoBack,
+                    onBack = onBack,
+                    onOpenBoard = onOpenBoard,
+                    onNext = onNext,
+                )
+                Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
             }
-
-            SeatGrid(
-                tiles = tilesFor(prompt, players, catalog, LocalMafiaColors.current),
-                onTap = onChoose,
-                modifier = Modifier
-                    .padding(horizontal = NightRhythm.SIDE_PAD)
-                    .fillMaxWidth()
-                    .height(grid.height),
-                form = grid,
-            )
-
-            Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
-            Controls(
-                hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual,
-                canGoBack = canGoBack,
-                onBack = onBack,
-                onOpenBoard = onOpenBoard,
-                onNext = onNext,
-            )
-            Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
         }
     }
 }
@@ -224,11 +234,16 @@ fun NightScreen(
  * посреди ночи, а §7 держится ровно на том, что она не перестраивается.
  */
 @Composable
-private fun slotRows(measurer: TextMeasurer, density: Density): NightRhythm.SlotRows =
+private fun slotRows(
+    measurer: TextMeasurer,
+    density: Density,
+    scale: GameTypeScale,
+): NightRhythm.SlotRows =
     NightRhythm.SlotRows(
-        cueRow = measuredRowsHeight(measurer, density, MafiaType.cue, rows = 1),
-        action = measuredRowsHeight(measurer, density, MafiaType.label, rows = 1),
-        question = measuredRowsHeight(measurer, density, MafiaType.question, rows = 1),
+        scale = scale,
+        cueRow = measuredRowsHeight(measurer, density, scale.cue, rows = 1),
+        action = measuredRowsHeight(measurer, density, scale.label, rows = 1),
+        question = measuredRowsHeight(measurer, density, scale.question, rows = 1),
     )
 
 /**
@@ -267,7 +282,7 @@ private fun Header(
                 detectVerticalDragGestures { _, dragAmount -> if (dragAmount > 0f) onRaiseShield() }
             },
     ) {
-        Spacer(Modifier.height(NightRhythm.TOP_PAD))
+        Spacer(Modifier.height(NightRhythm.TOP_GAP + NightRhythm.TOP_PAD))
 
         Row(
             modifier = Modifier.fillMaxWidth().height(fit.ribbon),
@@ -348,14 +363,14 @@ private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
         if (verb != null) {
             Text(
                 text = verb,
-                style = MafiaType.cue.copy(fontWeight = FontWeight.Normal).pinnedToSlot(),
+                style = LocalGameTypeScale.current.cue.copy(fontWeight = FontWeight.Normal).pinnedToSlot(),
                 color = colors.textDim,
                 maxLines = 1,
             )
         }
         Text(
             text = copy.who,
-            style = MafiaType.cue.pinnedToSlot(),
+            style = LocalGameTypeScale.current.cue.pinnedToSlot(),
             color = colors.text,
             maxLines = if (verb == null) 1 else 1,
         )
@@ -373,7 +388,7 @@ private fun ActionSlot(copy: NightCopy, slot: Dp) {
         if (copy.action != null) {
             Text(
                 text = copy.action,
-                style = MafiaType.label.copy(fontWeight = FontWeight.SemiBold).pinnedToSlot(),
+                style = LocalGameTypeScale.current.label.copy(fontWeight = FontWeight.SemiBold).pinnedToSlot(),
                 color = colors.text,
                 maxLines = 1,
             )
@@ -381,7 +396,7 @@ private fun ActionSlot(copy: NightCopy, slot: Dp) {
         if (copy.actionTail != null) {
             Text(
                 text = " · " + copy.actionTail,
-                style = MafiaType.label.pinnedToSlot(),
+                style = LocalGameTypeScale.current.label.pinnedToSlot(),
                 color = colors.textDim,
                 maxLines = 1,
             )
@@ -429,7 +444,7 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
         val ink = questionInk(answer, colors)
         Text(
             text = answer?.text ?: copy.question,
-            style = MafiaType.question.copy(fontWeight = ink.weight).pinnedToSlot(),
+            style = LocalGameTypeScale.current.question.copy(fontWeight = ink.weight).pinnedToSlot(),
             color = ink.color,
             maxLines = 1,
         )

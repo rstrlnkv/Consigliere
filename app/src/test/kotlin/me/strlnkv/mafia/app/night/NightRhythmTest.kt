@@ -13,10 +13,14 @@ import kotlin.test.assertTrue
  */
 class NightRhythmTest {
 
-    /** 355 — то самое число, по которому §7а считает, помещается ли стол. */
+    /**
+     * 367 — то самое число, по которому §7а считает, помещается ли стол: 355 ритма §7
+     * и 12 dp между инсетом статуса и лентой фаз.
+     */
     @Test
     fun `the header and the controls add up to the number the spec sizes devices by`() {
-        assertEquals(355.dp, NightRhythm.headerAndControls())
+        assertEquals(367.dp, NightRhythm.headerAndControls())
+        assertEquals(12.dp, NightRhythm.TOP_GAP, "граница с системными пикселями обязана быть видимой")
     }
 
     /**

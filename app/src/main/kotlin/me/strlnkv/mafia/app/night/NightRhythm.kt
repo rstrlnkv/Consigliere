@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.night
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 
 /**
@@ -30,6 +31,18 @@ import me.strlnkv.mafia.app.common.SeatGridMetrics
  * Раньше их было семь, и группировка читалась наизнанку.
  */
 object NightRhythm {
+
+    /**
+     * **Между инсетом статуса и первой строкой ленты фаз — 12 dp** (§7а).
+     *
+     * Лента стояла вплотную под инсетом и читалась как продолжение системной полосы. Это
+     * не украшение: верхний край — единственное место экрана, где контент соседствует
+     * с чужими пикселями, и граница между ними обязана быть видимой.
+     *
+     * Отдельным числом, а не выросшим [TOP_PAD]: десятка — отступ самого ритма, двенадцать —
+     * граница с системой. Слить их значит потерять, какое из двух правит следующая правка.
+     */
+    val TOP_GAP = 12.dp
 
     val TOP_PAD = 10.dp
 
@@ -62,12 +75,35 @@ object NightRhythm {
     /** Зазор внутри группы — не платят никогда: он и есть группировка. */
     val GAP_INSIDE_GROUP = 8.dp
 
-    /** Реплика: два ряда по 38. Ряд «Просыпается» скрывается вторым шагом сжатия. */
+    /**
+     * Реплика: два ряда по 38, на компактной шкале — по 32. Ряд «Просыпается» скрывается
+     * вторым шагом сжатия.
+     */
     val CUE_ROW = 38.dp
+    val CUE_ROW_COMPACT = 32.dp
     val CUE_SLOT = CUE_ROW * 2
+    val CUE_SLOT_COMPACT = CUE_ROW_COMPACT * 2
 
     val ACTION_SLOT = 18.dp
+    val ACTION_SLOT_COMPACT = 16.dp
     val QUESTION_SLOT = 26.dp
+    val QUESTION_SLOT_COMPACT = 22.dp
+
+    /**
+     * Слоты по шкале. Слот считается **по кеглю, который в нём стоит**, — иначе компактная
+     * реплика жила бы в полном слоте, и вся экономия шкалы уходила бы в воздух.
+     */
+    fun cueRow(scale: GameTypeScale): Dp =
+        if (scale == GameTypeScale.COMPACT) CUE_ROW_COMPACT else CUE_ROW
+
+    fun cueSlot(scale: GameTypeScale): Dp =
+        if (scale == GameTypeScale.COMPACT) CUE_SLOT_COMPACT else CUE_SLOT
+
+    fun actionSlot(scale: GameTypeScale): Dp =
+        if (scale == GameTypeScale.COMPACT) ACTION_SLOT_COMPACT else ACTION_SLOT
+
+    fun questionSlot(scale: GameTypeScale): Dp =
+        if (scale == GameTypeScale.COMPACT) QUESTION_SLOT_COMPACT else QUESTION_SLOT
 
     /**
      * **Отдельного слота у ответа проверки нет.** Карточка стоила 122 dp резерва — слот
@@ -124,7 +160,7 @@ object NightRhythm {
         ribbon: Dp = RIBBON,
         actionSlot: Dp = ACTION_SLOT,
         questionSlot: Dp = QUESTION_SLOT,
-    ): Dp = TOP_PAD + ribbon + gapAroundGroup + cueSlot + GAP_INSIDE_GROUP + actionSlot +
+    ): Dp = TOP_GAP + TOP_PAD + ribbon + gapAroundGroup + cueSlot + GAP_INSIDE_GROUP + actionSlot +
         gapAroundGroup + questionSlot + GAP_UNDER_GRID + CONTROLS + BOTTOM_PAD
 
     /**
@@ -140,15 +176,16 @@ object NightRhythm {
      * сетке остаётся меньше, плитка ужимается (§7а). Когда ужиматься уже некуда — отказ.
      */
     data class SlotRows(
-        val cueRow: Dp = CUE_ROW,
-        val action: Dp = ACTION_SLOT,
-        val question: Dp = QUESTION_SLOT,
+        val scale: GameTypeScale = GameTypeScale.FULL,
+        val cueRow: Dp = cueRow(scale),
+        val action: Dp = actionSlot(scale),
+        val question: Dp = questionSlot(scale),
     ) {
         /** Слот никогда не меньше нарисованного: ритм задаёт пол, замер — рост. */
-        val cueTwoRows: Dp get() = maxOf(CUE_SLOT, cueRow * 2)
-        val cueOneRow: Dp get() = maxOf(CUE_ROW, cueRow)
-        val actionSlot: Dp get() = maxOf(ACTION_SLOT, action)
-        val questionSlot: Dp get() = maxOf(QUESTION_SLOT, question)
+        val cueTwoRows: Dp get() = maxOf(cueSlot(scale), cueRow * 2)
+        val cueOneRow: Dp get() = maxOf(cueRow(scale), cueRow)
+        val actionSlot: Dp get() = maxOf(actionSlot(scale), action)
+        val questionSlot: Dp get() = maxOf(questionSlot(scale), question)
     }
 
     /**
