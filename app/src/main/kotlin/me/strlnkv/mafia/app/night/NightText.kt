@@ -17,8 +17,9 @@ import me.strlnkv.mafia.engine.SeatNo
  * «Чёрные»: роль-представитель между ночами не закреплена, поэтому цвет был
  * единственным честным словом, но говорят не так.
  *
- * Слово единственного числа, и глагол к нему согласуют `factionCue` и `factionClaim` —
- * чтобы «Мафия стреляют» не собралось где-нибудь заново. Ответ проверки этим словом
+ * Слово единственного числа, и глагол к нему согласуют `wakeVerb`, `actionLabel` и
+ * `factionClaim` через `factionActorIsSingular` — чтобы «Мафия стреляют» не собралось
+ * где-нибудь заново. Ответ проверки этим словом
  * не пользуется: там роль называют цветом (`factionNounSingular`).
  */
 fun factionActorNoun(faction: Faction): String = when (faction) {
@@ -27,15 +28,29 @@ fun factionActorNoun(faction: Faction): String = when (faction) {
     Faction.NEUTRAL -> "Нейтралы"
 }
 
-private fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
+/**
+ * Согласуется ли слово фракции с глаголом единственного числа. Публично, потому что реплика
+ * мастера разнесена по двум строкам (§7): глагол пробуждения стоит отдельно от имени группы,
+ * и согласовать их внутри одной функции больше нельзя.
+ */
+fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
     Faction.BLACK -> true
     Faction.RED, Faction.NEUTRAL -> false
 }
 
-/** Реплика коллективного шага: «Мафия стреляет», «Красные стреляют». */
-fun factionCue(faction: Faction, action: ActionKind): String {
-    val verb = if (factionActorIsSingular(faction)) actionVerbSingular(action) else actionVerbPlural(action)
-    return "${factionActorNoun(faction)} $verb"
+/**
+ * Верхняя строка реплики — та, что произносят первой. Тише и мельче имени группы под ней:
+ * ведущий поднимает глаза на середине фразы и должен поймать именно имя (§7).
+ */
+fun wakeVerb(singular: Boolean): String = if (singular) "Просыпается" else "Просыпаются"
+
+/**
+ * Подпись действия под репликой: «Стреляет», «Лечит». С заглавной и без цели — цель
+ * спрашивает вопрос строкой ниже, а не эта подпись.
+ */
+fun actionLabel(action: ActionKind, singular: Boolean): String {
+    val verb = if (singular) actionVerbSingular(action) else actionVerbPlural(action)
+    return verb.replaceFirstChar { it.uppercase() }
 }
 
 /** Та же реплика с целью — строка коллективной заявки на доске. */

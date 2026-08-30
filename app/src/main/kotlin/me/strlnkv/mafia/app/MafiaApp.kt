@@ -474,15 +474,12 @@ fun MafiaApp(data: MafiaData) {
                         )
                     } else {
                         NightScreen(
-                            night = vm.night,
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
-                            canGoBack = vm.canGoBack,
                             players = s.state.value.players,
                             catalog = s.catalog,
                             onChoose = vm::choose,
                             onNext = vm::next,
-                            onPrevious = vm::previous,
                             onOpenBoard = { boardOpen = true },
                             onRaiseShield = { appState = appState.shield(true) },
                         )
