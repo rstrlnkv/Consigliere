@@ -217,6 +217,25 @@ class SeatingScreenTest {
         )
     }
 
+    /**
+     * **Под фишкой стола стоит то же имя, каким место назовут ночью.** Схема рисует людей
+     * до того, как партия началась, и `SeatNames` там ещё нет — но правило «прозвище, если
+     * его взяли» обязано быть одно на оба места, иначе рассадка покажет «Лена», а первая же
+     * ночь скажет «Шум». Правило живёт в `Seat.spokenName`, и проверяется тут именно то,
+     * что схема зовёт его, а не пишет свой `ifBlank`.
+     */
+    @Test
+    fun `имя под фишкой стола берётся тем же правилом, что и в партии`() {
+        assertTrue(
+            "TableSchema.nameUnderChip(it.toSeat(spot.seatNo).spokenName)" in source,
+            "схема рассадки снова решает сама, каким именем звать место",
+        )
+        assertTrue(
+            "nameUnderChip(it.shortName)" !in source,
+            "под фишкой вернулось имя мимо прозвища",
+        )
+    }
+
     /** Ширина текста стилем поля ввода: `bodyLarge` темы — это `MafiaType.body` (§3). */
     private fun text(value: String, fontScale: Float = 1f): Float =
         TypeMetrics.width(value, MafiaType.body, fontScale).value
