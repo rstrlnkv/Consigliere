@@ -140,7 +140,7 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
     suspend fun delete(role: Role): Boolean {
         if (role.builtIn) {
             val way = if (role.id in state.overridden) {
-                "Верните исходную — правка снимется, роль останется"
+                "Верни исходную — правка снимется, роль останется"
             } else {
                 "Её можно править или скопировать"
             }

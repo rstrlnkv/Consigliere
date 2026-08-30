@@ -69,7 +69,7 @@ fun ArchiveScreen(
             ) {
                 Text(text = "Партий пока нет", style = MafiaType.body, color = LocalMafiaColors.current.text)
                 Text(
-                    text = "Сыгранные партии собираются здесь по вечерам — сыграйте первую.",
+                    text = "Сыгранные партии собираются здесь по вечерам — сыграй первую.",
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                 )
