@@ -54,6 +54,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -142,6 +143,7 @@ fun SeatGrid(
                     SeatTileView(tile = tile, width = plan.tileWidth, height = plan.tileHeight, onTap = onTap)
                 }
             }
+            if (plan.scrolls) BottomFeather(width = plan.width)
         }
     }
 }
@@ -199,6 +201,28 @@ private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (Se
     }
 }
 
+/**
+ * Растушёвка нижнего края — та же, что у правого при боковой прокрутке, и та же, что
+ * у ленты фаз: **край сообщает «дальше есть ещё»**.
+ *
+ * Ставится только там, где сетка и вправду выше отданного ей места ([SeatGridForm.scrolls]).
+ * Ряд, срезанный ровно по границе, ничем не отличается от последнего ряда стола, и три
+ * оставшихся места пропадают молча — а это хуже, чем обрезаться.
+ */
+@Composable
+private fun BoxScope.BottomFeather(width: Dp) {
+    val colors = LocalMafiaColors.current
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .width(width)
+            .height(FEATHER)
+            .drawBehind {
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.ground)))
+            },
+    )
+}
+
 /** Растушёвка правого края — та же, что у ленты фаз: край сообщает «дальше есть ещё». */
 private val FEATHER = 40.dp
 
@@ -240,7 +264,7 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
         SeatNumberMark(
             tile = tile,
             ink = ink,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 7.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = SEAT_NUMBER_TOP, end = SEAT_NUMBER_END),
         )
 
         if (tile.count != null) {
@@ -410,6 +434,90 @@ object SeatTileType {
      */
     val count: TextStyle = MafiaType.count.copy(fontSize = 26.sp, lineHeight = 26.sp)
 }
+
+/**
+ * Из чего складывается плитка режима и сколько высоты она поэтому просит.
+ *
+ * **Пол плитки считается по содержимому, а 48 dp — нижняя граница этого счёта, а не ответ**
+ * (§7а). Сорок восемь верны для ночного лица, которое держит одно имя в 18 dp, и неверны
+ * для лица голосования, где под номером стоят счёт 26 sp и имя: прижатая к 48, эта плитка
+ * режет имя собственным нижним краем — молча, ровно так, как §7 не разрешает.
+ *
+ * Считается **то, что стоит одно под другим**. Номер в общий столбик не входит: он стоит
+ * в углу рядом со счётом, а не над ним ([SeatNumberMark]), и высоты требует только своей
+ * полосы сверху. Поэтому [numberBand] сравнивается со столбиком, а не прибавляется к нему.
+ *
+ * Подпись резервируется **всегда, когда режим её показывает**, а не когда она есть сейчас:
+ * номера голосующих появляются под именем с первой поднятой рукой, и пол, посчитанный
+ * без них, отдал бы сетку в тот момент, когда ведущий на неё смотрит.
+ */
+data class SeatTileContent(
+    /** Полоса номера сверху: его собственный отступ плюс строка. */
+    val numberBand: Dp,
+    /** Счёт голосов — только на лице голосования; на ночном его нет вовсе. */
+    val count: Dp,
+    val name: Dp,
+    /** Третья строка под именем: номера голосующих, «→ 5», «×2». */
+    val note: Dp,
+) {
+
+    /** Столбик по центру плитки: счёт, имя и подпись — они и стоят друг под другом. */
+    val stack: Dp get() = count + name + note
+
+    /** Сколько высоты плитка просит, чтобы ничего не срезать. */
+    val height: Dp get() = maxOf(numberBand, stack)
+
+    /** Он же полом сетки: не ниже цели касания. */
+    val floor: Dp get() = SeatGridMetrics.tileFloor(height)
+}
+
+/**
+ * Замер содержимого плитки при текущей плотности, системном масштабе и шкале §7а.
+ *
+ * Меряется **настоящим `TextMeasurer`** — тем же движком, которым плитка потом и рисуется,
+ * и теми же стилями. Пересчёт «кегль × масштаб» повторил бы кривую, которая приложению
+ * не принадлежит: на Android 14 крупные кегли растут заметно медленнее мелких, и счёт
+ * 26 sp при масштабе 1.5 занимает 37.3 dp, а не 50.5.
+ *
+ * @param voting лицо голосования: под номером стоит счёт.
+ * @param note режим показывает третью строку под именем.
+ * @param density плотность, при которой мерить. Умолчание — текущая; экран, которому нужно
+ *   знать, виноват ли системный масштаб, прогоняет тот же замер с `fontScale = 1`.
+ */
+@Composable
+fun rememberSeatTileContent(
+    voting: Boolean,
+    note: Boolean,
+    density: Density = LocalDensity.current,
+): SeatTileContent {
+    val scale = LocalGameTypeScale.current
+    val measurer = rememberTextMeasurer()
+    return remember(voting, note, scale, density, measurer) {
+        fun row(style: TextStyle, sample: String): Dp = with(density) {
+            measurer.measure(sample, style, maxLines = 1, density = this).size.height.toDp()
+        }
+        SeatTileContent(
+            numberBand = SEAT_NUMBER_TOP + row(SeatTileType.number(scale), DIGIT_SAMPLE),
+            count = if (voting) row(SeatTileType.count, DIGIT_SAMPLE) else 0.dp,
+            name = row(SeatTileType.name(scale), TEXT_SAMPLE),
+            note = if (note) row(MafiaType.micro, TEXT_SAMPLE) else 0.dp,
+        )
+    }
+}
+
+/**
+ * Отступ номера от верхнего края плитки — он же полоса, которую номер у неё просит
+ * ([SeatTileContent.numberBand]). Одно число на рисование и на замер: разойдясь, они дали бы
+ * пол, посчитанный не по той плитке, которую видно.
+ */
+private val SEAT_NUMBER_TOP = 5.dp
+private val SEAT_NUMBER_END = 7.dp
+
+/** Образец строки текста: буква с выносным элементом вверх и вниз — строка полной высоты. */
+private const val TEXT_SAMPLE = "Ару"
+
+/** Образец моноширинной строки. Кириллицы в ней нет: у Plex Mono она пришла бы подменой. */
+private const val DIGIT_SAMPLE = "8"
 
 /**
  * Имя целиком или никак ([SeatNameRule]). Ширина имени меряется, а не угадывается по числу

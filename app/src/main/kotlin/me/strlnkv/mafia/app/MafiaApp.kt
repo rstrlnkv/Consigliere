@@ -688,6 +688,9 @@ fun MafiaApp(data: MafiaData) {
                             // с событием, если оно уже записано, и день считается заново.
                             onCancel = { scope.launch { vm.cancel() } },
                             onRaiseShield = { appState = appState.shield(true) },
+                            // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
+                            // Выход из него один и тот же на всех игровых экранах.
+                            onIgnoreScale = { turnOffGameFontScale() },
                         )
                         }
                     }

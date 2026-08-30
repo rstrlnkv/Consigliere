@@ -58,5 +58,15 @@ fun Shield(visible: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
  */
 @Composable
 fun ShieldButton(onRaise: () -> Unit, modifier: Modifier = Modifier) {
-    MafiaOutlinedButton(text = "Скрыть", onClick = onRaise, size = MafiaButtonSize.XS, modifier = modifier)
+    MafiaOutlinedButton(text = SHIELD_LABEL, onClick = onRaise, size = MafiaButtonSize.XS, modifier = modifier)
 }
+
+/**
+ * Подпись кнопки ширмы — одна на рисование и на замер.
+ *
+ * Экран, считающий свою раскладку, обязан знать, сколько ширины кнопка забирает у строки
+ * рядом: на 320 dp при системном масштабе 1.5 «День 1 · голосование» встаёт в два ряда,
+ * и строка эта выше цели касания. Списанная копия «Скрыть» разошлась бы с настоящей
+ * при первой же правке слова — и разошлась бы молча.
+ */
+const val SHIELD_LABEL = "Скрыть"
