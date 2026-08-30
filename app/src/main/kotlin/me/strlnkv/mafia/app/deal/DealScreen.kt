@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -36,6 +39,7 @@ import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
+import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
@@ -127,55 +131,81 @@ private fun IntroNight(
 
     val role = catalog.role(question.roleId)
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Просыпается ${role.name}",
-            style = MafiaType.cue,
-            color = LocalMafiaColors.current.text,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Text(
-            text = if (question.count == 1) "Кто это?" else "Кто это? Отмечено ${state.markedNow.size} из ${question.count}",
-            style = MafiaType.question,
-            color = LocalMafiaColors.current.textDim,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+    // Ширина нужна до раскладки: сколько рядов займёт реплика, зависит от неё, а слот обязан
+    // быть посчитан раньше, чем сетка встанет на своё место. `maxWidth` здесь — это уже
+    // ширина за вычетом полей экрана: 312 dp на нарисованных 360.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        // Слот реплики закреплён по высоте — по той же причине, по какой всегда занято место
+        // под строку отказа ниже: появившийся ряд сдвигает сетку под пальцем ведущего, и
+        // следующий тап попадает не в то место. «Просыпается Мафия» на 360 dp встаёт в два ряда,
+        // «Просыпается Дон» — в один, и без слота верх сетки ездил между шагами на 38 dp.
+        //
+        // Высота снимается замером, а не назначается числом: она зависит и от ширины экрана,
+        // и от системного масштаба, и обе кривые приложению не принадлежат (§7).
+        //
+        // Меряется вся ночь знакомства разом, а не текущий шаг: список вопросов заморожен вместе
+        // с составом на рассадке и за ночь не меняется, поэтому слот один и тот же на всех шагах.
+        val cueSlot = IntroRhythm.cueSlot(
+            roleName = role.name,
+            otherRoles = state.questions.filter { it != question }.map { catalog.role(it.roleId).name },
+        ) { text -> measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth) }
 
-        // Место под отказ занято всегда, даже когда отказа нет: иначе появившаяся строка
-        // сдвигает сетку под пальцем ведущего, и следующий тап попадает не в то место.
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 8.dp)) {
-            state.error?.let { message ->
-                Text(text = message, style = MafiaType.body, color = LocalMafiaColors.current.warn)
-            }
-        }
-
-        SeatGrid(
-            tiles = state.seats.map { seat ->
-                SeatTile(
-                    seatNo = seat.no,
-                    name = seat.name,
-                    faction = if (seat.no in state.markedNow) role.faction else null,
-                    eligible = seat.no !in state.namedEarlier,
-                    selected = seat.no in state.markedNow,
+        Column(modifier = Modifier.fillMaxSize()) {
+            // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота вместе
+            // с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу, а если замер
+            // промахнулся, текст выйдет за него целым и видимым.
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = cueSlot)) {
+                Text(
+                    text = IntroRhythm.cue(role.name),
+                    style = MafiaType.cue,
+                    color = LocalMafiaColors.current.text,
                 )
-            },
-            onTap = onMarkSeat,
-            modifier = Modifier.weight(1f).padding(top = 8.dp),
-        )
-
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
-            if (state.questionIndex > 0) {
-                OutlinedButton(
-                    onClick = onPreviousRole,
-                    modifier = Modifier.height(56.dp),
-                ) { Text("Назад") }
-                Spacer(Modifier.width(12.dp))
             }
-            Button(
-                onClick = { if (state.isLastQuestion) onFinish() else onNextRole() },
-                enabled = if (state.isLastQuestion) state.manualCanFinish else state.currentRoleIsFull,
-                modifier = Modifier.weight(1f).height(56.dp),
-            ) { Text(if (state.isLastQuestion) "Готово" else "Дальше") }
+            Text(
+                text = if (question.count == 1) "Кто это?" else "Кто это? Отмечено ${state.markedNow.size} из ${question.count}",
+                style = MafiaType.question,
+                color = LocalMafiaColors.current.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
+            // Место под отказ занято всегда, даже когда отказа нет: иначе появившаяся строка
+            // сдвигает сетку под пальцем ведущего, и следующий тап попадает не в то место.
+            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 8.dp)) {
+                state.error?.let { message ->
+                    Text(text = message, style = MafiaType.body, color = LocalMafiaColors.current.warn)
+                }
+            }
+
+            SeatGrid(
+                tiles = state.seats.map { seat ->
+                    SeatTile(
+                        seatNo = seat.no,
+                        name = seat.name,
+                        faction = if (seat.no in state.markedNow) role.faction else null,
+                        eligible = seat.no !in state.namedEarlier,
+                        selected = seat.no in state.markedNow,
+                    )
+                },
+                onTap = onMarkSeat,
+                modifier = Modifier.weight(1f).padding(top = 8.dp),
+            )
+
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
+                if (state.questionIndex > 0) {
+                    OutlinedButton(
+                        onClick = onPreviousRole,
+                        modifier = Modifier.height(56.dp),
+                    ) { Text("Назад") }
+                    Spacer(Modifier.width(12.dp))
+                }
+                Button(
+                    onClick = { if (state.isLastQuestion) onFinish() else onNextRole() },
+                    enabled = if (state.isLastQuestion) state.manualCanFinish else state.currentRoleIsFull,
+                    modifier = Modifier.weight(1f).height(56.dp),
+                ) { Text(if (state.isLastQuestion) "Готово" else "Дальше") }
+            }
         }
     }
 }
