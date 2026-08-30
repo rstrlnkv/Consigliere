@@ -349,27 +349,36 @@ private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
 }
 
 /**
- * Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на 8 dp даже без цвета (§5).
- * Тот же силуэт, что у знака роли, и рисуется он тем же кодом: две почти одинаковые фигуры
- * хуже одной, потому что расходятся они молча и по одной правке за раз.
+ * Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на малом размере даже
+ * без цвета (§5). Тот же силуэт, что у знака роли, и рисуется он тем же кодом: две почти
+ * одинаковые фигуры хуже одной, потому что расходятся они молча и по одной правке за раз.
+ *
+ * [glyphSize] — **рамка, а не мера** (§07). Прежний код рисовал фигуру в габарит рамки,
+ * и это ровно та ошибка, из-за которой ромб был вдвое тусклее круга: одинаковый габарит
+ * даёт разную площадь. Внутри рамки каждый примитив стоит своей долей, и все трое излучают
+ * поровну. Красная точка от этого теряет 5 % диаметра — незаметно глазу; синий ромб
+ * прибавляет половину площади.
  */
 @Composable
 fun FactionGlyph(
     faction: Faction,
     modifier: Modifier = Modifier,
     color: Color = factionColor(faction),
-    glyphSize: Dp = 8.dp,
+    glyphSize: Dp = FACTION_GLYPH_FRAME,
 ) {
     Canvas(modifier = modifier.size(glyphSize)) {
         drawPrimitive(
             primitive = primitiveOf(faction),
             center = Offset(size.width / 2f, size.height / 2f),
-            radius = size.minDimension / 2f,
+            frame = size.minDimension,
             style = null,
             color = color,
         )
     }
 }
+
+/** Рамка значка фракции: 10 dp по §07 макетов, круг внутри неё — 7.56. */
+val FACTION_GLYPH_FRAME = 10.dp
 
 fun factionColor(faction: Faction, colors: MafiaColors): Color = when (faction) {
     Faction.RED -> colors.factionRed

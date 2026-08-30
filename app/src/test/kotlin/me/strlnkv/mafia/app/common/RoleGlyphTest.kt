@@ -1,12 +1,18 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
-import kotlin.math.atan2
+import kotlin.math.acos
 import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -23,10 +29,10 @@ import me.strlnkv.mafia.engine.TargetRule
 
 /**
  * Знаки. Три примитива несут фракцию, один модификатор несёт роль — и проверять здесь нужно
- * ровно две вещи: что знак каждой встроенной роли совпал с нарисованным в §07 макетов,
- * и что **двух одинаковых знаков не существует**. Второе не видно ни в одном диффе:
- * два `Mark.DOT` на разных ролях — это две правки в разных концах `when`, обе выглядят
- * верными по отдельности.
+ * три вещи: что три примитива **излучают поровну**, что знак каждой встроенной роли совпал
+ * с нарисованным в §07 макетов, и что **двух одинаковых знаков не существует**. Последнее
+ * не видно ни в одном диффе: два `Mark.DOT` на разных ролях — это две правки в разных концах
+ * `when`, обе выглядят верными по отдельности.
  */
 class RoleGlyphTest {
 
@@ -74,7 +80,69 @@ class RoleGlyphTest {
         assertEquals(shapes.size, shapes.toSet().size)
     }
 
-    // ── Встроенные ───────────────────────────────────────────────────────────────
+    // ── Свет, а не площадь и не габарит ──────────────────────────────────────────
+
+    /**
+     * **Уравнивать надо излучаемый свет** (§07). Это третья редакция размеров, и она чинит
+     * не ту ошибку, что вторая: сначала ромб был крупнее круга габаритом, потом тусклее его
+     * площадью, а теперь уравнены не фигуры, а свет — потому что жёлтый вдвое светлее
+     * и синего, и красного, и равные площади сделали бы нейтралов самым ярким пятном экрана.
+     *
+     * Считается по палитре, а не по записанному числу: правка цвета фракции обязана здесь
+     * упасть, иначе она молча вернёт разный вес.
+     */
+    @Test
+    fun `три примитива излучают одинаковый свет`() {
+        val light = Primitive.entries.associateWith { emittedLight(it) }
+        val spread = light.values.max() / light.values.min()
+
+        assertTrue(
+            spread <= 1.01,
+            "свет знаков разошёлся больше чем на процент: ${light.map { (k, v) -> "$k ${"%.2f".format(v)}" }}",
+        )
+    }
+
+    /**
+     * Мера, которая не считается зря: одинаковый габарит даёт **разный** свет. Это ровно та
+     * ошибка, из-за которой чёрные были сперва крупнее красных, а потом тусклее, — и если
+     * долевые константы кто-то однажды «упростит» до половины рамки, упасть должно здесь.
+     */
+    @Test
+    fun `равный габарит равного света не даёт`() {
+        val byBoundingBox = Primitive.entries.associateWith { primitive ->
+            // Фигура в габарит рамки: круг диаметром в рамку, ромб диагональю в рамку.
+            val blown = when (primitive) {
+                Primitive.CIRCLE -> 0.5f / CIRCLE_RADIUS
+                Primitive.DIAMOND -> 0.5f / DIAMOND_REACH
+                Primitive.TRIANGLE -> 0.5f / TRIANGLE_HALF_WIDTH
+            }
+            emittedLight(primitive) * blown * blown
+        }
+
+        assertTrue(
+            byBoundingBox.values.max() / byBoundingBox.values.min() > 1.5,
+            "габаритная посадка вдруг стала равной по свету — тогда и мера, и правка ни о чём",
+        )
+    }
+
+    /** Ромб упирается в рамку первым — он и задаёт уровень, а круг с треугольником спускаются к нему. */
+    @Test
+    fun `уровень задаёт ромб`() {
+        assertEquals(0.5f, DIAMOND_REACH, 0.011f, "ромб обязан доставать до края рамки")
+        assertTrue(CIRCLE_RADIUS < 0.5f && TRIANGLE_HALF_WIDTH < 0.5f)
+    }
+
+    /**
+     * Треугольник посажен **по центроиду, а не по рамке**: центр тяжести равнобедренного
+     * треугольника лежит на трети высоты от основания, и посадка по рамке роняла его
+     * в строке списка ниже соседей.
+     */
+    @Test
+    fun `треугольник сидит на центроиде`() {
+        assertEquals(TRIANGLE_APEX, 2f * TRIANGLE_BASE, 0.0015f)
+    }
+
+    // ── Шестнадцать встроенных ───────────────────────────────────────────────────
 
     /**
      * Таблица — из `foundations.html` §07, роль за ролью. Списана она туда один раз, и
@@ -89,20 +157,20 @@ class RoleGlyphTest {
         val drawn = mapOf(
             BuiltInRoles.CIVILIAN to RoleMark(Primitive.CIRCLE, Mark.NONE),
             BuiltInRoles.SHERIFF to RoleMark(Primitive.CIRCLE, Mark.DOT),
+            BuiltInRoles.SEER to RoleMark(Primitive.CIRCLE, Mark.DOT_DEEPER),
             BuiltInRoles.DOCTOR to RoleMark(Primitive.CIRCLE, Mark.CROSS),
-            BuiltInRoles.BODYGUARD to RoleMark(Primitive.CIRCLE, Mark.CHEVRON),
-            BuiltInRoles.DEFENDER to RoleMark(Primitive.CIRCLE, Mark.ARC),
-            BuiltInRoles.IMMORTAL to RoleMark(Primitive.CIRCLE, Mark.RING),
-            BuiltInRoles.SEER to RoleMark(Primitive.CIRCLE, Mark.THREE_DOTS),
-            BuiltInRoles.GUNMAN to RoleMark(Primitive.CIRCLE, Mark.BAR),
-            BuiltInRoles.MAYOR to RoleMark(Primitive.CIRCLE, Mark.TWO_DOTS),
+            BuiltInRoles.BODYGUARD to RoleMark(Primitive.CIRCLE, Mark.SEGMENT_BOTTOM),
+            BuiltInRoles.DEFENDER to RoleMark(Primitive.CIRCLE, Mark.SEGMENT_TOP),
+            BuiltInRoles.IMMORTAL to RoleMark(Primitive.CIRCLE, Mark.HEAVY),
+            BuiltInRoles.GUNMAN to RoleMark(Primitive.CIRCLE, Mark.SPARK),
+            BuiltInRoles.MAYOR to RoleMark(Primitive.CIRCLE, Mark.PAIR),
 
             BuiltInRoles.MAFIA to RoleMark(Primitive.DIAMOND, Mark.NONE),
             BuiltInRoles.DON to RoleMark(Primitive.DIAMOND, Mark.DOT),
-            BuiltInRoles.COURTESAN to RoleMark(Primitive.DIAMOND, Mark.SLASH),
-            BuiltInRoles.LAWYER to RoleMark(Primitive.DIAMOND, Mark.BAR),
-            BuiltInRoles.GODFATHER to RoleMark(Primitive.DIAMOND, Mark.DISGUISE, Primitive.CIRCLE),
-            BuiltInRoles.SILENT to RoleMark(Primitive.DIAMOND, Mark.DASHED),
+            BuiltInRoles.COURTESAN to RoleMark(Primitive.DIAMOND, Mark.STRIKE),
+            BuiltInRoles.LAWYER to RoleMark(Primitive.DIAMOND, Mark.SEGMENT_TOP),
+            BuiltInRoles.GODFATHER to RoleMark(Primitive.DIAMOND, Mark.NESTED, Primitive.CIRCLE),
+            BuiltInRoles.SILENT to RoleMark(Primitive.DIAMOND, Mark.BROKEN),
 
             BuiltInRoles.MANIAC to RoleMark(Primitive.TRIANGLE, Mark.NONE),
         )
@@ -120,11 +188,11 @@ class RoleGlyphTest {
     @Test
     fun `знак коробочной роли выведен правилом, а не нарисован`() {
         val derived = mapOf(
-            BuiltInRoles.BEAUTY to RoleMark(Primitive.CIRCLE, Mark.SLASH),
-            BuiltInRoles.JUDGE to RoleMark(Primitive.CIRCLE, Mark.THREE_DOTS),
-            BuiltInRoles.SHERIFF_SHOOTER to RoleMark(Primitive.CIRCLE, Mark.BAR),
+            BuiltInRoles.BEAUTY to RoleMark(Primitive.CIRCLE, Mark.STRIKE),
+            BuiltInRoles.JUDGE to RoleMark(Primitive.CIRCLE, Mark.DOT_DEEPER),
+            BuiltInRoles.SHERIFF_SHOOTER to RoleMark(Primitive.CIRCLE, Mark.SPARK),
 
-            BuiltInRoles.THIEF to RoleMark(Primitive.DIAMOND, Mark.SLASH),
+            BuiltInRoles.THIEF to RoleMark(Primitive.DIAMOND, Mark.STRIKE),
             BuiltInRoles.LAWYER_CHECKER to RoleMark(Primitive.DIAMOND, Mark.DOT),
         )
 
@@ -189,6 +257,18 @@ class RoleGlyphTest {
         )
     }
 
+    /**
+     * Залитый сегмент — единственная добавка, работающая **через фракции**: заступник
+     * и адвокат носят одну форму с одним смыслом, а разводит их примитив. Отсюда
+     * и требование: одна и та же добавка на разных примитивах — это не столкновение.
+     */
+    @Test
+    fun `щит днём — одна форма по обе стороны стола`() {
+        assertEquals(Mark.SEGMENT_TOP, mark(BuiltInRoles.DEFENDER).mark)
+        assertEquals(Mark.SEGMENT_TOP, mark(BuiltInRoles.LAWYER).mark)
+        assertTrue(mark(BuiltInRoles.DEFENDER).primitive != mark(BuiltInRoles.LAWYER).primitive)
+    }
+
     /** Залит — значит базовая роль фракции. Всё остальное носит контур плюс добавку. */
     @Test
     fun `залитый примитив достаётся только базовой роли фракции`() {
@@ -216,14 +296,14 @@ class RoleGlyphTest {
     }
 
     /**
-     * Пассив старше способности: крёстный стреляет со всей мафией, но носит обёртку.
-     * Выстрел не отличает его ни от кого за столом, а обёртка отличает от всех.
+     * Пассив старше способности: крёстный стреляет со всей мафией, но носит вложенный
+     * примитив. Выстрел не отличает его ни от кого за столом, а вложение отличает от всех.
      */
     @Test
     fun `пассив бьёт способность`() {
         val godfather = catalog.role(BuiltInRoles.GODFATHER)
         assertTrue(godfather.abilities.any { it.action == ActionKind.ATTACK })
-        assertEquals(Mark.DISGUISE, roleMark(godfather).mark)
+        assertEquals(Mark.NESTED, roleMark(godfather).mark)
     }
 
     /** Обёртка знает, чем роль притворяется: крёстного проверяют красным — снаружи он круг. */
@@ -241,7 +321,7 @@ class RoleGlyphTest {
     fun `чужой примитив заполнен только у обёртки`() {
         for (role in catalog.all) {
             val mark = roleMark(role)
-            if (mark.mark != Mark.DISGUISE) {
+            if (mark.mark != Mark.NESTED) {
                 assertNull(mark.disguisedAs, "«${role.name}» ничем не притворяется")
             }
         }
@@ -250,40 +330,33 @@ class RoleGlyphTest {
     /**
      * Общий выстрел мафии и одиночный выстрел маньяка — это их фракции, а не отличие внутри
      * фракции: залитый ромб уже сказал «стреляет вместе с чёрными». А выстрел красного —
-     * отличие, и черту он получает.
+     * отличие, и штрих он получает.
      */
     @Test
     fun `выстрел значит разное по разные стороны стола`() {
         assertEquals(Mark.NONE, mark(BuiltInRoles.MAFIA).mark)
         assertEquals(Mark.NONE, mark(BuiltInRoles.MANIAC).mark)
-        assertEquals(Mark.BAR, mark(BuiltInRoles.GUNMAN).mark)
-    }
-
-    /** Щит днём — один приём и две стороны стола, и знак у них разный. */
-    @Test
-    fun `защита от изгнания различает красного и чёрного`() {
-        assertEquals(Mark.ARC, mark(BuiltInRoles.DEFENDER).mark)
-        assertEquals(Mark.BAR, mark(BuiltInRoles.LAWYER).mark)
+        assertEquals(Mark.SPARK, mark(BuiltInRoles.GUNMAN).mark)
     }
 
     // ── Метка не должна быть чужим значком ───────────────────────────────────────
 
     /**
-     * **Модификатор смещён от центра либо асимметричен** (§5). Пятое столкновение нашлось не
-     * глазом, а счётом: центром метки относительно центра фигуры. Три точки в ряд стоят ровно
-     * посередине и зеркальны по обеим осям — это `more_horiz`, универсальное «ещё», и на
-     * карточке показа роли, которую держит игрок, оно обещает меню, которого нет. Так же
-     * читаются крест по центру (`add_circle` — а знак доктора стоит в списке ролей в строке
-     * рядом с «Завести роль»), две вертикальные черты («пауза») и точка (радиокнопка).
+     * **Модификатор смещён от центра либо асимметричен** (§5). Восьмое столкновение нашлось
+     * не глазом, а счётом: центром метки относительно центра фигуры. Так читаются крест
+     * по центру (`add_circle` — а знак доктора стоит в списке ролей в строке рядом
+     * с «Завести роль»), две вертикальные черты («пауза»), точка (радиокнопка), три точки
+     * в ряд (`more_horiz`) и кольцо в кольце (`trip_origin`).
      *
      * Проверка **меряет чернила, а не смотрит на них**, и потому стережёт не сегодняшние
-     * шестнадцать знаков, а любой будущий, нарисованный по привычке в центре.
+     * шестнадцать знаков, а любой будущий, нарисованный по привычке в центре. Порог взят
+     * из правила дословно: 2 dp в отрисовке 20 dp.
      */
     @Test
     fun `метка стоит не в центре или несимметрична`() {
         val controls = catalog.all
             .map { it.name to roleMark(it) }
-            .filter { (_, mark) -> mark.mark !in centredOnPurpose && looksLikeSystemControl(markInk(mark)) }
+            .filter { (_, mark) -> looksLikeSystemControl(mark.primitive, markInk(mark)) }
             .map { (name, mark) -> "$name (${mark.mark})" }
 
         assertEquals(
@@ -295,7 +368,7 @@ class RoleGlyphTest {
 
     /**
      * Проверка, зелёная по недосмотру, зелена ровно так же, как проверка без утверждений.
-     * Поэтому здесь — те самые знаки, какими они были до правки: счёт обязан их поймать.
+     * Поэтому здесь — те самые знаки, какими они были до правок: счёт обязан их поймать.
      * Шеврона среди них нет намеренно: вниз он был несимметричен и меру прошёл бы — его
      * поймал глаз, узнав `expand_circle_down`.
      */
@@ -315,64 +388,172 @@ class RoleGlyphTest {
                 MarkInk.Dot(12f, 12f, 1.5f),
                 MarkInk.Dot(16.6f, 12f, 1.5f),
             ),
+            "точка по центру — радиокнопка" to listOf(MarkInk.Dot(12f, 12f, 3.3f)),
         )
 
         for ((what, pieces) in before) {
-            assertTrue(looksLikeSystemControl(pieces), "«$what» обязан был попасться, а счёт его пропустил")
+            assertTrue(
+                looksLikeSystemControl(Primitive.CIRCLE, pieces),
+                "«$what» обязан был попасться, а счёт его пропустил",
+            )
         }
     }
 
     /**
      * Пустые чернила выводят знак из-под правила, и список тех, кому это позволено, закрыт:
      * это ровно те модификаторы, которые метки не рисуют вовсе, а меняют сам примитив —
-     * второй контур, пунктир, вложенная фигура. Иначе новый знак сможет уйти от проверки,
-     * вернув пустой список, и дифф этого не покажет.
+     * утолщённый контур, разорванный контур, вложенная фигура. Иначе новый знак сможет уйти
+     * от проверки, вернув пустой список, и дифф этого не покажет.
      */
     @Test
     fun `без чернил остаются только те, кто меняет сам примитив`() {
         val blank = Mark.entries.filter { markInk(RoleMark(Primitive.CIRCLE, it)).isEmpty() }.toSet()
-        assertEquals(setOf(Mark.NONE, Mark.RING, Mark.DASHED, Mark.DISGUISE), blank)
+        assertEquals(setOf(Mark.NONE, Mark.HEAVY, Mark.BROKEN, Mark.NESTED), blank)
     }
 
     /**
-     * Черта — единственный модификатор, которого счёт не судит: сплошной штрих через фигуру
-     * не метка внутри неё, а пометка на ней, и значком он не читается. Одно совпадение у него
-     * всё же есть — поперечная черта в круге это `remove_circle`, — и снимается оно
-     * ориентацией: у красных черта стоит вдоль, у чёрных лежит поперёк ромба.
+     * **Пунктира в наборе нет.** На 20 dp он давал 2.5 периода на грань ромба, у каждого угла
+     * своя фаза, и угол — ровно то, чем ромб отличается от круга, — выпадал в пустоту.
+     * Проверяется исходный текст: вернуться пунктир может одной строкой, которая в диффе
+     * выглядит как «сделал контур легче».
      */
     @Test
-    fun `черта не ложится поперёк круга`() {
-        val red = markInk(RoleMark(Primitive.CIRCLE, Mark.BAR)).single() as MarkInk.Line
-        val black = markInk(RoleMark(Primitive.DIAMOND, Mark.BAR)).single() as MarkInk.Line
+    fun `пунктира в наборе нет`() {
+        val text = source("common/RoleGlyph.kt").readText()
+        for (forbidden in listOf("PathEffect", "dashPathEffect")) {
+            assertTrue(forbidden !in text, "`$forbidden` вернулся в знаки: у каждого угла своя фаза")
+        }
+    }
 
-        assertEquals(red.points[0], red.points[2], "черта красного обязана стоять вертикально")
-        assertEquals(black.points[1], black.points[3], "черта чёрного обязана лежать поперёк")
+    /**
+     * Угол сквозного штриха выбран не на глаз: диагональ 45° параллельна граням ромба и даёт
+     * три параллельные полоски вместо перечёркивания, а вертикаль делит ромб пополам
+     * и читается как «два». Работает только крутой наклон, не совпадающий ни с гранью,
+     * ни с осью.
+     */
+    @Test
+    fun `сквозной штрих не идёт ни по грани, ни по оси`() {
+        val strike = markInk(RoleMark(Primitive.DIAMOND, Mark.STRIKE)).single() as MarkInk.Line
+        val run = abs(strike.points[2] - strike.points[0])
+        val rise = abs(strike.points[3] - strike.points[1])
+
+        assertTrue(run > 0f, "вертикаль делит ромб пополам и читается как «два»")
+        assertTrue(rise / run > 2f, "наклон 45° параллелен граням ромба и даёт полоски вместо перечёркивания")
+    }
+
+    /**
+     * Пара точек мэра — это **пара**, и она обязана оставаться парой на самой низкой плотности.
+     * Зазор между точками был 1.10 dp: один пиксель на mdpi, который сглаживание сливает
+     * в одно широкое пятно, и «два голоса» превращались в «что-то внизу».
+     */
+    @Test
+    fun `пара точек мэра не сливается в пятно`() {
+        val dots = markInk(RoleMark(Primitive.CIRCLE, Mark.PAIR)).map { it as MarkInk.Dot }
+        assertEquals(2, dots.size)
+
+        val gap = (abs(dots[0].x - dots[1].x) - dots[0].radius - dots[1].radius) * DP_PER_UNIT
+        assertTrue(gap >= 2.0, "между точками мэра $gap dp — на mdpi это меньше двух пикселей")
+    }
+
+    /**
+     * Разрыв контура тихушника — единственное, чем он отличается от прочей мафии, и **колпачки
+     * его съедают**: круглый удлиняет штрих на половину толщины с каждой стороны, то есть
+     * отнимает у разрыва целую толщину обводки. Раньше это было 37 % разрыва.
+     */
+    @Test
+    fun `колпачки не съедают разрыв контура`() {
+        assertEquals(StrokeCap.Butt, CONTOUR_CAP, "круглый колпачок отъедает у разрыва обводку с двух сторон")
+
+        val eatenByRoundCaps = GLYPH_STROKE / CONTOUR_GAP
+        assertTrue(eatenByRoundCaps > 0.25f, "проверка ни о чём: колпачки и не отъедали ничего заметного")
+        assertTrue((CONTOUR_GAP - GLYPH_STROKE) * DP_PER_UNIT >= 3.0, "разрыв слишком узок даже без колпачков")
+    }
+
+    /**
+     * **Обводка ложится целым числом пикселей.** Полторы единицы поля в отрисовке 20 dp —
+     * это 1.25 dp, то есть ровно 2.5 пикселя на xhdpi; половина пикселя размазывается
+     * на три, и контурный штрих становится серым вместо контурного.
+     */
+    @Test
+    fun `обводка ложится целыми пикселями`() {
+        for (dp in listOf(16, 20, 24, 28, 34, 64)) {
+            for (density in listOf(1f, 1.5f, 2f, 2.625f, 3f, 3.5f, 4f)) {
+                val unit = dp * density / GLYPH_FIELD
+                val width = glyphStrokePx(GLYPH_STROKE, unit)
+                assertEquals(width, width.toInt().toFloat(), "обводка $width px при $dp dp и плотности $density")
+                assertTrue(width >= 1f, "обводка тоньше пикселя при $dp dp и плотности $density")
+            }
+        }
+    }
+
+    /**
+     * **Ниже 16 dp знак роли не рисуется.** Прошлая редакция утверждала, что он читается
+     * на 8 dp; это арифметически неверно — на 8 dp сама обводка равна половине пикселя
+     * на mdpi, и контур пропадает раньше метки внутри него.
+     */
+    @Test
+    fun `ниже шестнадцати dp знак не рисуется`() {
+        assertEquals(16.dp, ROLE_GLYPH_MIN)
+        assertTrue(glyphStrokePx(GLYPH_STROKE, 8f / GLYPH_FIELD) >= 1f)
+    }
+
+    /**
+     * **Знак приложения — ромб внутри круга.** Крёстный строился ровно так же и был лаунчером
+     * на карточке роли: игрок читал не «крёстный», а имя приложения. Отличает его сдвиг —
+     * и сдвиг обязан быть виден на целевом размере, а не в макете.
+     */
+    @Test
+    fun `вложенный примитив не повторяет знак приложения`() {
+        val shift = hypot(NESTED_SHIFT.toDouble(), NESTED_SHIFT.toDouble()) * DP_PER_UNIT
+        assertTrue(shift >= 2.0, "вложенная фигура отъехала от центра всего на $shift dp")
+        assertTrue(NESTED_SCALE < 0.5f, "вложенная фигура обязана быть заметно меньше внешней")
+    }
+
+    /**
+     * Залитый сегмент — одна доля площади во всех трёх примитивах. Не для красоты: «закрывает»
+     * обязано светить одинаково и в круге, и в ромбе, иначе заступник ярче адвоката ровно
+     * на разницу форм. Доля считается растром, а не формулой, — той же мерой, что и метки.
+     */
+    @Test
+    fun `залитый сегмент — одна доля во всех примитивах`() {
+        for (primitive in Primitive.entries) {
+            for (top in listOf(true, false)) {
+                val share = segmentShare(primitive, top)
+                assertEquals(
+                    SEGMENT_SHARE.toDouble(),
+                    share,
+                    0.001,
+                    "$primitive ${if (top) "сверху" else "снизу"}: сегмент занял $share доли",
+                )
+            }
+        }
     }
 
     // ── Как меряются чернила ─────────────────────────────────────────────────────
 
     /**
-     * Точку носят двое — шериф и дон, — и менять пришлось бы два знака ради одного совпадения
-     * с радиокнопкой. Совпадение снимается цветом: фракционные знаки всегда цветные, а
-     * системные значки в приложении `textDim`/`text` — и вообще не рисуются (§5).
+     * Метка похожа на системный контрол, когда она **и** стоит в центре, **и** зеркальна
+     * по обеим осям. Штрих, выходящий за примитив, не судится: он не замкнутая метка внутри
+     * фигуры, а перечёркивание — за ним следит `сквозной штрих не идёт ни по грани, ни по оси`.
      */
-    private val centredOnPurpose = setOf(Mark.DOT)
-
-    /**
-     * Метка похожа на системный контрол, когда она **и** стоит в центре, **и** зеркальна по
-     * обеим осям. Сплошной штрих через фигуру не судится: он не метка внутри фигуры, а
-     * пометка на ней — за ним следит `черта не ложится поперёк круга`.
-     */
-    private fun looksLikeSystemControl(pieces: List<MarkInk>): Boolean {
-        if (pieces.isEmpty() || isStrokeAcross(pieces)) return false
+    private fun looksLikeSystemControl(primitive: Primitive, pieces: List<MarkInk>): Boolean {
+        if (pieces.isEmpty() || leavesPrimitive(primitive, pieces)) return false
         val cells = inkCells(pieces)
         return isCentred(cells) && isMirrored(cells)
     }
 
-    /** Один прямой отрезок — это штрих, а не метка. */
-    private fun isStrokeAcross(pieces: List<MarkInk>): Boolean {
+    /** Один отрезок, оба конца которого лежат вне фигуры, — перечёркивание, а не метка. */
+    private fun leavesPrimitive(primitive: Primitive, pieces: List<MarkInk>): Boolean {
         val only = pieces.singleOrNull() as? MarkInk.Line ?: return false
-        return only.points.size == 4
+        if (only.points.size != 4) return false
+        return (0 until 4 step 2).all { i ->
+            !insidePrimitive(
+                primitive,
+                only.points[i] - GLYPH_CENTRE,
+                only.points[i + 1] - GLYPH_CENTRE,
+                GLYPH_FRAME,
+            )
+        }
     }
 
     /**
@@ -391,11 +572,11 @@ class RoleGlyphTest {
         return cells
     }
 
-    /** Центр краски дальше половины единицы от центра фигуры — метка уже смещена. */
+    /** Центр краски ближе 2 dp к центру фигуры — метка ещё не смещена. */
     private fun isCentred(cells: Set<Int>): Boolean {
         val x = cells.sumOf { at(it / CELLS) } / cells.size
         val y = cells.sumOf { at(it % CELLS) } / cells.size
-        return hypot(x - GLYPH_CENTRE, y - GLYPH_CENTRE) <= OFF_CENTRE
+        return hypot(x - GLYPH_CENTRE, y - GLYPH_CENTRE) * DP_PER_UNIT <= OFF_CENTRE_DP
     }
 
     /**
@@ -424,12 +605,53 @@ class RoleGlyphTest {
             ) <= GLYPH_STROKE / 2
         }
 
-        is MarkInk.Arc -> {
-            val away = hypot(x - piece.cx, y - piece.cy)
-            val angle = (Math.toDegrees(atan2(y - piece.cy, x - piece.cx)) + 360.0) % 360.0
-            val from = (piece.fromDegrees.toDouble() + 360.0) % 360.0
-            val turned = (angle - from + 360.0) % 360.0
-            abs(away - piece.radius) <= GLYPH_STROKE / 2 && turned <= piece.sweepDegrees
+        is MarkInk.Segment -> insideCell(piece.primitive, x, y, piece.frame) &&
+            if (piece.top) y <= piece.chord else y >= piece.chord
+    }
+
+    private fun insideCell(primitive: Primitive, x: Double, y: Double, frame: Float): Boolean =
+        insidePrimitive(primitive, (x - GLYPH_CENTRE).toFloat(), (y - GLYPH_CENTRE).toFloat(), frame)
+
+    /**
+     * Какую долю примитива занял его залитый сегмент. Считается площадями заново, а не тем
+     * же кодом, что и рисует: растр здесь врал бы на 2 % — хорда горизонтальна, и она всегда
+     * садится между рядами ячеек в одну и ту же сторону.
+     *
+     * **Не возвращай сюда растровый счёт.** Он выглядит честнее — «считаем то, что рисуется», —
+     * и в этом ловушка: у него есть предпочтительный ответ. Смещение в 2.4 % не шум, оно
+     * не усредняется по прогонам и всегда в одну сторону, а проверяется им геометрия,
+     * специально выбранная горизонтальной. Мера, у которой есть любимый ответ, тихо
+     * подтверждает то, что должна опровергать.
+     *
+     * Общее правило, а не про сегмент: **у любой меры с фиксированной сеткой есть
+     * предпочтительный ответ, когда проверяемая геометрия выровнена по этой сетке.**
+     * Хорда горизонтальна, ячейки прямоугольны — совпадение конструктивное, а не случайное.
+     * Считать растром можно то, что сетке не параллельно; всё остальное — аналитически.
+     *
+     * Тот же класс ошибки: площадь треугольника, взятая по габаритной рамке вместо самой
+     * фигуры, завышает её на 7 % — вершина сидит не на краю рамки. [primitiveArea] считает
+     * по фигуре; если однажды покажется, что габаритами проще, вспомни это число.
+     */
+    private fun segmentShare(primitive: Primitive, top: Boolean): Double {
+        val away = abs(segmentChord(primitive, GLYPH_FRAME, top) - GLYPH_CENTRE).toDouble()
+        return when (primitive) {
+            Primitive.CIRCLE -> {
+                val radius = (CIRCLE_RADIUS * GLYPH_FRAME).toDouble()
+                val cut = radius * radius * acos(away / radius) - away * sqrt(radius * radius - away * away)
+                cut / (Math.PI * radius * radius)
+            }
+
+            Primitive.DIAMOND -> {
+                val reach = (DIAMOND_REACH * GLYPH_FRAME).toDouble()
+                (reach - away) * (reach - away) / (2.0 * reach * reach)
+            }
+
+            Primitive.TRIANGLE -> {
+                val apex = GLYPH_CENTRE - TRIANGLE_APEX * GLYPH_FRAME
+                val height = (TRIANGLE_APEX + TRIANGLE_BASE) * GLYPH_FRAME
+                val part = (segmentChord(primitive, GLYPH_FRAME, top) - apex) / height
+                if (top) (part * part).toDouble() else 1.0 - (part * part).toDouble()
+            }
         }
     }
 
@@ -439,6 +661,26 @@ class RoleGlyphTest {
         val length = dx * dx + dy * dy
         val t = if (length == 0.0) 0.0 else (((x - x1) * dx + (y - y1) * dy) / length).coerceIn(0.0, 1.0)
         return hypot(x - (x1 + t * dx), y - (y1 + t * dy))
+    }
+
+    // ── Свет ─────────────────────────────────────────────────────────────────────
+
+    /** Площадь примитива, помноженная на светлоту его краски. */
+    private fun emittedLight(primitive: Primitive): Double =
+        primitiveArea(primitive, 10f).toDouble() * luminance(colorOf(primitive))
+
+    private fun colorOf(primitive: Primitive): Color = when (primitive) {
+        Primitive.CIRCLE -> MafiaPalette.factionRed
+        Primitive.DIAMOND -> MafiaPalette.factionBlack
+        Primitive.TRIANGLE -> MafiaPalette.factionNeutral
+    }
+
+    private fun luminance(color: Color): Double {
+        fun channel(value: Float): Double {
+            val c = value.toDouble()
+            return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
     }
 
     // ── Где знаку роли можно появляться ──────────────────────────────────────────
@@ -463,8 +705,9 @@ class RoleGlyphTest {
 
     /**
      * Список закрыт: карточка показа роли, доска, редактор ролей (список и форма). Все они
-     * либо в руках одного человека, либо после конца партии. Четвёртая поверхность — это
-     * решение, а не случайность, и назвать её придётся здесь.
+     * либо в руках одного человека, либо после конца партии. Ответ по долгому нажатию
+     * на мастере ночи показывает слово и примитив фракции, но не знак роли, и четвёртой
+     * поверхностью не становится.
      */
     @Test
     fun `знак роли зовут только три поверхности`() {
@@ -507,8 +750,11 @@ class RoleGlyphTest {
         /** Растр знака: 96 ячеек на 24 единицы — четверть единицы, шестая доля обводки. */
         const val CELLS = 96
 
+        /** Знак судится в своём целевом размере: 20 dp на поле 24. */
+        const val DP_PER_UNIT = 20.0 / GLYPH_FIELD
+
         /** Насколько центр краски должен отойти от центра фигуры, чтобы это было смещение. */
-        const val OFF_CENTRE = 0.5
+        const val OFF_CENTRE_DP = 2.0
 
         /** Допуск симметрии — сотая доля краски. */
         const val MIRROR_SLACK = 0.01
