@@ -38,3 +38,14 @@ fun GameState.kill(seats: List<SeatNo>): GameState =
     }
 
 fun GameState.kill(seat: SeatNo): GameState = kill(listOf(seat))
+
+/**
+ * Шаг коллективной атаки — единственный, которого касается запрет стрелять в своего.
+ * Ищется по способности, а не по роли: чёрные стреляют одним шагом на всех, и кто из них
+ * оказался представителем, зависит от того, кто этой ночью жив.
+ */
+fun factionAttack(state: GameState, from: RoleCatalog = catalog): NightStep =
+    NightPlanner.plan(state, from).single { step ->
+        val ability = from.role(step.roleId).abilities[step.abilityIndex]
+        ability.actor == Actor.FACTION && ability.action == ActionKind.ATTACK
+    }

@@ -112,13 +112,48 @@ object NightPlanner {
     }
 
     /**
+     * Заявка коллективной атаки в своего — тот ход, которого в этой игре нет.
+     *
+     * Одна функция на два места нарочно. Список целей подсказывает экрану, отказывает
+     * `Game.commitNight`, и разойдись эти двое — экран показывал бы одно, а фасад требовал
+     * другого. Тем же соображением в этом файле держится один `byWakeOrder` на ночной план
+     * и на ночь знакомства.
+     *
+     * Только `ATTACK` и только `FACTION`. Коллективная проверка или блокировка своего
+     * бессмысленна, но безвредна, и запрещать её движку не за что: самодельная роль вправе
+     * её завести. У одиночной атаки стреляет игрок, а не фракция, и отвечает он сам.
+     *
+     * Нейтралы сюда не попадают не оговоркой, а по правилу: нейтрал враг всем, включая
+     * другого нейтрала, — «своих» у него нет и вычёркивать из целей нечего.
+     */
+    fun isOwnFactionShot(
+        state: GameState,
+        catalog: RoleCatalog,
+        roleId: RoleId,
+        abilityIndex: Int,
+        target: SeatNo,
+    ): Boolean {
+        val role = catalog.role(roleId)
+        val ability = role.abilities[abilityIndex]
+        if (ability.actor != Actor.FACTION || ability.action != ActionKind.ATTACK) return false
+        if (role.faction == Faction.NEUTRAL) return false
+
+        // Место не за столом своей фракции не имеет: пусть о нём судит тот, чьё это дело.
+        val targetRole = state.players.firstOrNull { it.seat == target }?.roleId ?: return false
+        return catalog.role(targetRole).faction == role.faction
+    }
+
+    /**
      * Места, по которым ведущему разрешено тапнуть на этом шаге.
      *
      * У коллективного шага «себя» не существует: заявку подаёт фракция, а не игрок,
      * и правило `NOT_SELF` к ней неприменимо. Считать его от места подающего значило бы
      * выдавать разные списки на один и тот же шаг в зависимости от того, чьё место
-     * подставил экран. Поэтому команда может стрелять в кого угодно живого, включая
-     * своих: это редкий, но законный ход, и делать его нерегистрируемым движок не вправе.
+     * подставил экран. Поэтому личные правила цели здесь не считаются вовсе.
+     *
+     * Вместо них на коллективной атаке стоит [isOwnFactionShot]: свои живые места
+     * недоступны так же, как мёртвые. Это правило стола, а не движка, — ведущий решил,
+     * что такого хода в его игре нет, — и оно снимает ровно коллективную атаку.
      */
     fun allowedTargets(
         state: GameState,
@@ -131,7 +166,11 @@ object NightPlanner {
         }
 
         val alive = state.alivePlayers.map { it.seat }
-        if (step.actor == Actor.FACTION) return alive.sorted()
+        if (step.actor == Actor.FACTION) {
+            return alive
+                .filterNot { isOwnFactionShot(state, catalog, step.roleId, step.abilityIndex, it) }
+                .sorted()
+        }
 
         val ability = catalog.role(step.roleId).abilities[step.abilityIndex]
         return alive

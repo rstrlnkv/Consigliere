@@ -177,16 +177,120 @@ class NightPlannerTest {
         assertEquals(listOf(seat(2), seat(4)), NightPlanner.allowedTargets(secondNight, catalog, step, seat(1)))
     }
 
+    /**
+     * Коллективная атака своих не берёт. Выстрел мафии в собственного дона был законным
+     * ходом ровно до тех пор, пока хозяин стола не решил иначе; теперь живое чёрное место
+     * на шаге чёрных недоступно так же, как мёртвое.
+     *
+     * Нейтрал и красные остаются целями: запрет считается от фракции шага, а не от того,
+     * кто на этом шаге не свой.
+     */
     @Test
-    fun `a faction step may target anyone alive, including its own`() {
+    fun `a faction attack cannot target its own faction`() {
         val state = gameWith(listOf(
-            BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
-        val shot = NightPlanner.plan(state, catalog)
-            .single { catalog.role(it.roleId).abilities[it.abilityIndex].action == ActionKind.ATTACK }
+            BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.MANIAC,
+            BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+        val shot = factionAttack(state, catalog)
 
-        // Один и тот же список, кто бы из чёрных ни подавал заявку.
-        assertEquals(listOf(seat(1), seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, shot, seat(1)))
-        assertEquals(listOf(seat(1), seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, shot, seat(2)))
+        // Один и тот же список, кто бы из чёрных ни подавал заявку: правило принадлежит
+        // шагу, а не месту подающего.
+        assertEquals(listOf(seat(3), seat(4), seat(5)), NightPlanner.allowedTargets(state, catalog, shot, seat(1)))
+        assertEquals(listOf(seat(3), seat(4), seat(5)), NightPlanner.allowedTargets(state, catalog, shot, seat(2)))
+    }
+
+    /**
+     * Запрет — про атаку, а не про всякое коллективное действие. Фракционная проверка
+     * своего бессмысленна, но безвредна, и запрещать её движку не за что: самодельная
+     * роль вправе её завести, а движок вправе только не мешать.
+     */
+    @Test
+    fun `a faction check may still look at its own`() {
+        val eye = Role(
+            id = RoleId("black-eye"), name = "Общий глаз", faction = Faction.BLACK,
+            abilities = listOf(
+                Ability(
+                    action = ActionKind.CHECK,
+                    reveals = Reveals.FACTION,
+                    target = TargetRule.ANY_ALIVE,
+                    cadence = Cadence.EVERY_NIGHT,
+                    actor = Actor.FACTION,
+                    priority = Priority.CHECK,
+                ),
+            ),
+            passive = Passive.NONE, wakeOrder = 26, builtIn = false,
+        )
+        val extended = catalog.withCustom(listOf(eye))
+        val roster = mapOf(eye.id to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2)
+        val state = GameReducer.fold(
+            listOf(
+                tableSet(roster, (1..4).map { Seat(seat(it), "И$it") }, TableConfig(roster), from = extended),
+                GameEvent.RolesAssigned(mapOf(
+                    seat(1) to eye.id, seat(2) to BuiltInRoles.MAFIA,
+                    seat(3) to BuiltInRoles.CIVILIAN, seat(4) to BuiltInRoles.CIVILIAN)),
+            ),
+            extended,
+        )
+
+        val look = NightPlanner.plan(state, extended).single { it.roleId == eye.id }
+        assertEquals(
+            listOf(seat(1), seat(2), seat(3), seat(4)),
+            NightPlanner.allowedTargets(state, extended, look, seat(1)),
+        )
+    }
+
+    /**
+     * Двое нейтралов друг другу не свои — спека говорит это прямо: нейтрал враг всем,
+     * включая другого нейтрала. Даже коллективная атака нейтралов вычёркивать из целей
+     * никого не должна: без этого исключения запрет считал бы двух маньяков командой.
+     */
+    @Test
+    fun `a neutral collective attack still reaches another neutral`() {
+        val pack = Role(
+            id = RoleId("pack"), name = "Стая", faction = Faction.NEUTRAL,
+            abilities = listOf(catalog.role(BuiltInRoles.MAFIA).abilities.single()),
+            passive = Passive.NONE, wakeOrder = 31, builtIn = false,
+        )
+        val extended = catalog.withCustom(listOf(pack))
+        val roster = mapOf(pack.id to 2, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 1)
+        val state = GameReducer.fold(
+            listOf(
+                tableSet(roster, (1..4).map { Seat(seat(it), "И$it") }, TableConfig(roster), from = extended),
+                GameEvent.RolesAssigned(mapOf(
+                    seat(1) to pack.id, seat(2) to pack.id,
+                    seat(3) to BuiltInRoles.MAFIA, seat(4) to BuiltInRoles.CIVILIAN)),
+            ),
+            extended,
+        )
+
+        val hunt = NightPlanner.plan(state, extended).single { it.roleId == pack.id }
+        assertEquals(
+            listOf(seat(1), seat(2), seat(3), seat(4)),
+            NightPlanner.allowedTargets(state, extended, hunt, seat(1)),
+        )
+    }
+
+    /** Двое маньяков — тот же ответ на встроенных ролях: каждый другому законная цель. */
+    @Test
+    fun `two maniacs may shoot each other`() {
+        val state = gameWith(listOf(
+            BuiltInRoles.MANIAC, BuiltInRoles.MANIAC, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val step = NightPlanner.plan(state, catalog).single { it.roleId == BuiltInRoles.MANIAC }
+
+        assertEquals(listOf(seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, step, seat(1)))
+        assertEquals(listOf(seat(1), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, step, seat(2)))
+    }
+
+    /**
+     * У одиночной атаки не изменилось ничего: красный стрелок вправе выстрелить в красного,
+     * потому что стреляет он сам, а не его фракция, и отвечать за это ему одному.
+     */
+    @Test
+    fun `a solo attack may still hit its own faction`() {
+        val state = gameWith(listOf(
+            BuiltInRoles.GUNMAN, BuiltInRoles.CIVILIAN, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val step = NightPlanner.plan(state, catalog).single { it.roleId == BuiltInRoles.GUNMAN }
+
+        assertEquals(listOf(seat(2), seat(3), seat(4)), NightPlanner.allowedTargets(state, catalog, step, seat(1)))
     }
 
     @Test

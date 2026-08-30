@@ -5,9 +5,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.SeatState
 import me.strlnkv.mafia.app.common.factionColor
+import me.strlnkv.mafia.app.common.seatState
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameState
@@ -148,6 +151,46 @@ class NightTilesTest {
         assertEquals(
             listOf("Дон", "Мафия", "Шериф", "Маньяк", "Мирный", "Мирный"),
             tiles.map { it.roleName },
+        )
+    }
+
+    // ── Свои на шаге чёрных ──────────────────────────────────────────────────────
+
+    /**
+     * Команда не стреляет в своих, и сетка говорит это тем же способом, каким говорит
+     * про всякую недопустимую цель: плитка садится в `INELIGIBLE`. Она **остаётся на
+     * столе** — форма сетки заморожена на рассадке (§10), и место, в которое сейчас
+     * нельзя, не дыра, а живой человек.
+     *
+     * Список целей берётся у планировщика, а не выписан рукой: уедь запрет из движка —
+     * ломаться обязано здесь.
+     */
+    @Test
+    fun `свои места на шаге чёрных гаснут, но из сетки не пропадают`() {
+        val step = steps.first { it.actor == Actor.FACTION }
+        val prompt = NightPrompt.Collective(
+            step = step,
+            faction = Faction.BLACK,
+            action = ActionKind.ATTACK,
+            wakingSeats = step.actorSeats,
+            allowedTargets = NightPlanner.allowedTargets(state, catalog, step, step.actorSeats.first()),
+            chosen = null,
+        )
+
+        val tiles = tiles(prompt)
+
+        assertEquals(players.size, tiles.size, "мест на сетке столько же, сколько на столе")
+        assertEquals(
+            mapOf(
+                1 to SeatState.INELIGIBLE,
+                2 to SeatState.INELIGIBLE,
+                3 to SeatState.LIVE,
+                4 to SeatState.LIVE,
+                5 to SeatState.LIVE,
+                6 to SeatState.DEAD,
+            ),
+            tiles.associate { it.seatNo.value to seatState(it) },
+            "чёрные недоступны как цель, но живы: диагональ и `textInert` — не про них",
         )
     }
 
