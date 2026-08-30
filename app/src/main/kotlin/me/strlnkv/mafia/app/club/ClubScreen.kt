@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.club
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.ListRow
+import me.strlnkv.mafia.app.common.RowSign
+import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.ClubPlayer
@@ -100,7 +105,7 @@ fun ClubScreen(
                 items(state.players, key = { it.id }) { player ->
                     ClubPlayerRow(
                         player = player,
-                        onEdit = { editing = player },
+                        onOpen = { editing = player },
                         onRetire = { onRetire(player.id) },
                         onUnretire = { onUnretire(player.id) },
                     )
@@ -137,15 +142,30 @@ fun ClubScreen(
     }
 }
 
+/**
+ * Строка клуба: имя, вторая строка мелким и знак справа.
+ *
+ * **Карточка открывается тапом по строке, а не кнопкой «Карточка».** Действие тут одно
+ * на строку и повторяется во всех четырнадцати; слово, повторённое четырнадцать раз, перестаёт
+ * называть (§5). Тап по строке человека — единственный жест, которому не надо учить.
+ *
+ * **Строка не переносится, и это не про красоту.** Оба текста в одну строку, поэтому высота
+ * строки не зависит от того, сколько ширины у неё отобрал знак справа. Без этого «Править»
+ * в шапке менял бы высоту каждой строки, и список прыгал бы под пальцем — тот же дефект,
+ * который на игровых экранах закрыт закреплением слотов (`PinnedHeaderTest`).
+ */
 @Composable
 private fun ClubPlayerRow(
     player: ClubPlayer,
-    onEdit: () -> Unit,
+    onOpen: () -> Unit,
     onRetire: () -> Unit,
     onUnretire: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ListRow.FLOOR)
+            .clickable(onClick = onOpen, onClickLabel = "Карточка игрока"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -153,6 +173,8 @@ private fun ClubPlayerRow(
                 text = player.name,
                 style = MafiaType.body,
                 color = if (player.active) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             // Короткое имя показывается только когда оно и правда короче: строка «Глеб · Глеб»
             // сообщала бы ведущему ровно ничего.
@@ -166,14 +188,17 @@ private fun ClubPlayerRow(
                     text = second.joinToString(" · "),
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        TextButton(onClick = onEdit) { Text("Карточка") }
+        // «−» убирает из клуба, «+» возвращает. Отставка обратима по смыслу — партии
+        // игрока остаются в архиве, — поэтому диалога подтверждения у знака нет.
         if (player.active) {
-            TextButton(onClick = onRetire) { Text("В отставку") }
+            RowSignButton(sign = RowSign.REMOVE, label = "В отставку: ${player.name}", onClick = onRetire)
         } else {
-            TextButton(onClick = onUnretire) { Text("Вернуть") }
+            RowSignButton(sign = RowSign.ADD, label = "Вернуть в клуб: ${player.name}", onClick = onUnretire)
         }
     }
 }

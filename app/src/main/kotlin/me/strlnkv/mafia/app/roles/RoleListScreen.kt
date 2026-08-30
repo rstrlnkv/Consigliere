@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.roles
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,8 +21,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.RoleGlyph
+import me.strlnkv.mafia.app.common.RowSign
+import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.night.factionVerdict
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -36,7 +41,7 @@ import me.strlnkv.mafia.engine.Role
  * Разделены не по алфавиту, а по тому, что с ними можно сделать: свою роль правят
  * и удаляют, встроенную правят и возвращают. §8 обещает, что встроенную роль нельзя
  * удалить, и список говорит об этом раскладом, а не отказом после нажатия: у встроенной
- * нет «Удалить», а у изменённой рядом всегда стоит «Вернуть исходную».
+ * нет знака «−», а у изменённой рядом всегда стоит «Вернуть исходную».
  */
 @Composable
 fun RoleListScreen(
@@ -107,38 +112,62 @@ private fun SectionTitle(text: String) {
     )
 }
 
+/**
+ * Строка роли: знак, название, вторая строка мелким и управление справа.
+ *
+ * **Роль открывается тапом по строке, а не кнопкой «Править».** Встроенные роли теперь
+ * правятся тоже, то есть «Править» стояло бы на всех двадцати строках сразу — слово,
+ * повторённое двадцать раз, перестаёт называть и начинает шуметь (§5).
+ *
+ * **«Копия» и «Удалить» стали знаками, «Вернуть исходную» осталась словом.** Первые два
+ * действия есть у каждой строки, третье — только у изменённой встроенной роли, то есть
+ * у одной-двух за всю библиотеку. Слово там, где действие называют; знак там, где оно
+ * повторяется в каждой строке.
+ *
+ * **Обе строки текста — в одну строку каждая.** Высота строки списка не должна зависеть от
+ * того, сколько ширины у неё отобрало управление, иначе «Править» в шапке двигает весь список
+ * под пальцем. Полное описание роли живёт в её форме, в одном тапе отсюда.
+ */
 @Composable
 private fun RoleRow(
     role: Role,
     idle: Boolean,
     changed: Boolean,
-    onEdit: (() -> Unit)?,
+    onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: (() -> Unit)?,
     onRevert: (() -> Unit)?,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.heightIn(min = ListRow.FLOOR).clickable(onClick = onEdit, onClickLabel = "Править роль"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // Библиотека ролей — одна из трёх поверхностей, где знак роли вообще появляется
             // (§5). Здесь его и учат: шестнадцать знаков рядом, и правило «примитив плюс
             // модификатор» видно с одного взгляда, а не собирается по одной роли за партию.
             RoleGlyph(role = role, modifier = Modifier.padding(end = 12.dp))
-            Column(modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = role.name,
                     style = MafiaType.body,
                     color = if (idle) LocalMafiaColors.current.textInert else LocalMafiaColors.current.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = describe(role, changed),
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            onEdit?.let { TextButton(onClick = it) { Text("Править") } }
-            TextButton(onClick = onDuplicate) { Text("Копия") }
-            onDelete?.let { TextButton(onClick = it) { Text("Удалить") } }
             onRevert?.let { TextButton(onClick = it) { Text("Вернуть исходную") } }
+            RowSignButton(sign = RowSign.ADD, label = "Копия роли: ${role.name}", onClick = onDuplicate)
+            onDelete?.let {
+                RowSignButton(sign = RowSign.REMOVE, label = "Удалить роль: ${role.name}", onClick = it)
+            }
         }
 
         // Роль, отброшенную каталогом, список обязан показать с причиной: она не потеряна,
