@@ -23,8 +23,15 @@ import me.strlnkv.mafia.engine.SeatNo
  */
 sealed interface NightPrompt {
 
-    /** Ночь знакомства без шагов или мастер, дошедший до конца, — доске решать, что дальше. */
-    data object None : NightPrompt
+    /**
+     * Спрашивать некого: ночь знакомства либо стол, где не просыпается никто. Это
+     * **не** то же, что пройденный мастер, хотя шага нет ни там, ни там: здесь ночь
+     * и правда пуста, а там она полна заявок, которые ведущий только что ввёл (§8а).
+     */
+    data object Empty : NightPrompt
+
+    /** Мастер пройден до конца: заявки собраны и ждут доски. */
+    data object Done : NightPrompt
 
     /** «Мафия стреляет»: подписано фракцией и действием, ниже — кто встаёт (`wakingSeats`). */
     data class Collective(
@@ -202,10 +209,18 @@ class NightViewModel(private val session: GameSession) {
             if (step.actor == Actor.FACTION) step.actorSeats.first() else step.actorSeats[actorIndex]
         }
 
+    /**
+     * Спрашивать некого — но по двум разным причинам, и экран обязан сказать про них разное.
+     * Пуст **план**, а не черновик: ночь знакомства и стол без единой ночной роли шагов
+     * не имели вовсе, а мастер, дошедший до конца, оставил после себя заявки.
+     */
+    private fun noStep(): NightPrompt =
+        if (steps.isEmpty()) NightPrompt.Empty else NightPrompt.Done
+
     val prompt: NightPrompt
         get() {
-            val step = currentStep ?: return NightPrompt.None
-            val actorSeat = currentActorSeat ?: return NightPrompt.None
+            val step = currentStep ?: return noStep()
+            val actorSeat = currentActorSeat ?: return noStep()
             val allowed = session.allowedTargets(step, actorSeat)
             val chosen = draft.choiceFor(step, actorSeat)
 

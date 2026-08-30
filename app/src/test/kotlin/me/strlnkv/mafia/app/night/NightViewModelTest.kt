@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -129,7 +130,7 @@ class NightViewModelTest {
         vm.next()
 
         assertTrue(vm.finished, "оба доктора спрошены — шагов больше нет")
-        assertEquals(NightPrompt.None, vm.prompt)
+        assertEquals(NightPrompt.Done, vm.prompt, "мастер пройден — это не «ночь без действий»")
     }
 
     @Test
@@ -324,7 +325,7 @@ class NightViewModelTest {
 
         assertTrue(vm.steps.isEmpty())
         assertTrue(vm.finished)
-        assertEquals(NightPrompt.None, vm.prompt)
+        assertEquals(NightPrompt.Empty, vm.prompt)
 
         vm.commit()
         assertEquals(Phase.Day(1), s.state.value.phase)
@@ -445,6 +446,34 @@ class NightViewModelTest {
             "потраченная проверка остаётся строкой, а не исчезает вместе с шагом",
         )
         assertEquals(41, second.last().wakeOrder, "и остаётся в своей колонке, а не в конце ленты")
+    }
+
+
+    /**
+     * **Шага нет по двум разным причинам, и слова у них разные.** «Действий этой ночью нет»
+     * верно для ночи знакомства и для стола, где никто не просыпается. На выходе из мастера
+     * оно врёт: заявки ведущий только что ввёл, доска их показывает, и они ждут
+     * «Закончить ночь».
+     */
+    @Test
+    fun `an empty night and a finished master do not say the same thing`() = runTest {
+        val intro = NightViewModel(session(firstNightIsIntro = true))
+        assertEquals(NightPrompt.Empty, intro.prompt, "в ночи знакомства действий и правда нет")
+
+        val played = NightViewModel(session())
+        while (!played.finished) played.next()
+        assertEquals(NightPrompt.Done, played.prompt, "мастер пройден — ночь полна заявок")
+
+        val empty = nightCopy(NightPrompt.Empty, catalog)
+        val done = nightCopy(NightPrompt.Done, catalog)
+
+        assertEquals("Действий этой ночью нет", empty.who, "пустая ночь названа своим именем")
+        assertNotEquals(empty.who, done.who, "пройденный мастер не отрицает собранные заявки")
+        assertNotEquals(empty.question, done.question)
+        assertTrue(
+            "доску" in done.question && "ночь" in done.question,
+            "пройденный мастер посылает на доску и к «Закончить ночь», а получилось: ${done.question}",
+        )
     }
 
 }

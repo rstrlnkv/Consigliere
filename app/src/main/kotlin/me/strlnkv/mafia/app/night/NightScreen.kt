@@ -219,7 +219,7 @@ fun NightScreen(
 
             Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
             Controls(
-                hasStep = prompt !is NightPrompt.None,
+                hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual,
                 canGoBack = canGoBack,
                 onBack = onBack,
                 onOpenBoard = onOpenBoard,
@@ -533,7 +533,7 @@ private val BACK_WIDTH = 48.dp
  * Текст шапки, собранный из шага. Отдельный тип, а не три ветки вёрстки: слоты одни и те же
  * на всех шагах ночи, и разводить их по веткам значит однажды дать одной ветке лишние 4 dp.
  */
-private data class NightCopy(
+internal data class NightCopy(
     val wakeVerb: String?,
     val who: String,
     val action: String?,
@@ -542,13 +542,28 @@ private data class NightCopy(
     val answerSlot: Boolean,
 )
 
-private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
-    is NightPrompt.None -> NightCopy(
+/**
+ * **Два состояния без шага, и слова у них разные.** Шага нет и в ночи знакомства, и на выходе
+ * из мастера, но сказать про них одно и то же значит соврать в половине случаев: в первой
+ * действий правда не было, во второй ведущий только что ввёл заявки, доска их показывает,
+ * и они ждут «Закончить ночь».
+ */
+internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
+    is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
         who = "Действий этой ночью нет",
         action = null,
         actionTail = null,
         question = "Открой доску, чтобы свести ночь",
+        answerSlot = false,
+    )
+
+    is NightPrompt.Done -> NightCopy(
+        wakeVerb = null,
+        who = "Заявки собраны",
+        action = null,
+        actionTail = null,
+        question = "Открой доску, чтобы закончить ночь",
         answerSlot = false,
     )
 
@@ -598,7 +613,7 @@ private fun tilesFor(
     val actingFaction: Faction?
 
     when (prompt) {
-        is NightPrompt.None -> {
+        NightPrompt.Empty, NightPrompt.Done -> {
             allowed = emptyList()
             chosen = null
             actingSeats = emptyList()
