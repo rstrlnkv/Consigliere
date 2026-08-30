@@ -163,8 +163,12 @@ object NightRhythm {
      * Ширина экрана, а не ширина сетки: поля [SIDE_PAD] — те же 24, что вычитает
      * `SeatGridMetrics.SIDE`, и вычитаются они внутри.
      */
-    fun gridHeight(seats: Int, screenWidth: Dp): Dp =
-        SeatGridMetrics.gridHeightOnScreen(seats, screenWidth)
+    fun gridHeight(seats: Int, screenWidth: Dp): Dp {
+        val columns = SeatGridMetrics.columns(seats)
+        val rows = SeatGridMetrics.rows(seats, columns)
+        val tile = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns)
+        return SeatGridMetrics.gridHeight(rows, SeatGridMetrics.proportionalHeight(tile))
+    }
 
     /**
      * Лента, ужатая до одной строки: только текущая фаза и роль в ней.
@@ -345,7 +349,7 @@ object NightRhythm {
         )
 
         ladder.forEach { step ->
-            if (tile(step, available, seats, answerSlot, screenWidth) >= SeatGridMetrics.MIN) {
+            if (tile(step, available, seats, answerSlot, screenWidth) >= SeatGridMetrics.TARGET) {
                 return step
             }
         }
@@ -401,11 +405,14 @@ object NightRhythm {
         seats: Int,
         answerSlot: Boolean,
         screenWidth: Dp,
-    ): Dp = SeatGridMetrics.wantedTile(
-        gridWidth = screenWidth - SIDE_PAD * 2,
-        gridHeight = gridSpace(available, answerSlot, fit),
-        seats = seats,
-    )
+    ): Dp {
+        val columns = SeatGridMetrics.columns(seats)
+        return SeatGridMetrics.tileHeight(
+            tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns),
+            gridHeight = gridSpace(available, answerSlot, fit),
+            rows = SeatGridMetrics.rows(seats, columns),
+        )
+    }
 
     /** Ужатый зазор вокруг группы. Внутренний зазор 8 не трогается: он и есть группировка. */
     private val TIGHT_GAP = 20.dp

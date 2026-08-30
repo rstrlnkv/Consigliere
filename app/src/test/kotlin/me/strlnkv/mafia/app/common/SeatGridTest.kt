@@ -208,40 +208,55 @@ class SeatGridTest {
 
     @Test
     fun `высота идёт за шириной`() {
-        assertDp(69f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(320.dp)))
-        assertDp(80f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
-        assertDp(89f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(393.dp)))
+        assertDp(69f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(320.dp)))
+        assertDp(80f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
+        assertDp(89f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(393.dp)))
     }
 
     /**
-     * Потолок не декоративный: сетка шириной 600 dp уводит первое место из-под большого
-     * пальца, а приложение обещает быть одноручным.
+     * **Потолок стоит на контенте, а не на плитке.** Прежний потолок 96 dp делал не ту
+     * работу, ради которой заводился: на 411 dp три колонки по 96 занимали 304 из 363,
+     * и 59 dp справа не делали ничего. Ограничение на ряде целиком не оставляет дыр внутри
+     * ряда, а «не уводить первое место из-под большого пальца» делает ровно так же.
      */
     @Test
-    fun `от 480 dp плитка упирается в потолок`() {
-        assertDp(96f, SeatGridMetrics.tileWidthOnScreen(480.dp))
-        assertDp(96f, SeatGridMetrics.tileWidthOnScreen(800.dp), "планшет не растягивает сетку")
-        assertDp(107f, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(480.dp)))
-    }
-
-    @Test
-    fun `пол не достигается ни на одном телефоне и всё же есть`() {
-        assertDp(56f, SeatGridMetrics.tileWidthOnScreen(200.dp), "страховка, а не режим")
-        assertTrue(SeatGridMetrics.tileWidthOnScreen(320.dp) > SeatGridMetrics.MIN)
+    fun `потолок ограничивает контент, а не плитку`() {
+        assertDp(480f, SeatGridMetrics.contentWidth(528.dp))
+        assertDp(480f, SeatGridMetrics.contentWidth(800.dp), "планшет не растягивает сетку")
+        assertDp(114f, SeatGridMetrics.tileWidthOnScreen(800.dp))
+        assertDp(102f, SeatGridMetrics.tileWidthOnScreen(480.dp), "480 dp экрана — это ещё не потолок")
     }
 
     /**
-     * Ряд занимает ровно свою ширину — остаток уходит в поля, а не в плитки. Иначе
-     * «центрируется» превращается в «растягивается», и потолок ничего не значит.
+     * **Дыры справа нет ни на одной ширине.** Это и есть «сетка занимает всю ширину
+     * контента» из §6: ряд равен контенту, а не помещается в него.
      */
     @Test
-    fun `ряд не шире экрана и не растягивается`() {
-        for (screen in listOf(320.dp, 360.dp, 393.dp, 411.dp, 480.dp, 800.dp)) {
-            val tile = SeatGridMetrics.tileWidthOnScreen(screen)
-            val row = SeatGridMetrics.rowWidth(tile, 4)
-            assertTrue(row <= screen - SeatGridMetrics.SIDE * 2, "ряд $row не влезает в $screen")
+    fun `ряд занимает всю ширину контента`() {
+        for (screen in listOf(320.dp, 360.dp, 393.dp, 411.dp, 480.dp, 528.dp, 800.dp)) {
+            for (columns in listOf(3, 4)) {
+                val tile = SeatGridMetrics.tileWidthOnScreen(screen, columns)
+                assertDp(
+                    SeatGridMetrics.contentWidth(screen).value,
+                    SeatGridMetrics.rowWidth(tile, columns),
+                    "$columns колонки на $screen оставили дыру справа",
+                )
+            }
         }
-        assertDp(408f, SeatGridMetrics.rowWidth(96.dp, 4), "четыре по 96 плюс три промежутка")
+    }
+
+    /**
+     * По ширине пола у плитки нет: пол — это цель касания, и живёт он на **высоте**, куда
+     * его и загоняет лестница уступок §7а. Ширина при уступках не трогается вовсе.
+     */
+    @Test
+    fun `пол живёт на высоте, а не на ширине`() {
+        assertEquals(56.dp, SeatGridMetrics.TARGET)
+        assertEquals(48.dp, SeatGridMetrics.FLOOR)
+        assertTrue(
+            SeatGridMetrics.tileWidthOnScreen(320.dp) > SeatGridMetrics.FLOOR,
+            "на самом узком телефоне плитка и так шире пола касания",
+        )
     }
 
     @Test
@@ -253,15 +268,15 @@ class SeatGridTest {
     }
 
     /**
-     * **Три колонки при N ≤ 9 — это 96 × 107, а не 96 × 94.** Своей нарисованной плитки
+     * **Три колонки при N ≤ 9 — та же пропорция, что и четыре.** Своей нарисованной плитки
      * у трёхколоночной сетки нет: эта сетка не нарисована ни в одном макете — ровно поэтому
      * в трёх документах стояло три разных числа, а в коде четвёртое. Пропорция одна: 72 × 80.
      */
     @Test
     fun `три колонки — та же пропорция, что и четыре`() {
         val tile = SeatGridMetrics.tileWidthOnScreen(360.dp, columns = 3)
-        assertDp(96f, tile, "98.67 упирается в потолок 96")
-        assertDp(107f, SeatGridMetrics.tileHeight(tile))
+        assertDp(98.7f, tile, "три колонки во всю ширину контента, а не 96 с дырой")
+        assertDp(109.6f, SeatGridMetrics.proportionalHeight(tile))
     }
 
     // ── Имя ──────────────────────────────────────────────────────────────────────
@@ -486,43 +501,65 @@ class SeatGridTest {
     // ── Плитка по высоте ─────────────────────────────────────────────────────────
 
     /**
-     * **Второй член формулы §7а.** Бюджет ряда переводится обратно в ширину пропорцией 72/80,
-     * и на 411 × 731 со столом на шестнадцать это даёт 68 вместо 84.75.
+     * **Второй член формулы §7а: высоту задаёт остаток.** На 411 × 731 со столом
+     * на шестнадцать сетке остаётся 328 dp на четыре ряда — 76 на ряд, и плитка встаёт
+     * на 76, а не на 94.2, которых просила бы пропорция.
      */
     @Test
-    fun `плитка считается по высоте не хуже, чем по ширине`() {
-        // 683 доступно, 355 шапка с кнопками, обычный шаг: сетке остаётся 328.
-        assertDp(68f, SeatGridMetrics.wantedTile(411.dp - 48.dp, 328.dp, seats = 16))
-        // Тот же экран на шаге проверки: 96 dp уходят слоту ответа.
-        assertDp(46.8f, SeatGridMetrics.wantedTile(411.dp - 48.dp, 232.dp, seats = 16))
+    fun `высоту задаёт остаток, а не ширина`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(411.dp)
+
+        assertDp(94.2f, SeatGridMetrics.proportionalHeight(tile), "пропорция просит столько")
+        assertDp(76f, SeatGridMetrics.tileHeight(tile, gridHeight = 328.dp, rows = 4), "остаток даёт столько")
+        assertDp(52f, SeatGridMetrics.tileHeight(tile, gridHeight = 232.dp, rows = 4), "и он же уводит под цель")
     }
 
     /**
-     * Ниже пола плитка не опускается, но **решение принимается по числу до пола**: зажатую
-     * плитку не отличить от помещающейся, и отказ тогда получался бы обрезкой.
+     * **Пола у расчёта нет намеренно.** Зажатую полом плитку не отличить от помещающейся:
+     * `coerceAtLeast` вернул бы 56 и там, где вышло 52, — и уступка, которой не хватило,
+     * выглядела бы как уступка, которой хватило. Пол накладывает раскладка, дойдя
+     * до последней ступени.
      */
     @Test
-    fun `пол зажимает плитку, но не прячет отказ`() {
-        assertDp(56f, SeatGridMetrics.tileWidth(411.dp - 48.dp, 232.dp, seats = 16))
-        assertTrue(SeatGridMetrics.wantedTile(411.dp - 48.dp, 232.dp, seats = 16) < SeatGridMetrics.MIN)
-    }
+    fun `расчёт высоты не прячет нехватку под полом`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(411.dp)
 
-    /** Высоты вдоволь — берёт своё первый член, и плитка та же, что была нарисована. */
-    @Test
-    fun `при избытке высоты плитка остаётся той, что по ширине`() {
-        assertDp(72f, SeatGridMetrics.wantedTile(360.dp - 48.dp, 2000.dp, seats = 16))
-        assertDp(96f, SeatGridMetrics.wantedTile(800.dp - 48.dp, 2000.dp, seats = 16), "потолок держит")
+        assertTrue(SeatGridMetrics.tileHeight(tile, gridHeight = 180.dp, rows = 4) < SeatGridMetrics.FLOOR)
     }
 
     /**
-     * **Потолок 96 включается с 456 dp, а не с 480.** 480 стояло в таблице §7а строкой
-     * «480 и шире» и читалось порогом, хотя порог наступает на 24 dp раньше.
+     * **Плитка бывает шире, чем выше, и это выгода.** Имя стоит поперёк, и лишняя ширина
+     * достаётся именно ему.
      */
     @Test
-    fun `потолок наступает с 456 dp`() {
-        assertDp(96f, SeatGridMetrics.tileWidthOnScreen(SeatGridMetrics.CEILING_WIDTH))
-        assertTrue(SeatGridMetrics.tileWidthOnScreen(455.dp) < SeatGridMetrics.MAX)
-        assertEquals(456.dp, SeatGridMetrics.CEILING_WIDTH)
+    fun `на низком экране плитка шире, чем выше`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(411.dp)
+        val height = SeatGridMetrics.tileHeight(tile, gridHeight = 260.dp, rows = 4)
+
+        assertTrue(height < tile, "плитка $tile × $height обязана быть шире, чем выше")
+        assertTrue(SeatNameRule.room(tile) > 60.dp, "лишняя ширина достаётся имени")
+    }
+
+    /** Отношение 80/72 остаётся **потолком** высоты и не превышается ни на одном экране. */
+    @Test
+    fun `отношение 80 к 72 не превышается никогда`() {
+        for (screen in listOf(320.dp, 360.dp, 393.dp, 411.dp, 480.dp, 800.dp)) {
+            for (seats in listOf(9, 10, 12, 16)) {
+                val columns = SeatGridMetrics.columns(seats)
+                val tile = SeatGridMetrics.tileWidthOnScreen(screen, columns)
+                for (space in listOf(200, 400, 800, 4000)) {
+                    val height = SeatGridMetrics.tileHeight(
+                        tile,
+                        gridHeight = space.dp,
+                        rows = SeatGridMetrics.rows(seats, columns),
+                    )
+                    assertTrue(
+                        height <= SeatGridMetrics.proportionalHeight(tile) + 0.01.dp,
+                        "$seats мест на $screen при $space dp: плитка $tile × $height выше пропорции",
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -535,12 +572,28 @@ class SeatGridTest {
 
         assertTrue(tile.value % 1f != 0f, "плитка $tile округлена — ряд станет шире поля")
         assertTrue(
-            SeatGridMetrics.rowWidth(tile, 4) <= 411.dp - SeatGridMetrics.SIDE * 2,
-            "ряд ${SeatGridMetrics.rowWidth(tile, 4)} не влезает в поле ${411.dp - SeatGridMetrics.SIDE * 2}",
+            SeatGridMetrics.rowWidth(tile, 4) <= SeatGridMetrics.contentWidth(411.dp),
+            "ряд ${SeatGridMetrics.rowWidth(tile, 4)} не влезает в контент",
         )
         assertTrue(
-            SeatGridMetrics.rowWidth(85.dp, 4) > 411.dp - SeatGridMetrics.SIDE * 2,
+            SeatGridMetrics.rowWidth(85.dp, 4) > SeatGridMetrics.contentWidth(411.dp),
             "округлённая до 85 плитка обязана не влезать — иначе проверка выше ничего не проверяет",
         )
+    }
+
+    /**
+     * Форма, которой живёт `SeatGrid`, — тот же расчёт, а не его пересказ: колонки, ряды,
+     * обе стороны плитки и рост сетки считаются одним кодом и потому не расходятся.
+     */
+    @Test
+    fun `форма сетки считает то же, что и метрики`() {
+        val form = seatGridForm(seats = 16, width = 411.dp - 48.dp, height = 328.dp)
+
+        assertEquals(4, form.columns)
+        assertEquals(4, form.rows)
+        assertDp(84.75f, form.tileWidth)
+        assertDp(76f, form.tileHeight)
+        assertDp(328f, form.height, "четыре ряда по 76 и три промежутка по 8")
+        assertDp(363f, form.width, "ряд равен контенту")
     }
 }

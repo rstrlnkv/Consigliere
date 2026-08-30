@@ -69,9 +69,9 @@ class NightRhythmTest {
      */
     @Test
     fun `the drawn tile is the one the spec measured, and the ceiling really is a ceiling`() {
-        assertEquals(80.dp, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
-        assertEquals(96.dp, SeatGridMetrics.tileWidthOnScreen(480.dp))
-        assertEquals(450.67.dp.round(), NightRhythm.gridHeight(16, 480.dp).round())
+        assertEquals(80.dp, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
+        assertEquals(114.dp, SeatGridMetrics.tileWidthOnScreen(528.dp), "потолок контента, не плитки")
+        assertEquals(477.33.dp.round(), NightRhythm.gridHeight(16, 480.dp).round())
         assertTrue(
             NightRhythm.gridHeight(16, 480.dp) > NightRhythm.gridHeight(16, 360.dp),
             "на широком экране сетка выше — плитка вычисляется по ширине, а не задаётся",
@@ -124,8 +124,8 @@ class NightRhythmTest {
     /** Тот же расчёт, которым живёт `SeatGrid`: поля экрана снаружи, колонки и плитка внутри. */
     private fun asTheGridLaysItOut(seats: Int, screenWidth: Dp): Dp {
         val columns = SeatGridMetrics.columns(seats)
-        val tileWidth = SeatGridMetrics.tileWidth(screenWidth - SeatGridMetrics.SIDE * 2, columns)
-        val tileHeight = SeatGridMetrics.tileHeight(tileWidth)
+        val tileWidth = SeatGridMetrics.tileWidth(SeatGridMetrics.contentWidth(screenWidth), columns)
+        val tileHeight = SeatGridMetrics.proportionalHeight(tileWidth)
         val rows = (seats + columns - 1) / columns
         return tileHeight * rows + SeatGridMetrics.GAP * (rows - 1)
     }

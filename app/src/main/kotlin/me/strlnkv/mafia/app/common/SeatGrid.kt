@@ -10,10 +10,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -97,10 +102,14 @@ data class SeatTile(
 /**
  * Одна геометрия сетки, три режима экрана — §6. 3 колонки при N ≤ 9, 4 иначе.
  *
- * Размер плитки **вычисляется по ширине** ([SeatGridMetrics]), а не зашит: 72 × 80 — это
- * размер на 360 dp, а не размер вообще. Ряд занимает ровно свою ширину и центрируется:
- * на широком экране растягиваться нечему — плитка упирается в потолок 96, а сетка должна
- * доставаться пальцу, а не заполнять стол.
+ * Обе стороны плитки **вычисляются** ([SeatGridForm]), а не зашиты: 72 × 80 — это размер
+ * на 360 dp, а не размер вообще. Ширину задаёт экран, высоту — остаток, и ряд занимает всю
+ * ширину контента: потолка у плитки нет, потому что потолок на плитке оставлял дыру
+ * в правом краю ряда (§7а).
+ *
+ * [form] приходит снаружи там, где раскладка экрана уже посчитала её себе, — иначе те же
+ * колонки и та же плитка считались бы дважды и разошлись бы молча, а разъехавшись, дали бы
+ * **сетку, съехавшую между шагами**. Где формы нет, сетка считает её из отданной ей рамки.
  *
  * Список `tiles` обязан покрывать все места стола, включая мёртвые и недопустимые —
  * фильтровать его нельзя (§10, ловушка «переверстка»): форма сетки замораживается
@@ -111,30 +120,85 @@ fun SeatGrid(
     tiles: List<SeatTile>,
     onTap: (SeatNo) -> Unit,
     modifier: Modifier = Modifier,
+    form: SeatGridForm? = null,
 ) {
-    val columns = SeatGridMetrics.columns(tiles.size)
-
     BoxWithConstraints(modifier = modifier) {
-        // Плитка считается по **обоим** членам §7а: по ширине сетки и по её высоте. Второй
-        // член — то, из-за чего лестница уплотнения не закрывала дефицит: дефицит растёт
-        // вместе с шириной, а ужимали шапку. Ужимать надо плитку.
-        val tileWidth = SeatGridMetrics.tileWidth(maxWidth, maxHeight, tiles.size)
-        val tileHeight = SeatGridMetrics.tileHeight(tileWidth)
+        val plan = form ?: seatGridForm(tiles.size, maxWidth, maxHeight)
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
-            verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
-            modifier = Modifier
-                .width(SeatGridMetrics.rowWidth(tileWidth, columns))
-                .align(Alignment.TopCenter),
-        ) {
-            items(tiles, key = { it.seatNo.value }) { tile ->
-                SeatTileView(tile = tile, width = tileWidth, height = tileHeight, onTap = onTap)
+        if (plan.sideScroll) {
+            SideScrollGrid(tiles = tiles, form = plan, onTap = onTap)
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(plan.columns),
+                horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+                verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+                modifier = Modifier
+                    .width(plan.width)
+                    .align(Alignment.TopCenter),
+            ) {
+                items(tiles, key = { it.seatNo.value }) { tile ->
+                    SeatTileView(tile = tile, width = plan.tileWidth, height = plan.tileHeight, onTap = onTap)
+                }
             }
         }
     }
 }
+
+/**
+ * Две строки с боковой прокруткой — третья уступка §7а.
+ *
+ * **Две строки, а не вертикальная прокрутка:** при боковой ряд места не меняется никогда,
+ * а вертикальная забирает и строку, и столбец — ведущий теряет и то, и другое разом. Форма
+ * при этом совпадает с настоящим столом: два ряда лицом к лицу — это раскладка «только
+ * напротив» из настройки стола.
+ *
+ * Порядок тот же построчный: места 1…⌈N/2⌉ сверху, остальные снизу. Плитка сохраняет
+ * ширину, посчитанную для обычной сетки, — то есть выглядит ровно так, как ведущий привык,
+ * и не сообщает размером, что что-то пошло не так.
+ *
+ * Правый край растушёван, как у ленты фаз: **обрыв без растушёвки читается как конец
+ * списка**, а тут за краем есть ещё места.
+ */
+@Composable
+private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (SeatNo) -> Unit) {
+    val colors = LocalMafiaColors.current
+
+    Box(modifier = Modifier.fillMaxWidth().clipToBounds()) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+        ) {
+            for (column in 0 until form.columns) {
+                Column(verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP)) {
+                    for (row in 0 until form.rows) {
+                        val index = row * form.columns + column
+                        if (index >= tiles.size) continue
+                        Box(modifier = Modifier.width(form.tileWidth)) {
+                            SeatTileView(
+                                tile = tiles[index],
+                                width = form.tileWidth,
+                                height = form.tileHeight,
+                                onTap = onTap,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(FEATHER)
+                .fillMaxHeight()
+                .drawBehind {
+                    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, colors.ground)))
+                },
+        )
+    }
+}
+
+/** Растушёвка правого края — та же, что у ленты фаз: край сообщает «дальше есть ещё». */
+private val FEATHER = 40.dp
 
 @Composable
 private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) -> Unit) {

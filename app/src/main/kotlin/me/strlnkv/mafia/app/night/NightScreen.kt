@@ -50,6 +50,7 @@ import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.pinnedToSlot
+import me.strlnkv.mafia.app.common.seatGridForm
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
@@ -173,12 +174,13 @@ fun NightScreen(
             NightRhythm.noticeSlot(maxWidth, LocalDensity.current.fontScale) + NightRhythm.GAP_INSIDE_GROUP
         }
 
-        // Сетка занимает то, что осталось, но не больше своего полного роста. Внутри этой
-        // рамки плитка ужимается сама — второй член формулы §7а меряет ровно её высоту, —
-        // и только когда ужиматься уже некуда, содержимое едет под прокруткой.
-        val gridSpace = NightRhythm.gridSpace(available, reserveAnswer, fit) - noticeSpace
-        val gridHeight = NightRhythm.gridHeight(players.size, maxWidth)
-            .coerceAtMost(gridSpace.coerceAtLeast(NightRhythm.MIN_GRID))
+        // Форма сетки считается **здесь и один раз**, и та же самая уезжает в `SeatGrid`:
+        // ширину задаёт экран, высоту — остаток (§7а). Пока правило стояло в двух местах,
+        // оно разошлось на широком экране, а разъехавшись, дало сетку, съехавшую между
+        // шагами, — то единственное, чего §7 не разрешает.
+        val gridSpace = (NightRhythm.gridSpace(available, reserveAnswer, fit) - noticeSpace)
+            .coerceAtLeast(NightRhythm.MIN_GRID)
+        val grid = seatGridForm(players.size, maxWidth - NightRhythm.SIDE_PAD * 2, gridSpace)
 
         Column(modifier = Modifier.fillMaxSize()) {
             Header(
@@ -217,7 +219,8 @@ fun NightScreen(
                 modifier = Modifier
                     .padding(horizontal = NightRhythm.SIDE_PAD)
                     .fillMaxWidth()
-                    .height(gridHeight),
+                    .height(grid.height),
+                form = grid,
             )
 
             Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))

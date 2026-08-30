@@ -41,10 +41,11 @@ class NightFitTest {
         screen: Int = 360,
     ): Dp {
         val fit = fit(available, seats, answer, screen)
-        return SeatGridMetrics.wantedTile(
-            gridWidth = screen.dp - NightRhythm.SIDE_PAD * 2,
+        val columns = SeatGridMetrics.columns(seats)
+        return SeatGridMetrics.tileHeight(
+            tileWidth = SeatGridMetrics.tileWidthOnScreen(screen.dp, columns),
             gridHeight = NightRhythm.gridSpace(available.dp, answer, fit),
-            seats = seats,
+            rows = SeatGridMetrics.rows(seats, columns),
         )
     }
 
@@ -69,7 +70,8 @@ class NightFitTest {
         assertTrue(fit.fits)
 
         assertDp(84.75f, SeatGridMetrics.tileWidthOnScreen(411.dp), "плитка по ширине")
-        assertDp(68f, tile(available = 683, seats = 16, screen = 411), "плитка по высоте меньше — она и берётся")
+        assertDp(94.2f, SeatGridMetrics.proportionalHeight(84.75.dp), "пропорция просила бы столько")
+        assertDp(76f, tile(available = 683, seats = 16, screen = 411), "остаток даёт меньше — он и берётся")
     }
 
     /**
@@ -85,18 +87,18 @@ class NightFitTest {
             fit = NightRhythm.fit(1000.dp, seats = 16, answerSlot = true, screenWidth = 411.dp),
         )
         assertDp(
-            46.8f,
-            SeatGridMetrics.wantedTile(411.dp - NightRhythm.SIDE_PAD * 2, untouched, seats = 16),
+            52f,
+            SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(411.dp), untouched, rows = 4),
             "плитка до уплотнения",
         )
 
         val fit = fit(available = 683, seats = 16, answer = true, screen = 411)
 
         assertEquals(20.dp, fit.gapAroundGroup)
-        assertFalse(fit.showWakeVerb, "двух ступеней хватило")
+        assertTrue(fit.showWakeVerb, "одной ступени хватило")
         assertFalse(fit.ribbonSingleRow, "лента цела — платить ею не пришлось")
         assertTrue(fit.fits)
-        assertTrue(tile(683, 16, answer = true, screen = 411) >= SeatGridMetrics.MIN)
+        assertTrue(tile(683, 16, answer = true, screen = 411) >= SeatGridMetrics.TARGET)
     }
 
     // ── Лестница: порядок фиксирован ─────────────────────────────────────────────
@@ -114,7 +116,7 @@ class NightFitTest {
     /** Первым платят зазором вокруг группы: 28 → 20, минус 16. Реплика и лента целы. */
     @Test
     fun `первыми платят зазоры вокруг группы`() {
-        val fit = fit(available = 715, seats = 16, answer = true)
+        val fit = fit(available = 690, seats = 16, answer = true)
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertTrue(fit.showWakeVerb, "верхняя строка реплики дороже зазоров")
@@ -125,7 +127,7 @@ class NightFitTest {
     /** Вторым — верхняя строка реплики: остаётся имя группы, минус 38. */
     @Test
     fun `вторым уходит глагол, имя группы остаётся`() {
-        val fit = fit(available = 700, seats = 16, answer = true)
+        val fit = fit(available = 660, seats = 16, answer = true)
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertFalse(fit.showWakeVerb)
@@ -136,7 +138,7 @@ class NightFitTest {
     /** Третьим — лента в одну строку, только текущая фаза: минус 18, а не 29. */
     @Test
     fun `лента ужимается последней`() {
-        val fit = fit(available = 660, seats = 16, answer = true)
+        val fit = fit(available = 635, seats = 16, answer = true)
 
         assertTrue(fit.ribbonSingleRow)
         assertTrue(fit.fits)
@@ -148,7 +150,7 @@ class NightFitTest {
      */
     @Test
     fun `короткий экран доходит до конца лестницы и говорит об этом`() {
-        val fit = fit(available = 568, seats = 16, answer = true)
+        val fit = fit(available = 600, seats = 16, answer = true)
 
         assertFalse(fit.fits)
         assertEquals(20.dp, fit.gapAroundGroup, "ужато всё, что можно ужать")
@@ -174,7 +176,7 @@ class NightFitTest {
     @Test
     fun `лестница решается столом и экраном, а не удачей`() {
         repeat(3) {
-            assertEquals(fit(available = 700, seats = 16, answer = true), fit(available = 700, seats = 16, answer = true))
+            assertEquals(fit(available = 660, seats = 16, answer = true), fit(available = 660, seats = 16, answer = true))
         }
     }
 
@@ -196,7 +198,7 @@ class NightFitTest {
         val withButtons = tile(threeButton, seats = 16, answer = true)
 
         assertTrue(withGestures > withButtons, "три кнопки обязаны стоить плитке высоты")
-        assertTrue(withButtons >= SeatGridMetrics.MIN, "и всё же стол ведут в обоих режимах")
+        assertTrue(withButtons >= SeatGridMetrics.TARGET, "и всё же стол ведут в обоих режимах")
     }
 
     /**
@@ -205,8 +207,8 @@ class NightFitTest {
      */
     @Test
     fun `на границе режим навигации расходится и лестницей`() {
-        val withGestures = fit(available = 724, seats = 16, answer = true)
-        val withButtons = fit(available = 700, seats = 16, answer = true)
+        val withGestures = fit(available = 690, seats = 16, answer = true)
+        val withButtons = fit(available = 666, seats = 16, answer = true)
 
         assertTrue(withGestures.showWakeVerb)
         assertFalse(withButtons.showWakeVerb)
@@ -287,8 +289,8 @@ class NightFitTest {
         val drawn = NightRhythm.SlotRows(cueRow = 40.dp, action = 16.dp, question = 24.dp)
         val scaled = NightRhythm.SlotRows(cueRow = 60.dp, action = 24.dp, question = 36.dp)
 
-        val at1 = NightRhythm.fit(675.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = drawn)
-        val scaledFit = NightRhythm.fit(675.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = scaled)
+        val at1 = NightRhythm.fit(650.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = drawn)
+        val scaledFit = NightRhythm.fit(650.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = scaled)
 
         assertTrue(at1.fits, "на масштабе 1.0 этот стол ведут")
         assertFalse(scaledFit.fits, "крупный системный шрифт его отбирает")
@@ -361,7 +363,7 @@ class NightFitTest {
     @Test
     fun `при 560 доступных стол на шестнадцать помещается`() {
         assertTrue(fit(560, seats = 16).fits, "прошлая редакция резала этот стол до десяти")
-        assertDp(56.9f, tile(560, seats = 16), "плитка после лестницы — на волосок над полом")
+        assertDp(58.75f, tile(560, seats = 16), "плитка после лестницы — на волосок над целью")
 
         assertTrue(NightRhythm.maxSeats(560.dp, 360.dp, ceiling = 24) >= 16)
     }
@@ -434,7 +436,7 @@ class NightFitTest {
         // 320 × 480 с тремя кнопками: 408 доступных, и целиком помещается только стол
         // на три — то есть меньше минимальной партии. Настройка стола поднимает счётчик
         // до минимума и оставляет отказ мастеру ночи, который скажет о нём словами.
-        assertEquals(3, NightRhythm.maxSeats(408.dp, 320.dp, ceiling = 24), "самый малый экран таблицы §7а")
+        assertEquals(6, NightRhythm.maxSeats(408.dp, 320.dp, ceiling = 24), "самый малый экран таблицы §7а")
         assertEquals(6, NightRhythm.maxSeats(432.dp, 320.dp, ceiling = 24), "он же с жестовой навигацией")
     }
 }
