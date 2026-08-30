@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.club.clubRowSign
+import me.strlnkv.mafia.app.club.guestRowSign
 import me.strlnkv.mafia.app.roles.roleRowSigns
 import me.strlnkv.mafia.data.ClubPlayer
 
@@ -16,6 +17,12 @@ import me.strlnkv.mafia.data.ClubPlayer
  * ролей читают чаще, чем правят: спокойный вид показывает только данные, «Править» в шапке
  * достаёт знак в каждую строку. Состав стола и рассадка держат управление всегда — там оно
  * и есть содержание, и проверять там нечего.
+ *
+ * **У правила есть граница, и проходит она не по экрану, а по тому, зачем список открыли.**
+ * Секция «Играли гостями сегодня» стоит в том же клубе и знак держит всегда: строк в ней
+ * две-три, живёт она один вечер, и показывают её ровно затем, чтобы по ней нажать. Спрятать
+ * её единственное действие за «Править» значило бы завести секцию, чьё назначение по
+ * умолчанию невидимо.
  *
  * Вторая половина утверждения — про высоту: **список не имеет права поехать под пальцем**
  * оттого, что ведущий позвал управление. Держится это не аккуратностью вёрстки, а двумя
@@ -46,6 +53,22 @@ class ListModeTest {
         assertEquals(RowSign.REMOVE, clubRowSign(active, editing = true))
         assertEquals(RowSign.ADD, clubRowSign(retired, editing = true))
         assertEquals(listOf(RowSign.ADD, RowSign.REMOVE), roleRowSigns(editing = true, deletable = true))
+    }
+
+    /**
+     * Список, который показывают ради одного нажатия, — другой случай, и знак в нём стоит
+     * в обоих видах. «Править» над клубом до этой секции не дотягивается: он про клуб,
+     * а не про экран.
+     */
+    @Test
+    fun `секция гостей держит знак в обоих видах списка`() {
+        listOf(true, false).forEach { editing ->
+            assertEquals(
+                RowSign.ADD,
+                guestRowSign(clubEditing = editing),
+                "секцию гостей показывают затем, чтобы по ней нажать — при editing=$editing знак пропал",
+            )
+        }
     }
 
     /**

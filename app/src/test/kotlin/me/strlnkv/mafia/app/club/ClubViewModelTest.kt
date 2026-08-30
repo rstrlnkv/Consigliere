@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.club
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.data.Gender
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,9 +13,16 @@ import kotlin.test.assertTrue
 
 class ClubViewModelTest {
 
+    /**
+     * Клубу нужен архив: секция «Играли гостями сегодня» читает его на каждом `refresh`.
+     * Проверкам ниже до гостей дела нет, и архив у них пустой — а секции тогда нет вовсе.
+     */
+    private fun viewModel(repository: FakePlayerRepository = FakePlayerRepository()) =
+        ClubViewModel(repository, FakeArchive())
+
     @Test
     fun `adding an empty name does not add a player and reports an error`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add("   ")
 
@@ -24,7 +32,7 @@ class ClubViewModelTest {
 
     @Test
     fun `adding a name with surrounding spaces saves it trimmed`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add("  Глеб  ")
 
@@ -33,7 +41,7 @@ class ClubViewModelTest {
 
     @Test
     fun `editing the card does not create a second player`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
         vm.add("Глеб")
         val stored = vm.state.value.players.single()
 
@@ -45,7 +53,7 @@ class ClubViewModelTest {
 
     @Test
     fun `adding a player fills the table name and the second form by the rule`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add("Лена")
 
@@ -56,7 +64,7 @@ class ClubViewModelTest {
 
     @Test
     fun `what the host typed by hand is stored as typed`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add(name = "Александра", shortName = "Саша", accusative = "Александру", gender = Gender.FEMALE)
 
@@ -68,7 +76,7 @@ class ClubViewModelTest {
 
     @Test
     fun `the rule does not come back over an edited card`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
         vm.add("Пётр")
         val id = vm.state.value.players.single().id
 
@@ -82,7 +90,7 @@ class ClubViewModelTest {
 
     @Test
     fun `a player added without an answer about gender has none`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add("Женя")
 
@@ -91,7 +99,7 @@ class ClubViewModelTest {
 
     @Test
     fun `clearing a field on the card puts the rule back rather than nothing`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
         vm.add(name = "Лена", shortName = "Ленка", accusative = "Ленку", gender = Gender.FEMALE)
         val id = vm.state.value.players.single().id
 
@@ -105,7 +113,7 @@ class ClubViewModelTest {
     @Test
     fun `retiring removes a player from who you can seat, but not from the club`() = runTest {
         val repository = FakePlayerRepository()
-        val vm = ClubViewModel(repository)
+        val vm = viewModel(repository)
         vm.add("Глеб")
         val id = vm.state.value.players.single().id
 
@@ -124,7 +132,7 @@ class ClubViewModelTest {
     @Test
     fun `bringing a retired player back makes them seatable again`() = runTest {
         val repository = FakePlayerRepository()
-        val vm = ClubViewModel(repository)
+        val vm = viewModel(repository)
         vm.add("Глеб")
         val id = vm.state.value.players.single().id
         vm.retire(id)
@@ -137,7 +145,7 @@ class ClubViewModelTest {
 
     @Test
     fun `namesakes are allowed and stay distinct`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add("Глеб")
         vm.add("Глеб")
@@ -153,7 +161,7 @@ class ClubViewModelTest {
      */
     @Test
     fun `an empty club is told apart from a club not read yet`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         assertFalse(vm.state.value.loaded, "до чтения репозитория экран ещё ничего не знает")
 
@@ -165,7 +173,7 @@ class ClubViewModelTest {
 
     @Test
     fun `a club that got its first player is loaded and not empty`() = runTest {
-        val vm = ClubViewModel(FakePlayerRepository())
+        val vm = viewModel()
 
         vm.add("Глеб")
 
