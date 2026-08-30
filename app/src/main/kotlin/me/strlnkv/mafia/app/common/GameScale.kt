@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -301,6 +305,17 @@ fun ReasonNote(text: String, modifier: Modifier = Modifier) {
  * Отказ, а не срезанная строка, — и отказ с выходом: одна кнопка, снимающая масштабирование
  * с игровых экранов. Тупик, из которого ведущий уходит в системные настройки посреди партии,
  * был бы хуже обрезки.
+ *
+ * **Выход обязан быть на экране, а не за его краем.** Отказ приходит на самом низком экране
+ * при самом крупном шрифте — то есть ровно там, где сам он занимает больше всего места:
+ * на 320 × 480 при масштабе 1.5 причина в три строки выталкивала кнопку за нижний край,
+ * и предложенного выхода не было видно вовсе. Отказ с невидимым выходом — это тупик,
+ * то есть та самая вещь, которую он обещал не делать.
+ *
+ * Поэтому колонка **прокручивается**, а высоту держит не меньше экрана: пока содержимое
+ * влезает, оно стоит по центру, как и было нарисовано; когда перестаёт — прокручивается,
+ * а не обрезается. `heightIn(min = экран)` тут не украшение: без него центрирование внутри
+ * прокрутки перестаёт что-либо значить, и на просторном экране отказ прилипал бы к верху.
  */
 @Composable
 fun GameFontScaleRefusal(
@@ -309,21 +324,28 @@ fun GameFontScaleRefusal(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
-        Spacer(Modifier.height(16.dp))
-        ReasonNote(reason)
-        Spacer(Modifier.height(24.dp))
-        // Подпись — слово в слово та же, что у переключателя в настройках: ведущий должен
-        // узнать её, когда дойдёт до настроек, а не гадать, ту ли он выключил.
-        MafiaOutlinedButton(
-            text = "Не масштабировать игровые экраны",
-            onClick = onIgnoreScale,
-            modifier = Modifier.fillMaxWidth(),
-            maxLines = 2,
-        )
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val screen = maxHeight
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = screen)
+                .fillMaxWidth()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            Spacer(Modifier.height(16.dp))
+            ReasonNote(reason)
+            Spacer(Modifier.height(24.dp))
+            // Подпись — слово в слово та же, что у переключателя в настройках: ведущий должен
+            // узнать её, когда дойдёт до настроек, а не гадать, ту ли он выключил.
+            MafiaOutlinedButton(
+                text = "Не масштабировать игровые экраны",
+                onClick = onIgnoreScale,
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 2,
+            )
+        }
     }
 }
