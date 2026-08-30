@@ -97,23 +97,27 @@ fun MafiaApp(data: MafiaData) {
     /**
      * Куда идёт партия, дошедшая до дня: на голосование или сразу в следующую ночь.
      *
-     * Развилка одна и та же после разбора ночи и после «продолжить партию», остановленную
-     * днём, поэтому живёт в одном месте. День без голосования — не пустой экран голосования,
-     * а `endDay()`: в архиве «не голосовали» обязано отличаться от «голосовали и никого
-     * не увели», и `Game.commitVote` в первый день с `firstDayNoVote` просто откажется.
+     * Развилка одна и та же после разбора ночи, после «продолжить партию», остановленную
+     * днём, и сразу после раздачи на столе с ночью знакомства (`starting`), поэтому живёт
+     * в одном месте. `starting` меняет только то, как ставится экран: партия, начинающаяся
+     * с дня, закрывает дорогу назад тем же `startGame`, что и партия, начинающаяся с ночи.
+     *
+     * День без голосования — не пустой экран голосования, а `endDay()`: в архиве
+     * «не голосовали» обязано отличаться от «голосовали и никого не увели», и
+     * `Game.commitVote` в первый день с `firstDayNoVote` просто откажется.
      */
-    suspend fun openDay(s: GameSession) {
+    suspend fun openDay(s: GameSession, starting: Boolean = false) {
         val current = s.state.value
         val day = (current.phase as? Phase.Day)?.n
         if (day != null && !(day == 1 && current.config.firstDayNoVote)) {
             voteViewModel = VoteViewModel(s)
-            appState = appState.go(Screen.Vote)
+            appState = if (starting) appState.startGame(Screen.Vote) else appState.go(Screen.Vote)
         } else {
             s.endDay()
             nightViewModel = NightViewModel(s)
             voteViewModel = null
             boardOpen = false
-            appState = appState.go(Screen.Night)
+            appState = if (starting) appState.startGame() else appState.go(Screen.Night)
         }
     }
 
@@ -209,7 +213,7 @@ fun MafiaApp(data: MafiaData) {
                         onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
-                                roster = tableSetupViewModel.state.roster,
+                                config = tableSetupViewModel.tableConfig(),
                                 catalog = catalog,
                                 mode = tableSetupViewModel.state.dealMode,
                             )
@@ -227,7 +231,9 @@ fun MafiaApp(data: MafiaData) {
                     DealScreen(
                         state = dealVm.state,
                         catalog = catalog,
-                        onAssignManual = dealVm::assignManual,
+                        onMarkSeat = dealVm::markSeat,
+                        onNextRole = dealVm::nextRole,
+                        onPreviousRole = dealVm::previousRole,
                         onMarkShown = dealVm::markShown,
                         onAdvance = dealVm::advance,
                         onFinish = {
@@ -236,8 +242,9 @@ fun MafiaApp(data: MafiaData) {
                                 val id = UUID.randomUUID().toString()
                                 data.archive.create(id, startedAt = System.currentTimeMillis())
                                 val game = Game(catalog)
+                                val config = tableSetupViewModel.tableConfig()
                                 game.start(
-                                    tableSetupViewModel.tableConfig(),
+                                    config,
                                     seatingVm.seats(),
                                     tableSetupViewModel.state.roster.keys.map(catalog::role),
                                 )
@@ -248,9 +255,22 @@ fun MafiaApp(data: MafiaData) {
                                 data.archive.save(id, game, finishedAt = null)
                                 val newSession = GameSession(id, game, catalog, data.archive)
                                 session = newSession
-                                nightViewModel = NightViewModel(newSession)
                                 boardOpen = false
-                                appState = appState.startGame()
+
+                                if (config.firstNightIsIntro) {
+                                    // Ночь знакомства только что прошла — ведущий вёл её на этом
+                                    // экране, записывая роли. Показывать её мастером второй раз
+                                    // нечего (действий в ней нет по определению), но в архиве она
+                                    // обязана стоять: ночь была, и карточка партии без неё солжёт.
+                                    // Отсюда пустой commitNight — событие есть, заявок нет — и
+                                    // сразу день через ту же развилку, что и после разбора ночи.
+                                    nightViewModel = null
+                                    newSession.commitNight(emptyList())
+                                    openDay(newSession, starting = true)
+                                } else {
+                                    nightViewModel = NightViewModel(newSession)
+                                    appState = appState.startGame()
+                                }
                             }
                         },
                         onRaiseShield = { appState = appState.shield(true) },

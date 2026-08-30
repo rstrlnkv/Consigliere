@@ -14,14 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -36,13 +32,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import me.strlnkv.mafia.app.common.SeatGrid
+import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.RoleCatalog
-import me.strlnkv.mafia.engine.RoleId
-import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
@@ -58,7 +54,9 @@ import me.strlnkv.mafia.engine.SeatNo
 fun DealScreen(
     state: DealUiState,
     catalog: RoleCatalog,
-    onAssignManual: (SeatNo, RoleId) -> Unit,
+    onMarkSeat: (SeatNo) -> Unit,
+    onNextRole: () -> Unit,
+    onPreviousRole: () -> Unit,
     onMarkShown: (SeatNo) -> Unit,
     onAdvance: () -> Unit,
     onFinish: () -> Unit,
@@ -76,15 +74,18 @@ fun DealScreen(
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "Раздача ролей", style = MafiaType.cue, color = MafiaColors.text, modifier = Modifier.weight(1f))
+            val title = if (state.mode == DealMode.MANUAL) "Ночь знакомства" else "Раздача ролей"
+            Text(text = title, style = MafiaType.label, color = MafiaColors.textDim, modifier = Modifier.weight(1f))
             ShieldButton(onRaise = onRaiseShield)
         }
 
         when (state.mode) {
-            DealMode.MANUAL -> ManualDeal(
+            DealMode.MANUAL -> IntroNight(
                 state = state,
                 catalog = catalog,
-                onAssignManual = onAssignManual,
+                onMarkSeat = onMarkSeat,
+                onNextRole = onNextRole,
+                onPreviousRole = onPreviousRole,
                 onFinish = onFinish,
             )
             DealMode.APP_DEALS -> AppDeal(
@@ -98,74 +99,82 @@ fun DealScreen(
     }
 }
 
+/**
+ * Ночь знакомства: не «место 1 — какая роль?», а «просыпается мафия — кто это?».
+ * Порядок вопросов — порядок пробуждения, его считает модель у `NightPlanner`.
+ *
+ * Плотность та же, что у мастера ночи (спека §3): реплика роли крупно, под ней вопрос,
+ * дальше та же `SeatGrid`, что на ночи и голосовании. Места, названные за прошлые роли,
+ * стоят дырами: одно место — одна роль, и предлагать его снова незачем.
+ */
 @Composable
-private fun ManualDeal(
+private fun IntroNight(
     state: DealUiState,
     catalog: RoleCatalog,
-    onAssignManual: (SeatNo, RoleId) -> Unit,
+    onMarkSeat: (SeatNo) -> Unit,
+    onNextRole: () -> Unit,
+    onPreviousRole: () -> Unit,
     onFinish: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        state.error?.let { message ->
-            Text(text = message, style = MafiaType.body, color = MafiaColors.warn, modifier = Modifier.padding(top = 8.dp))
+    val question = state.currentQuestion
+    if (question == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Спрашивать не о ком", style = MafiaType.body, color = MafiaColors.textDim)
         }
-
-        LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
-            items(state.seats, key = { it.no.value }) { seat ->
-                ManualSeatRow(
-                    seat = seat,
-                    roster = state.roster,
-                    assignments = state.manualAssignments,
-                    catalog = catalog,
-                    onPick = { role -> onAssignManual(seat.no, role) },
-                )
-            }
-        }
-
-        Button(
-            onClick = onFinish,
-            enabled = state.manualCanFinish,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        ) { Text("Дальше") }
+        return
     }
-}
 
-@Composable
-private fun ManualSeatRow(
-    seat: Seat,
-    roster: Map<RoleId, Int>,
-    assignments: Map<SeatNo, RoleId>,
-    catalog: RoleCatalog,
-    onPick: (RoleId) -> Unit,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val currentRole = assignments[seat.no]
-    val taken = assignments.filterKeys { it != seat.no }.values.groupingBy { it }.eachCount()
-    val available = roster.keys.filter { role -> (roster[role] ?: 0) - (taken[role] ?: 0) > 0 }
+    val role = catalog.role(question.roleId)
 
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = seat.no.value.toString(), style = MafiaType.seatNumber, color = MafiaColors.text)
-        Spacer(Modifier.width(12.dp))
-        Text(text = seat.name, style = MafiaType.body, color = MafiaColors.text, modifier = Modifier.weight(1f))
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = "Просыпается ${role.name}",
+            style = MafiaType.cue,
+            color = MafiaColors.text,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
+            text = if (question.count == 1) "Кто это?" else "Кто это? Отмечено ${state.markedNow.size} из ${question.count}",
+            style = MafiaType.question,
+            color = MafiaColors.textDim,
+            modifier = Modifier.padding(top = 4.dp),
+        )
 
-        Box {
-            TextButton(onClick = { menuOpen = true }) {
-                Text(currentRole?.let { catalog.role(it).name } ?: "Выбрать роль")
+        // Место под отказ занято всегда, даже когда отказа нет: иначе появившаяся строка
+        // сдвигает сетку под пальцем ведущего, и следующий тап попадает не в то место.
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 8.dp)) {
+            state.error?.let { message ->
+                Text(text = message, style = MafiaType.body, color = MafiaColors.warn)
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                available.forEach { role ->
-                    DropdownMenuItem(
-                        text = { Text(catalog.role(role).name) },
-                        onClick = {
-                            menuOpen = false
-                            onPick(role)
-                        },
-                    )
-                }
+        }
+
+        SeatGrid(
+            tiles = state.seats.map { seat ->
+                SeatTile(
+                    seatNo = seat.no,
+                    name = seat.name,
+                    faction = if (seat.no in state.markedNow) role.faction else null,
+                    eligible = seat.no !in state.namedEarlier,
+                    selected = seat.no in state.markedNow,
+                )
+            },
+            onTap = onMarkSeat,
+            modifier = Modifier.weight(1f).padding(top = 8.dp),
+        )
+
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
+            if (state.questionIndex > 0) {
+                OutlinedButton(
+                    onClick = onPreviousRole,
+                    modifier = Modifier.height(56.dp),
+                ) { Text("Назад") }
+                Spacer(Modifier.width(12.dp))
             }
+            Button(
+                onClick = { if (state.isLastQuestion) onFinish() else onNextRole() },
+                enabled = if (state.isLastQuestion) state.manualCanFinish else state.currentRoleIsFull,
+                modifier = Modifier.weight(1f).height(56.dp),
+            ) { Text(if (state.isLastQuestion) "Готово" else "Дальше") }
         }
     }
 }

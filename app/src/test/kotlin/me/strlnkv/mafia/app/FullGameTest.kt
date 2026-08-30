@@ -79,7 +79,7 @@ class FullGameTest {
 
         val deal = DealViewModel(
             seats = seating.seats(),
-            roster = setup.state.roster,
+            config = setup.tableConfig(),
             catalog = catalog,
             mode = DealMode.APP_DEALS,
             random = Random(dealSeed),

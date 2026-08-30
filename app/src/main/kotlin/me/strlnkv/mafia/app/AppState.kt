@@ -36,8 +36,13 @@ data class AppState(
     /**
      * Партия началась — дорога назад в настройку закрывается: стол собран, роли розданы,
      * и «назад» отсюда означало бы потерять партию. Отменить ход можно кнопкой внутри ночи.
+     *
+     * Обычно партия начинается ночью. Со столом, где первая ночь — знакомство, она началась
+     * ещё на раздаче: ведущий записал в ней роли, и показывать ту же ночь второй раз нечего,
+     * поэтому такая партия открывается сразу днём.
      */
-    fun startGame(): AppState = copy(screen = Screen.Night, backStack = emptyList(), inGame = true)
+    fun startGame(at: Screen = Screen.Night): AppState =
+        copy(screen = at, backStack = emptyList(), inGame = true)
 
     fun finishGame(): AppState = copy(screen = Screen.GameOver, backStack = emptyList())
 

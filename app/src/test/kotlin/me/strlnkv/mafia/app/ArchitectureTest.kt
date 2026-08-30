@@ -34,11 +34,16 @@ class ArchitectureTest {
      * - `NightViewModel.kt` — та же причина, что и у контроллера: шериф обязан увидеть результат
      *   проверки на своём шаге мастера, а ночь сводится одним `commitNight` только на доске.
      *   Модель не переписывает правило показа, она спрашивает его у `NightResolver`.
+     * - `DealViewModel.kt` — ручной режим и есть ночь знакомства: роли записываются в том
+     *   порядке, в каком фракции просыпаются, и порядок этот спрашивается у `NightPlanner`
+     *   (`introOrder`), а не считается заново. Копия сортировки здесь разошлась бы с мастером
+     *   ночи молча — ведущий записывал бы роли в одном порядке, а будил в другом.
      *
      * `NightDraft.kt` в списке нет и быть не должно: он собирает выбор ведущего и не считает
      * ничего до «Закончить ночь» — резолвер ему не нужен вовсе.
      */
-    private val mayTouchTheRules = setOf("GameSession.kt", "VoteController.kt", "NightViewModel.kt")
+    private val mayTouchTheRules =
+        setOf("GameSession.kt", "VoteController.kt", "NightViewModel.kt", "DealViewModel.kt")
 
     /** Пакеты экранов: они говорят с репозиториями из `:data`, а не с базой под ними. */
     private val screenPackages = listOf("night", "vote", "setup")

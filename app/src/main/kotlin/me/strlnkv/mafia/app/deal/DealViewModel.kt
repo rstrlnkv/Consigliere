@@ -5,24 +5,67 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlin.random.Random
 import me.strlnkv.mafia.engine.DealMode
+import me.strlnkv.mafia.engine.IntroSlot
+import me.strlnkv.mafia.engine.NightPlanner
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleDealer
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
 
 data class DealUiState(
     val mode: DealMode,
     val seats: List<Seat>,
     val roster: Map<RoleId, Int>,
+    /**
+     * Вопросы ночи знакомства в порядке пробуждения. Пусто в режиме приложения:
+     * там роли раздаёт `RoleDealer`, и спрашивать ведущего не о чем.
+     */
+    val questions: List<IntroSlot> = emptyList(),
+    /** Роль, которая достаётся неотмеченным местам по остатку, или null — если её нет. */
+    val remainder: RoleId? = null,
+    val questionIndex: Int = 0,
     val manualAssignments: Map<SeatNo, RoleId> = emptyMap(),
     val appAssignments: Map<SeatNo, RoleId> = emptyMap(),
     val shownSeats: Set<SeatNo> = emptySet(),
     val currentSeatIndex: Int = 0,
     val error: String? = null,
 ) {
-    /** В ручном режиме «дальше» открывается, только когда у каждого места есть роль. */
-    val manualCanFinish: Boolean get() = seats.all { manualAssignments.containsKey(it.no) }
+    val currentQuestion: IntroSlot? get() = questions.getOrNull(questionIndex)
+
+    val isLastQuestion: Boolean get() = questionIndex >= questions.lastIndex
+
+    /** Места, названные за роль, о которой спрашивают сейчас. */
+    val markedNow: Set<SeatNo>
+        get() = currentQuestion?.let { question ->
+            manualAssignments.filterValues { it == question.roleId }.keys
+        } ?: emptySet()
+
+    /** Места, названные за прошлые роли: следующей роли они не предлагаются, стоят дырами. */
+    val namedEarlier: Set<SeatNo> get() = manualAssignments.keys - markedNow
+
+    val currentRoleIsFull: Boolean get() = markedNow.size == (currentQuestion?.count ?: 0)
+
+    /**
+     * Расклад целиком: названное ведущим плюс остаток. Роль, которая ночью не встаёт,
+     * ведущего не спрашивают вовсе — её носителями становятся все места, что остались.
+     */
+    val manualDeal: Map<SeatNo, RoleId>
+        get() {
+            if (remainder == null) return manualAssignments
+            val rest = seats.map { it.no }.filterNot { it in manualAssignments }
+            return manualAssignments + rest.associateWith { remainder }
+        }
+
+    /**
+     * «Готово» открывается, только когда роздан весь состав: `Game.assignRoles` требует
+     * полного совпадения с ростером и откажет, а доводить ведущего до отказа нельзя.
+     */
+    val manualCanFinish: Boolean
+        get() = manualDeal.let { deal ->
+            seats.all { it.no in deal } && deal.values.groupingBy { it }.eachCount() == roster
+        }
 
     /**
      * В режиме приложения «дальше» открывается, только когда каждое место **видело** свою
@@ -37,11 +80,13 @@ data class DealUiState(
 }
 
 /**
- * Два режима раздачи из вопроса 5 брейнсторма. В ручном карты уже розданы физически,
- * и ведущий вбивает, кто есть кто; движок здесь не проверяет состав вовсе —
- * `GameReducer.RolesAssigned` кладёт `bySeat` как есть, без сверки с ростером
- * (см. `engine/GameReducer.kt`), так что отказ второму шерифу — забота этого экрана,
- * а не подстраховка снизу. В режиме приложения раздаёт `RoleDealer`.
+ * Два режима: либо роли раздаёт приложение, либо ведущий записывает их в ночь знакомства.
+ *
+ * Ручной режим спрашивает не «место 1 — какая роль?», а «просыпается мафия — кто это?».
+ * За столом происходит именно второе: карты розданы физически, ведущий ролей не знает
+ * и узнаёт их, пока фракции встают знакомиться. Отсюда и порядок вопросов — порядок
+ * пробуждения, и он не свой, а тот же, по которому потом пойдёт мастер ночи
+ * (`NightPlanner.introOrder`; второй копии этой сортировки в приложении нет).
  *
  * Показ роли (режим приложения) экран **не хранит** здесь как "сейчас видна или нет" —
  * это преднамеренно: живой тумблер press/release живёт локальным состоянием композиции
@@ -52,7 +97,7 @@ data class DealUiState(
  */
 class DealViewModel(
     private val seats: List<Seat>,
-    private val roster: Map<RoleId, Int>,
+    private val config: TableConfig,
     private val catalog: RoleCatalog,
     mode: DealMode,
     /**
@@ -65,36 +110,96 @@ class DealViewModel(
     private val random: Random = Random.Default,
 ) {
 
-    var state: DealUiState by mutableStateOf(DealUiState(mode = mode, seats = seats, roster = roster))
+    private val roster: Map<RoleId, Int> = config.roster
+
+    /**
+     * Роли состава, которые ночью не встают, — самая многочисленная первой. Она и станет
+     * остатком; равные по числу разводятся идентификатором, чтобы порядок был один и тот же
+     * при каждом построении экрана.
+     */
+    private val sleeping: List<IntroSlot> = roster
+        .filterValues { it > 0 }
+        .filterKeys { catalog.role(it).abilities.isEmpty() }
+        .map { (role, count) -> IntroSlot(role, count) }
+        .sortedWith(compareByDescending<IntroSlot> { it.count }.thenBy { it.roleId.value })
+
+    /**
+     * О ком ведущего спрашивают. Все, кто ночью встаёт, — в порядке пробуждения; из тех,
+     * кто не встаёт, — все, кроме одной.
+     *
+     * Заполнить по остатку можно ровно одну роль: неотмеченные места достаются ей целиком.
+     * Пока непросыпающаяся роль в составе одна (обычный стол: мирные), спрашивать о ней
+     * нечего — ведущий её носителей ночью не видит. Две и больше — остаток неделим, и все,
+     * кроме самой многочисленной, возвращаются в вопросы: спросить лишнее хуже, чем
+     * записать расклад, которого не было.
+     */
+    private val questions: List<IntroSlot> =
+        NightPlanner.introOrder(config, catalog) + sleeping.drop(1)
+
+    var state: DealUiState by mutableStateOf(
+        DealUiState(
+            mode = mode,
+            seats = seats,
+            roster = roster,
+            questions = if (mode == DealMode.MANUAL) questions else emptyList(),
+            remainder = if (mode == DealMode.MANUAL) sleeping.firstOrNull()?.roleId else null,
+        )
+    )
         private set
 
     /**
      * В режиме приложения раздача — не действие ведущего, а факт стола: карты уже «розданы»
-     * в ту секунду, когда стол собран (ручной режим ждёт руки ведущего в `assignManual`,
-     * поэтому здесь ветвление именно по `mode`). Раньше это было обязанностью вызывающего
-     * кода — вызвать `dealByApp()` после создания модели, и единственным местом, где это
-     * происходило, оказались тесты: экран получал пустой `appAssignments`, `role` в
-     * `DealScreen` был всегда `null`, и долгое нажатие не могло показать роль ни при каких
-     * обстоятельствах. Инвариант конструктора устраняет этот зазор — модели неоткуда
-     * появиться без готового расклада.
+     * в ту секунду, когда стол собран (ручной режим ждёт руки ведущего, поэтому здесь
+     * ветвление именно по `mode`). Раньше это было обязанностью вызывающего кода — вызвать
+     * `dealByApp()` после создания модели, и единственным местом, где это происходило,
+     * оказались тесты: экран получал пустой `appAssignments`, `role` в `DealScreen` был
+     * всегда `null`, и долгое нажатие не могло показать роль ни при каких обстоятельствах.
+     * Инвариант конструктора устраняет этот зазор — модели неоткуда появиться без готового
+     * расклада.
      */
     init {
         if (mode == DealMode.APP_DEALS) dealByApp()
     }
 
     /**
-     * Назначить роль месту руками. Состав должен сойтись с раскладом — назначить роль
-     * сверх её числа в ростере нельзя: движок это не проверит (см. класс KDoc), значит
-     * проверяет экран.
+     * Ведущий назвал место за роль, о которой спрашивают. Повторный тап снимает отметку:
+     * ошибиться на слух легко, и отменить ответ ведущий должен на том же жесте.
      */
-    fun assignManual(seat: SeatNo, role: RoleId) {
-        val alreadyTaken = state.manualAssignments.count { (s, r) -> r == role && s != seat }
-        val allowed = roster[role] ?: 0
-        if (alreadyTaken >= allowed) {
-            state = state.copy(error = "Все роли «${catalog.role(role).name}» уже розданы")
-            return
+    fun markSeat(seat: SeatNo) {
+        val question = state.currentQuestion ?: return
+        val held = state.manualAssignments[seat]
+
+        when {
+            held == question.roleId ->
+                state = state.copy(manualAssignments = state.manualAssignments - seat, error = null)
+
+            held != null ->
+                state = state.copy(error = "Место ${seat.value} уже назвали: ${catalog.role(held).name}")
+
+            state.markedNow.size >= question.count ->
+                state = state.copy(
+                    error = "«${catalog.role(question.roleId).name}» в составе ${question.count} — " +
+                        "сними отметку, если ошибся местом",
+                )
+
+            else ->
+                state = state.copy(
+                    manualAssignments = state.manualAssignments + (seat to question.roleId),
+                    error = null,
+                )
         }
-        state = state.copy(manualAssignments = state.manualAssignments + (seat to role), error = null)
+    }
+
+    /** Следующая роль. Пока названы не все места этой, спрашивать следующую не о чем. */
+    fun nextRole() {
+        if (!state.currentRoleIsFull || state.isLastQuestion) return
+        state = state.copy(questionIndex = state.questionIndex + 1, error = null)
+    }
+
+    /** Назад к прошлой роли: ведущий заметил промах уже на следующей, и починить его нужно здесь. */
+    fun previousRole() {
+        if (state.questionIndex == 0) return
+        state = state.copy(questionIndex = state.questionIndex - 1, error = null)
     }
 
     /**
@@ -119,8 +224,8 @@ class DealViewModel(
 
     fun finish(): Map<SeatNo, RoleId> = when (state.mode) {
         DealMode.MANUAL -> {
-            check(state.manualCanFinish) { "Не все места получили роль" }
-            state.manualAssignments
+            check(state.manualCanFinish) { "Состав роздан не весь" }
+            state.manualDeal
         }
         DealMode.APP_DEALS -> {
             check(state.appDealCanFinish) { "Не все места видели свою роль" }
