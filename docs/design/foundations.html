@@ -305,7 +305,7 @@ tr:last-child td{border-bottom:none;}
 .tile.dead .sn,.tile.dead .nm{color:var(--inert);}
 .tile.dead::after{
   content:"";position:absolute;inset:0;
-  background:linear-gradient(to bottom right,transparent calc(50% - .5px),rgba(94,88,82,.4) calc(50% - .5px),rgba(94,88,82,.4) calc(50% + .5px),transparent calc(50% + .5px));
+  background:linear-gradient(to bottom right,transparent calc(50% - 1px),rgba(94,88,82,.4) calc(50% - 1px),rgba(94,88,82,.4) calc(50% + 1px),transparent calc(50% + 1px));
 }
 .tile .actor{position:absolute;left:0;right:0;bottom:0;height:2px;}
 .tilecap{font-family:var(--mono);font-size:10px;color:var(--inert);line-height:1.5;letter-spacing:.03em;}
@@ -482,7 +482,7 @@ ul.plain li::marker{color:var(--inert);}
 <!-- 04 ───────────────────────────────────────────────── -->
 <section id="shrift">
   <div class="sec-head"><span class="sec-num">04</span><h2>Шрифт</h2></div>
-  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Девять ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
+  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Десять ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
 
   <div class="spec"><div class="tag"><b>cue</b>34 / 38<br>Golos 600</div><div class="t-cue">Чёрные стреляют</div></div>
   <div class="spec"><div class="tag"><b>result</b>44 / 46<br>Golos 600</div><div class="t-result">Погибла Лена</div></div>
@@ -677,18 +677,18 @@ ul.plain li::marker{color:var(--inert);}
   <div class="glyphs">
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="#FF7A5C"/></svg><div class="gn">Мирный</div><div class="gw">круг залит — база, модификатора нет</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/></svg><div class="gn">Шериф</div><div class="gw">точка выше оси — смотрит</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/><circle cx="12" cy="15.59" r="1.7" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">точка шерифа и вторая, меньше — смотрит глубже</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/><circle cx="15.6" cy="14.4" r="1.7" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">точка шерифа и вторая, меньше и вбок — смотрит глубже</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M8.97 6.14V12.19" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M5.95 9.16H12" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Доктор</div><div class="gw">крест вверху слева — лечит</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.99 15.4A8.7 8.7 0 0 0 20.01 15.4Z" fill="#FF7A5C"/></svg><div class="gn">Телохранитель</div><div class="gw">сегмент внизу — закрывает ночью</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.99 8.6A8.7 8.7 0 0 1 20.01 8.6Z" fill="#FF7A5C"/></svg><div class="gn">Заступник</div><div class="gw">сегмент вверху — закрывает днём</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="3.5"/></svg><div class="gn">Бессмертный</div><div class="gw">контур толще — выстрел не берёт</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12.76 11.24 17.3 6.7" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Стрелок</div><div class="gw">штрих в правом верхнем секторе — стреляет</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="9.35" cy="14.46" r="1.99" fill="#FF7A5C"/><circle cx="14.65" cy="14.46" r="1.99" fill="#FF7A5C"/></svg><div class="gn">Мэр</div><div class="gw">пара точек под осью — вес в голосовании</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="8.9" cy="14.9" r="1.85" fill="#FF7A5C"/><circle cx="15.1" cy="14.9" r="1.85" fill="#FF7A5C"/></svg><div class="gn">Мэр</div><div class="gw">пара точек под осью — вес в голосовании</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="#3FA9C9"/></svg><div class="gn">Мафия</div><div class="gw">ромб залит — база, модификатора нет</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#3FA9C9"/></svg><div class="gn">Дон</div><div class="gw">точка выше оси — тоже смотрит</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M8.6 1.2 15.4 22.8" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Путана</div><div class="gw">черта наискось насквозь — отменяет</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M12 .73 20.09 8.82H3.91Z" fill="#3FA9C9"/></svg><div class="gn">Адвокат</div><div class="gw">сегмент вверху — закрывает днём</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.05 16.22 23.27 12 12 .73 .73 12 12 23.27 16.22 19.05" fill="none" stroke="#3FA9C9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="gn">Тихушник</div><div class="gw">разрыв контура — блок его не берёт</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.58 15.69 23.27 12 12 .73 .73 12 12 23.27 15.69 19.58" fill="none" stroke="#3FA9C9" stroke-width="1.5" stroke-linejoin="round"/></svg><div class="gn">Тихушник</div><div class="gw">разрыв контура — блок его не берёт</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M14.2 9.4 19 14.2 14.2 19 9.4 14.2Z" fill="#3FA9C9"/></svg><div class="gn">Крёстный</div><div class="gw">ромб внутри круга, сдвинут — чёрный в красной обёртке</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.17 20.24 16.91H3.76Z" fill="#F2D98C"/></svg><div class="gn">Маньяк</div><div class="gw">треугольник залит — единственный нейтрал</div></div>
   </div>
@@ -697,7 +697,9 @@ ul.plain li::marker{color:var(--inert);}
     <p>Знак роли не рисуется под роль. Берётся примитив фракции и <strong>одна добавка из закрытого списка</strong>,
     и каждая добавка означает во всём наборе одно и то же.<br><br>
     <strong>Точки — роль что-то знает.</strong> Одна выше оси — шериф и дон. Та же точка плюс вторая, меньше
-    и ниже, — ясновидящий: он видит то же, но глубже. Пара под осью — мэр. Различает роли <em>расположение
+    и сдвинутая вбок, — ясновидящий: он видит то же, но глубже. Вбок, а не под неё: пара точек на одной
+    вертикали симметрична, а правило требует смещения <em>или</em> асимметрии, и вторая точка под первой
+    не давала ни того, ни другого — центроид уходил от центра всего на 1.2 dp при пороге 2. Пара под осью — мэр. Различает роли <em>расположение
     и размер</em>, а не количество: первая редакция подписывала «две точки — два голоса», и это была ловушка —
     научившись считать, ведущий прочтёт точку шерифа как «один раз».<br><br>
     <strong>Залитый сегмент — роль закрывает.</strong> Внизу — ночью (телохранитель), вверху — днём (заступник
@@ -809,7 +811,7 @@ ul.plain li::marker{color:var(--inert);}
   </div>
 
   <h3>Сетка</h3>
-  <p class="note">4 колонки при N&nbsp;≤&nbsp;16 — плитка 72&nbsp;×&nbsp;80 dp с промежутком 8 dp, пятнадцать игроков в четыре ряда без прокрутки. 3 колонки при N&nbsp;≤&nbsp;9 — плитка 98&nbsp;×&nbsp;96 dp. Порядок построчный, он же порядок рассадки. Форма сетки задаётся на рассадке и <strong>замораживается до конца партии</strong>: мёртвые не прячутся, недопустимые не фильтруются, сетка не сжимается. В макете сжатие выглядит опрятно; за столом оно означает, что ведущий, сорок минут учивший, что место 9 внизу слева, на четвёртую ночь нажимает не того человека.</p>
+  <p class="note">4 колонки при N&nbsp;≤&nbsp;16 — плитка 72&nbsp;×&nbsp;80 dp с промежутком 8 dp, пятнадцать игроков в четыре ряда без прокрутки. 3 колонки при N&nbsp;≤&nbsp;9 — плитка 96&nbsp;×&nbsp;107 dp по той же формуле, и стоят они на 81 dp больше по вертикали, чем четыре колонки для тех же девяти. Порядок построчный, он же порядок рассадки. Форма сетки задаётся на рассадке и <strong>замораживается до конца партии</strong>: мёртвые не прячутся, недопустимые не фильтруются, сетка не сжимается. В макете сжатие выглядит опрятно; за столом оно означает, что ведущий, сорок минут учивший, что место 9 внизу слева, на четвёртую ночь нажимает не того человека.</p>
 
   <p><strong>Тактильная отдача:</strong> 10 мс на выбор, 25 мс двойным на переход шага. Больше нигде.</p>
 
