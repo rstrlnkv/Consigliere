@@ -157,6 +157,19 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .row:last-child{border-bottom:none;}
 .row:has(+ .scroll-hint){border-bottom:none;}
 /* плавающая кнопка — только на экранах при свете, без тени */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mcard{border:1px solid var(--outline);border-radius:16px;padding:13px 14px;height:96px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;}
+.mcard .n{font-family:var(--mono);font-size:26px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--dim);}
+.mcard .t{font-size:15px;line-height:19px;font-weight:500;}
+.mcard .s{font-size:11px;line-height:14px;font-weight:500;color:var(--dim);margin-top:3px;}
+.mcard.act{justify-content:flex-end;}
+.mcard.act .t{font-size:17px;line-height:21px;font-weight:600;}
+.mcard.fill{background:var(--bone);border-color:var(--bone);color:var(--ground);}
+.mcard.fill .s{color:rgba(14,13,12,.6);}
+.mcard.dead{border-color:var(--hairline);}
+.mcard.dead .t,.mcard.dead .n{color:var(--inert);}
+.mcard.dead .s{color:var(--inert);}
+.mcard.wide{grid-column:1 / -1;height:96px;}
 .fab{position:absolute;right:20px;bottom:22px;width:56px;height:56px;border-radius:16px;background:var(--bone);color:var(--ground);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:400;line-height:1;}
 .stepper{display:flex;align-items:center;gap:10px;}
 .stepper .v{font-family:var(--mono);font-size:17px;width:18px;text-align:center;font-variant-numeric:tabular-nums;}
@@ -232,8 +245,6 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <div class="rail-head">До темноты</div>
   <a class="cue" href="#glavnaya"><span class="n">01</span>Главная</a>
   <a class="cue" href="#firstrun"><span class="n">01b</span>Первый запуск</a>
-  <a class="cue" href="#gridmain"><span class="n">01c</span>Главная · сетка</a>
-  <a class="cue" href="#chipmain"><span class="n">01d</span>Главная · лента</a>
   <a class="cue" href="#klub"><span class="n">02</span>Клуб игроков</a>
   <a class="cue" href="#guests"><span class="n">02b</span>Гости в клуб</a>
   <a class="cue" href="#stol"><span class="n">03</span>Настройка стола</a>
@@ -260,11 +271,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
 <header class="top">
   <h1>Восемнадцать экранов</h1>
-  <p class="standfirst">Восемнадцать экранов в тридцати семи состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
+  <p class="standfirst">Восемнадцать экранов в тридцати пяти состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
   <div class="meta">
     <span>Макеты · 30.08.2026</span>
     <span>360 × 780 dp · поля 24</span>
-    <span>37 состояний · данные настоящие: стол на 10, ночь 2</span>
+    <span>35 состояний · данные настоящие: стол на 10, ночь 2</span>
   </div>
 </header>
 
@@ -288,23 +299,10 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             </div>
             <span class="circ" style="width:36px;height:36px;border-radius:18px;flex:0 0 36px;border-color:var(--hairline)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg></span>
           </div>
-          <div style="height:26px"></div>
-          <button class="b b-l b-full stack" style="padding:0">
-            <span>Продолжить партию</span>
-            <span class="tail">Ночь <span class="mono">2</span> · <span class="mono">10</span> игроков</span>
-          </button>
-          <div style="height:10px"></div>
-          <button class="b o b-m b-full">Новая партия</button>
-          <div style="height:24px"></div>
-          <div class="sechead">Справочники</div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="">Игроки клуба</div></div><span class="mono" style="font-size:17px;color:var(--dim)">14</span><span class="dimc" style="margin-left:12px">›</span></div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="">Роли</div></div><span class="mono" style="font-size:17px;color:var(--dim)">16 + 2</span><span class="dimc" style="margin-left:12px">›</span></div>
-          <div style="height:14px"></div>
-          <div class="sechead">Память</div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="">Архив партий</div><div class="sub">9 вечеров, последний сегодня</div></div><span class="mono" style="font-size:17px;color:var(--dim)">31</span><span class="dimc" style="margin-left:12px">›</span></div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="">Статистика</div></div><span class="mono" style="font-size:17px;color:var(--dim)">14</span><span class="dimc" style="margin-left:12px">›</span></div>
           <div class="spacer"></div>
-        </div>
+          <div class="mgrid">
+            <div class="mcard"><div class="n">14</div><div><div class="t">01 · Главная</div>
+        <div class="d">Шесть клеток два на три, по центру экрана. <b>Действия — не отдельный блок под списком, а пятая и шестая клетки той же сетки</b>, и это снимает вопрос, который я не мог решить в предыдущих вариантах: чем заполнить сетку 2×3, если справочников всего четыре. Заполнять её нужно было тем, что и так есть.<br><br><b>Белая заливка ровно одна — «Продолжить партию».</b> Она несёт второй строкой, куда именно ведёт: «Ночь 2 · 10 игроков». Это единственная светящаяся вещь на экране, и по ней читается состояние приложения не читая: есть свет справа внизу — партия не закончена.<br><br>Числа в верхних четырёх клетках отвечают на «стоит ли туда идти» до того, как туда пошли: клуб на четырнадцать, две свои роли, тридцать одна партия за девять вечеров. Пилюля так не умела — она называлась и всё.<br><br><b>Сетка стоит по центру, а не прижата к верху.</b> Экран открывают при свете и двумя руками, спешить некуда, и центр — то место, куда взгляд приходит сам. Заодно это единственная раскладка, где важное не уезжает к краю: и «Новая партия», и «Продолжить» лежат в нижней трети, под большим пальцем, но заливка не оказывается на самом краю экрана.<br><br>Настройки — шестерёнка в шапке, <b>единственная иконка в приложении, стоящая вместо слова</b>. Остальные двенадцать системных знаков сопровождают текст, а не заменяют его.</div></div>
       </div>
       <div class="cap">
         <div class="t">01 · Главная</div>
@@ -325,88 +323,14 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             </div>
             <span class="circ" style="width:36px;height:36px;border-radius:18px;flex:0 0 36px;border-color:var(--hairline)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg></span>
           </div>
-          <div style="height:26px"></div>
-          <button class="b b-l b-full" style="padding:0">Новая партия</button>
-          <div style="height:24px"></div>
-          <div class="sechead">Справочники</div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="color:var(--inert)">Игроки клуба</div><div class="sub">Пока никого</div></div><span class="mono" style="font-size:17px;color:var(--inert)">—</span></div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="">Роли</div></div><span class="mono" style="font-size:17px;color:var(--dim)">16</span><span class="dimc" style="margin-left:12px">›</span></div>
-          <div style="height:14px"></div>
-          <div class="sechead">Память</div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="color:var(--inert)">Архив партий</div><div class="sub">Появится после первой партии</div></div><span class="mono" style="font-size:17px;color:var(--inert)">—</span></div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t" style="color:var(--inert)">Статистика</div></div><span class="mono" style="font-size:17px;color:var(--inert)">—</span></div>
           <div class="spacer"></div>
-        </div>
+          <div class="mgrid">
+            <div class="mcard dead"><div class="n">—</div><div><div class="t">01b · Главная при первом запуске</div>
+        <div class="d">Ни одной партии, пустой клуб, нечего продолжать. Клетка «Продолжить партию» <b>не мертва, а отсутствует</b>: она ведёт в конкретную партию, и когда партии нет, обещать ей нечего. Освободившееся место забирает «Новая партия» — она занимает всю нижнюю строку и остаётся единственной залитой.<br><br>Верхние четыре клетки <b>остаются на месте с прочерками</b>, и это не противоречие. Мёртвая клетка «Архив партий · после первой партии» рассказывает новому ведущему, что приложение хранит сыгранное; отсутствующая не рассказала бы ничего. <b>Правило: пропадает то, что ведёт в конкретный объект; остаётся то, что называет возможность.</b><br><br>«Роли» живыми остаются сразу: шестнадцать встроенных есть с первого запуска, и посмотреть их можно до того, как заведён хоть один игрок.</div></div>
       </div>
       <div class="cap">
         <div class="t">01b · Главная при первом запуске</div>
         <div class="d">Ни одной партии, пустой клуб, нечего продолжать. <b>Кнопки «Продолжить партию» здесь нет вовсе</b> — не мёртвая, а отсутствующая: она ведёт в конкретную партию, и когда партии нет, ей нечего обещать.<br><br>А вот строки справочников и памяти <b>остаются на месте с прочерками</b>, и это не противоречие. Мёртвая строка «Архив партий · появится после первой партии» рассказывает новому ведущему, что приложение хранит сыгранное; отсутствующая строка не рассказала бы ничего. <b>Правило: пропадает то, что ведёт в конкретный объект; остаётся то, что называет возможность.</b><br><br>«Новая партия» — единственная живая кнопка и потому единственная залитая. Стрелок и подпрыгиваний к ней нет: на экране больше нечего нажать, и это уже указание.</div>
-      </div>
-    </div>
-
-    <!-- 01c Главная — сетка 2×2 -->
-    <div class="plate" id="gridmain">
-      <div class="phone">
-        <div class="status"><span>21:40</span><span>Мафия</span></div>
-        <div class="body">
-          <div style="height:24px"></div>
-          <div style="display:flex;align-items:flex-start;gap:12px">
-            <div style="flex:1">
-              <div style="font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.01em">Мафия</div>
-              <div class="l-t" style="margin-top:6px">Пульт ведущего · <span class="mono">31</span> партия</div>
-            </div>
-            <span class="circ" style="width:36px;height:36px;border-radius:18px;flex:0 0 36px;border-color:var(--hairline)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg></span>
-          </div>
-          <div style="height:22px"></div>
-          <div style="display:flex;gap:10px"><div style="flex:1;border:1px solid var(--outline);border-radius:16px;padding:14px 15px 13px;min-width:0"><div class="mono" style="font-size:26px;line-height:28px;font-weight:500">14</div><div class="b-t" style="font-size:15px;margin-top:6px">Игроки клуба</div></div><div style="flex:1;border:1px solid var(--outline);border-radius:16px;padding:14px 15px 13px;min-width:0"><div class="mono" style="font-size:26px;line-height:28px;font-weight:500">16 + 2</div><div class="b-t" style="font-size:15px;margin-top:6px">Роли</div><div class="m-t" style="margin-top:2px">2 свои</div></div></div>
-          <div style="height:10px"></div>
-          <div style="display:flex;gap:10px"><div style="flex:1;border:1px solid var(--outline);border-radius:16px;padding:14px 15px 13px;min-width:0"><div class="mono" style="font-size:26px;line-height:28px;font-weight:500">31</div><div class="b-t" style="font-size:15px;margin-top:6px">Архив партий</div><div class="m-t" style="margin-top:2px">9 вечеров</div></div><div style="flex:1;border:1px solid var(--outline);border-radius:16px;padding:14px 15px 13px;min-width:0"><div class="mono" style="font-size:26px;line-height:28px;font-weight:500">14</div><div class="b-t" style="font-size:15px;margin-top:6px">Статистика</div></div></div>
-          <div class="spacer"></div>
-          <button class="b b-l b-full stack" style="padding:0">
-            <span>Продолжить партию</span>
-            <span class="tail">Ночь <span class="mono">2</span> · <span class="mono">10</span> игроков</span>
-          </button>
-          <div style="height:10px"></div>
-          <button class="b o b-m b-full">Новая партия</button>
-          <div style="height:20px"></div>
-        </div>
-      </div>
-      <div class="cap">
-        <div class="t">01c · Вариант Б — сетка и действия внизу</div>
-        <div class="d"><b>Четыре справочника плиткой два на два, действия под ними.</b> Число здесь главнее названия — 26 sp моноширинной против 15 sp имени, — и это меняет вопрос, на который отвечает экран: не «куда можно пойти», а «что там накопилось».<br><br><b>Сетка 2×3 не вышла честно:</b> у приложения ровно четыре справочника, шестую и пятую клетку заполнить нечем. Настройки в клетку не годятся — их открывают раз в месяц, а сетка обещает равнозначность. Поэтому 2×2 и шестерёнка в шапке.<br><br>Действия внизу — под большим пальцем, и это довод в пользу варианта. Против: <b>заливка уезжает к нижнему краю</b>, а вместе с ней и весь свет экрана; на тёмном фоне это читается как подпись под пустой страницей.</div>
-      </div>
-    </div>
-
-    <!-- 01d Главная — лента чипов -->
-    <div class="plate" id="chipmain">
-      <div class="phone">
-        <div class="status"><span>21:40</span><span>Мафия</span></div>
-        <div class="body">
-          <div style="height:24px"></div>
-          <div style="display:flex;align-items:flex-start;gap:12px">
-            <div style="flex:1">
-              <div style="font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.01em">Мафия</div>
-              <div class="l-t" style="margin-top:6px">Пульт ведущего</div>
-            </div>
-            <span class="circ" style="width:36px;height:36px;border-radius:18px;flex:0 0 36px;border-color:var(--hairline)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg></span>
-          </div>
-          <div class="spacer"></div>
-          <button class="b b-l b-full stack" style="padding:0">
-            <span>Продолжить партию</span>
-            <span class="tail">Ночь <span class="mono">2</span> · <span class="mono">10</span> игроков</span>
-          </button>
-          <div style="height:12px"></div>
-          <button class="b o b-l b-full" style="padding:0">Новая партия</button>
-          <div class="spacer"></div>
-          <div style="margin:0 -24px;overflow:hidden;position:relative">
-            <div style="display:flex;gap:8px;padding:0 24px 2px"><span style="flex:0 0 auto;border:1px solid var(--outline);border-radius:999px;padding:7px 14px;display:inline-flex;align-items:baseline;gap:7px"><span class="mono" style="font-size:17px;font-weight:500">14</span><span class="b-t" style="font-size:14px;color:var(--dim)">Клуб</span></span><span style="flex:0 0 auto;border:1px solid var(--outline);border-radius:999px;padding:7px 14px;display:inline-flex;align-items:baseline;gap:7px"><span class="mono" style="font-size:17px;font-weight:500">16 + 2</span><span class="b-t" style="font-size:14px;color:var(--dim)">Роли</span></span><span style="flex:0 0 auto;border:1px solid var(--outline);border-radius:999px;padding:7px 14px;display:inline-flex;align-items:baseline;gap:7px"><span class="mono" style="font-size:17px;font-weight:500">31</span><span class="b-t" style="font-size:14px;color:var(--dim)">Архив</span></span><span style="flex:0 0 auto;border:1px solid var(--outline);border-radius:999px;padding:7px 14px;display:inline-flex;align-items:baseline;gap:7px"><span class="mono" style="font-size:17px;font-weight:500">14</span><span class="b-t" style="font-size:14px;color:var(--dim)">Статистика</span></span></div>
-          </div>
-          <div style="height:22px"></div>
-        </div>
-      </div>
-      <div class="cap">
-        <div class="t">01d · Вариант В — экран отдан действиям</div>
-        <div class="d"><b>Всё второстепенное сжато в одну ленту внизу.</b> Четыре чипа с числами, прокручиваются, уходят за край — тот же приём, что у ленты фаз в мастере ночи. Экран отдан двум кнопкам, обе размера L.<br><br>Это самый тихий из трёх: <b>меньше всего элементов и больше всего воздуха</b>, а первый взгляд не встречает ничего, кроме того, зачем приложение открыли. Числа при этом не потеряны — они на чипах.<br><br>Против: справочники выглядят придатком, и клуб на четырнадцать человек, который заводят до первой партии, найти труднее. Для нового ведущего это плохой первый экран; для того, кто ведёт третий год, — лучший.</div>
       </div>
     </div>
 
