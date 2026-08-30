@@ -10,6 +10,7 @@ import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
+import me.strlnkv.mafia.data.PlayerRepository
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEnding
 import me.strlnkv.mafia.engine.Phase
@@ -88,6 +89,11 @@ data class ArchiveUiState(
  */
 class ArchiveViewModel(
     private val archive: GameArchive,
+    /**
+     * Клуб нужен карточке партии: род игрока в событиях не записан, а раскрытие ролей
+     * без него называет женщину «изгнан». Читается в момент открытия карточки — см. [open].
+     */
+    private val players: PlayerRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val now: () -> Long = System::currentTimeMillis,
 ) {

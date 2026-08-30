@@ -12,11 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.club.GenderedPhrase
+import me.strlnkv.mafia.app.club.roleNameFor
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.PlayerState
@@ -56,50 +59,81 @@ data class SeatFate(
  * и человек ушёл сам — в архиве это `RemovalReason`, и различить их можно только там.
  * Номер ночи и дня состояние тоже не хранит, а «убит в ночь 2» и «убит в ночь 4» —
  * разные вещи для стола, который сейчас будет всё это переигрывать вслух.
+ *
+ * **Судьба и роль согласуются с родом игрока** ([genders]). Пока на местах стояли номера,
+ * «Delta изгнан» читалось; с именами первое же женское имя даёт «Лена изгнан». Род берётся
+ * из клуба и известен не всегда — у гостя записи там нет вовсе, — и там, где его нет,
+ * фраза меняет конструкцию, а не гадает: «изгнана» становится «голосованием»
+ * (см. `GenderedPhrase`).
+ *
+ * @param genders род по местам, только там, где он правда известен (`gendersBySeat`).
+ *   Параметр без умолчания намеренно: умолчание `emptyMap()` означало бы «все формы
+ *   без рода» и вернулось бы молча, первым же вызовом, забывшим клуб.
  */
 internal fun seatFates(
     players: List<PlayerState>,
     events: List<GameEvent>,
     catalog: RoleCatalog,
+    genders: Map<SeatNo, Gender>,
 ): List<SeatFate> {
     val fates = deathLines(events)
     return players.sortedBy { it.seat.value }.map { player ->
         val role = player.roleId?.let(catalog::role)
+        val gender = genders[player.seat]
         SeatFate(
             seat = player.seat,
             name = player.name,
-            roleName = role?.name,
+            roleName = role?.let { roleNameFor(it.name, it.nameFeminine, gender) },
             faction = role?.faction,
             alive = player.alive,
-            fate = if (player.alive) "жив" else fates[player.seat] ?: "выбыл",
+            fate = (if (player.alive) ALIVE else fates[player.seat] ?: GONE).forGender(gender),
         )
     }
 }
+
+/** Дожил до конца. Без рода — назывное «в игре»: партия кончилась, а место осталось живым. */
+private val ALIVE = GenderedPhrase("жив", "жива", "в игре")
+
+/**
+ * Место опустело, а события не сказали как. Строка на всякий случай, а не на известный
+ * исход: молчать про пустое место хуже, чем сказать, что человека за столом больше нет.
+ */
+private val GONE = GenderedPhrase("выбыл", "выбыла", "вне игры")
+
+private fun killedAt(night: Int) =
+    GenderedPhrase("убит в ночь $night", "убита в ночь $night", "выстрел, ночь $night")
+
+private fun votedOutAt(day: Int) =
+    GenderedPhrase("изгнан в день $day", "изгнана в день $day", "голосование, день $day")
+
+private val HOST_REMOVED = GenderedPhrase("снят ведущим", "снята ведущим", "решение ведущего")
+
+private val LEFT_TABLE = GenderedPhrase("ушёл со стола", "ушла со стола", "уход со стола")
 
 /**
  * Игрок умирает один раз — первая причина и остаётся настоящей, ровно как в `GameReducer`.
  * Поэтому строка ставится только на пустое место: ночной выстрел по уже изгнанному
  * ничего не переписывает.
  */
-private fun deathLines(events: List<GameEvent>): Map<SeatNo, String> {
-    val lines = mutableMapOf<SeatNo, String>()
+private fun deathLines(events: List<GameEvent>): Map<SeatNo, GenderedPhrase> {
+    val lines = mutableMapOf<SeatNo, GenderedPhrase>()
 
-    fun put(seat: SeatNo, line: String) {
+    fun put(seat: SeatNo, line: GenderedPhrase) {
         if (seat !in lines) lines[seat] = line
     }
 
     for (event in events) when (event) {
         is GameEvent.NightResolved ->
-            event.outcome.deaths.forEach { death -> put(death.seat, "убит в ночь ${event.night}") }
+            event.outcome.deaths.forEach { death -> put(death.seat, killedAt(event.night)) }
 
         is GameEvent.VoteResolved ->
-            event.eliminated.forEach { seat -> put(seat, "изгнан в день ${event.day}") }
+            event.eliminated.forEach { seat -> put(seat, votedOutAt(event.day)) }
 
         is GameEvent.PlayerRemoved -> put(
             event.seat,
             when (event.reason) {
-                RemovalReason.HOST_DECISION -> "снят ведущим"
-                RemovalReason.LEFT_TABLE -> "ушёл со стола"
+                RemovalReason.HOST_DECISION -> HOST_REMOVED
+                RemovalReason.LEFT_TABLE -> LEFT_TABLE
             },
         )
 

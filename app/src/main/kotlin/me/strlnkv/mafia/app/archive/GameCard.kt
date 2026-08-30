@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.club.gendersBySeat
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.Section
 import me.strlnkv.mafia.app.night.buildSections
@@ -56,6 +57,10 @@ data class GameCard(
  * Карточка по событиям партии. Каталог ролей берётся из `TableSet` той же записи, а не
  * снаружи: роли могли с тех пор поменяться, а архив читается как записан.
  *
+ * [club] — наоборот, сегодняшний: род игрока в событиях не записан и записан быть не должен.
+ * Карточку открывают месяц спустя, и за этот месяц ведущий мог дозаполнить карточку игрока —
+ * партия от этого не меняется, а фраза про неё становится верной.
+ *
  * Бросает `IllegalArgumentException` на записи, которую нельзя переиграть, — ровно тем же
  * образом, что `Game.from`; ловит это вью-модель, для которой нечитаемая запись
  * не исключение, а состояние строки.
@@ -82,7 +87,7 @@ fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPl
             events = events.size,
         ),
         phases = phases,
-        fates = seatFates(players, events, catalog),
+        fates = seatFates(players, events, catalog, gendersBySeat(events, club)),
         finished = ended != null,
     )
 }

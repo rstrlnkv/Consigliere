@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -23,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen
@@ -30,13 +34,14 @@ import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
+import me.strlnkv.mafia.app.common.measuredRowsHeight
+import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.VoteEnd
 import me.strlnkv.mafia.engine.VoteStep
-import me.strlnkv.mafia.engine.VoteWarning
 
 /**
  * Дневное голосование. Голоса вводятся **поимённо**, а не счётчиками: тап по кандидату
@@ -167,26 +172,57 @@ private fun ColumnScope.Round(
     skipMissed: Int?,
     onAskSkip: () -> Unit,
 ) {
-    val title = if (ui.runoff) {
-        "Перестрелка · " + ui.standing.joinToString(" и ") { it.value.toString() }
-    } else {
-        "Голосуем"
-    }
-    Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 16.dp))
-    Text(
-        text = "подано ${ui.votesCast} · живых ${ui.alive.size} · не голосовали ${ui.remainingVoters.size}",
-        style = MafiaType.question,
-        color = LocalMafiaColors.current.textDim,
-        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-    )
+    // Ширина нужна раньше раскладки: сколько рядов займёт строка, зависит от неё, а слоты
+    // обязаны быть посчитаны до того, как сетка встанет на своё место. `maxWidth` здесь —
+    // уже ширина за вычетом полей экрана: 312 dp на нарисованных 360.
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val seats = players.size
+        val title = VoteRhythm.title(ui.runoff, ui.standing.size)
+        val score = VoteRhythm.scoreLine(ui.votesCast, ui.alive.size, ui.remainingVoters.size)
+        val warning = VoteRhythm.warningText(ui.warnings)
 
-    if (VoteWarning.MoreVotesThanPlayers in ui.warnings) {
-        Text(
-            text = "Голосов больше, чем игроков за столом",
-            style = MafiaType.body,
-            color = LocalMafiaColors.current.warn,
-            modifier = Modifier.padding(bottom = 12.dp),
+        // Пол в два ряда — из макета: заголовок стоит в слоте на две строки независимо
+        // от того, занял он одну или две. Рост сверх пола даёт замер: «Перестрелка ·
+        // выставлено 10» при крупном системном шрифте не помещается и в два.
+        val titleSlot = maxOf(
+            measuredRowsHeight(measurer, density, MafiaType.cue, rows = 2),
+            VoteRhythm.titleSlot(title, seats) { text ->
+                measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth)
+            },
         )
+        val scoreSlot = VoteRhythm.scoreSlot(score, seats) { text ->
+            measuredTextHeight(measurer, density, VoteRhythm.scoreStyle, text, maxWidth)
+        }
+        val warningSlot = VoteRhythm.warningSlot(warning) { text ->
+            measuredTextHeight(measurer, density, MafiaType.body, text, maxWidth)
+        }
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
+            // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
+            // а если замер промахнулся, текст выйдет за него целым и видимым.
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = titleSlot)) {
+                Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            }
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = scoreSlot)) {
+                Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
+            }
+            // Место под предупреждение занято всегда, даже когда предупреждать не о чем:
+            // иначе появившаяся строка сдвигает сетку под пальцем ведущего, и следующий
+            // тап попадает не в то место.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 16.dp)
+                    .heightIn(min = warningSlot),
+            ) {
+                if (warning.isNotEmpty()) {
+                    Text(text = warning, style = MafiaType.body, color = LocalMafiaColors.current.warn)
+                }
+            }
+        }
     }
 
     SeatGrid(
@@ -264,12 +300,25 @@ private fun SkipPicker(
             style = MafiaType.cue,
             color = LocalMafiaColors.current.text,
         )
-        Text(
-            text = "за пропуск ${chosen.size} · живых ${ui.alive.size} · нужно ${ui.skipNeeded}",
-            style = MafiaType.question,
-            color = LocalMafiaColors.current.textDim,
-            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-        )
+        // Счёт поднятых рук меняется под пальцем ведущего — от «за пропуск 0» до «за
+        // пропуск 10», — и вместе с числом знаков меняется число рядов. Слот снят
+        // с самой широкой строки счёта, какую этот стол может показать.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded)
+            val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
+                measuredTextHeight(measurer, density, VoteRhythm.scoreStyle, text, maxWidth)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 16.dp)
+                    .heightIn(min = scoreSlot),
+            ) {
+                Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
+            }
+        }
 
         SeatGrid(
             tiles = players.sortedBy { it.seat.value }.map { player ->
@@ -326,11 +375,23 @@ private fun VoterPicker(
             .background(LocalMafiaColors.current.raised)
             .padding(24.dp),
     ) {
-        Text(
-            text = "Кто голосует за ${names.accusative(candidate)}",
-            style = MafiaType.cue,
-            color = LocalMafiaColors.current.text,
-        )
+        // Лист открывают по нескольким кандидатам за круг, и сетка внутри него обязана
+        // стоять на месте между открытиями: «Кто голосует за Александру» и «Кто голосует
+        // за Яна» — разной высоты. Набор известен заранее: это выставленные места круга.
+        // Имя в винительном, без номера (§9г): номер сетка уже сообщает позицией.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val title = VoteRhythm.voterPickerTitle(names.accusative(candidate))
+            val titleSlot = VoteRhythm.voterPickerTitleSlot(
+                current = title,
+                others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> names.accusative(seat) },
+            ) { text -> measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth) }
+
+            Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
+                Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            }
+        }
         Text(
             text = "отметь все поднятые руки и подтверди разом",
             style = MafiaType.question,

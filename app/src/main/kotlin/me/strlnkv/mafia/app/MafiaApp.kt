@@ -32,6 +32,7 @@ import me.strlnkv.mafia.app.archive.GameCard
 import me.strlnkv.mafia.app.archive.GameCardScreen
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
+import me.strlnkv.mafia.app.club.gendersBySeat
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen
@@ -86,7 +87,7 @@ fun MafiaApp(data: MafiaData) {
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
     val clubViewModel = remember { ClubViewModel(data.players) }
-    val archiveViewModel = remember { ArchiveViewModel(data.archive) }
+    val archiveViewModel = remember { ArchiveViewModel(data.archive, data.players) }
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
@@ -109,9 +110,12 @@ fun MafiaApp(data: MafiaData) {
     var tableSetupViewModel by remember { mutableStateOf<TableSetupViewModel?>(null) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
-    // А для имён — весь клуб, вместе с отставленными: человек, ушедший из клуба после партии,
-    // в той партии всё равно сидел, и карточка обязана назвать его именем, а не номером.
-    // Отсюда же берётся вторая форма имени, правленная руками (`SeatNames`).
+    // Весь клуб целиком, вместе с отставленными, и по двум причинам сразу. Имена:
+    // человек, ушедший из клуба после партии, в той партии всё равно сидел, и карточка
+    // обязана назвать его именем, а не номером; отсюда же вторая форма имени (`SeatNames`).
+    // Род: он нужен и отставленному по той же причине. Пустой список до первого значения
+    // с диска — это «род не спрошен», то же состояние, что у гостя, и раскрытие с ним
+    // честно справляется.
     val clubRoster by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
     var dealViewModel by remember { mutableStateOf<DealViewModel?>(null) }
@@ -648,6 +652,10 @@ fun MafiaApp(data: MafiaData) {
                             players = gameState.players,
                             events = s.events,
                             catalog = s.catalog,
+                            // Род читается из клуба сейчас, а не из партии: в событиях его нет
+                            // и быть не должно. У гостя записи в клубе нет вовсе — раскрытие
+                            // скажет о нём без рода, а не мужским по умолчанию.
+                            genders = gendersBySeat(s.events, clubRoster),
                             // Партия уже закрыта в архиве (`GameSession.finish`), и сессия
                             // отпускается вместе с экраном: `returnToMain` — единственная
                             // дверь на главный экран с живой партией на руках.

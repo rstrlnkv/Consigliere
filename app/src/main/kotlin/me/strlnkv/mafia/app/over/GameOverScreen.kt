@@ -27,10 +27,12 @@ import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.WinState
 
 /**
@@ -53,10 +55,12 @@ fun GameOverScreen(
     players: List<PlayerState>,
     events: List<GameEvent>,
     catalog: RoleCatalog,
+    /** Род по местам — им согласуются роль и судьба в раскрытии (`gendersBySeat`). */
+    genders: Map<SeatNo, Gender>,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fates = remember(players, events) { seatFates(players, events, catalog) }
+    val fates = remember(players, events, genders) { seatFates(players, events, catalog, genders) }
 
     var revealed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { revealed = true }
