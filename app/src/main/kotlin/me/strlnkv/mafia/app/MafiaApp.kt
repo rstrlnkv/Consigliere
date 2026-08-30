@@ -526,7 +526,6 @@ fun MafiaApp(data: MafiaData) {
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
                             players = s.state.value.players,
-                            names = seatNames,
                             catalog = s.catalog,
                             canGoBack = vm.canGoBack,
                             undoVoteDay = votedDay?.day,
