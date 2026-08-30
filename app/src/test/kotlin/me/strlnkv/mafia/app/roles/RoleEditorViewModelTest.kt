@@ -161,7 +161,7 @@ class RoleEditorViewModelTest {
         assertEquals("Комиссар", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
         assertTrue(BuiltInRoles.SHERIFF in vm.state.overridden, "список обязан сказать, что роль изменена")
         assertTrue(vm.state.custom.isEmpty(), "перекрытие не переезжает в «Ваши роли»")
-        assertEquals(16, roles.catalog().all.size, "перекрытие не заводит семнадцатую роль")
+        assertEquals(21, roles.catalog().all.size, "перекрытие не заводит лишнюю роль")
         assertEquals("Комиссар", roles.catalog().role(BuiltInRoles.SHERIFF).name)
     }
 

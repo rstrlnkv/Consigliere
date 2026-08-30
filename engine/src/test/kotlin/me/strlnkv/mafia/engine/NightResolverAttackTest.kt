@@ -58,6 +58,105 @@ class NightResolverAttackTest {
         assertEquals(setOf(seat(1), seat(3)), outcome.deaths.map { it.seat }.toSet())
     }
 
+    // ── Красный, стреляющий каждую ночь ──────────────────────────────────────────
+    //
+    // Новая для каталога механика: наш стрелок стреляет раз за партию, шериф из коробки —
+    // каждую ночь. Конвейер о фракции стреляющего не знает вовсе, и здесь это проверяется
+    // прямо: два красных выстрела за ночь, красный вместе с чёрным, красный в красного.
+
+    @Test
+    fun `a red who shoots every night kills, and the hand is his`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(attackBy(seat(1), BuiltInRoles.SHERIFF_SHOOTER, seat(2))),
+        )
+        assertEquals(listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1))), outcome.deaths)
+    }
+
+    @Test
+    fun `two red shots in one night land on two different seats`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.SHERIFF_SHOOTER,
+                BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.SHERIFF_SHOOTER, seat(3)),
+                attackBy(seat(2), BuiltInRoles.SHERIFF_SHOOTER, seat(4)),
+            ),
+        )
+        assertEquals(
+            listOf(
+                Death(seat(3), DeathCause.NIGHT_ATTACK, by = seat(1)),
+                Death(seat(4), DeathCause.NIGHT_ATTACK, by = seat(2)),
+            ),
+            outcome.deaths,
+        )
+    }
+
+    /** Одна цель на двоих — руки нет: чей выстрел долетел, не знает никто. */
+    @Test
+    fun `two reds shooting the same seat kill him once and name no hand`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.SHERIFF_SHOOTER,
+                BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.SHERIFF_SHOOTER, seat(3)),
+                attackBy(seat(2), BuiltInRoles.SHERIFF_SHOOTER, seat(3)),
+            ),
+        )
+        assertEquals(listOf(Death(seat(3), DeathCause.NIGHT_ATTACK, by = null)), outcome.deaths)
+    }
+
+    @Test
+    fun `a red shot and a black shot in the same night both land`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.MAFIA,
+                BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                attackBy(seat(1), BuiltInRoles.SHERIFF_SHOOTER, seat(2)),
+                attackBy(seat(2), BuiltInRoles.MAFIA, seat(3)),
+            ),
+        )
+        assertEquals(
+            listOf(
+                Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1)),
+                Death(seat(3), DeathCause.NIGHT_ATTACK, by = null),
+            ),
+            outcome.deaths,
+            "выстрелы одновременны: убитый этой же ночью стрелок свой выстрел всё равно доносит",
+        )
+    }
+
+    /** Промах по своим движок не запрещает: это законный ход, и он обязан регистрироваться. */
+    @Test
+    fun `a red may shoot a red`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.CIVILIAN, BuiltInRoles.MAFIA)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(attackBy(seat(1), BuiltInRoles.SHERIFF_SHOOTER, seat(2))),
+        )
+        assertEquals(listOf(Death(seat(2), DeathCause.NIGHT_ATTACK, by = seat(1))), outcome.deaths)
+    }
+
     @Test
     fun `order of actions does not change the outcome`() {
         val state = gameWith(listOf(BuiltInRoles.MAFIA, BuiltInRoles.MANIAC, BuiltInRoles.CIVILIAN))

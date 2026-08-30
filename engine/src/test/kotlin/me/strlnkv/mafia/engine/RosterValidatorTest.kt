@@ -106,4 +106,36 @@ class RosterValidatorTest {
         val roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 9)
         assertEquals(emptyList(), RosterValidator.validate(roster, 10, catalog).errors)
     }
+
+    /**
+     * Стол, целиком собранный из коробочных ролей: они обязаны не только пройти
+     * `RoleValidator` поодиночке, но и сложиться в состав, который движок примет.
+     */
+    @Test
+    fun `a table built from the box roles assembles`() {
+        val roster = mapOf(
+            BuiltInRoles.SHERIFF_SHOOTER to 1,
+            BuiltInRoles.JUDGE to 1,
+            BuiltInRoles.BEAUTY to 1,
+            BuiltInRoles.CIVILIAN to 4,
+            BuiltInRoles.MAFIA to 2,
+            BuiltInRoles.THIEF to 1,
+            BuiltInRoles.LAWYER_CHECKER to 1,
+        )
+
+        val report = RosterValidator.validate(roster, 11, catalog)
+
+        assertEquals(emptyList(), report.errors)
+        assertEquals(emptyList(), report.warnings)
+    }
+
+    @Test
+    fun `each of the box roles passes RoleValidator`() {
+        val box = listOf(
+            BuiltInRoles.JUDGE, BuiltInRoles.BEAUTY, BuiltInRoles.THIEF,
+            BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.LAWYER_CHECKER,
+        )
+        val broken = box.map(catalog::role).filter { RoleValidator.validate(it).isNotEmpty() }
+        assertEquals(emptyList(), broken)
+    }
 }

@@ -60,14 +60,14 @@ class CustomRoleRepositoryTest {
         repo.save(guard)
 
         val catalog = repo.catalog()
-        assertEquals(17, catalog.all.size)
+        assertEquals(22, catalog.all.size)
         assertEquals("Сторож", catalog.role(RoleId("guard")).name)
         assertEquals("Шериф", catalog.role(BuiltInRoles.SHERIFF).name)
     }
 
     @Test
     fun `an empty club still gets the built-in catalog`() = runTest {
-        assertEquals(16, repo().catalog().all.size)
+        assertEquals(21, repo().catalog().all.size)
     }
 
     @Test
@@ -114,7 +114,7 @@ class CustomRoleRepositoryTest {
         repo.save(sheriff.copy(name = "Комиссар", faction = Faction.BLACK))
 
         val catalog = repo.catalog()
-        assertEquals(16, catalog.all.size, "перекрытие не заводит семнадцатую роль")
+        assertEquals(21, catalog.all.size, "перекрытие не заводит лишнюю роль")
         assertEquals("Комиссар", catalog.role(BuiltInRoles.SHERIFF).name)
         assertEquals(Faction.BLACK, catalog.role(BuiltInRoles.SHERIFF).faction)
         assertEquals(setOf(BuiltInRoles.SHERIFF), catalog.overridden)
@@ -158,7 +158,7 @@ class CustomRoleRepositoryTest {
         db.customRoles().upsert(CustomRoleEntity(orphan.id.value, RoleJson.encode(orphan)))
         val repo = RoomCustomRoleRepository(db.customRoles())
 
-        assertEquals(16, repo.catalog().all.size)
+        assertEquals(21, repo.catalog().all.size)
         assertEquals(listOf("role-from-a-future-build"), repo.observeAll().first().map { it.id.value })
     }
 
@@ -168,7 +168,7 @@ class CustomRoleRepositoryTest {
         repo.save(guard)
         repo.delete(RoleId("guard"))
 
-        assertEquals(16, repo.catalog().all.size)
+        assertEquals(21, repo.catalog().all.size)
     }
 
     @Test
@@ -223,7 +223,7 @@ class CustomRoleRepositoryTest {
         val repo = RoomCustomRoleRepository(db.customRoles())
         repo.save(guard)
 
-        assertEquals(17, repo.catalog().all.size, "16 встроенных плюс одна читаемая самодельная")
+        assertEquals(22, repo.catalog().all.size, "21 встроенная плюс одна читаемая самодельная")
     }
 
     /**
@@ -246,7 +246,7 @@ class CustomRoleRepositoryTest {
 
         val catalog = repo.catalog()
 
-        assertEquals(16, catalog.all.size, "спорная роль не играет, но и каталога не отменяет")
+        assertEquals(21, catalog.all.size, "спорная роль не играет, но и каталога не отменяет")
         assertEquals("Шериф", catalog.role(BuiltInRoles.SHERIFF).name, "встроенная роль выигрывает")
     }
 

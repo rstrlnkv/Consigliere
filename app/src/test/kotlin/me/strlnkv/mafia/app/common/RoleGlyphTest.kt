@@ -74,11 +74,15 @@ class RoleGlyphTest {
         assertEquals(shapes.size, shapes.toSet().size)
     }
 
-    // ── Шестнадцать встроенных ───────────────────────────────────────────────────
+    // ── Встроенные ───────────────────────────────────────────────────────────────
 
     /**
      * Таблица — из `foundations.html` §07, роль за ролью. Списана она туда один раз, и
      * расходиться с кодом ей нельзя: макет и приложение показывают ведущему один алфавит.
+     *
+     * В §07 нарисованы шестнадцать ролей — те, что были в каталоге, когда его рисовали.
+     * Пять коробочных, пришедших позже, стоят отдельным списком ниже: их знак не рисовали,
+     * он выведен правилом, и путать «нарисовано» с «получилось» нельзя.
      */
     @Test
     fun `знак каждой встроенной роли — тот, что нарисован`() {
@@ -103,26 +107,86 @@ class RoleGlyphTest {
             BuiltInRoles.MANIAC to RoleMark(Primitive.TRIANGLE, Mark.NONE),
         )
 
-        assertEquals(catalog.all.size, drawn.size, "в каталоге ролей стало больше, чем нарисовано знаков")
         for ((id, expected) in drawn) {
             assertEquals(expected, mark(id), "знак роли «${catalog.role(id).name}»")
         }
     }
 
     /**
-     * Шестнадцать ролей — шестнадцать знаков. Совпавшая пара означала бы, что за столом
-     * два разных человека помечены одинаково, а поймать это глазом нельзя: знаки не стоят
-     * рядом нигде, кроме библиотеки ролей.
+     * Пять ролей из коробочной «Мафии». В §07 их нет: знак им не рисовали, его выдало
+     * правило «знак — это то, что роль делает». Таблица здесь не для сверки с макетом,
+     * а чтобы правило не поменяло им знак молча.
      */
     @Test
-    fun `двух одинаковых знаков не существует`() {
-        val marks = catalog.all.associate { it.name to roleMark(it) }
-        val collisions = marks.entries
-            .groupBy { it.value }
-            .filterValues { it.size > 1 }
-            .map { (mark, roles) -> "$mark: ${roles.map { it.key }}" }
+    fun `знак коробочной роли выведен правилом, а не нарисован`() {
+        val derived = mapOf(
+            BuiltInRoles.BEAUTY to RoleMark(Primitive.CIRCLE, Mark.SLASH),
+            BuiltInRoles.JUDGE to RoleMark(Primitive.CIRCLE, Mark.THREE_DOTS),
+            BuiltInRoles.SHERIFF_SHOOTER to RoleMark(Primitive.CIRCLE, Mark.BAR),
 
-        assertEquals(emptyList(), collisions, "разные роли получили один знак: $collisions")
+            BuiltInRoles.THIEF to RoleMark(Primitive.DIAMOND, Mark.SLASH),
+            BuiltInRoles.LAWYER_CHECKER to RoleMark(Primitive.DIAMOND, Mark.DOT),
+        )
+
+        for ((id, expected) in derived) {
+            assertEquals(expected, mark(id), "знак роли «${catalog.role(id).name}»")
+        }
+    }
+
+    /** Знак есть у каждой роли каталога, нарисованной или выведенной. */
+    @Test
+    fun `ни одна роль каталога не осталась без знака в таблицах`() {
+        val listed = setOf(
+            BuiltInRoles.CIVILIAN, BuiltInRoles.SHERIFF, BuiltInRoles.DOCTOR, BuiltInRoles.BODYGUARD,
+            BuiltInRoles.DEFENDER, BuiltInRoles.IMMORTAL, BuiltInRoles.SEER, BuiltInRoles.GUNMAN,
+            BuiltInRoles.MAYOR, BuiltInRoles.MAFIA, BuiltInRoles.DON, BuiltInRoles.COURTESAN,
+            BuiltInRoles.LAWYER, BuiltInRoles.GODFATHER, BuiltInRoles.SILENT, BuiltInRoles.MANIAC,
+            BuiltInRoles.BEAUTY, BuiltInRoles.JUDGE, BuiltInRoles.SHERIFF_SHOOTER,
+            BuiltInRoles.THIEF, BuiltInRoles.LAWYER_CHECKER,
+        )
+        assertEquals(emptySet(), catalog.all.map { it.id }.toSet() - listed, "новой роли не назначили знак")
+    }
+
+    /**
+     * Знак говорит, что роль делает, — и роли, делающие одно и то же, носят один знак.
+     * Раньше в каталоге таких не было, и знак заодно называл роль; с приходом коробочных
+     * это кончилось. Вор делает ровно то же, что путана, и требовать им разных знаков
+     * значило бы требовать от алфавита сказать то, чего он не различает.
+     *
+     * Список закрытый и живёт здесь: **новое** совпадение обязано ронять тест. Каждая пара
+     * ниже — решение, а не случайность, и цена его известна: за столом эти двое помечены
+     * одинаково, а знаки нигде, кроме библиотеки, не стоят рядом, чтобы разницу заметить.
+     */
+    @Test
+    fun `одинаковый знак носят только роли, делающие одно и то же`() {
+        val known = setOf(
+            // Одна механика, две игры: чёрная блокировка.
+            setOf("Путана", "Вор"),
+            // Чёрная проверка на точную роль. Коллективный выстрел дона знаком не считается —
+            // он и есть чёрная фракция.
+            setOf("Дон", "Адвокат (проверяет)"),
+            // Красная проверка на точную роль. Знак не различает «раз за партию» и «каждую
+            // ночь», и второй способности судьи — щита на голосовании — тоже не показывает.
+            setOf("Ясновидящий", "Судья"),
+            // Красный выстрел. Та же слепота к `cadence`: раз за партию против каждой ночи.
+            setOf("Стрелок", "Шериф (стреляет)"),
+        )
+
+        val collisions = catalog.all
+            .groupBy { roleMark(it) }
+            .filterValues { it.size > 1 }
+            .mapValues { (_, roles) -> roles.map { it.name }.toSet() }
+
+        assertEquals(
+            emptyList(),
+            collisions.entries.filterNot { it.value in known }.map { "${it.key}: ${it.value}" },
+            "разные роли получили один знак, и пара не названа известной",
+        )
+        assertEquals(
+            emptySet(),
+            known - collisions.values.toSet(),
+            "пара названа известной, а знаки у неё уже разные — список пора чистить",
+        )
     }
 
     /** Залит — значит базовая роль фракции. Всё остальное носит контур плюс добавку. */
