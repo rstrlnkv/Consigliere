@@ -92,8 +92,9 @@ class ScreenMotionTest {
     fun `у каждой пары экранов есть своё движение`() {
         val screens = listOf(
             Screen.Main, Screen.Club, Screen.Roles, Screen.RoleEditor, Screen.Archive,
-            Screen.Settings, Screen.Stats, Screen.GameCard, Screen.TableSetup, Screen.Seating,
-            Screen.Dealing, Screen.Night, Screen.NightSummary, Screen.Vote, Screen.GameOver,
+            Screen.Settings, Screen.About, Screen.Stats, Screen.GameCard, Screen.TableSetup,
+            Screen.Seating, Screen.Dealing, Screen.Night, Screen.NightSummary, Screen.Vote,
+            Screen.GameOver,
         )
         val seen = mutableSetOf<ScreenMotion>()
         for (a in screens) {

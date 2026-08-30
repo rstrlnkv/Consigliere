@@ -58,6 +58,8 @@ import me.strlnkv.mafia.app.roles.RoleEditorScreen
 import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
+import me.strlnkv.mafia.app.settings.AboutScreen
+import me.strlnkv.mafia.app.settings.AboutViewModel
 import me.strlnkv.mafia.app.settings.SettingsScreen
 import me.strlnkv.mafia.app.settings.SettingsViewModel
 import me.strlnkv.mafia.app.setup.SeatingScreen
@@ -123,6 +125,7 @@ fun MafiaApp(data: MafiaData) {
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
+    val aboutViewModel = remember { AboutViewModel(data.customRoles) }
     // Настройки читаются на корне, а не только на своём экране: масштаб игровых экранов
     // задаётся отсюда, и спросить его надо до того, как игровой экран начнёт мериться.
     // `null` до первого значения с диска — строки, нарисованные умолчаниями и переставленные
@@ -334,7 +337,17 @@ fun MafiaApp(data: MafiaData) {
                             scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(on) }
                         },
                         onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
+                        onAbout = { appState = appState.go(Screen.About) },
                     )
+                }
+
+                Screen.About -> {
+                    val roles by aboutViewModel.roles.collectAsStateWithLifecycle()
+                    // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
+                    // возвращаются через этот же экран, то есть заново.
+                    LaunchedEffect(Unit) { aboutViewModel.refresh() }
+
+                    AboutScreen(roles = roles, onBack = { appState = appState.back() })
                 }
 
                 Screen.Archive -> {
