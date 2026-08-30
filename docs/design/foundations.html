@@ -295,12 +295,12 @@ tr:last-child td{border-bottom:none;}
   gap:2px;
   overflow:hidden;
 }
-.tile .sn{font-family:var(--mono);font-size:28px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums;}
-.tile .nm{font-size:13px;line-height:16px;font-weight:500;color:var(--dim);}
+.tile .sn{position:absolute;top:5px;right:7px;font-family:var(--mono);font-size:13px;line-height:14px;font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums;}
+.tile .nm{font-size:15px;line-height:19px;font-weight:600;color:var(--bone);padding:0 6px;max-width:100%;}
 .tile .fm{position:absolute;top:6px;left:6px;}
 .tile.sel{background:var(--bone);border-color:var(--bone);}
-.tile.sel .sn{color:var(--ground);}
-.tile.sel .nm{color:var(--ground);opacity:.66;}
+.tile.sel .sn{color:var(--ground);opacity:.5;}
+.tile.sel .nm{color:var(--ground);}
 .tile.dead{border-color:transparent;}
 .tile.dead .sn,.tile.dead .nm{color:var(--inert);}
 .tile.dead::after{

@@ -90,24 +90,25 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .grid.c3{grid-template-columns:repeat(3,96px);}
 .tile{position:relative;width:72px;height:80px;border-radius:16px;border:1px solid var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;}
 .grid.c3 .tile{width:96px;height:107px;}
-.tile .sn{font-family:var(--mono);font-size:28px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums;}
-.tile .nm{font-size:13px;line-height:16px;font-weight:500;color:var(--dim);}
+.tile .sn{position:absolute;top:5px;right:7px;font-family:var(--mono);font-size:13px;line-height:14px;font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums;}
+.tile .nm{font-size:15px;line-height:19px;font-weight:600;color:var(--bone);padding:0 6px;max-width:100%;}
 .tile .fm{position:absolute;top:6px;left:6px;line-height:0;}
 .tile .actbar{position:absolute;left:0;right:0;bottom:0;height:2px;}
 .tile.sel{background:var(--bone);border-color:var(--bone);}
-.tile.sel .sn{color:var(--ground);}
-.tile.sel .nm{color:var(--ground);opacity:.62;}
+.tile.sel .sn{color:var(--ground);opacity:.5;}
+.tile.sel .nm{color:var(--ground);}
 .tile.dead{border-color:transparent;}
 .tile.dead .sn,.tile.dead .nm{color:var(--inert);}
 .tile.dead::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent calc(50% - 1px),rgba(94,88,82,.4) calc(50% - 1px),rgba(94,88,82,.4) calc(50% + 1px),transparent calc(50% + 1px));}
 .tile.no{border-color:var(--hairline);}
-.tile.no .sn,.tile.no .nm{color:var(--dim);}
+.tile.no .sn{color:var(--inert);}
+.tile.no .nm{color:var(--dim);}
 /* режим голосования */
 .tile.v{justify-content:center;gap:4px;padding:0 2px;}
 .tile.v .top{display:flex;align-items:baseline;justify-content:space-between;width:100%;padding:0 6px;}
-.tile.v .sn{font-size:20px;line-height:22px;}
-.tile.v .cnt{font-family:var(--mono);font-size:22px;line-height:22px;font-weight:500;font-variant-numeric:tabular-nums;}
-.tile.v .nm{width:100%;text-align:center;white-space:nowrap;overflow:hidden;}
+.tile.v .sn{font-size:13px;line-height:14px;}
+.tile.v .cnt{font-family:var(--mono);font-size:26px;line-height:26px;font-weight:500;font-variant-numeric:tabular-nums;}
+.tile.v .nm{width:100%;text-align:center;white-space:nowrap;overflow:hidden;font-size:15px;line-height:19px;padding:0 2px;}
 .tile.v .nm.pan{text-align:left;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7px,#000 calc(100% - 7px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7px,#000 calc(100% - 7px),transparent 100%);}
 .tile.v .nm.pan span{display:inline-block;white-space:nowrap;animation:nmpan 7s ease-in-out infinite alternate;}
 /* 60px = плитка 72 − 2×6 отступа; в коде это tile − 12, а не константа */
@@ -370,7 +371,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div class="row"><div class="grow"><div class="b-t">Кирилл</div><div class="sub mono">31 партия · 51 %</div></div><span class="inertc">⋮</span></div>
             <div class="row"><div class="grow"><div class="b-t">Лена</div><div class="sub mono">7 партий · 42 %</div></div><span class="inertc">⋮</span></div>
             <div class="row"><div class="grow"><div class="b-t">Марк</div><div class="sub mono">15 партий · 60 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Настя</div><div class="sub mono">12 партий · 50 %</div></div><span class="inertc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Александра <span class="dimc" style="font-weight:400">· Саша</span></div><div class="sub mono">12 партий · 50 %</div></div><span class="inertc">⋮</span></div>
             <div class="row"><div class="grow"><div class="b-t">Олег</div><div class="sub mono">26 партий · 46 %</div></div><span class="inertc">⋮</span></div>
             <div class="row"><div class="grow"><div class="b-t">Пётр</div><div class="sub mono">4 партии · 25 %</div></div><span class="inertc">⋮</span></div>
             <div class="scroll-hint"></div>
@@ -429,7 +430,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="empty">
             <div class="q-t" style="color:var(--bone)">Пока никого</div>
             <div style="height:10px"></div>
-            <div class="b-t" style="color:var(--dim);max-width:240px">Заведи тех, кто играет у тебя за столом. Один раз — дальше они будут в каждой партии.</div>
+            <div class="b-t" style="color:var(--dim);max-width:240px">Заведи тех, кто играет у тебя за столом. Дальше они будут в каждой партии.</div>
           </div>
         </div>
         <div class="fab">+</div>
@@ -453,7 +454,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:16px"></div>
           <div style="display:flex;align-items:center;justify-content:space-between">
             <span class="b-t">Игроков <span class="mono" style="font-weight:600">10</span></span>
-            <span class="b o b-xs" style="display:inline-flex">Состав по умолчанию</span>
+            <span class="b o b-xs" style="display:inline-flex">По умолчанию</span>
           </div>
           <div style="height:16px"></div>
           <div style="overflow:hidden;position:relative;flex:1">
@@ -501,7 +502,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:16px"></div>
           <div style="display:flex;align-items:center;justify-content:space-between">
             <span class="b-t">Игроков <span class="mono" style="font-weight:600">10</span></span>
-            <span class="b o b-xs" style="display:inline-flex">Состав по умолчанию</span>
+            <span class="b o b-xs" style="display:inline-flex">По умолчанию</span>
           </div>
           <div style="height:20px"></div>
           <div style="overflow:hidden;position:relative;flex:1">
@@ -729,7 +730,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="body">
           <div class="spacer"></div>
           <div style="text-align:center">
-            <div class="l-t" style="letter-spacing:.14em;text-transform:uppercase">Место 4</div>
+            <div class="l-t" style="letter-spacing:.14em;text-transform:uppercase">Олег</div>
             <div style="height:10px"></div>
             <div style="font-size:28px;line-height:32px;font-weight:600">Олег, возьми телефон</div>
           </div>
@@ -756,7 +757,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>21:52</span><span class="mono" style="color:var(--amber)">FLAG_SECURE</span></div>
         <div class="body">
           <div style="height:26px"></div>
-          <div class="l-t" style="letter-spacing:.14em;text-transform:uppercase;text-align:center">Место 4</div>
+          <div class="l-t" style="letter-spacing:.14em;text-transform:uppercase;text-align:center">Олег</div>
           <div style="height:16px"></div>
           <div style="border:1px solid var(--outline);border-radius:28px;flex:1;display:flex;flex-direction:column;align-items:center;padding:32px 24px 26px">
             <svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true">
@@ -776,7 +777,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
               </div>
               <div style="display:flex;gap:12px">
                 <span class="m-t" style="width:56px;flex:0 0 56px;letter-spacing:.1em;text-transform:uppercase;padding-top:3px">И ещё</span>
-                <span class="b-t" style="flex:1">Отдельно ищешь шерифа — одна проверка за ночь.</span>
+                <span class="b-t" style="flex:1">Отдельно ищешь шерифа. Одна проверка за ночь.</span>
               </div>
               <div style="display:flex;gap:12px">
                 <span class="m-t" style="width:56px;flex:0 0 56px;letter-spacing:.1em;text-transform:uppercase;padding-top:3px">Знай</span>
@@ -785,7 +786,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             </div>
           </div>
           <div style="height:18px"></div>
-          <div class="q-t" style="text-align:center">Отпусти — и передай дальше</div>
+          <div class="q-t" style="text-align:center">Отпусти и передай дальше</div>
           <div style="height:14px"></div>
           <div style="text-align:center;padding-bottom:24px"><span class="mono l-t">4 из 10</span></div>
         </div>
@@ -846,7 +847,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="qslot"><div class="q-t">Кого стреляют?</div></div>
           <div class="spacer"></div>
           <div class="ansbox">
-            <div class="lab">Место 7 · Глеб</div>
+            <div class="lab">Глеб</div>
             <div class="val">
               <svg width="12.5" height="12.5" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>
               <span class="ans">Крёстный</span>
@@ -891,7 +892,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="spacer"></div>
           <div class="hint" style="margin-bottom:18px">
             <span class="g">↓</span>
-            <span class="t">Смахни вниз — экран закроется ширмой. Отпусти её так же.</span>
+            <span class="t">Смахни вниз, экран закроется ширмой. Поднимается так же.</span>
           </div>
           <div class="grid">
             <div class="tile"><span class="sn">1</span><span class="nm">Аня</span></div>
@@ -1005,7 +1006,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="qslot"><div class="q-t">Кого проверяет?</div></div>
           <div class="spacer"></div>
           <div class="ansbox">
-            <div class="lab">Шериф проверил место 7</div>
+            <div class="lab">Шериф проверил Глеба</div>
             <div class="val">
               <svg width="22.5" height="22.5" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
               <span class="ans">Мафии нет</span>
@@ -1049,7 +1050,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="qslot"><div class="q-t">Кого проверяет?</div></div>
           <div class="spacer"></div>
           <div class="ansbox">
-            <div class="lab">Шериф проверил место 2</div>
+            <div class="lab">Шериф проверил Кирилла</div>
             <div class="val">
               <svg width="22.5" height="22.5" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>
               <span class="ans">Мафия</span>
@@ -1093,7 +1094,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="qslot"><div class="q-t">Кого проверяет?</div></div>
           <div class="spacer"></div>
           <div class="ansbox">
-            <div class="lab">Дон искал шерифа в месте 7</div>
+            <div class="lab">Дон проверял Глеба</div>
             <div class="val">
               <span class="ans">Не шериф</span>
             </div>
@@ -1141,13 +1142,13 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
             <div class="stage"><span class="dot done"></span>
               <div class="stage-l">Сначала блок</div>
-              <div class="ent"><span class="ent-n">9</span><div><div class="ent-a">Ира <span class="r">· путана</span></div><div class="ent-b">снимает заявку места <span class="t">4</span></div></div></div>
+              <div class="ent"><span class="ent-n">9</span><div><div class="ent-a">Ира <span class="r">· путана</span></div><div class="ent-b">снимает заявку <b>Олега</b></div></div></div>
             </div>
 
             <div class="stage"><span class="dot done"></span>
               <div class="stage-l">Потом смотрят</div>
-              <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <span class="t">7</span> — увидела красного</div></div></div>
-              <div class="ent"><span class="ent-n">2</span><div><div class="ent-a">Кирилл <span class="r">· дон</span></div><div class="ent-b">искал шерифа в <span class="t">7</span> — не нашёл</div></div></div>
+              <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <b>Глеба</b>, увидела красного</div></div></div>
+              <div class="ent"><span class="ent-n">2</span><div><div class="ent-a">Кирилл <span class="r">· дон</span></div><div class="ent-b">искал шерифа в <b>Глебе</b>, не нашёл</div></div></div>
             </div>
 
             <div class="stage"><span class="dot"></span>
@@ -1157,7 +1158,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
             <div class="stage"><span class="dot done"></span>
               <div class="stage-l">И только потом бьют</div>
-              <div class="ent"><span class="ent-n">—</span><div><div class="ent-a">Мафия</div><div class="ent-b">стреляет в <span class="t">6</span> — Лена</div></div></div>
+              <div class="ent"><span class="ent-n">—</span><div><div class="ent-a">Мафия</div><div class="ent-b">стреляет в <b>Лену</b></div></div></div>
             </div>
 
             <div class="scroll-hint" style="background:linear-gradient(to top,var(--raised),transparent)"></div>
@@ -1188,7 +1189,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="m-t" style="letter-spacing:.16em;text-transform:uppercase">Вслух</div>
           <div style="height:9px"></div>
           <div class="said">Ночью город потерял Лену.</div>
-          <div class="l-t" style="margin-top:8px">Место <span class="mono">6</span>. Больше вслух — ничего.</div>
+          <div class="l-t" style="margin-top:8px">Больше вслух ничего.</div>
           <div style="height:18px"></div>
           <div class="hr"></div>
           <div style="height:14px"></div>
@@ -1196,14 +1197,14 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="overflow:hidden;position:relative;flex:1">
             <div style="height:10px"></div>
             <div class="ent"><span class="ent-n">6</span><div><div class="ent-a">Лена <span class="r">· мирная</span></div><div class="ent-b">убита <b>мафией</b></div></div></div>
-            <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <span class="t">7</span> — мафии нет</div></div></div>
-            <div class="aside"><div class="b-t">Глеб — крёстный. Шериф увидел не то, что есть, и не узнает об этом.</div></div>
-            <div class="ent"><span class="ent-n">9</span><div><div class="ent-a">Ира <span class="r">· путана</span></div><div class="ent-b">сняла заявку места <span class="t">4</span></div></div></div>
+            <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <b>Глеба</b>, мафии нет</div></div></div>
+            <div class="aside"><div class="b-t">Глеб — крёстный. Шериф увидел не то, что есть, и не узнает.</div></div>
+            <div class="ent"><span class="ent-n">9</span><div><div class="ent-a">Ира <span class="r">· путана</span></div><div class="ent-b">сняла заявку <b>Олега</b></div></div></div>
             <div class="ent mute"><span class="ent-n">—</span><div><div class="ent-a">Спасений нет</div><div class="ent-b">доктор мёртв со второй ночи</div></div></div>
             <div class="scroll-hint" style="background:linear-gradient(to top,var(--raised),transparent)"></div>
           </div>
           <div style="padding:12px 0 20px;display:flex;flex-direction:column;gap:10px">
-            <button class="b o b-s b-full">Отменить сведение ночи 2</button>
+            <button class="b o b-s b-full">Отменить сведение</button>
             <button class="b o b-m b-full" style="padding:0">Дальше</button>
           </div>
         </div>
@@ -1231,7 +1232,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="m-t" style="letter-spacing:.16em;text-transform:uppercase">Вслух</div>
           <div style="height:9px"></div>
           <div class="said">Ночью город потерял Лену и Кирилла.</div>
-          <div class="l-t" style="margin-top:8px">Места <span class="mono">6</span> и <span class="mono">2</span>. Больше вслух — ничего.</div>
+          <div class="l-t" style="margin-top:8px">Больше вслух ничего.</div>
           <div style="height:18px"></div>
           <div class="hr"></div>
           <div style="height:14px"></div>
@@ -1240,13 +1241,13 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div style="height:10px"></div>
             <div class="ent"><span class="ent-n">2</span><div><div class="ent-a">Кирилл <span class="r">· дон</span></div><div class="ent-b">убит <b>маньяком</b></div></div></div>
             <div class="ent"><span class="ent-n">6</span><div><div class="ent-a">Лена <span class="r">· мирная</span></div><div class="ent-b">убита <b>мафией</b></div></div></div>
-            <div class="ent"><span class="ent-n">4</span><div><div class="ent-a">Олег <span class="r">· телохранитель</span></div><div class="ent-b">закрыл место <span class="t">8</span> — атаки не было</div></div></div>
-            <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <span class="t">10</span> — мафии нет</div></div></div>
+            <div class="ent"><span class="ent-n">4</span><div><div class="ent-a">Олег <span class="r">· телохранитель</span></div><div class="ent-b">закрыл <b>Марка</b>, атаки не было</div></div></div>
+            <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <b>Петра</b>, мафии нет</div></div></div>
             <div class="ent mute"><span class="ent-n">—</span><div><div class="ent-a">Блоков не было</div><div class="ent-b">путана убита в ночь 2</div></div></div>
             <div class="scroll-hint" style="background:linear-gradient(to top,var(--raised),transparent)"></div>
           </div>
           <div style="padding:12px 0 20px;display:flex;flex-direction:column;gap:10px">
-            <button class="b o b-s b-full">Отменить сведение ночи 2</button>
+            <button class="b o b-s b-full">Отменить сведение</button>
             <button class="b o b-m b-full" style="padding:0">Дальше</button>
           </div>
         </div>
@@ -1297,7 +1298,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">11 · Голосование</div>
-        <div class="d"><b>Плитка перевёрнута, а сетка — нет.</b> В первой версии цифра уходила влево, а счёт занимал правую половину, и имени оставалось 34 dp — не помещался никто длиннее «Иры». Теперь цифра и счёт стоят одной строкой сверху, имя идёт под ними во всю ширину: <b>66 dp.</b> Замеры по Golos 13 sp: «Ира» 24, «Кирилл» 48, «Светлана» 58, «Александра» 78. <b>Переходить на три колонки не понадобилось</b>, и это важнее, чем кажется: геометрия обязана совпадать с ночной, иначе выученная за первые десять минут позиция места 7 перестаёт работать ровно там, где ошибка дороже всего.<br><br><b>Место 10 — «Александра»: имя не влезает и потому едет.</b> 78 dp против 66, обрезок «Алекса…» читается хуже, чем его отсутствие, и врёт про длину. Поэтому имя проезжает внутри плитки — маятником, 7 с в одну сторону, с паузами на концах, и только у тех плиток, где оно действительно не поместилось.<br><br><b>Ход не доезжает до краёв на 6 dp с каждой стороны,</b> и края растушёваны на 7 dp. Иначе движение упирается точно в границу плитки: буква встаёт вплотную к контуру, останавливается там на секунду, и это читается как обрезка, а не как пауза. Отступ превращает край плитки в поле, из-за которого имя выезжает, — а поле объясняет, что текста больше, чем видно.<br><br><b>Это единственная петлевая анимация во всём приложении</b>, и она может тут быть по одной причине: <b>голосование — дневная фаза.</b> Свет в комнате включён, стол говорит вслух, ведущий смотрит на людей. Запрет на петли из §5 защищает ночные экраны, где любое повторяющееся движение — маяк в темноте; днём этой цены нет. При <code>reduceMotion</code> движение выключается, и имя показывается началом.<br><br><b>Плитка несёт, кто именно отдал голос.</b> Под именем — номера мест голосовавших: «2 · 5 · 9». Это не украшение: голоса вводятся поимённо, и ведущий должен видеть чужой голос там же, где считает свой. Ноль голосов по-прежнему прочерк, а не ноль — любая светящаяся цифра означает, что голоса есть.<br><br><b>«Город отказывается голосовать» — вход в третий вопрос дня.</b> Строка под сеткой открывает лист (экран 11c), счётчика в ней нет. Контрол появляется, только если на настройке стола включён <code>skipVoteOnMajority</code> — не всякий стол играет по этому правилу.<br><br>Шапка повторяет то, что считает движок: «Подано 6 · живых 8 · не голосовали 2». Третье число — самое полезное: оно говорит, ждать ли ещё рук, и обнуляется само.<br><br>Лента наверху — те же круги голосования, что шаги ночью: «Круг 1» горит, «Перестрелка» и «Поднимать всех» ждут и потухнут, если не понадобятся. Один и тот же индикатор на все экраны партии.<br><br>Та же геометрия, тот же размер, то же место. <b>Ноль голосов рисуется прочерком, а не нулём</b> — значит любая светящаяся цифра означает, что голоса есть, и ведущий ищет глазами свет, а не читает числа. У мэра «×2», его нажатие добавляет два (<code>weightOf</code>). Нажатие = +1; снятие живёт одной кнопкой «отменить голос» внизу, потому что просчёты случаются в момент, а не через три места.</div>
+        <div class="d"><b>Имя главное и здесь.</b> Номер места ушёл в верхний правый угол мелким, а на его место по значимости встал счёт голосов, 26 sp моно. Имя идёт во всю ширину плитки, 60 dp. Замеры Golos 600 при 15 sp: «Аня» 28, «Глеб» 34, «Ульяна» 53, «Кирилл» 56. Практический предел шесть букв. <b>Переходить на три колонки не понадобилось</b>, и это важнее, чем кажется: геометрия обязана совпадать с ночной, иначе выученная за первые десять минут позиция места 7 перестаёт работать ровно там, где ошибка дороже всего.<br><br><b>«Александра» не помещается и потому едет.</b> 90 dp против 60. Обрезок «Алекса…» читается хуже, чем его отсутствие, и врёт про длину. Имя проезжает внутри плитки маятником, 7 с в одну сторону, с паузами на концах, и только у тех плиток, где оно действительно не поместилось. Настоящее лечение лежит в данных: в клубе у игрока есть короткое имя за столом, и «Александра», записанная «Сашей», помещается всегда.<br><br><b>Ход не доезжает до краёв на 6 dp с каждой стороны,</b> и края растушёваны на 7 dp. Иначе движение упирается точно в границу плитки: буква встаёт вплотную к контуру, останавливается там на секунду, и это читается как обрезка, а не как пауза. Отступ превращает край плитки в поле, из-за которого имя выезжает, — а поле объясняет, что текста больше, чем видно.<br><br><b>Это единственная петлевая анимация во всём приложении</b>, и она может тут быть по одной причине: <b>голосование — дневная фаза.</b> Свет в комнате включён, стол говорит вслух, ведущий смотрит на людей. Запрет на петли из §5 защищает ночные экраны, где любое повторяющееся движение — маяк в темноте; днём этой цены нет. При <code>reduceMotion</code> движение выключается, и имя показывается началом.<br><br><b>Плитка несёт, кто именно отдал голос.</b> Под именем — номера мест голосовавших: «2 · 5 · 9». Это не украшение: голоса вводятся поимённо, и ведущий должен видеть чужой голос там же, где считает свой. Ноль голосов по-прежнему прочерк, а не ноль — любая светящаяся цифра означает, что голоса есть.<br><br><b>«Город отказывается голосовать» — вход в третий вопрос дня.</b> Строка под сеткой открывает лист (экран 11c), счётчика в ней нет. Контрол появляется, только если на настройке стола включён <code>skipVoteOnMajority</code> — не всякий стол играет по этому правилу.<br><br>Шапка повторяет то, что считает движок: «Подано 6 · живых 8 · не голосовали 2». Третье число — самое полезное: оно говорит, ждать ли ещё рук, и обнуляется само.<br><br>Лента наверху — те же круги голосования, что шаги ночью: «Круг 1» горит, «Перестрелка» и «Поднимать всех» ждут и потухнут, если не понадобятся. Один и тот же индикатор на все экраны партии.<br><br>Та же геометрия, тот же размер, то же место. <b>Ноль голосов рисуется прочерком, а не нулём</b> — значит любая светящаяся цифра означает, что голоса есть, и ведущий ищет глазами свет, а не читает числа. У мэра «×2», его нажатие добавляет два (<code>weightOf</code>). Нажатие = +1; снятие живёт одной кнопкой «отменить голос» внизу, потому что просчёты случаются в момент, а не через три места.</div>
       </div>
     </div>
 
@@ -1361,7 +1362,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div class="tile" style="justify-content:center;gap:1px"><span class="sn" style="font-size:20px;line-height:24px">10</span><span class="nm pan"><span>Александра</span></span></div>
           </div>
           <div style="height:14px"></div>
-          <div style="text-align:center"><span class="m-t">Нужно строго больше половины — от <span class="mono">5</span> из <span class="mono">8</span></span></div>
+          <div style="text-align:center"><span class="m-t">Нужно строго больше половины: <span class="mono">5</span> из <span class="mono">8</span></span></div>
           <div class="spacer"></div>
           <div style="display:flex;gap:12px;padding-bottom:20px">
             <button class="b o b-m" style="flex:1;padding:0">Отмена</button>
@@ -1483,7 +1484,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="overflow:hidden;position:relative;flex:1">
             <div class="sechead" style="margin-bottom:2px">Сегодня · 3 партии</div>
             <div class="row" style="padding:11px 0"><span style="width:16px"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg></span><div class="grow"><div class="b-t">Чёрные</div><div class="sub">паритет на четвёртой ночи</div></div><span class="l-t mono">10</span><span class="dimc" style="margin-left:10px">›</span></div>
-            <div class="row" style="padding:11px 0;align-items:flex-start"><span style="width:16px;color:var(--amber);font-size:13px;line-height:20px">△</span><div class="grow"><div class="b-t" style="color:var(--amber)">Партия не открывается</div><div class="sub">Записана более новой версией приложения. Обнови — она откроется, данные целы.</div></div><span class="l-t mono">10</span></div>
+            <div class="row" style="padding:11px 0;align-items:flex-start"><span style="width:16px;color:var(--amber);font-size:13px;line-height:20px">△</span><div class="grow"><div class="b-t" style="color:var(--amber)">Партия не открывается</div><div class="sub">Записана более новой версией приложения. Обнови, и она откроется: данные целы.</div></div><span class="l-t mono">10</span></div>
             <div class="row" style="padding:11px 0"><span style="width:16px"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg></span><div class="grow"><div class="b-t">Красные</div><div class="sub">чёрных не осталось</div></div><span class="l-t mono">10</span><span class="dimc" style="margin-left:10px">›</span></div>
             <div class="sechead" style="margin:16px 0 2px">27 августа · 4 партии</div>
             <div class="row" style="padding:11px 0"><span style="width:16px"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg></span><div class="grow"><div class="b-t">Маньяк</div><div class="sub">остался последним</div></div><span class="l-t mono">13</span><span class="dimc" style="margin-left:10px">›</span></div>
@@ -1572,7 +1573,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="empty">
             <div class="q-t" style="color:var(--bone)">В клубе пока нет игроков</div>
             <div style="height:10px"></div>
-            <div class="b-t" style="color:var(--dim);max-width:270px">Статистика считается по игрокам клуба — заведите их на экране «Игроки».</div>
+            <div class="b-t" style="color:var(--dim);max-width:270px">Статистика считается по игрокам клуба. Заведи их на экране «Игроки».</div>
           </div>
         </div>
       </div>
@@ -1620,7 +1621,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
               <div class="sub" style="margin-top:10px">Место в цепочке задаётся действием. Отдельно его не выбирают.</div>
             </div>
             <div style="height:10px"></div>
-            <button class="b o b-s">+ Вторая способность</button>
+            <button class="b o b-s">+ Способность</button>
             <div class="scroll-hint"></div>
           </div>
           <div style="padding:12px 0 20px;display:flex;gap:12px">
@@ -1665,7 +1666,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div class="stage"><span class="dot done"></span>
               <div class="stage-l">Ночь 2</div>
               <div class="ent"><span class="ent-n">6</span><div><div class="ent-a">Лена <span class="r">· мирная</span></div><div class="ent-b">убита <b>мафией</b></div></div></div>
-              <div class="ent mute"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <span class="t">7</span> — мафии нет</div></div></div>
+              <div class="ent mute"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <b>Глеба</b>, мафии нет</div></div></div>
             </div>
             <div class="stage"><span class="dot"></span>
               <div class="stage-l">День 2</div>
