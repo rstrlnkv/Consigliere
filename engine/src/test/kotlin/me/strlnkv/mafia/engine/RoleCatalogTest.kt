@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class RoleCatalogTest {
 
@@ -130,6 +131,29 @@ class RoleCatalogTest {
             "civilian|Мирный|RED|99|NONE|",
         )
         assertEquals(expected, catalog.all.sortedBy { it.wakeOrder }.map { it.signature() })
+    }
+
+    @Test
+    fun `a role-adjective carries the form that agrees with a woman`() {
+        assertEquals("Мирная", catalog.role(BuiltInRoles.CIVILIAN).nameFeminine)
+        assertNull(catalog.role(BuiltInRoles.SHERIFF).nameFeminine, "«шериф» женского рода не имеет")
+    }
+
+    @Test
+    fun `only the roles that really decline carry a second name`() {
+        // Список закрытый и живёт здесь: у десяти из шестнадцати ролей второй формы нет
+        // навсегда, и «забыли заполнить» обязано отличаться от «заполнять нечего».
+        assertEquals(
+            mapOf(
+                "godfather" to "Крёстная",
+                "silent" to "Тихушница",
+                "seer" to "Ясновидящая",
+                "defender" to "Заступница",
+                "immortal" to "Бессмертная",
+                "civilian" to "Мирная",
+            ),
+            catalog.all.filter { it.nameFeminine != null }.associate { it.id.value to it.nameFeminine },
+        )
     }
 
     @Test

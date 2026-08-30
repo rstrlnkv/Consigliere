@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EventCodecTest {
@@ -111,6 +112,19 @@ class EventCodecTest {
         val decoded = EventCodec.decode(v1)
         val config = (decoded.single() as GameEvent.TableSet).config
         assertFalse(config.skipVoteOnMajority, "старый стол должен читаться с выключенным правилом")
+    }
+
+    @Test
+    fun `a role from before the feminine name reads without one`() {
+        // Вторая форма имени — тоже поле со значением по умолчанию, и версию схемы она
+        // не поднимает: партия, записанная до неё, обязана открываться как была.
+        val old = """{"version":2,"events":[{"type":"TableSet","config":{"roster":{"civilian":1},"dealMode":"MANUAL","firstNightIsIntro":false,"firstDayNoVote":false,"raiseAllOnTie":true,"skipVoteOnMajority":false},"seats":[{"no":1,"name":"Аня"}],"roles":[{"id":"civilian","name":"Мирный","faction":"RED","abilities":[],"passive":"NONE","wakeOrder":99,"builtIn":true}]}]}"""
+
+        val role = (EventCodec.decode(old).single() as GameEvent.TableSet).roles.single()
+
+        assertEquals("Мирный", role.name)
+        assertNull(role.nameFeminine, "у старой записи второй формы не было — и не должно появиться из воздуха")
+        assertEquals(2, Engine.SCHEMA_VERSION, "новое поле со значением по умолчанию версию схемы не поднимает")
     }
 
     @Test

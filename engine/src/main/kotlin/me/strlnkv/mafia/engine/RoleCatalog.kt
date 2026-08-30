@@ -95,7 +95,8 @@ class RoleCatalog private constructor(val all: List<Role>) {
             wakeOrder: Int,
             abilities: List<Ability> = emptyList(),
             passive: Passive = Passive.NONE,
-        ) = Role(id, name, faction, abilities, passive, wakeOrder, builtIn = true)
+            nameFeminine: String? = null,
+        ) = Role(id, name, nameFeminine, faction, abilities, passive, wakeOrder, builtIn = true)
 
         fun builtIn(): RoleCatalog = RoleCatalog(
             listOf(
@@ -105,22 +106,22 @@ class RoleCatalog private constructor(val all: List<Role>) {
                     BuiltInRoles.DON, "Дон", Faction.BLACK, wakeOrder = 21,
                     abilities = listOf(attack(Actor.FACTION), check(Reveals.EXACT_ROLE)),
                 ),
-                role(BuiltInRoles.GODFATHER, "Крёстный", Faction.BLACK, wakeOrder = 22, abilities = listOf(attack(Actor.FACTION)), passive = Passive.SHOWS_AS_RED),
-                role(BuiltInRoles.SILENT, "Тихушник", Faction.BLACK, wakeOrder = 23, abilities = listOf(attack(Actor.FACTION)), passive = Passive.IMMUNE_TO_BLOCK),
+                role(BuiltInRoles.GODFATHER, "Крёстный", Faction.BLACK, wakeOrder = 22, abilities = listOf(attack(Actor.FACTION)), passive = Passive.SHOWS_AS_RED, nameFeminine = "Крёстная"),
+                role(BuiltInRoles.SILENT, "Тихушник", Faction.BLACK, wakeOrder = 23, abilities = listOf(attack(Actor.FACTION)), passive = Passive.IMMUNE_TO_BLOCK, nameFeminine = "Тихушница"),
                 role(BuiltInRoles.LAWYER, "Адвокат", Faction.BLACK, wakeOrder = 24, abilities = listOf(protectVote())),
 
                 role(BuiltInRoles.MANIAC, "Маньяк", Faction.NEUTRAL, wakeOrder = 30, abilities = listOf(attack(Actor.SOLO))),
 
                 role(BuiltInRoles.SHERIFF, "Шериф", Faction.RED, wakeOrder = 40, abilities = listOf(check(Reveals.FACTION))),
-                role(BuiltInRoles.SEER, "Ясновидящий", Faction.RED, wakeOrder = 41, abilities = listOf(check(Reveals.EXACT_ROLE, Cadence.ONCE_PER_GAME))),
+                role(BuiltInRoles.SEER, "Ясновидящий", Faction.RED, wakeOrder = 41, abilities = listOf(check(Reveals.EXACT_ROLE, Cadence.ONCE_PER_GAME)), nameFeminine = "Ясновидящая"),
                 role(BuiltInRoles.DOCTOR, "Доктор", Faction.RED, wakeOrder = 50, abilities = listOf(protectNight(TargetRule.NOT_SAME_AS_LAST_NIGHT))),
                 role(BuiltInRoles.BODYGUARD, "Телохранитель", Faction.RED, wakeOrder = 51, abilities = listOf(protectNight(TargetRule.NOT_SELF))),
-                role(BuiltInRoles.DEFENDER, "Заступник", Faction.RED, wakeOrder = 52, abilities = listOf(protectVote())),
+                role(BuiltInRoles.DEFENDER, "Заступник", Faction.RED, wakeOrder = 52, abilities = listOf(protectVote()), nameFeminine = "Заступница"),
                 role(BuiltInRoles.GUNMAN, "Стрелок", Faction.RED, wakeOrder = 60, abilities = listOf(attack(Actor.SOLO, Cadence.ONCE_PER_GAME))),
 
-                role(BuiltInRoles.IMMORTAL, "Бессмертный", Faction.RED, wakeOrder = 90, passive = Passive.SURVIVES_FIRST_ATTACK),
+                role(BuiltInRoles.IMMORTAL, "Бессмертный", Faction.RED, wakeOrder = 90, passive = Passive.SURVIVES_FIRST_ATTACK, nameFeminine = "Бессмертная"),
                 role(BuiltInRoles.MAYOR, "Мэр", Faction.RED, wakeOrder = 91, passive = Passive.DOUBLE_VOTE),
-                role(BuiltInRoles.CIVILIAN, "Мирный", Faction.RED, wakeOrder = 99),
+                role(BuiltInRoles.CIVILIAN, "Мирный", Faction.RED, wakeOrder = 99, nameFeminine = "Мирная"),
             )
         )
     }
