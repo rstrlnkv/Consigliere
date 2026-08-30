@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.SpineItem
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -51,9 +53,19 @@ fun RolesOpenBand(modifier: Modifier = Modifier) {
  * Доска. Название нарочно не «показать всех» (спека §8б) — это имя приглашает поднять
  * телефон над столом, а доска, как и разбор, только для ведущего.
  *
+ * **Доска — конвейер, а не список мест** (спека §8). Заявки стоят в том порядке, в каком
+ * их посчитает `NightResolver`: блокировки, проверки, защита, выстрелы. Порядок не выдуман
+ * здесь и не взят из макета — он читается из движка, и за расхождение отвечает тест
+ * (`NightPipelineTest`). Это единственное место, где порядок разрешения виден человеку,
+ * и он же заранее объясняет исход, который ведущий через минуту объявит вслух.
+ *
+ * Список мест с доски не ушёл — он переехал под конвейер и потерял заявки: одна заявка
+ * стоит в приложении один раз, там, где сработает. Место отвечает на «кто он», стадия —
+ * на «что этой ночью произойдёт».
+ *
  * «Закончить ночь» живёт здесь и только здесь (спека §6, момент 3): до неё нужно
- * проскроллить мимо списка мест и заявок этой ночи — подтверждение из содержания,
- * а не из диалога, на который можно тыкнуть не читая.
+ * проскроллить мимо стадий этой ночи — подтверждение из содержания, а не из диалога,
+ * на который можно тыкнуть не читая.
  *
  * Пока кнопка недоступна, под ней стоит причина словами ([waitingFor]) — ни красного,
  * ни значка. Серая кнопка без единого слова о том, чего не хватает, — тупик за живым
@@ -91,8 +103,11 @@ fun NightBoard(
     ) {
         RolesOpenBand()
 
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(text = "Доска · Ночь $night", style = MafiaType.cue, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
                 TextButton(onClick = onBack) { Text("Назад", style = MafiaType.label, color = LocalMafiaColors.current.textDim) }
             }
@@ -102,11 +117,33 @@ fun NightBoard(
             // перестаёт читаться сверху вниз. Число вместо замера тут не годится —
             // при 28 sp двузначное место просит 33.6 dp, а системный масштаб растит и это.
             val numberColumn = rememberSeatColumn(players.map { it.seat.value })
+            val stages = boardStages(players, steps, draft, catalog, names)
 
             LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
-                items(players.sortedBy { it.seat.value }, key = { it.seat.value }) { player ->
-                    BoardSeatRow(player, catalog, claimsFor(player, steps, draft, catalog, names), numberColumn)
+                itemsIndexed(stages) { index, stage ->
+                    BoardStageItem(
+                        stage = stage,
+                        first = index == 0,
+                        // Спина кончается на последней стадии: ниже неё стол и кнопка,
+                        // а нитка, уходящая под них, обещала бы стадию, которой нет.
+                        last = index == stages.lastIndex,
+                        numberColumn = numberColumn,
+                    )
                 }
+
+                item(key = "все места") {
+                    Text(
+                        text = "Все места",
+                        style = MafiaType.label,
+                        color = LocalMafiaColors.current.textInert,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    )
+                }
+
+                items(players.sortedBy { it.seat.value }, key = { it.seat.value }) { player ->
+                    BoardSeatRow(player, catalog, numberColumn)
+                }
+
             }
 
             Button(
@@ -127,11 +164,63 @@ fun NightBoard(
     }
 }
 
+/**
+ * Стадия на спине. Залитая точка — на стадии что-то происходит, пустая — стадия пуста,
+ * и в ней написано почему (§8).
+ */
+@Composable
+private fun BoardStageItem(
+    stage: BoardStage,
+    first: Boolean,
+    last: Boolean,
+    numberColumn: Dp,
+) {
+    SpineItem(filled = stage.filled, first = first, last = last) {
+        Text(text = stage.title, style = MafiaType.body, color = LocalMafiaColors.current.text)
+
+        stage.claims.forEach { claim ->
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Text(
+                    // У коллективной заявки места нет: подаёт её фракция, и любое из её
+                    // мест на этой строке было бы выдумкой. Прочерк держит колонку.
+                    text = claim.actorSeat?.value?.toString() ?: "—",
+                    style = MafiaType.label,
+                    color = LocalMafiaColors.current.textDim,
+                    modifier = Modifier.width(numberColumn),
+                )
+                Text(
+                    text = claim.text,
+                    style = MafiaType.body,
+                    color = LocalMafiaColors.current.text,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
+
+        stage.emptyReason?.let { reason ->
+            Text(
+                text = reason,
+                style = MafiaType.label,
+                color = LocalMafiaColors.current.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+
+        stage.emptyDetails.forEach { detail ->
+            Text(
+                text = detail,
+                style = MafiaType.label,
+                color = LocalMafiaColors.current.textInert,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun BoardSeatRow(
     player: PlayerState,
     catalog: RoleCatalog,
-    claims: List<String>,
     numberColumn: Dp,
 ) {
     val role = player.roleId?.let(catalog::role)
@@ -154,38 +243,14 @@ private fun BoardSeatRow(
                 style = MafiaType.body,
                 color = if (player.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
             )
-            claims.forEach { claim ->
-                Text(text = claim, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-            }
             if (!player.alive) {
                 // **Не «мёртв».** Рода игрока доска не знает: он приходит из клуба, у гостя
                 // его нет вовсе, а у старой записи он не спрошен (§8, `GenderedPhrase`).
                 // Мужская форма «на всякий случай» соврала бы на первом же женском имени,
                 // а «мёртв(а)» — это скобка вместо слова. Поэтому меняется не слово,
-                // а конструкция: назывное «вне игры» рода не требует вовсе, и словарь
-                // у него общий с концом партии, где та же мысль называется так же.
+                // а конструкция: назывное «вне игры» рода не требует вовсе.
                 Text(text = "вне игры", style = MafiaType.label, color = LocalMafiaColors.current.textInert)
             }
         }
     }
 }
-
-/**
- * Заявки этого места этой ночью — читается прямо из черновика, ничего не пересчитывая.
- * Список, а не одна заявка: у дона в один и тот же ход два разных действия — общий
- * выстрел и личная проверка, — и доска обязана показать оба, а не только первое найденное.
- */
-internal fun claimsFor(
-    player: PlayerState,
-    steps: List<NightStep>,
-    draft: NightDraft,
-    catalog: RoleCatalog,
-    names: SeatNames,
-): List<String> =
-    steps.mapNotNull { step ->
-        if (player.seat !in step.actorSeats) return@mapNotNull null
-        val target = draft.choiceFor(step, player.seat) ?: return@mapNotNull null
-        // Сама фраза собирается в одном месте на всё приложение (`claimText`): доска
-        // показывает заявку, пока её правят, карточка партии — ту же заявку годы спустя.
-        claimText(step.roleId, step.abilityIndex, target, catalog, names)
-    }

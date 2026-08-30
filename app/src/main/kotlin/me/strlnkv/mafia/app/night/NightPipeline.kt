@@ -1,0 +1,216 @@
+package me.strlnkv.mafia.app.night
+
+import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.NightStep
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.SeatNo
+
+/**
+ * Ночь конвейером — то, что доска показывает вместо списка мест (спека §8).
+ *
+ * Живёт отдельно от экрана по той же причине, по какой отдельно живёт разбор: порядок
+ * стадий — утверждение о движке, а не о вёрстке, и проверяется он тестом, а не глазами
+ * на эмуляторе.
+ *
+ * **Порядок стадий взят из `NightResolver.resolve` — из порядка кода, а не из чисел
+ * `Priority`.** Сам резолвер про свои приоритеты говорит, что они описательные: стадии
+ * отличаются смыслом, а не только очерёдностью. Поэтому [PIPELINE] повторяет порядок
+ * стадий резолвера, а `NightPipelineTest` читает `NightResolver.kt` и сверяет его с этим
+ * списком: разойдись они — экран объяснял бы ведущему одну ночь, а движок сводил другую.
+ *
+ * Это не лента фаз (`PhaseRibbon`): та группирует по `wakeOrder`, то есть по порядку
+ * **пробуждения**, и личная проверка дона стоит в ней среди чёрных. Здесь порядок
+ * **разрешения**, и та же проверка стоит среди проверок. Две разные правды об одной ночи,
+ * и обе нужны.
+ */
+internal val PIPELINE = listOf(
+    ActionKind.BLOCK,
+    ActionKind.CHECK,
+    ActionKind.PROTECT_NIGHT,
+    ActionKind.ATTACK,
+)
+
+/**
+ * Заявка на стадии. [actorSeat] — место подающего, и `null` у коллективной заявки:
+ * стреляет фракция, а не игрок, и любое выбранное из её мест было бы выдумкой — той же,
+ * что запрещает печатать `Death.by` (§8).
+ */
+internal data class BoardClaim(val actorSeat: SeatNo?, val text: String)
+
+/**
+ * Стадия конвейера: либо заявки, либо причина, почему их нет.
+ *
+ * **Пустая стадия не исчезает** (§8): отсутствие заявки — тоже сведение, и молчащая
+ * строка заставила бы ведущего гадать, не забыл ли он шаг. [emptyReason] отвечает
+ * коротко, [emptyDetails] — местами, если стадии просто некем заняться.
+ */
+internal data class BoardStage(
+    val action: ActionKind,
+    val title: String,
+    val claims: List<BoardClaim>,
+    val emptyReason: String?,
+    val emptyDetails: List<String>,
+) {
+    val filled: Boolean get() = claims.isNotEmpty()
+}
+
+/**
+ * Конвейер этой ночи: четыре стадии [PIPELINE] всегда и пятая, когда есть кому прикрывать
+ * на голосовании.
+ *
+ * `PROTECT_VOTE` в ночном конвейере не участвует — это записано и в `Priority`, и в самом
+ * `NightResolver`: заявку подают ночью, а читает её голосование назавтра. Поэтому своей
+ * постоянной стадии у неё нет: пустая строка «прикрывать некому» стояла бы под конвейером
+ * каждую ночь и обещала бы стадию, которой в ночи не существует. Но и потерять заявку
+ * нельзя — она есть, ведущий её ввёл, — и стадия появляется ровно тогда, когда такой шаг
+ * этой ночью есть.
+ */
+internal fun boardStages(
+    players: List<PlayerState>,
+    steps: List<NightStep>,
+    draft: NightDraft,
+    catalog: RoleCatalog,
+    names: SeatNames,
+): List<BoardStage> {
+    val vote = ActionKind.PROTECT_VOTE
+    val kinds = if (steps.any { vote in actionsOf(it, catalog) }) PIPELINE + vote else PIPELINE
+
+    return kinds.map { kind -> stageOf(kind, players, steps, draft, catalog, names) }
+}
+
+private fun stageOf(
+    kind: ActionKind,
+    players: List<PlayerState>,
+    steps: List<NightStep>,
+    draft: NightDraft,
+    catalog: RoleCatalog,
+    names: SeatNames,
+): BoardStage {
+    val ofKind = steps.withIndex().filter { (_, step) -> kind in actionsOf(step, catalog) }
+    val claims = ofKind.flatMap { (_, step) -> claimsOf(step, draft, catalog, names) }
+
+    val reason = when {
+        claims.isNotEmpty() -> null
+        ofKind.isEmpty() -> nobodyFor(kind)
+        // Хотя бы один шаг стадии ещё впереди — заявка на ней может и появиться, и «прошли
+        // без заявки» было бы неправдой раньше времени. Поэтому смешанный случай считается
+        // непройденным: доску открывают и посреди ночи.
+        ofKind.any { (i, _) -> i >= draft.index } -> "Шаг ещё не прошли"
+        else -> "Шаг прошли, заявки нет"
+    }
+
+    return BoardStage(
+        action = kind,
+        title = stageTitle(kind),
+        claims = claims,
+        emptyReason = reason,
+        emptyDetails = if (reason == nobodyFor(kind)) idleSeats(kind, players, catalog) else emptyList(),
+    )
+}
+
+/**
+ * Заявки одного шага. У `FACTION` она одна на всех, у `SOLO` — своя у каждого носителя:
+ * ровно то различие, ради которого `NightDraft` держит два вида ключа.
+ *
+ * Фраза собирается `claimText` — тем же, что печатает карточку партии годы спустя. Свою
+ * вторую копию этой строки доска не заводит: разойдясь, они разойдутся молча.
+ */
+private fun claimsOf(
+    step: NightStep,
+    draft: NightDraft,
+    catalog: RoleCatalog,
+    names: SeatNames,
+): List<BoardClaim> = when (step.actor) {
+    Actor.FACTION -> {
+        val target = draft.choiceFor(step, step.actorSeats.first())
+        if (target == null) {
+            emptyList()
+        } else {
+            listOf(BoardClaim(null, claimText(step.roleId, step.abilityIndex, target, catalog, names)))
+        }
+    }
+
+    Actor.SOLO -> step.actorSeats.sorted().mapNotNull { seat ->
+        val target = draft.choiceFor(step, seat) ?: return@mapNotNull null
+        BoardClaim(seat, claimText(step.roleId, step.abilityIndex, target, catalog, names))
+    }
+}
+
+/**
+ * Все действия шага, а не только то, о котором спрашивают.
+ *
+ * Ведомая способность (`sharesTargetWith`) своего шага не имеет, но стадию занимает свою:
+ * красотка блокирует на 10 и защищает на 30 одним указанием пальцем. Конвейер обязан
+ * показать её дважды — иначе стадия защиты напишет «защищать некому» ровно в ту ночь,
+ * когда защита была.
+ *
+ * Правило читается из данных роли, тем же полем, каким его читают `NightResolver`
+ * и `claimText`.
+ */
+private fun actionsOf(step: NightStep, catalog: RoleCatalog): Set<ActionKind> {
+    val role = catalog.role(step.roleId)
+    val followers = role.abilities.filter { it.sharesTargetWith == step.abilityIndex }
+    return (listOf(role.abilities[step.abilityIndex]) + followers).map { it.action }.toSet()
+}
+
+/**
+ * Места, которые могли бы стоять на этой стадии, и почему не стоят: «3 · Доктор · вне игры».
+ *
+ * Без них «защищать некому» — утверждение без доказательства, а ведущий за столом сверяет
+ * именно доказательство: доктор мёртв или он есть, а шаг потерялся.
+ *
+ * Про мёртвое место сказано **не словом, а конструкцией**: рода игрока доска не знает
+ * (§8, `GenderedPhrase`), и «мёртв» на женском имени соврал бы вслух.
+ */
+private fun idleSeats(kind: ActionKind, players: List<PlayerState>, catalog: RoleCatalog): List<String> =
+    players
+        .sortedBy { it.seat.value }
+        .mapNotNull { player ->
+            val role = player.roleId?.let(catalog::role) ?: return@mapNotNull null
+            val index = role.abilities.indexOfFirst { it.action == kind }
+            if (index < 0) return@mapNotNull null
+            "${player.seat.value} · ${role.name} · ${whyIdle(player, role, index)}"
+        }
+
+/**
+ * Почему носитель роли не стоит на своей стадии.
+ *
+ * Живой носитель с непотраченной способностью сюда попадает ровно в одном случае — ночь
+ * знакомства, где плана нет вовсе. Придумывать ему «потрачено» нельзя: это неправда,
+ * а неправда на доске стоит дороже, чем короткая строка.
+ */
+private fun whyIdle(player: PlayerState, role: Role, abilityIndex: Int): String = when {
+    !player.alive -> "вне игры"
+    role.abilities[abilityIndex].cadence == Cadence.ONCE_PER_GAME &&
+        abilityIndex in player.usedAbilities -> "способность потрачена"
+    else -> "этой ночью не ходит"
+}
+
+/**
+ * Имя стадии. Словарь общий с разбором ночи и со списком ролей: у одного факта одно имя
+ * (§8), и «Блокировки» на доске обязаны называться так же, как в разборе через минуту.
+ *
+ * Две защиты разведены словами, а не порядком: соседние «Защита» и «Защита» ведущий
+ * читал бы как одну.
+ */
+internal fun stageTitle(kind: ActionKind): String = when (kind) {
+    ActionKind.BLOCK -> "Блокировки"
+    ActionKind.CHECK -> "Проверки"
+    ActionKind.PROTECT_NIGHT -> "Защита ночью"
+    ActionKind.PROTECT_VOTE -> "Защита от изгнания"
+    ActionKind.ATTACK -> "Выстрелы"
+}
+
+/** Стадия, которую этой ночью некем занять. Глагол стадии, а не «нет заявок». */
+internal fun nobodyFor(kind: ActionKind): String = when (kind) {
+    ActionKind.BLOCK -> "Блокировать некому"
+    ActionKind.CHECK -> "Проверять некому"
+    ActionKind.PROTECT_NIGHT -> "Защищать некому"
+    ActionKind.PROTECT_VOTE -> "Прикрывать некому"
+    ActionKind.ATTACK -> "Стрелять некому"
+}
