@@ -481,13 +481,24 @@ fun MafiaApp(data: MafiaData) {
                         // с рассадки в настройку стола и дальше в `RosterSuggester`
                         // и `RosterValidator`: состав ролей теперь считается на пришедших,
                         // а не пришедшие подгоняются под заранее названное число.
+                        //
+                        // Стол пересобирается **только если число мест изменилось**. Ведущий
+                        // ходит сюда и обратно: правит состав, вспоминает, что Лену зовут
+                        // Еленой, возвращается на рассадку и идёт вперёд снова. Пересобирать
+                        // стол на каждый такой заход значило бы стирать его правки всякий раз,
+                        // когда он поправил букву в имени. А вот с изменившимся числом мест
+                        // прежний состав всё равно не играется, и подсказка на новое число
+                        // честнее его же остатков.
                         onNext = {
                             scope.launch {
-                                tableSetupViewModel = TableSetupViewModel.forNewTable(
-                                    data.customRoles,
-                                    data.settings,
-                                    playerCount = seatingVm.state.slots.size,
-                                )
+                                val seats = seatingVm.state.slots.size
+                                if (tableSetupViewModel?.state?.playerCount != seats) {
+                                    tableSetupViewModel = TableSetupViewModel.forNewTable(
+                                        data.customRoles,
+                                        data.settings,
+                                        playerCount = seats,
+                                    )
+                                }
                                 appState = appState.go(Screen.TableSetup)
                             }
                         },
@@ -780,8 +791,9 @@ fun MafiaApp(data: MafiaData) {
                                 session = null
                                 appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
                             },
-                            // Та же дверь, что «Новая партия» на главном экране, и стол
-                            // в ней уже собран прошлой партией (`rememberTable`).
+                            // Та же дверь, что «Новая партия» на главном экране: рассадка,
+                            // открытая вчерашним числом мест. Состав стола ждёт за ней и уже
+                            // собран прошлой партией (`rememberTable`).
                             onNewGame = {
                                 scope.launch {
                                     seatingViewModel = SeatingViewModel.forNewTable(data.settings)

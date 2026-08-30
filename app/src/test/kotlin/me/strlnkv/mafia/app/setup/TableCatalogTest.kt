@@ -82,6 +82,28 @@ class TableCatalogTest {
         )
     }
 
+    /**
+     * **Стол пересобирается, только если рассадка изменила число мест.**
+     *
+     * Ведущий ходит между рассадкой и составом стола: правит роли, вспоминает, что Лену
+     * зовут Еленой, возвращается и идёт вперёд снова. Безусловный `forNewTable` на каждом
+     * таком заходе заводил бы стол заново — то есть стирал бы правки состава всякий раз,
+     * когда ведущий поправил букву в имени, и заодно перечитывал бы каталог посреди сборки
+     * одного и того же стола.
+     *
+     * Проверка на исходном тексте по той же причине, что и соседняя: правка тут — одна
+     * строка, и в диффе она выглядит безобидно.
+     */
+    @Test
+    fun `the table is rebuilt only when the seating changed the number of seats`() {
+        val app = sourceFile("MafiaApp.kt").readText()
+
+        assertTrue(
+            "if (tableSetupViewModel?.state?.playerCount != seats) {" in app,
+            "стол снова пересобирается на каждом проходе с рассадки — вместе с правками состава",
+        )
+    }
+
     private fun sourceFile(name: String): File {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
