@@ -4,6 +4,9 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.SeatNameFit
+import me.strlnkv.mafia.app.common.SeatNameRule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -462,28 +465,42 @@ class TableSchemaTest {
         }
     }
 
+    /**
+     * **Подпись под фишкой живёт в колонке имени и не выходит за неё.** Ширина колонки —
+     * это ширина ячейки: разъедься они, и `spots` начнёт ставить людей внахлёст.
+     */
     @Test
-    fun `a name that fits the column is drawn whole`() {
-        assertEquals("Кирилл", TableSchema.nameUnderChip("Кирилл"))
+    fun `окно подписи равно ячейке`() {
+        assertEquals(TableSchema.CELL_WIDTH_DP, TableSchema.NAME_COLUMN_DP)
     }
 
-    /** «Целиком или никак»: обрезок читается хуже пустого места и врёт про длину. */
+    /**
+     * **Длинное имя больше не пропадает под фишкой** — оно едет маятником в той же колонке.
+     *
+     * Прежде здесь стояло «целиком или никак», и «никак» означало место с одним номером:
+     * «Александрина» просит 74 dp при 11 sp против колонки в 52. Довод «обрезок врёт про
+     * длину» верен, но пустое место врёт сильнее — оно молчит ровно тогда, когда ведущий
+     * ищет человека за столом глазами.
+     *
+     * Заодно ушёл **счёт ширины по числу букв**: коэффициент 0.56 на знак был заменой замера
+     * и врал на «Шшш» против «Ilil». Теперь ширину меряет `TextMeasurer` на устройстве —
+     * тем же кодом, что и на плитках мест ([SeatNameRule]).
+     */
     @Test
-    fun `a name too long for the column is not drawn at all`() {
-        assertNull(TableSchema.nameUnderChip("Александра"), "длинному имени под фишкой остаётся номер")
+    fun `длинному имени под фишкой достаётся маятник, а не пустота`() {
+        val window = TableSchema.NAME_COLUMN_DP.dp
+        assertEquals(SeatNameFit.WHOLE, SeatNameRule.fitInWindow("Кирилл", 37.dp, window))
+        assertEquals(SeatNameFit.MARQUEE, SeatNameRule.fitInWindow("Александрина", 74.dp, window))
+        assertEquals(SeatNameFit.HIDDEN, SeatNameRule.fitInWindow("", 0.dp, window))
+        assertEquals(SeatNameFit.HIDDEN, SeatNameRule.fitInWindow("   ", 0.dp, window))
     }
 
+    /** Маятник проезжает ровно то, что не влезло в колонку, — ни dp сверх. */
     @Test
-    fun `an empty name is not drawn either`() {
-        assertNull(TableSchema.nameUnderChip(""))
-        assertNull(TableSchema.nameUnderChip("   "))
-    }
-
-    /** Отсечка стоит там, где кончается колонка 52 dp, а не на глазок. */
-    @Test
-    fun `the cut sits where the fifty two dp column ends`() {
-        assertNotNull(TableSchema.nameUnderChip("Вячеслав"), "восемь букв ещё помещаются")
-        assertNull(TableSchema.nameUnderChip("Владислав"), "девять уже нет")
+    fun `ход маятника под фишкой считается той же колонкой`() {
+        val window = TableSchema.NAME_COLUMN_DP.dp
+        assertEquals(22.dp, SeatNameRule.travelInWindow(74.dp, window))
+        assertEquals(0.dp, SeatNameRule.travelInWindow(37.dp, window))
     }
 
     /** Стол собирается не только вдесятером: восьмёрка и двенадцать тоже без дыр. */

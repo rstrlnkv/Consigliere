@@ -298,10 +298,20 @@ class SeatGridTest {
         File(dir ?: File("."), path)
     }
 
+    private val scrollingNameSource: File = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        val path = "app/src/main/kotlin/me/strlnkv/mafia/app/common/ScrollingName.kt"
+        while (dir != null && !File(dir, path).isFile) {
+            dir = dir.parentFile
+        }
+        File(dir ?: File("."), path)
+    }
+
     /** Тест, не нашедший исходника, зелен по той же причине, по какой зелен тест без утверждений. */
     @Test
     fun `проверка правда видит SeatGrid`() {
         assertTrue(seatGridSource.isFile, "не найден SeatGrid.kt из ${System.getProperty("user.dir")}")
+        assertTrue(scrollingNameSource.isFile, "не найден ScrollingName.kt — маятник ищут не там")
     }
 
     // ── Куда сетка встаёт в отданной ей рамке ────────────────────────────────────
@@ -707,7 +717,7 @@ class SeatGridTest {
      */
     @Test
     fun `маятник ведёт строку целиком, а не окно с обрезком`() {
-        val code = seatGridSource.readText()
+        val code = scrollingNameSource.readText()
             .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
             .lines().joinToString("\n") { it.substringBefore("//") }
 

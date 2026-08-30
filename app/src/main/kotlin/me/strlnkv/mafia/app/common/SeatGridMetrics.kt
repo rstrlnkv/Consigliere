@@ -327,15 +327,29 @@ object SeatNameRule {
      * оба края окна растушёваны, а при выключенных системных анимациях имя не едет вовсе
      * (§9) — стоит началом наружу, и растушёвка правого края говорит, что оно длиннее окна.
      */
-    fun fit(name: String, measured: Dp, tileWidth: Dp): SeatNameFit = when {
+    fun fit(name: String, measured: Dp, tileWidth: Dp): SeatNameFit =
+        fitInWindow(name, measured, room(tileWidth))
+
+    /** Ход маятника: сколько имени не влезло в то же окно, которым мерена вместимость. */
+    fun travel(measured: Dp, tileWidth: Dp): Dp = travelInWindow(measured, room(tileWidth))
+
+    /**
+     * То же правило, но окно приходит **числом**, а не вычитается из плитки.
+     *
+     * Читателей у правила два, и окна у них разные: у плитки места это `плитка − 12`,
+     * у подписи под фишкой на схеме стола — вся колонка имени (52 dp), потому что шире
+     * неё ячейки начнут наезжать друг на друга. Вывести второе окно из первого нельзя:
+     * пришлось бы завести схеме стола поддельную «плитку» ради того, чтобы вычитание
+     * сошлось, — то есть второе определение той же величины, которое разойдётся молча.
+     */
+    fun fitInWindow(name: String, measured: Dp, window: Dp): SeatNameFit = when {
         // Пустое имя названо исходом, а не отсечено раньше правила: молчаливое исчезновение
         // мимо перечисления — та же болезнь, ради которой правило и переписано.
         name.isBlank() -> SeatNameFit.HIDDEN
-        fits(measured, tileWidth) -> SeatNameFit.WHOLE
+        measured <= window -> SeatNameFit.WHOLE
         else -> SeatNameFit.MARQUEE
     }
 
-    /** Ход маятника: сколько имени не влезло в то же окно, которым мерена вместимость. */
-    fun travel(measured: Dp, tileWidth: Dp): Dp =
-        (measured - room(tileWidth)).coerceAtLeast(0.dp)
+    /** Ход маятника в окне, названном числом. */
+    fun travelInWindow(measured: Dp, window: Dp): Dp = (measured - window).coerceAtLeast(0.dp)
 }

@@ -200,9 +200,9 @@ class MotionTest {
     }
 
     /**
-     * Экраны, которыми пользуются в темноте, и всё, что на них рисуется. `Buttons.kt`
-     * и `SeatGrid.kt` в списке не потому, что они экраны, а потому, что они на них стоят:
-     * пружина, приехавшая в общую кнопку, приезжает и в мастер ночи.
+     * Экраны, которыми пользуются в темноте, и всё, что на них рисуется. `Buttons.kt`,
+     * `SeatGrid.kt` и `ScrollingName.kt` в списке не потому, что они экраны, а потому,
+     * что они на них стоят: пружина, приехавшая в общую кнопку, приезжает и в мастер ночи.
      */
     private val gameScreens: List<java.io.File> = listOf(
         "deal/DealScreen.kt",
@@ -212,6 +212,7 @@ class MotionTest {
         "night/PhaseRibbon.kt",
         "vote/VoteScreen.kt",
         "common/SeatGrid.kt",
+        "common/ScrollingName.kt",
         "common/Buttons.kt",
     ).map { source(it) }
 
@@ -233,10 +234,10 @@ class MotionTest {
         const val STEP = 0.0001
 
         /**
-         * `Motion.kt` заводит пружины и обязан их называть. `SeatGrid.kt` держит единственную
+         * `Motion.kt` заводит пружины и обязан их называть. `ScrollingName.kt` держит единственную
          * петлевую анимацию приложения — маятник имени на голосовании: это не длительность
          * перехода, а период, и пружиной он не задаётся.
          */
-        val madeOfNumbersOnPurpose = setOf("Motion.kt", "SeatGrid.kt")
+        val madeOfNumbersOnPurpose = setOf("Motion.kt", "ScrollingName.kt")
     }
 }

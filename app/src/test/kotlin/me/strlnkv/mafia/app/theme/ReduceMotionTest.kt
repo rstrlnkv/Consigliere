@@ -93,7 +93,7 @@ class ReduceMotionTest {
      */
     @Test
     fun `маятник имени спрашивает про анимации и при выключенных не заводится`() {
-        val grid = codeOf(sources.single { it.name == "SeatGrid.kt" })
+        val grid = codeOf(sources.single { it.name == "ScrollingName.kt" })
 
         assertTrue(
             "LocalReduceMotion.current" in grid,
@@ -116,7 +116,7 @@ class ReduceMotionTest {
     fun `петля в приложении ровно одна`() {
         val loops = sources.filter { "rememberInfiniteTransition" in codeOf(it) }.map { it.name }
 
-        assertEquals(listOf("SeatGrid.kt"), loops, "петлевую анимацию завели ещё где-то: $loops")
+        assertEquals(listOf("ScrollingName.kt"), loops, "петлевую анимацию завели ещё где-то: $loops")
     }
 
     /**

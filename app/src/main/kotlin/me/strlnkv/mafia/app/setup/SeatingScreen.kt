@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import me.strlnkv.mafia.app.common.ScrollingName
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
@@ -420,23 +421,29 @@ private fun TableView(
                         // остаётся им весь возврат, пока фишка не села обратно.
                         source = taken.index == index,
                     )
-                    // Имя под фишкой — целиком или никак: обрезок читается хуже пустого
-                    // места и врёт про длину.
+                    // **Имя под фишкой целиком или маятником — но не пропадает.**
+                    // Прежнее правило («целиком или никак») оставляло длинному имени один
+                    // номер: довод «обрезок врёт про длину» верен, но пустое место врёт
+                    // сильнее — оно не говорит ничего в тот момент, когда ведущий ищет
+                    // человека за столом глазами. Маятник закрывает обе стороны, и это то же
+                    // движение и тот же компонент, что на плитках мест ([ScrollingName]).
+                    //
+                    // Окно — вся колонка имени: шире неё ячейки начинают наезжать друг
+                    // на друга, и это проверяет `TableSchema.spots`.
+                    //
                     // Под фишкой стоит то же имя, каким место назовут ночью: прозвище, если
                     // его взяли, иначе имя за столом. Решает это `Seat.spokenName` — одно
                     // правило на схему рассадки и на всю партию.
-                    val name = slots.getOrNull(index)
-                        ?.let { TableSchema.nameUnderChip(it.toSeat(spot.seatNo).spokenName) }
+                    val name = slots.getOrNull(index)?.let { it.toSeat(spot.seatNo).spokenName }
                     if (name != null) {
-                        Text(
-                            text = name,
+                        ScrollingName(
+                            name = name,
                             style = MafiaType.micro.copy(
                                 fontSize = (TableSchema.NAME_SIZE_SP * scale).sp,
                                 lineHeight = (14f * scale).sp,
                             ),
                             color = LocalMafiaColors.current.textDim,
-                            maxLines = 1,
-                            softWrap = false,
+                            window = (TableSchema.NAME_COLUMN_DP * scale).dp,
                             modifier = Modifier.padding(top = (2f * scale).dp),
                         )
                     }
