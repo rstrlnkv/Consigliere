@@ -707,10 +707,29 @@ fun MafiaApp(data: MafiaData) {
                             // и быть не должно. У гостя записи в клубе нет вовсе — раскрытие
                             // скажет о нём без рода, а не мужским по умолчанию.
                             genders = gendersBySeat(s.events, clubRoster),
-                            // Партия уже закрыта в архиве (`GameSession.finish`), и сессия
-                            // отпускается вместе с экраном: `returnToMain` — единственная
-                            // дверь на главный экран с живой партией на руках.
-                            onHome = { returnToMain() },
+                            // Обе двери отпускают сессию — партия уже закрыта в архиве
+                            // (`GameSession.finish`), и держать её дальше значит держать
+                            // мёртвое. Стек назад собирается заново, а не дополняется:
+                            // `finishGame` его очистил намеренно, и «назад» из архива обязано
+                            // привести на главный экран, а не обратно к итогу партии, у
+                            // которого сессии больше нет.
+                            onArchive = {
+                                session = null
+                                appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
+                            },
+                            // Та же дверь, что «Новая партия» на главном экране, и стол
+                            // в ней уже собран прошлой партией (`rememberTable`).
+                            onNewGame = {
+                                scope.launch {
+                                    tableSetupViewModel =
+                                        TableSetupViewModel.forNewTable(data.customRoles, data.settings)
+                                    session = null
+                                    appState = AppState(
+                                        screen = Screen.TableSetup,
+                                        backStack = listOf(Screen.Main),
+                                    )
+                                }
+                            },
                         )
                     }
                 }
