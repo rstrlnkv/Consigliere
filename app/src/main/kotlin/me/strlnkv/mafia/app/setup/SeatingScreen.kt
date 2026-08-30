@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,14 +132,18 @@ fun SeatingScreen(
             }
 
             // Контрол стоит там, где кончается его власть: форма стола появляется только
-            // в виде «Стол» и исчезает вместе с ним. По той же причине его нет, когда выбирать
-            // не из чего: на тринадцати местах схему несёт одна форма, и переключатель из
-            // одного сегмента — не выбор, а подпись.
-            if (state.shownView == SeatingView.TABLE && state.tableShapes.size > 1) {
+            // в виде «Стол» и исчезает вместе с ним.
+            //
+            // Внутри вида стоят **все четыре формы всегда**, а несущие этот стол включены.
+            // Довод макета 04d: форма, пропавшая из ряда, — это форма, которую ведущий будет
+            // искать. Прежде ряд исчезал целиком, когда несущая форма оставалась одна, и это
+            // ровно та же ошибка одной ступенью выше.
+            if (state.shownView == SeatingView.TABLE) {
                 Segmented(
-                    options = state.tableShapes.map { it to shapeTitle(it) },
+                    options = TableShape.OFFERED.map { it to shapeTitle(it) },
                     selected = state.shape,
                     onSelect = onShapeChange,
+                    enabled = { it in state.tableShapes },
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
@@ -212,7 +217,7 @@ fun SeatingScreen(
  * Подпись формы в переключателе. `when` без `else` намеренно: выпустят квадрат и круг —
  * компилятор потребует их назвать, а не подставит молча пустую строку.
  */
-private fun shapeTitle(shape: TableShape): String = when (shape) {
+internal fun shapeTitle(shape: TableShape): String = when (shape) {
     TableShape.WITH_HEADS -> "С торцами"
     TableShape.FACING_ONLY -> "Только напротив"
     TableShape.SQUARE -> "Квадрат"
@@ -224,7 +229,7 @@ private fun shapeTitle(shape: TableShape): String = when (shape) {
  * её отпустили, — за столом пересаживаются парами, а не сдвигают цепочку.
  *
  * Схема **центрируется флексом и ужимается целиком**, а не подгоняется отступами: при крупном
- * системном шрифте она уменьшается по своему масштабу, а кнопка «Дальше» остаётся на экране.
+ * системном шрифте она уменьшается по своему масштабу, а кнопка «Раздать роли» остаётся на экране.
  * Расчёт отступов на её месте выталкивал бы кнопку за нижний край.
  */
 @Composable
@@ -405,20 +410,35 @@ private fun indexAt(spots: List<ChipSpot>, point: Offset): Int? = spots.firstOrN
 /** Круг знака перестановки — 32 dp, как «+» и «−» в строке списка (`ListRow.SIGN`). */
 private val MOVE_SIGN = 32.dp
 
+/**
+ * Ряд пилюль выбора — **переносящийся, а не однострочный**.
+ *
+ * Перенос здесь не запас на будущее, а замер: четыре формы в одну строку не встают ни на
+ * одном телефоне. «Только напротив» в `label` просит 139 dp вместе с полями пилюли, все
+ * четыре с зазорами — 394, а внутри полей 24 dp на телефоне 360 остаётся 312
+ * (`SeatingScreenTest`). Однострочный `Row` в этом месте не ужимает и не переносит,
+ * а обрезает — молча и с края.
+ */
 @Composable
 private fun <T> Segmented(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: (T) -> Boolean = { true },
 ) {
-    Row(
+    FlowRow(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { (value, title) ->
-            ChoicePill(text = title, selected = value == selected, onClick = { onSelect(value) })
+            ChoicePill(
+                text = title,
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                enabled = enabled(value),
+            )
         }
     }
 }
