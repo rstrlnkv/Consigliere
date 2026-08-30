@@ -1,0 +1,220 @@
+package me.strlnkv.mafia.app.stats
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.TypeMetrics
+
+/**
+ * Шапка таблицы статистики: слово «партий» и колонка, которая его держит.
+ *
+ * Проверка дизайна назвала колонке 32 dp при кегле 11 sp и заключила, что заголовок
+ * не помещается **уже при масштабе 1.0**. Замер по файлу шрифта показывает две вещи сразу:
+ *
+ * - для 32 dp вывод верен и с запасом — «партий» занимает 38.6 dp, а под текст в такой
+ *   колонке осталось бы 28;
+ * - **но колонка в приложении никогда не была 32 dp: она 44.** Под текст там 40, и заголовок
+ *   помещается — ровно до масштаба 1.0215, то есть до первого же шага системной настройки.
+ *
+ * Разница между «сломано сейчас» и «ломается на 1.02» на экране неразличима, а в отчёте это
+ * два разных дефекта. Поэтому число берётся замером, а не оценкой: у оценки по средней
+ * ширине знака «партий» выходит около 30 dp — и колонка выглядит просторной.
+ *
+ * Колонки правовыровнены, так что наезжает заголовок **влево, на числа соседней колонки**,
+ * а не в пустое поле.
+ */
+class StatsColumnsTest {
+
+    /** Что остаётся тексту в нарисованной колонке: 44 минус поле 4. */
+    private val drawnTextWidth = StatsColumns.COUNT_DRAWN - StatsColumns.GAP
+
+    // ── Замер ────────────────────────────────────────────────────────────────────
+
+    /**
+     * «партий» в Golos Text 500 при 11 sp — 38.555 dp по таблице `HVAR` файла; AWT рисует
+     * default instance и даёт 38.390, поправка на ось — плюс 2 % с запасом (см.
+     * [TypeMetrics]). Оценка по средней ширине знака давала около тридцати.
+     */
+    @Test
+    fun `заголовки колонок меряются, а не прикидываются`() {
+        assertDp(39.16f, TypeMetrics.width("партий", MafiaType.micro), "«партий» 11 sp")
+        assertDp(33.44f, TypeMetrics.width("побед", MafiaType.micro), "«побед» 11 sp")
+        assertDp(32.09f, TypeMetrics.width("игрок", MafiaType.micro), "«игрок» 11 sp")
+
+        assertEquals(listOf("партий", "побед"), COUNT_HEADERS, "меряется то же, что рисуется")
+    }
+
+    /**
+     * **Числа проверки дизайна подтверждаются для их 32 dp и не подтверждаются для наших 44.**
+     * Заголовок ломает колонку не при 1.0, а при 1.0215 — и это всё равно дефект: масштаб
+     * 1.15 стоит у половины владельцев телефонов.
+     */
+    @Test
+    fun `в назначенные 32 dp заголовок не влезает, а в нарисованные 44 влезает до 1,02`() {
+        val header = TypeMetrics.width("партий", MafiaType.micro)
+
+        assertTrue(header > 32.dp - StatsColumns.GAP, "в колонку 32 dp заголовок не помещается и при 1.0")
+        assertTrue(header <= drawnTextWidth, "в колонку 44 dp — помещается")
+        assertDp(0.84f, drawnTextWidth - header, "весь запас нарисованной колонки")
+
+        assertTrue(TypeMetrics.width("партий", MafiaType.micro, fontScale = 1.02f) <= drawnTextWidth)
+        assertTrue(TypeMetrics.width("партий", MafiaType.micro, fontScale = 1.03f) > drawnTextWidth)
+    }
+
+    // ── Правило ──────────────────────────────────────────────────────────────────
+
+    /** Нарисованные 44 dp — пол: при масштабе 1.0 колонка остаётся такой, какой нарисована. */
+    @Test
+    fun `нарисованная ширина остаётся полом`() {
+        assertEquals(
+            StatsColumns.COUNT_DRAWN,
+            StatsColumns.column(StatsColumns.COUNT_DRAWN, TypeMetrics.width("партий", MafiaType.micro)),
+        )
+    }
+
+    /** Выше 1.02 колонка растёт за заголовком — и растёт ровно на замер, а не ступенькой. */
+    @Test
+    fun `выше порога колонка растёт за содержимым`() {
+        val header = TypeMetrics.width("партий", MafiaType.micro, fontScale = 1.15f)
+        val column = StatsColumns.column(StatsColumns.COUNT_DRAWN, header)
+
+        assertDp(45.03f, header, "«партий» при масштабе 1.15")
+        assertDp(49.03f, column, "колонка = заголовок плюс поле 4")
+        assertTrue(column > StatsColumns.COUNT_DRAWN)
+    }
+
+    /**
+     * Ширину задаёт не только заголовок: числа под ним длиннее заголовка начиная с сотни
+     * партий, и колонка, посчитанная по одной шапке, сломалась бы на первой же длинной
+     * серии — молча и через год после правки.
+     */
+    @Test
+    fun `самое широкое в колонке решает, даже если это число`() {
+        val header = TypeMetrics.width("партий", MafiaType.micro)
+        val longFigure = header + 12.dp
+
+        assertDp(
+            (longFigure + StatsColumns.GAP).value,
+            StatsColumns.column(StatsColumns.COUNT_DRAWN, maxOf(header, longFigure)),
+            "колонку задало число, а не заголовок",
+        )
+    }
+
+    /**
+     * Телефон владельца — 427.6 dp в ширину при системном масштабе 0.9. Таблица там
+     * помещается целиком и вбок не едет: приёмка на нём ничего не покажет, и это верный
+     * результат, а не пустой.
+     */
+    @Test
+    fun `на телефоне владельца таблица помещается и не едет вбок`() {
+        val available = 427.6.dp - 24.dp * 2
+        val count = StatsColumns.column(
+            StatsColumns.COUNT_DRAWN,
+            TypeMetrics.width("партий", MafiaType.micro, fontScale = 0.9f),
+        )
+
+        assertEquals(StatsColumns.COUNT_DRAWN, count, "при 0.9 держится пол")
+        assertEquals(available, StatsColumns.tableWidth(available, count, StatsColumns.RATE_DRAWN))
+    }
+
+    // ── Прокрутка вместо обрезки ─────────────────────────────────────────────────
+
+    /**
+     * Когда колонки с именем вместе шире экрана, таблица едет вбок целиком. Резать имя
+     * до нуля, чтобы уместить пять колонок, — та же молчаливая обрезка, только по другой оси.
+     */
+    @Test
+    fun `таблица шире экрана прокручивается, а не ужимает имя в ноль`() {
+        val available = 320.dp - 24.dp * 2
+        val count = StatsColumns.column(
+            StatsColumns.COUNT_DRAWN,
+            TypeMetrics.width("партий", MafiaType.micro, fontScale = 2f),
+        )
+        val table = StatsColumns.tableWidth(available, count, StatsColumns.RATE_DRAWN)
+
+        assertDp(82.32f, count, "колонка при масштабе 2.0")
+        assertTrue(table > available, "таблица обязана стать шире экрана")
+        assertDp(384.63f, table)
+        assertTrue(
+            table - count * 2 - StatsColumns.RATE_DRAWN * 3 >= StatsColumns.NAME_MIN,
+            "имени осталось меньше минимума — значит, его всё-таки ужали",
+        )
+    }
+
+    /** Пока помещается — таблица ровно по экрану: лишней прокрутки не заводится. */
+    @Test
+    fun `пока помещается, таблица шире экрана не становится`() {
+        listOf(312, 360, 380, 480).forEach { available ->
+            assertEquals(
+                available.dp,
+                StatsColumns.tableWidth(available.dp, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN),
+                "на $available dp завелась прокрутка на пустом месте",
+            )
+        }
+    }
+
+    /**
+     * **И один случай, где она заводится при масштабе 1.0.** На телефоне шириной 320 dp
+     * под таблицу остаётся 272, а пять числовых колонок по 44 с именем просят 308: имени
+     * там доставалось 52 dp, то есть около шести знаков, а дальше многоточие. Теперь оно
+     * получает свои 88, а таблица едет вбок.
+     */
+    @Test
+    fun `на 320 dp таблица едет вбок и при масштабе 1,0`() {
+        val available = 320.dp - 24.dp * 2
+
+        assertEquals(272.dp, available)
+        assertEquals(
+            308.dp,
+            StatsColumns.tableWidth(available, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN),
+        )
+    }
+
+    // ── Монотонность ─────────────────────────────────────────────────────────────
+
+    /**
+     * Крупнее системный шрифт — колонка не уже. Проверка ловит «починку» подгонкой под один
+     * масштаб: закреплённые 44 dp ровно ею и были.
+     */
+    @Test
+    fun `крупнее шрифт — колонка никогда не уже`() {
+        var previous = 0.dp
+        var scale = 0.8f
+        while (scale <= 2.0f) {
+            val column = StatsColumns.column(
+                StatsColumns.COUNT_DRAWN,
+                TypeMetrics.width("партий", MafiaType.micro, scale),
+            )
+            assertTrue(column >= previous, "масштаб $scale дал колонку уже предыдущего")
+            previous = column
+            scale += 0.05f
+        }
+    }
+
+    /** Шире содержимое — колонка не уже; шире колонки — таблица не уже. */
+    @Test
+    fun `шире содержимое — ни колонка, ни таблица не уже`() {
+        var previousColumn = 0.dp
+        var previousTable = 0.dp
+        (10..120).forEach { widest ->
+            val column = StatsColumns.column(StatsColumns.COUNT_DRAWN, widest.dp)
+            val table = StatsColumns.tableWidth(272.dp, column, StatsColumns.RATE_DRAWN)
+
+            assertTrue(column >= previousColumn, "на содержимом $widest dp колонка стала уже")
+            assertTrue(table >= previousTable, "на содержимом $widest dp таблица стала уже")
+            previousColumn = column
+            previousTable = table
+        }
+    }
+
+    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
+        assertTrue(
+            abs(actual.value - expected) < 0.05f,
+            "ожидалось $expected dp, получено ${actual.value} dp $hint",
+        )
+    }
+}
