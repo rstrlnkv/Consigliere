@@ -179,4 +179,56 @@ class NightResolverCheckTest {
         )
         assertEquals(RevealedInfo.OfFaction(Faction.BLACK), outcome.checks.single().revealed)
     }
+
+    /**
+     * Судья — единственная роль каталога, которая за одну ночь и смотрит роль, и снимает
+     * кого-то с завтрашнего суда. Обе половины обязаны доехать до исхода: без проверки он
+     * заступник, без щита — ясновидящий, который смотрит каждую ночь.
+     */
+    @Test
+    fun `the judge reads a role and shields a seat from tomorrow's vote`() {
+        val state = gameWith(listOf(BuiltInRoles.JUDGE, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.JUDGE, 0, seat(2)),
+                NightAction(seat(1), BuiltInRoles.JUDGE, 1, seat(3)),
+            ),
+        )
+
+        assertEquals(
+            listOf(CheckResult(seat(1), seat(2), RevealedInfo.OfRole(BuiltInRoles.MAFIA))),
+            outcome.checks,
+        )
+        assertEquals(setOf(seat(3)), outcome.voteProtected)
+    }
+
+    /** Коробка прямо пишет: иммунитет на голосовании судья может обеспечить и себе. */
+    @Test
+    fun `the judge may shield himself`() {
+        val state = gameWith(listOf(BuiltInRoles.JUDGE, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(NightAction(seat(1), BuiltInRoles.JUDGE, 1, seat(1))),
+        )
+
+        assertEquals(setOf(seat(1)), outcome.voteProtected)
+    }
+
+    @Test
+    fun `the box lawyer reads the exact role, like the don`() {
+        val state = gameWith(listOf(BuiltInRoles.LAWYER_CHECKER, BuiltInRoles.SHERIFF, BuiltInRoles.CIVILIAN))
+
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(NightAction(seat(1), BuiltInRoles.LAWYER_CHECKER, 0, seat(2))),
+        )
+
+        assertEquals(
+            listOf(CheckResult(seat(1), seat(2), RevealedInfo.OfRole(BuiltInRoles.SHERIFF))),
+            outcome.checks,
+        )
+    }
 }

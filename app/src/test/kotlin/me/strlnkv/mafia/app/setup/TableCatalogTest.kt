@@ -45,7 +45,7 @@ class TableCatalogTest {
     fun `the built-in roles are still there`() = runTest {
         val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository())
 
-        assertEquals(16, setup.catalog.all.size)
+        assertEquals(21, setup.catalog.all.size)
     }
 
     @Test

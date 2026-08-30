@@ -34,6 +34,46 @@ class NightResolverBlockTest {
         assertEquals(setOf(seat(2)), outcome.blocked, "блок случился, просто не помешал")
     }
 
+    /**
+     * Красотка — единственная роль каталога, чья одна заявка и снимает способность,
+     * и закрывает от смерти. Обе половины обязаны сработать за одну ночь: без блока
+     * она телохранитель, без защиты — путана.
+     */
+    @Test
+    fun `the beauty blocks and shields the same seat in one night`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.BEAUTY, BuiltInRoles.MAFIA, BuiltInRoles.SEER, BuiltInRoles.CIVILIAN)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.BEAUTY, 0, seat(3)),
+                NightAction(seat(1), BuiltInRoles.BEAUTY, 1, seat(3)),
+                NightAction(seat(3), BuiltInRoles.SEER, 0, seat(2)),
+                NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(3)),
+            ),
+        )
+
+        assertEquals(setOf(seat(3)), outcome.blocked, "выбранный красоткой этой ночью не ходит")
+        assertEquals(emptyList(), outcome.checks, "проверка ясновидящего снята блоком")
+        assertEquals(emptyList(), outcome.deaths, "и убит он тоже не был")
+        assertEquals(listOf(AttackAbsorbed(seat(3), seat(1))), outcome.absorbed)
+    }
+
+    @Test
+    fun `the thief blocks just like the courtesan`() {
+        val state = gameWith(listOf(BuiltInRoles.THIEF, BuiltInRoles.MANIAC, BuiltInRoles.CIVILIAN))
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.THIEF, 0, seat(2)),
+                NightAction(seat(2), BuiltInRoles.MANIAC, 0, seat(3)),
+            ),
+        )
+        assertEquals(emptyList(), outcome.deaths)
+        assertEquals(setOf(seat(2)), outcome.blocked)
+    }
+
     @Test
     fun `immune target ignores the block`() {
         val state = gameWith(listOf(BuiltInRoles.COURTESAN, BuiltInRoles.SILENT, BuiltInRoles.CIVILIAN))

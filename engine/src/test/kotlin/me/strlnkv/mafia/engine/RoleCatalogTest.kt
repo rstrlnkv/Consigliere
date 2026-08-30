@@ -11,8 +11,8 @@ class RoleCatalogTest {
     private val catalog = RoleCatalog.builtIn()
 
     @Test
-    fun `catalog has sixteen built-in roles`() {
-        assertEquals(16, catalog.all.size)
+    fun `catalog has twenty-one built-in roles`() {
+        assertEquals(21, catalog.all.size)
         assertTrue(catalog.all.all { it.builtIn })
     }
 
@@ -73,7 +73,7 @@ class RoleCatalogTest {
             builtIn = false,
         )
         val extended = catalog.withCustom(listOf(custom))
-        assertEquals(17, extended.all.size)
+        assertEquals(22, extended.all.size)
         assertEquals("Сторож", extended.role(RoleId("custom-guard")).name)
     }
 
@@ -91,6 +91,102 @@ class RoleCatalogTest {
         assertFailsWith<IllegalArgumentException> { catalog.withCustom(listOf(impostor)) }
         // Каталог не должен пострадать даже частично — встроенный шериф остаётся собой.
         assertTrue(catalog.role(BuiltInRoles.SHERIFF).builtIn)
+    }
+
+    /**
+     * Перекрытие — не подмена: встроенная роль остаётся в каталоге на своём месте, но
+     * с полями, которые ведущий ей задал. §8 обещает, что встроенную роль нельзя удалить,
+     * и обещание держится: перекрытие снимается, оригинал возвращается.
+     */
+    @Test
+    fun `an override replaces the built-in it names`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар", faction = Faction.BLACK)
+
+        val patched = catalog.withOverrides(listOf(mine))
+
+        assertEquals(21, patched.all.size, "перекрытие не добавляет роль, а замещает")
+        assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name)
+        assertEquals(Faction.BLACK, patched.role(BuiltInRoles.SHERIFF).faction)
+    }
+
+    @Test
+    fun `the catalog names the built-ins that were overridden`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")
+
+        assertEquals(emptySet(), catalog.overridden)
+        assertEquals(setOf(BuiltInRoles.SHERIFF), catalog.withOverrides(listOf(mine)).overridden)
+    }
+
+    @Test
+    fun `dropping the override brings the original back`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")
+        val patched = catalog.withOverrides(listOf(mine))
+
+        // Возврат — это сборка каталога без перекрытия, а не правка на месте: перекрытие
+        // живёт записью в базе, и снимается оно удалением записи.
+        val back = RoleCatalog.builtIn()
+        assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name)
+        assertEquals("Шериф", back.role(BuiltInRoles.SHERIFF).name)
+        assertEquals(emptySet(), back.overridden)
+    }
+
+    /**
+     * Перекрывать нечего — не то же, что «завести роль»: перекрытие называет встроенную
+     * роль, и если такой нет, зовущий ошибся. Молча превратить его в новую роль значило бы
+     * пустить в каталог роль, которую ведущий никогда не заводил.
+     */
+    @Test
+    fun `an override of nothing is refused`() {
+        val stray = Role(
+            id = RoleId("no-such-role"),
+            name = "Ниоткуда",
+            faction = Faction.RED,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 70,
+            builtIn = true,
+        )
+
+        assertFailsWith<IllegalArgumentException> { catalog.withOverrides(listOf(stray)) }
+    }
+
+    /** Перекрытие — послабление только для перекрытий: чужой идентификатор по-прежнему занят. */
+    @Test
+    fun `a custom role still cannot slip into a built-in id through an override`() {
+        val impostor = Role(
+            id = BuiltInRoles.SHERIFF,
+            name = "Не шериф",
+            faction = Faction.BLACK,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 1,
+            builtIn = false,
+        )
+        val patched = catalog.withOverrides(listOf(catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")))
+
+        assertFailsWith<IllegalArgumentException> { patched.withCustom(listOf(impostor)) }
+        assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name, "перекрытие не пострадало")
+    }
+
+    @Test
+    fun `custom roles survive an override alongside them`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")
+        val guard = Role(
+            id = RoleId("custom-guard"),
+            name = "Сторож",
+            faction = Faction.RED,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 90,
+            builtIn = false,
+        )
+
+        val full = catalog.withOverrides(listOf(mine)).withCustom(listOf(guard))
+
+        assertEquals(22, full.all.size)
+        assertEquals("Комиссар", full.role(BuiltInRoles.SHERIFF).name)
+        assertEquals("Сторож", full.role(RoleId("custom-guard")).name)
+        assertEquals(setOf(BuiltInRoles.SHERIFF), full.overridden, "своя роль перекрытием не считается")
     }
 
     @Test
@@ -114,18 +210,23 @@ class RoleCatalogTest {
     fun `every built-in role matches the reference table`() {
         val expected = listOf(
             "courtesan|Путана|BLACK|10|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "beauty|Красотка|RED|11|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null;PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "thief|Вор|BLACK|12|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "mafia|Мафия|BLACK|20|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
             "don|Дон|BLACK|21|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null;CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE",
             "godfather|Крёстный|BLACK|22|SHOWS_AS_RED|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
             "silent|Тихушник|BLACK|23|IMMUNE_TO_BLOCK|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
             "lawyer|Адвокат|BLACK|24|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "lawyer-checker|Адвокат (проверяет)|BLACK|25|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE",
             "maniac|Маньяк|NEUTRAL|30|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "sheriff|Шериф|RED|40|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,FACTION",
             "seer|Ясновидящий|RED|41|NONE|CHECK,SOLO,ONCE_PER_GAME,NOT_SELF,EXACT_ROLE",
+            "judge|Судья|RED|42|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE;PROTECT_VOTE,SOLO,EVERY_NIGHT,ANY_ALIVE,null",
             "doctor|Доктор|RED|50|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SAME_AS_LAST_NIGHT,null",
             "bodyguard|Телохранитель|RED|51|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "defender|Заступник|RED|52|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "gunman|Стрелок|RED|60|NONE|ATTACK,SOLO,ONCE_PER_GAME,NOT_SELF,null",
+            "sheriff-shooter|Шериф (стреляет)|RED|61|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "immortal|Бессмертный|RED|90|SURVIVES_FIRST_ATTACK|",
             "mayor|Мэр|RED|91|DOUBLE_VOTE|",
             "civilian|Мирный|RED|99|NONE|",
@@ -141,12 +242,15 @@ class RoleCatalogTest {
 
     @Test
     fun `only the roles that really decline carry a second name`() {
-        // Список закрытый и живёт здесь: у десяти из шестнадцати ролей второй формы нет
-        // навсегда, и «забыли заполнить» обязано отличаться от «заполнять нечего».
+        // Список закрытый и живёт здесь: у четырнадцати ролей из двадцати одной второй
+        // формы нет навсегда, и «забыли заполнить» обязано отличаться от «заполнять нечего».
+        // «Красотка» и «Судья» — как раз второй случай с разных сторон: первое имя уже
+        // женское, второе одинаково для обоих родов.
         assertEquals(
             mapOf(
                 "godfather" to "Крёстная",
                 "silent" to "Тихушница",
+                "thief" to "Воровка",
                 "seer" to "Ясновидящая",
                 "defender" to "Заступница",
                 "immortal" to "Бессмертная",
@@ -154,6 +258,93 @@ class RoleCatalogTest {
             ),
             catalog.all.filter { it.nameFeminine != null }.associate { it.id.value to it.nameFeminine },
         )
+    }
+
+    // ── Пять ролей из коробочной «Мафии» ─────────────────────────────────────────
+
+    /**
+     * Судья — первое у нас сочетание проверки на точную роль с защитой от голосования.
+     * Обе способности личные, и обе он подаёт каждую ночь.
+     */
+    @Test
+    fun `the judge looks at a role by night and takes one off the lynch by day`() {
+        val judge = catalog.role(BuiltInRoles.JUDGE)
+        assertEquals(Faction.RED, judge.faction)
+        assertEquals(2, judge.abilities.size)
+
+        val check = judge.abilities.single { it.action == ActionKind.CHECK }
+        assertEquals(Reveals.EXACT_ROLE, check.reveals)
+        assertEquals(Cadence.EVERY_NIGHT, check.cadence)
+
+        val shield = judge.abilities.single { it.action == ActionKind.PROTECT_VOTE }
+        assertEquals(Actor.SOLO, shield.actor)
+        // Коробка прямо пишет, что иммунитет судья может обеспечить и себе.
+        assertEquals(TargetRule.ANY_ALIVE, shield.target)
+    }
+
+    @Test
+    fun `the beauty blocks and shields the same seat`() {
+        val beauty = catalog.role(BuiltInRoles.BEAUTY)
+        assertEquals(Faction.RED, beauty.faction)
+        assertEquals(
+            listOf(ActionKind.BLOCK, ActionKind.PROTECT_NIGHT),
+            beauty.abilities.map { it.action },
+        )
+        assertTrue(beauty.abilities.all { it.actor == Actor.SOLO && it.cadence == Cadence.EVERY_NIGHT })
+        assertNull(beauty.nameFeminine, "имя уже женское, второй формы у него нет")
+    }
+
+    /** Тот же приём, что у путаны, но роль мафии: разные игры зовут одно по-разному. */
+    @Test
+    fun `the thief blocks exactly like the courtesan, on the other side of the table`() {
+        val thief = catalog.role(BuiltInRoles.THIEF)
+        val courtesan = catalog.role(BuiltInRoles.COURTESAN)
+        assertEquals(Faction.BLACK, thief.faction)
+        assertEquals(courtesan.abilities, thief.abilities)
+    }
+
+    /** Красный, стреляющий каждую ночь: от нашего стрелка отличается только `cadence`. */
+    @Test
+    fun `the box sheriff shoots every night, where ours checks`() {
+        val shooter = catalog.role(BuiltInRoles.SHERIFF_SHOOTER)
+        assertEquals(Faction.RED, shooter.faction)
+        val shot = shooter.abilities.single()
+        assertEquals(ActionKind.ATTACK, shot.action)
+        assertEquals(Actor.SOLO, shot.actor)
+        assertEquals(Cadence.EVERY_NIGHT, shot.cadence)
+
+        assertEquals(ActionKind.CHECK, catalog.role(BuiltInRoles.SHERIFF).abilities.single().action)
+        assertEquals(
+            Cadence.ONCE_PER_GAME,
+            catalog.role(BuiltInRoles.GUNMAN).abilities.single().cadence,
+            "наш стрелок стреляет раз за партию — в этом вся разница",
+        )
+    }
+
+    @Test
+    fun `the box lawyer checks the exact role, where ours shields from the vote`() {
+        val checker = catalog.role(BuiltInRoles.LAWYER_CHECKER)
+        assertEquals(Faction.BLACK, checker.faction)
+        val check = checker.abilities.single()
+        assertEquals(ActionKind.CHECK, check.action)
+        assertEquals(Reveals.EXACT_ROLE, check.reveals)
+
+        assertEquals(ActionKind.PROTECT_VOTE, catalog.role(BuiltInRoles.LAWYER).abilities.single().action)
+    }
+
+    /**
+     * Десятки задают стадию, единицы — место внутри неё. Роль, вставшая в конец, будила бы
+     * ведущего не в свой черёд: блокировка обязана идти до всех, проверки — до защит.
+     */
+    @Test
+    fun `the new roles stand in their own stage, not at the end of the queue`() {
+        fun stage(id: RoleId) = catalog.role(id).wakeOrder / 10
+
+        assertEquals(stage(BuiltInRoles.COURTESAN), stage(BuiltInRoles.BEAUTY), "красотка блокирует")
+        assertEquals(stage(BuiltInRoles.COURTESAN), stage(BuiltInRoles.THIEF), "вор блокирует")
+        assertEquals(stage(BuiltInRoles.MAFIA), stage(BuiltInRoles.LAWYER_CHECKER), "адвокат — роль мафии")
+        assertEquals(stage(BuiltInRoles.SHERIFF), stage(BuiltInRoles.JUDGE), "судья проверяет")
+        assertEquals(stage(BuiltInRoles.GUNMAN), stage(BuiltInRoles.SHERIFF_SHOOTER), "стреляющие идут последними")
     }
 
     @Test

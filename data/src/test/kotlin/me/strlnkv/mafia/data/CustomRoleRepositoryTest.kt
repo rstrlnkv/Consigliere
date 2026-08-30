@@ -15,6 +15,7 @@ import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Priority
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.TargetRule
 import kotlin.test.assertEquals
@@ -59,14 +60,14 @@ class CustomRoleRepositoryTest {
         repo.save(guard)
 
         val catalog = repo.catalog()
-        assertEquals(17, catalog.all.size)
+        assertEquals(22, catalog.all.size)
         assertEquals("Сторож", catalog.role(RoleId("guard")).name)
         assertEquals("Шериф", catalog.role(BuiltInRoles.SHERIFF).name)
     }
 
     @Test
     fun `an empty club still gets the built-in catalog`() = runTest {
-        assertEquals(16, repo().catalog().all.size)
+        assertEquals(21, repo().catalog().all.size)
     }
 
     @Test
@@ -94,12 +95,71 @@ class CustomRoleRepositoryTest {
         assertFailsWith<IllegalArgumentException> { repo().save(guard.copy(id = BuiltInRoles.SHERIFF)) }
     }
 
+    /**
+     * `builtIn = true` у сохраняемой роли значит ровно одно: это перекрытие встроенной.
+     * Роль со свободным идентификатором перекрывать нечего — отказ, а не тихое понижение
+     * флага: иначе «я правлю встроенного шерифа» и «я завожу свою роль» стали бы одним
+     * и тем же вызовом, и ошибиться экраном стало бы невозможно заметить.
+     */
     @Test
-    fun `a saved role is never built-in, whatever the caller claims`() = runTest {
-        val repo = repo()
-        repo.save(guard.copy(builtIn = true))
+    fun `an override of a free id is refused`() = runTest {
+        assertFailsWith<IllegalArgumentException> { repo().save(guard.copy(builtIn = true)) }
+    }
 
-        assertTrue(repo.observeAll().first().none { it.builtIn })
+    @Test
+    fun `editing a built-in role overrides it in the catalog`() = runTest {
+        val repo = repo()
+        val sheriff = RoleCatalog.builtIn().role(BuiltInRoles.SHERIFF)
+
+        repo.save(sheriff.copy(name = "Комиссар", faction = Faction.BLACK))
+
+        val catalog = repo.catalog()
+        assertEquals(21, catalog.all.size, "перекрытие не заводит лишнюю роль")
+        assertEquals("Комиссар", catalog.role(BuiltInRoles.SHERIFF).name)
+        assertEquals(Faction.BLACK, catalog.role(BuiltInRoles.SHERIFF).faction)
+        assertEquals(setOf(BuiltInRoles.SHERIFF), catalog.overridden)
+        assertTrue(catalog.role(BuiltInRoles.SHERIFF).builtIn, "перекрытая роль остаётся встроенной")
+    }
+
+    /**
+     * §8 обещает, что встроенную роль нельзя удалить. Обещание держится не запретом
+     * на правку, а возвратом: снял перекрытие — получил исходную роль обратно.
+     */
+    @Test
+    fun `deleting the override brings the built-in role back`() = runTest {
+        val repo = repo()
+        val sheriff = RoleCatalog.builtIn().role(BuiltInRoles.SHERIFF)
+        repo.save(sheriff.copy(name = "Комиссар", faction = Faction.BLACK))
+
+        repo.delete(BuiltInRoles.SHERIFF)
+
+        val catalog = repo.catalog()
+        assertEquals(sheriff, catalog.role(BuiltInRoles.SHERIFF))
+        assertEquals(emptySet(), catalog.overridden)
+        assertTrue(repo.observeAll().first().isEmpty(), "запись перекрытия снята вместе с ним")
+    }
+
+    @Test
+    fun `an override that breaks the engine is refused like any other role`() = runTest {
+        val sheriff = RoleCatalog.builtIn().role(BuiltInRoles.SHERIFF)
+        val broken = sheriff.copy(abilities = listOf(sheriff.abilities.single().copy(reveals = null)))
+
+        assertFailsWith<IllegalArgumentException> { repo().save(broken) }
+    }
+
+    /**
+     * Перекрытие роли, которую убрала следующая сборка, ведёт себя как спорная запись:
+     * каталог его не берёт и не падает, а запись остаётся у ведущего в списке.
+     */
+    @Test
+    fun `an override left without its built-in role degrades the catalog rather than bricking it`() = runTest {
+        val db = testDatabase()
+        val orphan = guard.copy(id = RoleId("role-from-a-future-build"), builtIn = true)
+        db.customRoles().upsert(CustomRoleEntity(orphan.id.value, RoleJson.encode(orphan)))
+        val repo = RoomCustomRoleRepository(db.customRoles())
+
+        assertEquals(21, repo.catalog().all.size)
+        assertEquals(listOf("role-from-a-future-build"), repo.observeAll().first().map { it.id.value })
     }
 
     @Test
@@ -108,7 +168,7 @@ class CustomRoleRepositoryTest {
         repo.save(guard)
         repo.delete(RoleId("guard"))
 
-        assertEquals(16, repo.catalog().all.size)
+        assertEquals(21, repo.catalog().all.size)
     }
 
     @Test
@@ -163,7 +223,7 @@ class CustomRoleRepositoryTest {
         val repo = RoomCustomRoleRepository(db.customRoles())
         repo.save(guard)
 
-        assertEquals(17, repo.catalog().all.size, "16 встроенных плюс одна читаемая самодельная")
+        assertEquals(22, repo.catalog().all.size, "21 встроенная плюс одна читаемая самодельная")
     }
 
     /**
@@ -186,7 +246,7 @@ class CustomRoleRepositoryTest {
 
         val catalog = repo.catalog()
 
-        assertEquals(16, catalog.all.size, "спорная роль не играет, но и каталога не отменяет")
+        assertEquals(21, catalog.all.size, "спорная роль не играет, но и каталога не отменяет")
         assertEquals("Шериф", catalog.role(BuiltInRoles.SHERIFF).name, "встроенная роль выигрывает")
     }
 

@@ -87,4 +87,26 @@ class NightSummaryTest {
         assertTrue(line.contains("Маньяк"), "одиночного убийцу разбор называет ролью: $line")
         assertEquals(listOf("2"), numbersIn(line), "в строке допустим только номер погибшего: $line")
     }
+
+    /**
+     * Красный, стреляющий каждую ночь, — новая для каталога механика, и разбор обязан
+     * назвать его так же, как маньяка: своей ролью. Заявка одиночная, рука настоящая.
+     */
+    @Test
+    fun `a red who shoots every night is named in the breakdown by his role`() {
+        val players = listOf(
+            PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF_SHOOTER),
+            PlayerState(SeatNo(2), "Боря", roleId = BuiltInRoles.MAFIA),
+            PlayerState(SeatNo(3), "Вова", roleId = BuiltInRoles.CIVILIAN),
+        )
+        val actions = listOf(attack(1, BuiltInRoles.SHERIFF_SHOOTER, target = 2))
+        val line = deathLine(
+            quietOutcome(listOf(Death(SeatNo(2), DeathCause.NIGHT_ATTACK, by = SeatNo(1)))),
+            actions,
+            players,
+        )
+
+        assertTrue(line.contains("Шериф (стреляет)"), "стрелявшего надо назвать ролью: $line")
+        assertEquals(listOf("2"), numbersIn(line), "номер в строке только у погибшего: $line")
+    }
 }

@@ -27,7 +27,7 @@ class DataModuleTest {
         // Утверждение «ровно один игрок» держалось бы только на порядке методов JUnit,
         // то есть на хеше имени — переименуй тест, и он начнёт падать.
         assertTrue(data.players.observeAll().first().any { it.name == "Аня" })
-        assertEquals(16, data.customRoles.catalog().all.size)
+        assertEquals(21, data.customRoles.catalog().all.size)
         assertEquals(10, data.settings.observe().first().lastPlayerCount)
     }
 

@@ -7,9 +7,23 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.RoleValidator
 
+/**
+ * Библиотека ролей ведущего. Хранит две разные вещи под одной крышей, и различает их
+ * по `Role.builtIn` сохраняемой роли:
+ *
+ * - `builtIn = false` — своя роль. Её идентификатор обязан быть свободен.
+ * - `builtIn = true` — **перекрытие** встроенной: та же роль, поправленная ведущим.
+ *   Идентификатор обязан принадлежать встроенной роли, иначе перекрывать нечего.
+ *
+ * Флаг — заявленное намерение, а не подсказка. Без него «правлю встроенного шерифа»
+ * и «завожу свою роль, случайно назвав её sheriff» были бы одним вызовом, и вторая
+ * однажды молча заместила бы первую.
+ */
 interface CustomRoleRepository {
     fun observeAll(): Flow<List<Role>>
     suspend fun save(role: Role)
+
+    /** Своя роль удаляется совсем; перекрытие снимается, и встроенная роль возвращается. */
     suspend fun delete(id: RoleId)
 
     /**
@@ -26,17 +40,32 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
 
     override fun observeAll(): Flow<List<Role>> = dao.observeAll().map { rows -> rows.mapNotNull(::decodeOrNull) }
 
+    /**
+     * Перекрытие и конфликт разводятся здесь, один раз и явно.
+     *
+     * `builtIn = true` — ведущий открыл встроенную роль и поправил её: идентификатор
+     * обязан принадлежать встроенной роли. `builtIn = false` — своя роль: идентификатор
+     * обязан быть свободен, как и раньше. Смешать эти два случая одним послаблением
+     * значило бы разрешить чужой роли занять место встроенной по совпадению имени.
+     */
     override suspend fun save(role: Role) {
         // Роль, которую движок не выразит, не должна доживать до стола: RosterValidator
         // поймает её при сборке состава, но лучше не пустить её в базу вовсе.
         val faults = RoleValidator.validate(role)
         require(faults.isEmpty()) { "Роль неисправна: $faults" }
-        require(!RoleCatalog.builtIn().contains(role.id)) {
-            "Идентификатор ${role.id.value} занят встроенной ролью"
+
+        val builtIn = RoleCatalog.builtIn().contains(role.id)
+        if (role.builtIn) {
+            require(builtIn) {
+                "Перекрывать нечего: встроенной роли ${role.id.value} нет"
+            }
+        } else {
+            require(!builtIn) {
+                "Идентификатор ${role.id.value} занят встроенной ролью"
+            }
         }
 
-        val stored = role.copy(builtIn = false)
-        dao.upsert(CustomRoleEntity(stored.id.value, RoleJson.encode(stored)))
+        dao.upsert(CustomRoleEntity(role.id.value, RoleJson.encode(role)))
     }
 
     override suspend fun delete(id: RoleId) = dao.delete(id.value)
@@ -46,10 +75,10 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
     /**
      * Спорную роль каталог отбрасывает, а не наследует её отказ.
      *
-     * `RoleCatalog.withCustom` бросает, когда самодельная роль заняла идентификатор
-     * встроенной, и правильно делает: §8 обещает, что встроенную роль нельзя подменить.
-     * Но отказ этот — про каталог, а не про экран. `save` такую роль сегодня не пустит;
-     * заведёт её будущая сборка, добавив встроенную роль с идентификатором, который
+     * `RoleCatalog.withCustom` бросает, когда **своя** роль заняла идентификатор
+     * встроенной, и правильно делает: заместить встроенную роль можно только заявленным
+     * перекрытием, а не совпадением имён. Но отказ этот — про каталог, а не про экран.
+     * `save` такую роль сегодня не пустит; заведёт её будущая сборка, добавив встроенную роль с идентификатором, который
      * ведущий уже занял своим. Тогда запись, давно лежащая в базе, начала бы ронять
      * «Новую партию» — единственную дорогу к столу, без обхода.
      *
@@ -59,7 +88,13 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
      */
     override suspend fun catalog(): RoleCatalog {
         val builtIn = RoleCatalog.builtIn()
-        return builtIn.withCustom(dao.all().mapNotNull(::decodeOrNull).filterNot { builtIn.contains(it.id) })
+        val stored = dao.all().mapNotNull(::decodeOrNull)
+        val (overrides, custom) = stored.partition { it.builtIn }
+        return builtIn
+            // Перекрытие, потерявшее свою встроенную роль (сборка её убрала), ведёт себя
+            // как спорная запись: не играет, но и каталога не отменяет.
+            .withOverrides(overrides.filter { builtIn.contains(it.id) })
+            .withCustom(custom.filterNot { builtIn.contains(it.id) })
     }
 
     /** Роль, записанную сборкой с незнакомой способностью, лучше не показать, чем не дать начать партию. */

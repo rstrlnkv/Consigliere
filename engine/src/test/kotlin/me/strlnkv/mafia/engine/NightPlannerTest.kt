@@ -228,4 +228,59 @@ class NightPlannerTest {
         val step = NightPlanner.plan(state, catalog).single { it.roleId == BuiltInRoles.SHERIFF }
         assertEquals(listOf(seat(2)), NightPlanner.allowedTargets(state, catalog, step, seat(1)))
     }
+
+    /**
+     * `EVERY_NIGHT` не тратится: шериф из коробки стреляет и вторую ночь. Наш стрелок
+     * на том же месте из плана исчезает — разница между ними ровно в `cadence`.
+     */
+    @Test
+    fun `a red who shoots every night is planned again the next night`() {
+        val start = gameWith(
+            listOf(
+                BuiltInRoles.SHERIFF_SHOOTER, BuiltInRoles.MAFIA,
+                BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN,
+            )
+        )
+        val shot = listOf(NightAction(seat(1), BuiltInRoles.SHERIFF_SHOOTER, 0, seat(3)))
+        val afterNight = GameReducer.reduce(start, GameEvent.NightResolved(1, shot, NightResolver.resolve(start, catalog, shot)), catalog)
+        val secondNight = GameReducer.reduce(afterNight, GameEvent.DayEnded(1), catalog)
+
+        assertTrue(NightPlanner.plan(secondNight, catalog).any { it.roleId == BuiltInRoles.SHERIFF_SHOOTER })
+    }
+
+    /**
+     * У красотки и судьи по две личных способности, и мастер ночи спрашивает каждую
+     * отдельно: «одна заявка, два следствия» модель не выражает, поэтому ведущий называет
+     * одно и то же место дважды. Пропасть ни один шаг не имеет права — иначе половина
+     * роли за столом просто не сработает.
+     */
+    @Test
+    fun `a role with two personal abilities gets a step for each`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.BEAUTY, BuiltInRoles.JUDGE, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
+        )
+
+        val plan = NightPlanner.plan(state, catalog)
+
+        assertEquals(
+            listOf(
+                BuiltInRoles.BEAUTY to 0,
+                BuiltInRoles.BEAUTY to 1,
+                BuiltInRoles.MAFIA to 0,
+                BuiltInRoles.JUDGE to 0,
+                BuiltInRoles.JUDGE to 1,
+            ),
+            plan.map { it.roleId to it.abilityIndex },
+        )
+    }
+
+    /** Себя судья закрыть может — коробка это прямо разрешает, и мастер ночи не мешает. */
+    @Test
+    fun `the judge may point at himself for the vote shield`() {
+        val state = gameWith(listOf(BuiltInRoles.JUDGE, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN))
+        val shield = NightPlanner.plan(state, catalog)
+            .single { it.roleId == BuiltInRoles.JUDGE && it.abilityIndex == 1 }
+
+        assertTrue(seat(1) in NightPlanner.allowedTargets(state, catalog, shield, seat(1)))
+    }
 }
