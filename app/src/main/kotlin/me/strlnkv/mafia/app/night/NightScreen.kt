@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,7 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
+import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -164,14 +166,22 @@ fun NightScreen(
 }
 
 /**
- * Шапка: лента фаз, реплика, подпись действия, вопрос — и воздух под ними.
+ * Шапка: лента фаз с кнопкой ширмы, реплика, подпись действия, вопрос — и воздух под ними.
  *
- * Ширма снимается смахиванием вниз по шапке, а не кнопкой (§9а). Причина в том, **когда**
- * её опускают: кто-то идёт за спиной, ведущий не смотрит на телефон, и по кнопке в этот
- * момент промахиваются. У жеста цели, в которую надо попасть, нет.
+ * **Ширма поднимается и кнопкой, и жестом, и кнопка здесь главнее.** Жест — смахивание вниз
+ * по шапке — хорош ровно тем, что у него нет цели, в которую надо попасть: кто-то идёт
+ * за спиной, ведущий не смотрит на телефон, и по кнопке в этот момент промахиваются.
+ * Но **жесту нельзя научиться, не зная о нём**, а на раздаче и голосовании ширму поднимают
+ * кнопкой «Скрыть» в верхнем углу. Одно действие, вызываемое по-разному на соседних экранах,
+ * в темноте стоит дороже, чем сэкономленное место, — поэтому кнопка стоит на всех трёх,
+ * а жест остаётся вторым способом для тех, кто его нашёл.
  *
  * Жест живёт на шапке, а не на всём экране, чтобы не спорить с сеткой и кнопками под ней:
  * вертикальное смахивание по плиткам означало бы «выбрал не то место», а это дороже.
+ *
+ * **Кнопка не стоила ритму ни одного dp**: она делит строку с лентой фаз, а не заводит свою.
+ * Лента и так уезжает за правый край и прокручивается — её ширина ничего не обещает, —
+ * а высота строки по-прежнему `fit.ribbon`, и сетка под шапкой не сдвинулась.
  */
 @Composable
 private fun Header(
@@ -190,11 +200,19 @@ private fun Header(
     ) {
         Spacer(Modifier.height(NightRhythm.TOP_PAD))
 
-        PhaseRibbon(
-            columns = columns,
-            singleRow = fit.ribbonSingleRow,
+        Row(
             modifier = Modifier.fillMaxWidth().height(fit.ribbon),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PhaseRibbon(
+                columns = columns,
+                singleRow = fit.ribbonSingleRow,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            // Поле 24 — то же, что у всей шапки; свои 12 кнопка добирает сама, и «Скрыть»
+            // встаёт от края ровно там же, где на раздаче и голосовании.
+            ShieldButton(onRaise = onRaiseShield, modifier = Modifier.padding(end = NightRhythm.SIDE_PAD))
+        }
 
         Spacer(Modifier.height(fit.gapAroundGroup))
 
