@@ -7,10 +7,13 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -22,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -263,4 +268,68 @@ fun MafiaOutlinedButton(
             )
         }
     }
+}
+
+/**
+ * Плавающая кнопка — **ровно одна на всё приложение**, в клубе игроков (§4).
+ *
+ * Живёт она здесь, а не в `club/`, по той же причине, по которой здесь живут остальные
+ * ступени: `FloatingActionButton` Material приезжает одной строкой импорта и приносит с собой
+ * чужие радиусы, чужую заливку и тень. Один файл имеет право её звать, и `ButtonRegistryTest`
+ * знает какой.
+ *
+ * **Тени нет, и это не забытый параметр.** В Material тень рисуется осветлением подложки,
+ * то есть стоит фотонов; §1 считает световой бюджет, и платить его за подъём кнопки, которая
+ * и так стоит поверх списка, нечем. `shadowElevation = 0` берётся вместе с `tonalElevation`:
+ * `FloatingActionButtonDefaults.elevation` задаёт обе величины одним числом.
+ *
+ * **Радиус не морфит.** §4 даёт FAB одно число — 16, — а не пару «покой → нажато», и вторая
+ * величина здесь была бы выдуманной. Отклик на нажатие остаётся тактильным: ripple гасит
+ * `MafiaTheme` (`LocalRippleConfiguration provides null`), а `MafiaIndication` отвечает
+ * щелчком в тот же кадр.
+ *
+ * Подпись [label] обязательна и называет действие словами: знак «+» экономит место
+ * на экране, а не смысл — то же правило, что у знака в строке списка.
+ */
+@Composable
+fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalMafiaColors.current
+
+    FloatingActionButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(MafiaFabSize.RADIUS),
+        containerColor = colors.text,
+        contentColor = colors.ground,
+        elevation = FloatingActionButtonDefaults.elevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+        ),
+        modifier = modifier.size(MafiaFabSize.SIDE).semantics { contentDescription = label },
+    ) {
+        // Знак, а не иконка: «+» — та же типографика, что «+» в строке списка. Системных
+        // иконок в приложении нет ни одной, и заводить их ради одной кнопки незачем.
+        //
+        // Кегль следует размеру кнопки, а не текстовой шкале, — как у всех остальных
+        // ступеней (§3). 26 по макету §02; вес — обычный, потому что «+» это знак, а не
+        // подпись: полужирный плюс на 26 читается крестом.
+        Text(
+            text = RowSign.ADD.glyph,
+            style = MafiaType.body.copy(fontSize = MafiaFabSize.GLYPH, lineHeight = MafiaFabSize.GLYPH),
+        )
+    }
+}
+
+/** Размеры единственного FAB, §4: 56 dp, скругление 16, знак 26. */
+object MafiaFabSize {
+    val SIDE: Dp = 56.dp
+    val RADIUS: Dp = 16.dp
+    val GLYPH: TextUnit = 26.sp
+
+    /**
+     * Отступ от края экрана. Тот же, что поле экрана клуба: кнопка встаёт по правой границе
+     * списка, а не ближе к краю — иначе она читается как приклеенная к рамке телефона.
+     */
+    val INSET: Dp = 24.dp
 }
