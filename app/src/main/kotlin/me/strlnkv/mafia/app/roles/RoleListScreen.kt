@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
@@ -106,6 +107,10 @@ private fun RoleRow(
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Библиотека ролей — одна из трёх поверхностей, где знак роли вообще появляется
+            // (§5). Здесь его и учат: шестнадцать знаков рядом, и правило «примитив плюс
+            // модификатор» видно с одного взгляда, а не собирается по одной роли за партию.
+            RoleGlyph(role = role, modifier = Modifier.padding(end = 12.dp))
             Column(modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
                 Text(
                     text = role.name,
