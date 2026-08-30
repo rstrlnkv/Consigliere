@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.setup
 
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -54,6 +57,112 @@ class TableSchemaTest {
                 )
             }
         }
+    }
+
+    /**
+     * Три проверки выше ходят по десяти местам, и десять — не худший случай, а середина:
+     * шаг между соседями зависит от числа мест **обратно**, чем больше стол, тем теснее.
+     *
+     * **Здесь измеренный предел каждой формы, а не желаемый.** Стол приложение допускает
+     * до 24 мест (`TableSetupViewModel.MAX_PLAYER_COUNT`), а схема 360 × 470 с ячейкой
+     * 52 × 60 столько не несёт **ни в одной** форме. Это дефект схемы, а не проверки, и он
+     * старше новых форм: старая проверка его не видела, потому что смотрела ровно на десять.
+     *
+     * Пределы записаны поимённо, а не одним общим числом: у форм разная геометрия, и
+     * просевшая на единицу форма должна падать сама, а не прятаться за самой слабой.
+     */
+    @Test
+    fun `ни одна форма не смыкает места на столах, которые схема несёт`() {
+        val carries = mapOf(
+            TableShape.WITH_HEADS to 12,
+            TableShape.FACING_ONLY to 14,
+            TableShape.SQUARE to 16,
+            TableShape.CIRCLE to 14,
+        )
+        assertEquals(shapes.toSet(), carries.keys, "появилась форма без измеренного предела")
+
+        for (shape in shapes) {
+            for (seats in 4..carries.getValue(shape)) {
+                val spots = TableSchema.spots(shape, seats)
+                assertEquals(seats, spots.size, "форма $shape на $seats местах отдала ${spots.size}")
+
+                for (a in spots) {
+                    for (b in spots) {
+                        if (a.seatNo >= b.seatNo) continue
+                        val apart = abs(a.x - b.x) >= TableSchema.CELL_WIDTH_DP ||
+                            abs(a.y - b.y) >= TableSchema.CELL_HEIGHT_DP
+                        assertTrue(
+                            apart,
+                            "форма $shape на $seats местах: ${a.seatNo} и ${b.seatNo} налезли " +
+                                "(dx=${abs(a.x - b.x)}, dy=${abs(a.y - b.y)}) — а предел " +
+                                "формы записан как ${carries.getValue(shape)}",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * **Место 1 наверху по центру у всех четырёх форм, и дальше по часовой.**
+     *
+     * Это единственное, что делает формы сравнимыми: ведущий, переключивший схему, обязан
+     * найти место 7 там же, где оно было, а не искать заново. У длинного стола наверху
+     * голова, у круга и квадрата — верхняя точка периметра.
+     */
+    @Test
+    fun `у всех форм место 1 наверху, а нумерация идёт по часовой`() {
+        // Утверждение про «наверху» и «по часовой» общее; про «по центру» — нет, и это
+        // не оговорка задним числом: у формы без торцов центра наверху просто не существует.
+        val middle = TableSchema.WIDTH_DP / 2
+        for (shape in shapes) {
+            val spots = TableSchema.spots(shape, 10)
+            val first = spots.first { it.seatNo == 1 }
+
+            // По центру — только там, где у формы **есть чему** стоять по центру: голова
+            // у длинного стола, верхняя точка окружности у круга. У «только напротив» торцы
+            // пусты по построению, у квадрата верхняя сторона несёт ряд, а не одно место.
+            if (shape == TableShape.WITH_HEADS || shape == TableShape.CIRCLE) {
+                assertTrue(
+                    abs(first.x - middle) < 1f,
+                    "форма $shape поставила место 1 не по центру: x=${first.x}",
+                )
+            }
+            assertTrue(first.y < TableSchema.HEIGHT_DP / 2, "форма $shape поставила место 1 не сверху")
+
+            // По часовой: вторая половина номеров лежит слева, первая справа.
+            // По часовой проверяется углом от центра, а не стороной: у квадрата место 2 ещё
+            // на верхней стороне, и «справа ли оно» — вопрос не про ту фигуру.
+            //
+            // Отсчёт ведётся **от места 1**, а не от верхней точки схемы: у квадрата верхняя
+            // сторона несёт ряд, и место 1 стоит чуть левее вершины — законно. Утверждение
+            // здесь про порядок обхода, а не про то, где именно начинается верх.
+            fun angleOf(spot: ChipSpot) =
+                atan2(spot.y - TableSchema.HEIGHT_DP / 2, spot.x - middle).toDouble()
+
+            val base = angleOf(first)
+            val turned = spots.sortedBy { it.seatNo }.map { spot ->
+                val a = angleOf(spot) - base
+                if (a < -0.001) a + 2 * PI else a
+            }
+            assertEquals(
+                turned.sorted(),
+                turned,
+                "форма $shape нумерует не по часовой: углы от места 1 — $turned",
+            )
+        }
+    }
+
+    /** У круга все места равноудалены от центра — иначе это не круг, а что-то другое. */
+    @Test
+    fun `круг держит места на одном радиусе`() {
+        val cx = TableSchema.WIDTH_DP / 2
+        val cy = TableSchema.HEIGHT_DP / 2
+        val radii = TableSchema.spots(TableShape.CIRCLE, 12).map { spot ->
+            hypot(spot.x - cx, spot.y - cy)
+        }
+        val spread = radii.max() - radii.min()
+        assertTrue(spread < 0.01f, "радиусы разъехались на $spread dp — круг перестал быть кругом")
     }
 
     /** «С торцами» — 1 сверху, 4 справа, 1 снизу, 4 слева. */

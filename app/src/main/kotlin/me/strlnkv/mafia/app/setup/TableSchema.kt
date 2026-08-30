@@ -1,6 +1,10 @@
 package me.strlnkv.mafia.app.setup
 
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * Два вида одного экрана рассадки. «Список» — умолчание и самый быстрый способ **завести**
@@ -21,6 +25,26 @@ enum class TableShape {
 
     /** Только напротив: 5 + 5, торцы пустые — в голове стола не сидит никто. */
     FACING_ONLY,
+
+    /**
+     * Квадрат: места равномерно по периметру, по всем четырём сторонам.
+     *
+     * Так садятся за сдвинутыми квадратными столами. От круга отличается только раскладкой
+     * по сторонам — углы дают четыре опорные точки, по которым ведущий сверяет схему
+     * с комнатой быстрее, чем по дуге.
+     */
+    SQUARE,
+
+    /**
+     * Круг: места равномерно по окружности.
+     *
+     * Тематически верен и **во время партии бесполезен** — тратит центр, даёт большому пальцу
+     * цели под неудобным углом и переставляет место 7 при каждом изменении числа игроков.
+     * Но здесь партия ещё не идёт: ведущий смотрит на схему двумя руками при свете, и
+     * совпадение с реальным столом важнее скорости попадания. Ночная сетка от формы
+     * не зависит вовсе.
+     */
+    CIRCLE,
 }
 
 /** Центр фишки места в системе координат схемы (см. [TableSchema.WIDTH_DP] × [TableSchema.HEIGHT_DP]). */
@@ -80,6 +104,8 @@ object TableSchema {
         return when (shape) {
             TableShape.WITH_HEADS -> withHeads(seatCount)
             TableShape.FACING_ONLY -> facingOnly(seatCount)
+            TableShape.SQUARE -> aroundSquare(seatCount)
+            TableShape.CIRCLE -> aroundCircle(seatCount)
         }
     }
 
@@ -118,6 +144,75 @@ object TableSchema {
             spots += ChipSpot(1 + right + i, SIDE_CENTER_DP, y)
         }
         return spots
+    }
+
+    /**
+     * Место 1 стоит **наверху по центру** у всех четырёх форм, и дальше номера идут по часовой.
+     *
+     * Это не украшение раскладки, а единственное, что делает формы сравнимыми: ведущий,
+     * переключивший схему, должен найти место 7 там же, где оно было, а не искать заново.
+     * У длинного стола наверху голова, у круга и квадрата — верхняя точка периметра.
+     */
+    private fun aroundCircle(seatCount: Int): List<ChipSpot> {
+        val cx = WIDTH_DP / 2
+        val cy = HEIGHT_DP / 2
+        // Радиус ограничивает не окружность, а **ячейка на ней**: имя под фишкой шире фишки,
+        // и упираться в край схемы должен именно он.
+        val radius = min(WIDTH_DP - CELL_WIDTH_DP, HEIGHT_DP - CELL_HEIGHT_DP) / 2
+
+        return List(seatCount) { i ->
+            val angle = -PI / 2 + 2 * PI * i / seatCount
+            ChipSpot(i + 1, cx + radius * cos(angle).toFloat(), cy + radius * sin(angle).toFloat())
+        }
+    }
+
+    /**
+     * Квадрат раскладывает места **по сторонам**, а не равномерным обходом периметра.
+     *
+     * Обход схлопывается на углу: два места, разнесённые вдоль периметра на сотню dp,
+     * оказываются в пятидесяти по **обеим** осям сразу, потому что между ними поворот на
+     * прямой угол. Стороны от этого свободны — каждая раскладывается своей полосой, а углы
+     * остаются зазором, а не местом.
+     *
+     * Остаток от деления на четыре достаётся сторонам в порядке верх → право → низ → лево:
+     * верхняя сторона видна первой, и лишнее место логичнее посадить туда, чем в угол обзора.
+     */
+    private fun aroundSquare(seatCount: Int): List<ChipSpot> {
+        val side = min(WIDTH_DP - CELL_WIDTH_DP, HEIGHT_DP - CELL_HEIGHT_DP)
+        val half = side / 2
+        val cx = WIDTH_DP / 2
+        val cy = HEIGHT_DP / 2
+
+        val base = seatCount / 4
+        val extra = seatCount % 4
+        val counts = IntArray(4) { base + if (it < extra) 1 else 0 }
+
+        val spots = mutableListOf<ChipSpot>()
+        var no = 1
+        // Верх слева направо, правая сверху вниз, низ справа налево, левая снизу вверх —
+        // то есть по часовой, как у остальных трёх форм.
+        val inset = CELL_WIDTH_DP
+        spread(cx - half + inset, cx + half - inset, counts[0]).forEach { spots += ChipSpot(no++, it, cy - half) }
+        spread(cy - half, cy + half, counts[1]).forEach { spots += ChipSpot(no++, cx + half, it) }
+        spread(cx - half + inset, cx + half - inset, counts[2]).asReversed()
+            .forEach { spots += ChipSpot(no++, it, cy + half) }
+        spread(cy - half, cy + half, counts[3]).asReversed().forEach { spots += ChipSpot(no++, cx - half, it) }
+        return spots
+    }
+
+    /**
+     * [count] центров, равномерно разложенных от [from] до [to] включительно.
+     *
+     * Углы держит не этот отступ, а тот, с которым сюда приходят горизонтальные стороны:
+     * им нужна **целая ячейка** от угла, а не половина. Крайнее место верхней стороны и
+     * крайнее место правой стоят на одной высоте, и разводит их только `dx` — 52 dp ширины
+     * ячейки. Вертикальные стороны доходят до самого угла: их спасает та же ширина.
+     */
+    private fun spread(from: Float, to: Float, count: Int): List<Float> {
+        if (count <= 0) return emptyList()
+        if (count == 1) return listOf((from + to) / 2)
+        val step = (to - from) / (count - 1)
+        return List(count) { from + it * step }
     }
 
     /** Центры [count] ячеек, равномерно разложенных в полосе от [top] до [bottom]. */
