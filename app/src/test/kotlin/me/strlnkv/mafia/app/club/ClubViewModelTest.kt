@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.data.Gender
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -143,5 +144,32 @@ class ClubViewModelTest {
 
         assertEquals(2, vm.state.value.players.size, "тёзки допустимы")
         assertEquals(2, vm.state.value.players.map { it.id }.distinct().size, "и различаются по id")
+    }
+
+    /**
+     * «Пусто» и «ещё не читали» — разные вещи, и различить их обязан не экран, а состояние:
+     * без этого пустой клуб первого запуска и мигание перед приходом списка выглядят
+     * одинаково, а на первый ведущему надо ответить словами, на второе — молчанием.
+     */
+    @Test
+    fun `an empty club is told apart from a club not read yet`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+
+        assertFalse(vm.state.value.loaded, "до чтения репозитория экран ещё ничего не знает")
+
+        vm.refresh()
+
+        assertTrue(vm.state.value.loaded, "клуб прочитан — и он правда пуст")
+        assertTrue(vm.state.value.players.isEmpty())
+    }
+
+    @Test
+    fun `a club that got its first player is loaded and not empty`() = runTest {
+        val vm = ClubViewModel(FakePlayerRepository())
+
+        vm.add("Глеб")
+
+        assertTrue(vm.state.value.loaded)
+        assertEquals(1, vm.state.value.players.size)
     }
 }

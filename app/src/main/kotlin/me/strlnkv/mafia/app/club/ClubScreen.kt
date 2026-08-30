@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.club
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,9 @@ import me.strlnkv.mafia.data.Gender
  * Заведение и правка — одна и та же карточка: имя, короткое имя за столом, вторая форма имени
  * и род. Отдельного «переименовать» больше нет — короткое имя и падеж живут рядом с именем,
  * и открывать их по разным дверям значило бы прятать половину человека.
+ *
+ * Пустой клуб отвечает словами, а не пустотой: это первый экран нового ведущего,
+ * и молчащая белая полоса на нём читается как поломка приложения.
  */
 @Composable
 fun ClubScreen(
@@ -68,15 +72,40 @@ fun ClubScreen(
             )
         }
 
-        LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
-            items(state.players, key = { it.id }) { player ->
-                ClubPlayerRow(
-                    player = player,
-                    onEdit = { editing = player },
-                    onRetire = { onRetire(player.id) },
-                    onUnretire = { onUnretire(player.id) },
+        // Пустой клуб — первое, что видит новый ведущий, и молчащая пустота на этом месте
+        // читается как поломка. Слов два, и вторые важнее первых: «Пока никого» само по себе
+        // оставляет человека гадать, обязателен ли клуб вообще. Он не обязателен —
+        // игрока можно завести прямо на рассадке, — но заполненный он окупается каждый вечер.
+        //
+        // Пока клуб не прочитан, здесь молчание: список, ещё не пришедший из базы,
+        // ничем не отличается от пустого, а ответ на него нужен другой — никакого.
+        when {
+            !state.loaded -> Unit
+
+            state.players.isEmpty() -> Column(
+                modifier = Modifier.padding(top = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(text = "Пока никого", style = MafiaType.question, color = MafiaColors.text)
+                Text(
+                    text = "Заведите тех, кто играет у вас за столом. Один раз — дальше они " +
+                        "будут в каждой партии: рассадка предложит их по именам, а статистика " +
+                        "начнёт считать, кого давно не звали.",
+                    style = MafiaType.body,
+                    color = MafiaColors.textDim,
                 )
-                HorizontalDivider(color = MafiaColors.hairline)
+            }
+
+            else -> LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
+                items(state.players, key = { it.id }) { player ->
+                    ClubPlayerRow(
+                        player = player,
+                        onEdit = { editing = player },
+                        onRetire = { onRetire(player.id) },
+                        onUnretire = { onUnretire(player.id) },
+                    )
+                    HorizontalDivider(color = MafiaColors.hairline)
+                }
             }
         }
     }

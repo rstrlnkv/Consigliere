@@ -10,6 +10,12 @@ import me.strlnkv.mafia.data.PlayerRepository
 data class ClubUiState(
     val players: List<ClubPlayer> = emptyList(),
     val error: String? = null,
+    /**
+     * false — клуб ещё не читали. Пустой клуб и непрочитанный клуб выглядят одинаково,
+     * а отвечать на них надо по-разному: на первый — словами о том, зачем его заполнять,
+     * на второй — молчанием до прихода списка.
+     */
+    val loaded: Boolean = false,
 )
 
 /**
@@ -30,7 +36,11 @@ class ClubViewModel(private val repository: PlayerRepository) {
     val state: StateFlow<ClubUiState> = _state
 
     suspend fun refresh() {
-        _state.value = _state.value.copy(players = repository.observeAll().first(), error = null)
+        _state.value = _state.value.copy(
+            players = repository.observeAll().first(),
+            error = null,
+            loaded = true,
+        )
     }
 
     suspend fun add(
