@@ -65,6 +65,21 @@ class SettingsRepositoryTest {
         )
     }
 
+    /**
+     * Предел системного масштаба шрифта объявляется вслух, и ответ ведущего обязан пережить
+     * закрытие приложения: спрашивать про него на каждом запуске — то же самое, что не
+     * спрашивать вовсе.
+     */
+    @Test
+    fun `the answer about the system font scale survives a new repository`() = runTest {
+        val file = tempFile()
+        assertEquals(false, onSettings(file) { it.observe().first() }.ignoreSystemFontScaleInGame)
+
+        onSettings(file) { it.update { current -> current.copy(ignoreSystemFontScaleInGame = true) } }
+
+        assertEquals(true, onSettings(file) { it.observe().first() }.ignoreSystemFontScaleInGame)
+    }
+
     @Test
     fun `an update survives a new repository over the same file`() = runTest {
         val file = tempFile()

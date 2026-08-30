@@ -11,6 +11,14 @@ data class HostSettings(
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
     val keepScreenOn: Boolean = true,
+    /**
+     * Разрешает мастеру ночи, раздаче и голосованию игнорировать системный масштаб шрифта.
+     *
+     * Закреплённые слоты игровых экранов заданы в dp, а текст в них — в sp: реплика 34 sp
+     * требует 76 dp при масштабе 1.0 и 98 при 1.3. Приложение объявляет этот предел вслух
+     * одним переключателем вместо того, чтобы молча резать строку.
+     */
+    val ignoreSystemFontScaleInGame: Boolean = false,
     /** Последний собранный состав стола — самое утомительное, что вбивают заново каждую партию. */
     val lastRoster: Map<RoleId, Int> = emptyMap(),
 )

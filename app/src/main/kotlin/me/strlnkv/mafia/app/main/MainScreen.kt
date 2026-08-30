@@ -22,8 +22,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Главный экран — из §7 спеки в списке «намеренно простых»: шесть кнопок столбцом,
- * две выключены. Опознаваемость приложения живёт не здесь.
+ * Главный экран — из §7 спеки в списке «намеренно простых»: кнопки столбцом.
+ * Опознаваемость приложения живёт не здесь.
  *
  * Главное на экране — не «новая партия», а «продолжить»: если приложение убили посреди
  * ночи, ведущий должен вернуться туда же, а не собирать стол заново.
@@ -37,6 +37,7 @@ fun MainScreen(
     onArchive: () -> Unit,
     onStats: () -> Unit,
     onRoles: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -64,6 +65,7 @@ fun MainScreen(
             MainMenuButton(title = "Архив", onClick = onArchive)
             MainMenuButton(title = "Статистика", onClick = onStats)
             MainMenuButton(title = "Роли", onClick = onRoles)
+            MainMenuButton(title = "Настройки", onClick = onSettings)
         }
 
         state.error?.let { message ->

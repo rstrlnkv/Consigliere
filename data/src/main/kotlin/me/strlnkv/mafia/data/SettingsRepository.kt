@@ -51,6 +51,7 @@ internal class DataStoreSettingsRepository(
     private val noFirstVote = booleanPreferencesKey("first_day_no_vote")
     private val raiseAll = booleanPreferencesKey("raise_all_on_tie")
     private val keepScreenOn = booleanPreferencesKey("keep_screen_on")
+    private val ignoreFontScale = booleanPreferencesKey("ignore_system_font_scale_in_game")
     private val lastRoster = stringPreferencesKey("last_roster")
 
     override fun observe(): Flow<HostSettings> = store.data.map(::toHostSettings)
@@ -72,6 +73,7 @@ internal class DataStoreSettingsRepository(
             firstDayNoVote = prefs[noFirstVote] ?: defaults.firstDayNoVote,
             raiseAllOnTie = prefs[raiseAll] ?: defaults.raiseAllOnTie,
             keepScreenOn = prefs[keepScreenOn] ?: defaults.keepScreenOn,
+            ignoreSystemFontScaleInGame = prefs[ignoreFontScale] ?: defaults.ignoreSystemFontScaleInGame,
             // Испорченный или записанный будущей сборкой ростер — не повод уронить настройки:
             // они и так регенерируются (9.2), лучше начать пресет заново, чем упасть.
             lastRoster = prefs[lastRoster]?.let { runCatching { RosterJson.decode(it) }.getOrNull() }
@@ -86,6 +88,7 @@ internal class DataStoreSettingsRepository(
         prefs[noFirstVote] = settings.firstDayNoVote
         prefs[raiseAll] = settings.raiseAllOnTie
         prefs[keepScreenOn] = settings.keepScreenOn
+        prefs[ignoreFontScale] = settings.ignoreSystemFontScaleInGame
         prefs[lastRoster] = RosterJson.encode(settings.lastRoster)
     }
 }

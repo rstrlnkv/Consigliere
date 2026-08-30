@@ -43,6 +43,8 @@ import me.strlnkv.mafia.app.over.GameOverScreen
 import me.strlnkv.mafia.app.roles.RoleEditorScreen
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
+import me.strlnkv.mafia.app.settings.SettingsScreen
+import me.strlnkv.mafia.app.settings.SettingsViewModel
 import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
@@ -81,6 +83,7 @@ fun MafiaApp(data: MafiaData) {
     val archiveViewModel = remember { ArchiveViewModel(data.archive) }
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
+    val settingsViewModel = remember { SettingsViewModel(data.settings) }
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
     var gameCard by remember { mutableStateOf<GameCard?>(null) }
@@ -202,6 +205,22 @@ fun MafiaApp(data: MafiaData) {
                         onArchive = { appState = appState.go(Screen.Archive) },
                         onStats = { appState = appState.go(Screen.Stats) },
                         onRoles = { appState = appState.go(Screen.Roles) },
+                        onSettings = { appState = appState.go(Screen.Settings) },
+                    )
+                }
+
+                Screen.Settings -> {
+                    // `null` до первого значения с диска: строки, нарисованные умолчаниями
+                    // и переставленные через кадр, показали бы ведущему чужие ответы.
+                    val hostSettings by settingsViewModel.state.collectAsStateWithLifecycle(initialValue = null)
+
+                    SettingsScreen(
+                        settings = hostSettings,
+                        onKeepScreenOnChange = { on -> scope.launch { settingsViewModel.setKeepScreenOn(on) } },
+                        onIgnoreSystemFontScaleChange = { on ->
+                            scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(on) }
+                        },
+                        onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
                     )
                 }
 
