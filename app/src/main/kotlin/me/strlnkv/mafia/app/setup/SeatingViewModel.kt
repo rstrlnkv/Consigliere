@@ -42,6 +42,33 @@ data class SeatingUiState(
 
     /** Число рассаженных должно совпасть с составом из настройки стола, иначе «дальше» закрыта. */
     val canProceed: Boolean get() = requiredCount > 0 && seatedCount == requiredCount
+
+    /**
+     * Формы, которыми схема несёт **этот** стол, в порядке переключателя. Пусто — вида «Стол»
+     * на таком столе нет.
+     *
+     * Схема 360 × 470 несёт 12 мест «с торцами» и 14 «только напротив», а стол собирается до
+     * 24 ([TableSetupViewModel.MAX_PLAYER_COUNT]). Выше предела соседние ячейки расходятся
+     * меньше чем на ячейку, то есть имя под одной фишкой наезжает на соседнюю.
+     *
+     * **Это заглушка, а не правило.** Пока раскладка на больших столах не решена, ведущему
+     * с пятнадцатью игроками честнее не показывать схему вовсе, чем показать сомкнувшуюся.
+     * Решится раскладка — отсюда уйдёт всё, кроме списка форм.
+     */
+    val tableShapes: List<TableShape> get() = TableShape.OFFERED.filter { TableSchema.carries(it, slots.size) }
+
+    /** Есть ли на этом столе что показывать в виде «Стол». */
+    val canShowTable: Boolean get() = tableShapes.isNotEmpty()
+
+    /**
+     * Вид, который экран показывает **на самом деле**.
+     *
+     * Решение живёт здесь, а не в экране, чтобы у модели и у разметки не было двух разных
+     * мнений: состояние, собранное мимо [SeatingViewModel] — восстановлением или тестом, —
+     * тоже не должно уметь открыть схему, которой нет.
+     */
+    val shownView: SeatingView
+        get() = if (view == SeatingView.TABLE && !canShowTable) SeatingView.LIST else view
 }
 
 /**
@@ -56,6 +83,7 @@ class SeatingViewModel(requiredCount: Int) {
 
     var state: SeatingUiState by mutableStateOf(
         SeatingUiState(slots = List(requiredCount) { SeatSlot() }, requiredCount = requiredCount)
+            .let { fresh -> fresh.copy(shape = fresh.tableShapes.firstOrNull() ?: fresh.shape) }
     )
         private set
 
@@ -129,13 +157,26 @@ class SeatingViewModel(requiredCount: Int) {
         state = state.copy(slots = mutable, error = null)
     }
 
-    /** Переключение вида ничего не рассаживает заново: это две картинки одного стола. */
+    /**
+     * Переключение вида ничего не рассаживает заново: это две картинки одного стола.
+     *
+     * В вид «Стол» модель не встаёт, если схема этот стол не несёт
+     * ([SeatingUiState.canShowTable]): экран такой сегмент и не рисует, но запрет живёт здесь —
+     * иначе он держался бы только на том, что разметку никто не переписал.
+     */
     fun setView(view: SeatingView) {
+        if (view == SeatingView.TABLE && !state.canShowTable) return
         state = state.copy(view = view)
     }
 
-    /** Форма живёт только в виде «Стол» и людей не двигает — меняется рисунок, не рассадка. */
+    /**
+     * Форма живёт только в виде «Стол» и людей не двигает — меняется рисунок, не рассадка.
+     *
+     * Форму, которой схема этот стол не несёт, поставить нельзя: на тринадцати местах «с
+     * торцами» смыкает боковую колонку, и предлагать её не за что.
+     */
     fun setShape(shape: TableShape) {
+        if (shape !in state.tableShapes) return
         state = state.copy(shape = shape)
     }
 

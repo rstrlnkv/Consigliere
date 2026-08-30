@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
@@ -140,14 +141,24 @@ fun NightSummaryScreen(
                 }
             }
 
-            // Геометрия кнопок не тронута: залитая «Дальше» остаётся такой, какой была,
-            // и световой бюджет §2 под неё не пересчитывается здесь.
+            // Ступени §4 называют эти две кнопки поимённо: S — «отменить сведение ночи»,
+            // M — «Дальше». Залитая от перехода на лесенку **не изменилась в размере**:
+            // M это те же 56 dp, которые тут стояли своим числом. Значит и световой бюджет
+            // §2 под неё пересчитывать не нужно — владелец решил кнопку оставить.
             Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-                    Text("отменить сведение", style = MafiaType.label)
-                }
+                MafiaOutlinedButton(
+                    text = "отменить сведение",
+                    onClick = onCancel,
+                    size = MafiaButtonSize.S,
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(Modifier.width(12.dp))
-                Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) { Text("Дальше") }
+                MafiaButton(
+                    text = "Дальше",
+                    onClick = onContinue,
+                    size = MafiaButtonSize.M,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

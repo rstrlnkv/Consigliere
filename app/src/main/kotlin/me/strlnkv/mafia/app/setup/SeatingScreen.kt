@@ -108,11 +108,17 @@ fun SeatingScreen(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                Segmented(
-                    options = listOf(SeatingView.LIST to "Список", SeatingView.TABLE to "Стол"),
-                    selected = state.view,
-                    onSelect = onViewChange,
-                )
+                // Вид «Стол» предлагается только там, где схема этот стол несёт. На пятнадцати
+                // игроках переключателя нет вовсе, а не мёртвого сегмента: спрятанный контрол
+                // молчит, но мёртвый обещал бы, что схема появится, если что-то поправить, —
+                // а поправить нечего, схема таких столов пока не умеет.
+                if (state.canShowTable) {
+                    Segmented(
+                        options = listOf(SeatingView.LIST to "Список", SeatingView.TABLE to "Стол"),
+                        selected = state.shownView,
+                        onSelect = onViewChange,
+                    )
+                }
             }
 
             state.error?.let { message ->
@@ -125,13 +131,12 @@ fun SeatingScreen(
             }
 
             // Контрол стоит там, где кончается его власть: форма стола появляется только
-            // в виде «Стол» и исчезает вместе с ним.
-            if (state.view == SeatingView.TABLE) {
+            // в виде «Стол» и исчезает вместе с ним. По той же причине его нет, когда выбирать
+            // не из чего: на тринадцати местах схему несёт одна форма, и переключатель из
+            // одного сегмента — не выбор, а подпись.
+            if (state.shownView == SeatingView.TABLE && state.tableShapes.size > 1) {
                 Segmented(
-                    options = listOf(
-                        TableShape.WITH_HEADS to "С торцами",
-                        TableShape.FACING_ONLY to "Только напротив",
-                    ),
+                    options = state.tableShapes.map { it to shapeTitle(it) },
                     selected = state.shape,
                     onSelect = onShapeChange,
                     modifier = Modifier.padding(top = 12.dp),
@@ -145,7 +150,7 @@ fun SeatingScreen(
             // Мёртвая кнопка, когда сажать некого или некуда: пустых мест нет либо весь
             // клуб уже за столом. Мёртвый путь вперёд честнее кнопки, которая нажимается
             // и молчит.
-            if (state.view == SeatingView.LIST && clubPlayers.isNotEmpty()) {
+            if (state.shownView == SeatingView.LIST && clubPlayers.isNotEmpty()) {
                 MafiaOutlinedButton(
                     text = "Заполнить из клуба",
                     onClick = onFillFromClub,
@@ -160,7 +165,7 @@ fun SeatingScreen(
         // стола и по текущему системному масштабу.
         val seatColumn = rememberSeatColumn(state.slots.indices.map { it + 1 })
 
-        when (state.view) {
+        when (state.shownView) {
             SeatingView.LIST -> LazyColumn(
                 modifier = Modifier.weight(1f).padding(horizontal = 24.dp).padding(top = 16.dp),
             ) {
@@ -201,6 +206,17 @@ fun SeatingScreen(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
         )
     }
+}
+
+/**
+ * Подпись формы в переключателе. `when` без `else` намеренно: выпустят квадрат и круг —
+ * компилятор потребует их назвать, а не подставит молча пустую строку.
+ */
+private fun shapeTitle(shape: TableShape): String = when (shape) {
+    TableShape.WITH_HEADS -> "С торцами"
+    TableShape.FACING_ONLY -> "Только напротив"
+    TableShape.SQUARE -> "Квадрат"
+    TableShape.CIRCLE -> "Круг"
 }
 
 /**

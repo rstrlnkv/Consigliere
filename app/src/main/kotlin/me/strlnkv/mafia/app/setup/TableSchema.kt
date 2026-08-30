@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.setup
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.min
@@ -44,7 +45,21 @@ enum class TableShape {
      * совпадение с реальным столом важнее скорости попадания. Ночная сетка от формы
      * не зависит вовсе.
      */
-    CIRCLE,
+    CIRCLE;
+
+    companion object {
+        /**
+         * Формы, которые переключатель **предлагает** ведущему.
+         *
+         * Спека просит четыре («длинный с торцами или только напротив, квадрат, круг»), в
+         * переключателе стоят две: квадрат и круг описаны и посчитаны, но не выпущены. Список
+         * живёт здесь, а не в экране, потому что от него зависит не только подпись сегмента:
+         * вид «Стол» гасится по формам, которые ведущий **может выбрать**. Считай по всем
+         * четырём — и на пятнадцати местах схема осталась бы живой за счёт квадрата, до
+         * которого из интерфейса не дотянуться.
+         */
+        val OFFERED = listOf(WITH_HEADS, FACING_ONLY)
+    }
 }
 
 /** Центр фишки места в системе координат схемы (см. [TableSchema.WIDTH_DP] × [TableSchema.HEIGHT_DP]). */
@@ -107,6 +122,40 @@ object TableSchema {
             TableShape.SQUARE -> aroundSquare(seatCount)
             TableShape.CIRCLE -> aroundCircle(seatCount)
         }
+    }
+
+    /**
+     * Несёт ли схема стол на [seatCount] мест в форме [shape] — то есть расходятся ли ячейки
+     * мест и остаются ли они внутри 360 × 470.
+     *
+     * **Считается по самой раскладке, а не по записанному числу.** Записанный предел — это
+     * число, верное в день, когда его измерили, и не имеющее причины остаться верным: поменяй
+     * ячейку, поля или полосу — и экран продолжит открывать схему, на которой имена налезли
+     * друг на друга. Здесь тот же расчёт, которым предел меряет `TableSchemaTest`.
+     *
+     * «Расходятся» — это `>= CELL_WIDTH_DP` по X **или** `>= CELL_HEIGHT_DP` по Y: ячейкам
+     * хватает разойтись по одной оси. Порог включающий, и у квадрата он именно так и
+     * срабатывает — угловая пара стоит ровно на ширину ячейки, без единого dp запаса.
+     *
+     * Стола на ноль мест не бывает: пустая раскладка — не «несёт», а «нечего нести».
+     */
+    fun carries(shape: TableShape, seatCount: Int): Boolean {
+        if (seatCount <= 0) return false
+        val spots = spots(shape, seatCount)
+        if (spots.size != seatCount) return false
+
+        for (spot in spots) {
+            if (spot.x - CELL_WIDTH_DP / 2 < 0f || spot.x + CELL_WIDTH_DP / 2 > WIDTH_DP) return false
+            if (spot.y - CELL_HEIGHT_DP / 2 < 0f || spot.y + CELL_HEIGHT_DP / 2 > HEIGHT_DP) return false
+        }
+        for (i in spots.indices) {
+            for (j in i + 1 until spots.size) {
+                val a = spots[i]
+                val b = spots[j]
+                if (abs(a.x - b.x) < CELL_WIDTH_DP && abs(a.y - b.y) < CELL_HEIGHT_DP) return false
+            }
+        }
+        return true
     }
 
     private fun withHeads(seatCount: Int): List<ChipSpot> {

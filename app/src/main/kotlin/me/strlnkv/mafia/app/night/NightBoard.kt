@@ -14,15 +14,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.SeatNames
@@ -111,7 +112,9 @@ fun NightBoard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = "Доска · Ночь $night", style = MafiaType.cue, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
-                TextButton(onClick = onBack) { Text("Назад", style = MafiaType.label, color = LocalMafiaColors.current.textDim) }
+                // Тот же вид, что у «Назад» карточки партии: заголовочный возврат в приложении
+                // один, и второй его вид разошёлся бы с первым на первой же правке.
+                MafiaOutlinedButton(text = "Назад", onClick = onBack, size = MafiaButtonSize.XS)
             }
 
             // Столбец номера один на весь список и считается по самому широкому номеру
@@ -148,11 +151,16 @@ fun NightBoard(
 
                 item(key = "закончить ночь") {
                     Column(modifier = Modifier.padding(top = 24.dp, bottom = 24.dp)) {
-                        Button(
+                        // M — ступень §4 для «закончить ночь», названная там дословно, и те же
+                        // 56 dp, что стояли здесь своим числом. Недоступная кнопка теперь несёт
+                        // вид лесенки: волосяной контур без заливки, а не серую плиту.
+                        MafiaButton(
+                            text = "Закончить ночь",
                             onClick = onFinishNight,
                             enabled = finished,
-                            modifier = Modifier.fillMaxWidth().height(56.dp),
-                        ) { Text("Закончить ночь") }
+                            size = MafiaButtonSize.M,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
                         if (waitingFor != null) {
                             Text(

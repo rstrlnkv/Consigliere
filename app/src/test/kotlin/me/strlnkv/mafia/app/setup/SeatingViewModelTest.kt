@@ -378,4 +378,81 @@ class SeatingViewModelTest {
 
         assertNull(vm.state.error)
     }
+
+    // --- Столы, которые схема не несёт -------------------------------------------------
+    //
+    // Схема 360 × 470 несёт 12 мест «с торцами» и 14 «только напротив», а стол собирается
+    // до 24 (`TableSetupViewModel.MAX_PLAYER_COUNT`). Пока раскладка не решена, вид «Стол»
+    // на таких столах **не предлагается** — это заглушка, а не правило.
+
+    @Test
+    fun `стол, который несут обе формы, предлагает обе`() {
+        val vm = SeatingViewModel(requiredCount = 12)
+
+        assertEquals(listOf(TableShape.WITH_HEADS, TableShape.FACING_ONLY), vm.state.tableShapes)
+        assertTrue(vm.state.canShowTable)
+    }
+
+    @Test
+    fun `на столе, который несёт одна форма, остаётся она — и стол открывается в ней`() {
+        val vm = SeatingViewModel(requiredCount = 13)
+
+        assertEquals(listOf(TableShape.FACING_ONLY), vm.state.tableShapes, "«с торцами» несёт только 12")
+        assertTrue(vm.state.canShowTable, "13 мест «только напротив» несёт")
+        assertEquals(
+            TableShape.FACING_ONLY,
+            vm.state.shape,
+            "умолчание «с торцами» на этом столе не работает, форма обязана быть несущей",
+        )
+    }
+
+    @Test
+    fun `стол, который не несёт ни одна форма, вида «Стол» не имеет`() {
+        val vm = SeatingViewModel(requiredCount = 15)
+
+        assertEquals(emptyList(), vm.state.tableShapes)
+        assertFalse(vm.state.canShowTable, "15 мест не несёт ни «с торцами», ни «только напротив»")
+    }
+
+    @Test
+    fun `на такой стол не переключиться, даже если попросить`() {
+        val vm = SeatingViewModel(requiredCount = 15)
+
+        vm.setView(SeatingView.TABLE)
+
+        assertEquals(SeatingView.LIST, vm.state.view, "модель не должна вставать в вид, которого нет")
+        assertEquals(SeatingView.LIST, vm.state.shownView)
+    }
+
+    @Test
+    fun `форму, которой на этом столе нет, поставить нельзя`() {
+        val vm = SeatingViewModel(requiredCount = 13)
+
+        vm.setShape(TableShape.WITH_HEADS)
+
+        assertEquals(TableShape.FACING_ONLY, vm.state.shape, "«с торцами» 13 мест не несёт")
+    }
+
+    @Test
+    fun `вид «Стол», выставленный мимо модели, экран всё равно не покажет`() {
+        // Состояние собирается руками, как его мог бы собрать restore или тест экрана:
+        // решение «что показать» живёт в состоянии, а не в двух местах сразу.
+        val state = SeatingUiState(
+            slots = List(15) { SeatSlot() },
+            requiredCount = 15,
+            view = SeatingView.TABLE,
+        )
+
+        assertEquals(SeatingView.LIST, state.shownView)
+    }
+
+    @Test
+    fun `на столе, который схема несёт, вид «Стол» работает как работал`() {
+        val vm = SeatingViewModel(requiredCount = 10)
+
+        vm.setView(SeatingView.TABLE)
+
+        assertEquals(SeatingView.TABLE, vm.state.view)
+        assertEquals(SeatingView.TABLE, vm.state.shownView)
+    }
 }

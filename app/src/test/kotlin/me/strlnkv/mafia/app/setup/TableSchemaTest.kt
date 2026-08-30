@@ -6,6 +6,7 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -18,6 +19,27 @@ import kotlin.test.assertTrue
 class TableSchemaTest {
 
     private val shapes = TableShape.entries
+
+    /**
+     * **Измеренный предел каждой формы, а не желаемый.** Стол приложение допускает до 24 мест
+     * (`TableSetupViewModel.MAX_PLAYER_COUNT`), а схема 360 × 470 с ячейкой 52 × 60 столько
+     * не несёт **ни в одной** форме. Это дефект схемы, а не проверки, и он старше новых форм:
+     * старая проверка его не видела, потому что смотрела ровно на десять мест.
+     *
+     * Пределы записаны поимённо, а не одним общим числом: у форм разная геометрия, и просевшая
+     * на единицу форма должна падать сама, а не прятаться за самой слабой.
+     *
+     * **У квадрата 16 держится нулевым зазором.** Крайнее место верхней стороны отстоит от
+     * крайнего места правой ровно на ширину ячейки (`inset = CELL_WIDTH_DP`), то есть проверка
+     * проходит по включающему `>=` и ни на dp больше. Потребуй здесь настоящий просвет хотя бы
+     * в 0.5 dp — предел квадрата падает с 16 до 5. Число верное, но это не запас.
+     */
+    private val carries = mapOf(
+        TableShape.WITH_HEADS to 12,
+        TableShape.FACING_ONLY to 14,
+        TableShape.SQUARE to 16,
+        TableShape.CIRCLE to 14,
+    )
 
     @Test
     fun `both shapes lay ten seats out with no gaps`() {
@@ -63,22 +85,10 @@ class TableSchemaTest {
      * Три проверки выше ходят по десяти местам, и десять — не худший случай, а середина:
      * шаг между соседями зависит от числа мест **обратно**, чем больше стол, тем теснее.
      *
-     * **Здесь измеренный предел каждой формы, а не желаемый.** Стол приложение допускает
-     * до 24 мест (`TableSetupViewModel.MAX_PLAYER_COUNT`), а схема 360 × 470 с ячейкой
-     * 52 × 60 столько не несёт **ни в одной** форме. Это дефект схемы, а не проверки, и он
-     * старше новых форм: старая проверка его не видела, потому что смотрела ровно на десять.
-     *
-     * Пределы записаны поимённо, а не одним общим числом: у форм разная геометрия, и
-     * просевшая на единицу форма должна падать сама, а не прятаться за самой слабой.
+     * Здесь предел каждой формы и **меряется** — числа в [carries] держатся этой проверкой.
      */
     @Test
     fun `ни одна форма не смыкает места на столах, которые схема несёт`() {
-        val carries = mapOf(
-            TableShape.WITH_HEADS to 12,
-            TableShape.FACING_ONLY to 14,
-            TableShape.SQUARE to 16,
-            TableShape.CIRCLE to 14,
-        )
         assertEquals(shapes.toSet(), carries.keys, "появилась форма без измеренного предела")
 
         for (shape in shapes) {
@@ -101,6 +111,83 @@ class TableSchemaTest {
                 }
             }
         }
+    }
+
+    /**
+     * **Схема сама отвечает, какой стол она несёт.** Экран гасит вид «Стол» по этому ответу,
+     * а не по числу, переписанному в соседний файл: число, скопированное из замера, устареет
+     * в тот день, когда поменяется ячейка, и никто об этом не узнает.
+     *
+     * Здесь ответ сверяется с пределами, измеренными в тесте выше. Пределы записаны поимённо
+     * по той же причине: просевшая на единицу форма должна падать сама.
+     */
+    @Test
+    fun `ответ схемы про «несёт» сходится с измеренным пределом`() {
+        assertEquals(shapes.toSet(), carries.keys, "появилась форма без измеренного предела")
+
+        for (shape in shapes) {
+            val limit = carries.getValue(shape)
+            for (seats in 4..limit) {
+                assertTrue(TableSchema.carries(shape, seats), "форма $shape обязана нести $seats мест")
+            }
+            assertFalse(
+                TableSchema.carries(shape, limit + 1),
+                "форма $shape говорит, что несёт ${limit + 1} мест, а замер говорит про $limit",
+            )
+        }
+    }
+
+    /**
+     * «Несёт» — это ровно «не смыкает и не вылезает», а не отдельное мнение схемы о себе.
+     *
+     * Проверка нужна затем, что вид «Стол» гасится этим ответом: подмени кто-нибудь расчёт
+     * записанной таблицей чисел, экран начнёт открывать схему, на которой фишки налезают.
+     */
+    @Test
+    fun `«несёт» значит «не смыкает и не вылезает», и ничего сверх этого`() {
+        for (shape in shapes) {
+            for (seats in 1..24) {
+                val spots = TableSchema.spots(shape, seats)
+                val apart = spots.all { a ->
+                    spots.all { b ->
+                        a.seatNo >= b.seatNo ||
+                            abs(a.x - b.x) >= TableSchema.CELL_WIDTH_DP ||
+                            abs(a.y - b.y) >= TableSchema.CELL_HEIGHT_DP
+                    }
+                }
+                val inside = spots.all {
+                    it.x - TableSchema.CELL_WIDTH_DP / 2 >= 0f &&
+                        it.x + TableSchema.CELL_WIDTH_DP / 2 <= TableSchema.WIDTH_DP &&
+                        it.y - TableSchema.CELL_HEIGHT_DP / 2 >= 0f &&
+                        it.y + TableSchema.CELL_HEIGHT_DP / 2 <= TableSchema.HEIGHT_DP
+                }
+                assertEquals(
+                    apart && inside,
+                    TableSchema.carries(shape, seats),
+                    "форма $shape на $seats местах: расчёт и ответ схемы разошлись",
+                )
+            }
+        }
+    }
+
+    /** Стола на ноль мест не бывает, и схема не должна отвечать «несу» на пустоту. */
+    @Test
+    fun `стол без мест схема не несёт`() {
+        for (shape in shapes) {
+            assertFalse(TableSchema.carries(shape, 0), "форма $shape взялась нести стол на ноль мест")
+            assertFalse(TableSchema.carries(shape, -1), "форма $shape взялась нести стол на -1 место")
+        }
+    }
+
+    /**
+     * Приложение предлагает не все формы, которые умеет считать схема: квадрат и круг описаны
+     * спекой и геометрией, но в переключателе их нет. Гасить вид «Стол» надо по тем формам,
+     * которые ведущий **может выбрать**, иначе схема останется живой за счёт квадрата,
+     * до которого не дотянуться.
+     */
+    @Test
+    fun `предлагаются только те формы, что стоят в переключателе`() {
+        assertEquals(listOf(TableShape.WITH_HEADS, TableShape.FACING_ONLY), TableShape.OFFERED)
     }
 
     /**
