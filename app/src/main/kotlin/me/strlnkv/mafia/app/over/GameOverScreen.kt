@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.over
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -47,6 +50,21 @@ import me.strlnkv.mafia.engine.WinState
  *
  * Победитель показывается один раз за `slowEffects` — 300 мс (§9): единственный момент,
  * когда приложению позволено быть театральным, — сейчас включат свет.
+ *
+ * **Куда ведут двери.**
+ *
+ * [onArchive] — в **список** архива, а не в карточку этой партии. Партию уже записал
+ * `GameSession.finish`, и в списке она стоит первой строкой сегодняшнего вечера: до карточки
+ * оттуда одно касание, а до всех остальных партий вечера — тоже одно. Карточка прямо отсюда
+ * стоила бы дороже, чем экономит: её собирает `ArchiveViewModel.open` по строке списка,
+ * которая уже знает исход, и собрать вторую такую строку здесь значило бы вывести причину
+ * конца партии второй раз — тем самым выводом, который в архиве уже сделан.
+ *
+ * [onNewGame] — та же дверь, что «Новая партия» на главном экране: сборка стола
+ * (`TableSetupViewModel.forNewTable`), а не сразу партия. Стол приезжает уже собранным —
+ * состав, число мест и переключатели помнит `rememberTable`, — но рассадка у следующей
+ * партии своя: за столом пересаживаются, кто-то уходит, кто-то приходит. Партия, начатая
+ * отсюда молча, села бы вчерашней рассадкой и раздала бы роли не тем людям.
  */
 @Composable
 fun GameOverScreen(
@@ -56,7 +74,8 @@ fun GameOverScreen(
     catalog: RoleCatalog,
     /** Род по местам — им согласуются роль и судьба в раскрытии (`gendersBySeat`). */
     genders: Map<SeatNo, Gender>,
-    onHome: () -> Unit,
+    onArchive: () -> Unit,
+    onNewGame: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fates = remember(players, events, genders) { seatFates(players, events, catalog, genders) }
@@ -97,12 +116,35 @@ fun GameOverScreen(
             }
         }
 
-        MafiaButton(
-            text = "В начало",
-            onClick = onHome,
+        // Две двери, а не одна (макет 13). Ведущий после партии делает ровно одно из двух,
+        // и обе двери равноправны по частоте — но не по весу: за столом ждут следующую
+        // партию, а разбор смотрят, когда все разойдутся. Поэтому §4 отдаёт единственную
+        // заливку «Ещё партии», а «В архив» остаётся контурной.
+        //
+        // **Столбцом, а не рядом, и это замер, а не вкус.** Ряд из двух M-кнопок макет
+        // рисует на 360, где половина ряда 150 dp, а «Ещё партия» просит 143.3 вместе
+        // с полями ступени: запас 6.7 dp кончается на первом же щелчке системного шрифта
+        // (1.15 просит 157.6), а на самом узком телефоне проекта — 320 — ряд не встаёт
+        // и при масштабе 1 (`GameOverScreenTest`). Обрезанная подпись хуже переноса.
+        MafiaOutlinedButton(
+            text = "В архив",
+            onClick = onArchive,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
+
+        MafiaButton(
+            text = "Ещё партия",
+            onClick = onNewGame,
+            modifier = Modifier.fillMaxWidth().padding(top = GameOver.GAP),
+        )
     }
+}
+
+/** Числа экрана конца партии — там, где по ним меряет `GameOverScreenTest`. */
+internal object GameOver {
+
+    /** Зазор между дверями. 12 dp — то же число, что макет 13 кладёт между кнопками ряда. */
+    val GAP: Dp = 12.dp
 }
 
 internal fun winnerLine(win: WinState): String = when (win) {

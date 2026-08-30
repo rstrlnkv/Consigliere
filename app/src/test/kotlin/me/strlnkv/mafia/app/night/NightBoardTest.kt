@@ -115,6 +115,47 @@ class NightBoardTest {
         assertTrue("\"мёртв" !in text, "на доске снова зашитый мужской род")
     }
 
+    /**
+     * **Пятая стадия стоит блоком, а не пятым звеном спины.**
+     *
+     * KDoc `boardStages` обещал это с самого начала — «стадия стоит **под** конвейером,
+     * отдельным блоком», — а доска ставила её пятой точкой на той же нитке. Комментарий
+     * обещал одно, экран делал другое, и заметить это можно было только за столом: точка
+     * после «Выстрелов» обещает пятый расчёт, а `PROTECT_VOTE` ночью не разрешается вовсе —
+     * её читает `VoteResolver` назавтра.
+     */
+    @Test
+    fun `защита от изгнания стоит блоком, а не звеном спины`() {
+        val text = board.readText()
+
+        assertTrue("stages.onPipeline()" in text, "спина рисуется снова по всем стадиям")
+        assertTrue("stages.underPipeline()" in text, "блок под конвейером с доски пропал")
+        assertTrue(
+            "last = index == pipeline.lastIndex" in text,
+            "нитка кончается не на последней стадии конвейера — она уходит под блок",
+        )
+
+        val aside = text.substringAfter("private fun BoardAsideStage(").substringBefore("\nprivate fun ")
+        assertTrue(aside.isNotEmpty(), "не нашёлся блок под конвейером — проверка смотрит в пустоту")
+        assertTrue("SpineItem(" !in aside, "блок под конвейером снова встал на нитку")
+    }
+
+    /**
+     * «Закончить ночь» осталась внутри прокрутки — и внутри прокрутки **сегмента «Ночь»**,
+     * вместе с тем, что она фиксирует. Уехав в соседний сегмент, она перестала бы стоять
+     * за проверками вовсе.
+     */
+    @Test
+    fun `кнопка стоит в сегменте ночи, а не в соседнем`() {
+        val text = board.readText()
+        val night = text.indexOf("BoardTab.NIGHT ->")
+        val votes = text.indexOf("BoardTab.VOTES ->")
+        val button = text.indexOf("onClick = onFinishNight")
+
+        assertTrue(night in 0 until votes, "сегменты доски перестали быть разобраны")
+        assertTrue(button in night until votes, "«Закончить ночь» уехала из сегмента ночи")
+    }
+
     private val board = source("night/NightBoard.kt")
 
     private fun source(path: String): File {

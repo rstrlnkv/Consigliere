@@ -139,6 +139,40 @@ private fun phaseOf(
         gone = event.outcome.deaths.map { it.seat },
     )
 
+    // Три события дня разбирает одна функция — та же, что показывает день на доске ночи
+    // (`NightBoard`, сегмент «Голоса»). Вторая копия этих строк разошлась бы с первой молча:
+    // доску ведущий читает в ту же ночь, а карточку открывает месяц спустя.
+    is GameEvent.VoteResolved,
+    is GameEvent.VoteSkipped,
+    is GameEvent.DayEnded,
+    -> voteDayPhase(event, config, names)
+
+    is GameEvent.PlayerRemoved -> CardPhase(
+        title = when (event.reason) {
+            RemovalReason.HOST_DECISION -> "Снят ведущим"
+            RemovalReason.LEFT_TABLE -> "Ушёл со стола"
+        },
+        lines = listOf(names.nominative(event.seat)),
+        gone = listOf(event.seat),
+    )
+
+    // Причину конца карточка не пересказывает: она стоит в шапке теми же словами,
+    // что во второй строке архива. Здесь спина просто кончается.
+    is GameEvent.GameFinished -> CardPhase(title = "Конец партии")
+}
+
+/**
+ * День партии, как он записан, — фаза карточки и она же блок сегмента «Голоса» на доске ночи.
+ *
+ * Читателей у дня два, и видят они его в разное время: доска — в ту же ночь, пока ошибку
+ * в подсчёте ещё можно отменить, карточка — месяц спустя. Копия этих строк разошлась бы
+ * с оригиналом на первой правке и разошлась бы **молча**: сверять их между собой некому,
+ * их читают поодиночке и с разницей в месяц.
+ *
+ * `null` — событие не про день. Ночь, рассадка и конец партии сюда не приходят.
+ */
+internal fun voteDayPhase(event: GameEvent, config: TableConfig, names: SeatNames): CardPhase? = when (event) {
+
     is GameEvent.VoteResolved -> CardPhase(
         title = "День ${event.day}",
         sections = buildList {
@@ -189,18 +223,7 @@ private fun phaseOf(
         ),
     )
 
-    is GameEvent.PlayerRemoved -> CardPhase(
-        title = when (event.reason) {
-            RemovalReason.HOST_DECISION -> "Снят ведущим"
-            RemovalReason.LEFT_TABLE -> "Ушёл со стола"
-        },
-        lines = listOf(names.nominative(event.seat)),
-        gone = listOf(event.seat),
-    )
-
-    // Причину конца карточка не пересказывает: она стоит в шапке теми же словами,
-    // что во второй строке архива. Здесь спина просто кончается.
-    is GameEvent.GameFinished -> CardPhase(title = "Конец партии")
+    else -> null
 }
 
 /**

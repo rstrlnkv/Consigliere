@@ -1,5 +1,11 @@
 package me.strlnkv.mafia.app.over
 
+import java.io.File
+import kotlin.math.abs
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
+import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
@@ -240,5 +246,149 @@ class GameOverScreenTest {
         game.removePlayer(SeatNo(5), RemovalReason.HOST_DECISION)
 
         assertEquals("голосование, день 1", fateOf(game, 5))
+    }
+
+    // ── Две двери внизу ──────────────────────────────────────────────────────────
+
+    /**
+     * **Дверей две, и обе названы макетом 13.** Одна кнопка «В начало» отвечала не на тот
+     * вопрос: ведущий после партии идёт либо за следующей, либо в архив, а «в начало» —
+     * это то, что он сделает по дороге, а не то, зачем он туда идёт.
+     *
+     * Проверка читает макет, а не пересказывает его: подпись, переписанная в тесте руками,
+     * живёт ровно до первой правки макета.
+     */
+    @Test
+    fun `обе двери названы словами макета`() {
+        val plate = plate("konec")
+
+        assertTrue(
+            """<button class="b o b-m" style="flex:1;padding:0">В архив</button>""" in plate,
+            "макет 13 перестал называть контурную дверь — сверьте подпись руками",
+        )
+        assertTrue(
+            """<button class="b b-m" style="flex:1;padding:0">Ещё партия</button>""" in plate,
+            "макет 13 перестал называть залитую дверь — сверьте подпись руками",
+        )
+
+        assertTrue("""text = "В архив",""" in source, "экран потерял дверь в архив")
+        assertTrue("""text = "Ещё партия",""" in source, "экран потерял дверь в следующую партию")
+        assertTrue(""""В начало"""" !in source, "«В начало» вернулось на экран конца партии")
+    }
+
+    /**
+     * **Залита ровно одна, и это «Ещё партия»** (§4). Обе двери равноправны по частоте,
+     * но не по весу: за столом ждут следующую партию, а разбор смотрят, когда все разойдутся.
+     *
+     * Счёт залитых на экран держит `ButtonRegistryTest`; здесь проверяется, **какая именно**
+     * из двух её получила — перепутать их местами он не заметит.
+     */
+    @Test
+    fun `залита дверь в следующую партию, а не в архив`() {
+        val archive = source.indexOf("""text = "В архив",""")
+        val again = source.indexOf("""text = "Ещё партия",""")
+
+        assertTrue(archive > 0 && again > 0, "дверей на экране больше нет — проверять нечего")
+        assertEquals(
+            "MafiaOutlinedButton",
+            callBefore(archive),
+            "«В архив» залилась — на экране стало два главных действия (§4)",
+        )
+        assertEquals(
+            "MafiaButton",
+            callBefore(again),
+            "«Ещё партия» перестала быть главным действием экрана",
+        )
+    }
+
+    /**
+     * **Ряд из двух дверей не встаёт, и это замер, а не вкус.**
+     *
+     * Макет 13 рисует их рядом на 360 dp: половина ряда — 150 dp, «Ещё партия» просит 143.3
+     * вместе с полями ступени M. Запас 6.7 dp кончается на первом же щелчке системного
+     * шрифта — при 1.15 подпись просит 157.6, — а на самом узком телефоне проекта, 320,
+     * ряд не встаёт и при масштабе 1: половина там 130 dp.
+     *
+     * Меряется самая длинная подпись пары, а не образец: подписей ровно две и обе известны.
+     */
+    @Test
+    fun `ряд из двух дверей не помещается ни на 320, ни на выросшем шрифте`() {
+        assertDp(143.3f, button("Ещё партия", filled = true), "«Ещё партия» ступенью M")
+        assertDp(110.4f, button("В архив", filled = false), "«В архив» ступенью M")
+
+        assertDp(130f, half(320f), "половина ряда на 320 dp")
+        assertTrue(
+            button("Ещё партия", filled = true) > half(320f),
+            "замер обязан показать, что на 320 dp ряд не встаёт",
+        )
+        assertDp(150f, half(360f), "половина ряда на нарисованных 360")
+        assertTrue(
+            button("Ещё партия", filled = true, fontScale = 1.15f) > half(360f),
+            "ряд перестал ломаться на выросшем шрифте — замер смотрит не туда",
+        )
+    }
+
+    /**
+     * Раз ряд не встаёт — двери стоят **столбцом на всю ширину**, а не ужимаются. Кнопка,
+     * обрезающая собственную подпись, — дефект, а не аккуратность (тот же довод, по которому
+     * `MafiaButton` держит высоту минимумом, а не жёсткой).
+     */
+    @Test
+    fun `двери стоят столбцом на всю ширину`() {
+        val doors = source.substringAfter("""text = "В архив",""").substringBefore("internal object GameOver")
+
+        assertTrue(doors.isNotEmpty(), "не нашлись двери — проверка смотрит в пустоту")
+        assertTrue("Row(" !in doors, "двери снова стоят рядом — на 320 dp подпись обрежется")
+        assertEquals(
+            2,
+            Regex("fillMaxWidth\\(\\)").findAll(doors).count(),
+            "дверь перестала занимать всю ширину",
+        )
+    }
+
+    /** Кнопка, стоящая перед [at]: залитая она или контурная, видно только по вызову. */
+    private fun callBefore(at: Int): String =
+        Regex("(Mafia(?:Outlined)?Button)\\($", RegexOption.MULTILINE)
+            .findAll(source.substring(0, at))
+            .last()
+            .groupValues[1]
+
+    /** Ширина кнопки ступени M: подпись плюс поля ступени с обеих сторон. */
+    private fun button(text: String, filled: Boolean, fontScale: Float = 1f): Float =
+        TypeMetrics.width(text, mafiaButtonTextStyle(MafiaButtonSize.M, filled), fontScale).value +
+            2 * MafiaButtonSize.M.padding.value
+
+    /** Что досталось бы одной двери в ряду: экран без полей 24, минус зазор, пополам. */
+    private fun half(screenWidth: Float): Float = (screenWidth - 2 * SCREEN_PAD - GameOver.GAP.value) / 2
+
+    private fun assertDp(expected: Float, actual: Float, hint: String = "") {
+        assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
+    }
+
+    /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
+    private fun plate(id: String): String {
+        val from = mockups.indexOf("""<div class="plate" id="$id">""")
+        assertTrue(from >= 0, "в $SCREENS не нашлась плита «$id» — проверка смотрит в пустоту")
+        val to = mockups.indexOf("""<div class="plate""", from + 1).takeIf { it > from } ?: mockups.length
+        return mockups.substring(from, to)
+    }
+
+    private val root: File = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null && !File(dir, SCREENS).isFile) dir = dir.parentFile
+        dir ?: File(".")
+    }
+
+    private val mockups: String by lazy { File(root, SCREENS).readText() }
+
+    private val source: String by lazy {
+        File(root, "app/src/main/kotlin/me/strlnkv/mafia/app/over/GameOverScreen.kt").readText()
+    }
+
+    private companion object {
+        const val SCREENS = "docs/design/screens.html"
+
+        /** Поля экрана конца партии — 24 dp, и двери стоят внутри них. */
+        const val SCREEN_PAD = 24f
     }
 }
