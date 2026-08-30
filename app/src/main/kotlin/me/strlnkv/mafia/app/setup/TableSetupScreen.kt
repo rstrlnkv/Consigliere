@@ -99,10 +99,9 @@ fun TableSetupScreen(
             val roles = byFaction[faction].orEmpty()
             if (roles.isNotEmpty()) {
                 item {
-                    Text(
-                        text = factionLabel(faction),
-                        style = MafiaType.label,
-                        color = LocalMafiaColors.current.textDim,
+                    FactionHeadline(
+                        faction = faction,
+                        count = factionCount(roles, state.roster),
                         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
                     )
                 }
@@ -202,14 +201,51 @@ private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
+/**
+ * Заголовок фракции — **знак, слово и счёт**: «Чёрные · 3» (макет 03).
+ *
+ * Знак стоял на каждой строке роли и там ничего не называл: у шестнадцати строк подряд
+ * он повторяется вдоль экрана и превращается в колонку одинаковых фигур, а группировка
+ * уже сказала то же самое. В заголовке он называет группу **один раз** — то самое правило,
+ * по которому знак живёт там, где повторяется, а слово там, где действие называют.
+ *
+ * Счёт здесь не украшение и не сумма ради суммы. Стол собирают **по фракциям**: вопрос
+ * ведущего — «сколько чёрных на десятерых», а не «сколько донов». Считать это глазами
+ * по столбцу счётчиков он был вынужден на каждой правке.
+ *
+ * **Цвет знака остаётся нейтральным**, хотя макет красит его фракцией. Причина в соседе:
+ * `factionNeutral` — бледный янтарь, и стоит он на одном экране с блоком предупреждений,
+ * который янтарём и владеет (§2). Фракцию здесь несут фигура и группировка.
+ */
+@Composable
+private fun FactionHeadline(faction: Faction, count: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        FactionGlyph(
+            faction = faction,
+            modifier = Modifier.padding(end = HEADLINE_GAP),
+            color = LocalMafiaColors.current.textDim,
+        )
+        Text(
+            text = "${factionLabel(faction)} · $count",
+            style = MafiaType.label,
+            color = LocalMafiaColors.current.textDim,
+        )
+    }
+}
+
+/** Сколько мест за столом занимает фракция: её роли, сложенные по составу. */
+internal fun factionCount(roles: List<Role>, roster: Map<RoleId, Int>): Int =
+    roles.sumOf { roster[it.id] ?: 0 }
+
+/** Промежуток между знаком фракции и её именем — 8 dp по `sechead` макетов. */
+private val HEADLINE_GAP = 8.dp
+
 @Composable
 private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Цвет нейтральный: на этом экране фракции держатся глифом и группировкой, не оттенком.
-        FactionGlyph(role.faction, modifier = Modifier.padding(end = 10.dp), color = LocalMafiaColors.current.textDim)
         Text(text = role.name, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
         Stepper(value = count, onChange = onChange, min = 0, max = 20)
     }
@@ -228,6 +264,7 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
             onClick = { if (value > min) onChange(value - 1) },
             enabled = value > min,
             size = MafiaButtonSize.XS,
+            modifier = Modifier.width(STEP_SIGN),
         )
         Text(
             text = value.toString(),
@@ -240,12 +277,26 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
             onClick = { if (value < max) onChange(value + 1) },
             enabled = value < max,
             size = MafiaButtonSize.XS,
+            modifier = Modifier.width(STEP_SIGN),
         )
     }
 }
 
 /** Промежуток между счётом и знаками счётчика. */
 private val STEP_GAP = 8.dp
+
+/**
+ * Ширина знака счётчика — **задана явно, и это не косметика**.
+ *
+ * `«−»` в ступени XS просит 31.9 dp вместе с полями, а `ButtonDefaults.MinWidth` у Material
+ * равен 58: без явной ширины круглый знак выезжал бы в овал почти вдвое шире рисунка, и оба
+ * знака вместе с числом отбирали бы у названия роли 60 dp. Рассадка лечит это тем же способом
+ * (`SeatingScreen`, ▲▼ шириной 32).
+ *
+ * Число — высота самой ступени: знак счётчика квадратный, и радиус покоя XS (16) делает
+ * из него круг макета. Второй величины здесь нет намеренно — она разошлась бы с высотой молча.
+ */
+private val STEP_SIGN = MafiaButtonSize.XS.height
 
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */
 private fun describeError(error: RosterError, state: TableSetupUiState): String = when (error) {
