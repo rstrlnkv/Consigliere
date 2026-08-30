@@ -2,7 +2,6 @@ package me.strlnkv.mafia.app.common
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -24,16 +24,18 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * с отступом 24 dp на 12% непрозрачности, чтобы ведущий отличал живое приложение от
  * погасшего телефона. Возвращается тапом в любом месте.
  *
- * Движение асимметрично (§5): опускается мгновенно (`EnterTransition.None`) — это аварийный
- * контрол, кто-то идёт за спиной, и на анимацию нет времени; поднимается за 90 мс —
- * в раскрытии срочности нет.
+ * Движение асимметрично (§9): опускается мгновенно (`EnterTransition.None`) — это аварийный
+ * контрол, кто-то идёт за спиной, и любая длительность здесь это время, за которое чужой глаз
+ * успевает прочесть экран. Поднимается за `fastEffects` — в раскрытии срочности нет. Прежние
+ * 90 мс были выбраны на глаз; число заменено пружиной, потому что подобранную вручную
+ * длительность некому пересчитать, когда меняется схема движения.
  */
 @Composable
 fun Shield(visible: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = visible,
         enter = EnterTransition.None,
-        exit = fadeOut(animationSpec = tween(durationMillis = 90)),
+        exit = fadeOut(animationSpec = MafiaSpring.FAST_EFFECTS.spec()),
         modifier = modifier,
     ) {
         Box(

@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaMotionSteps
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
@@ -91,7 +93,8 @@ private fun AnimatedSection(section: Section, delayMillis: Int) {
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { fullHeight -> fullHeight / 40 },
+        enter = fadeIn(MafiaSpring.DEFAULT_EFFECTS.spec()) +
+            slideInVertically(MafiaSpring.DEFAULT_EFFECTS.spec()) { it / MafiaMotionSteps.DEBRIEF_RISE },
     ) {
         Column(modifier = Modifier.padding(bottom = 20.dp)) {
             Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)

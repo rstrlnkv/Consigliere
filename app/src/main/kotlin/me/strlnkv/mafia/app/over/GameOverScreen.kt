@@ -1,7 +1,6 @@
 package me.strlnkv.mafia.app.over
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
@@ -43,7 +43,7 @@ import me.strlnkv.mafia.engine.WinState
  * и экран, который считал бы живых чёрных сам, был бы вторым их изложением — расходящимся
  * с первым ровно в тот день, когда правила поправят.
  *
- * Победитель показывается один раз за 400 мс (спека приложения §5): единственный момент,
+ * Победитель показывается один раз за `slowEffects` — 300 мс (§9): единственный момент,
  * когда приложению позволено быть театральным, — сейчас включат свет.
  */
 @Composable
@@ -61,7 +61,7 @@ fun GameOverScreen(
     LaunchedEffect(Unit) { revealed = true }
     val appear by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(400),
+        animationSpec = MafiaSpring.SLOW_EFFECTS.spec(),
         label = "winner",
     )
 

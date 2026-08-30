@@ -39,6 +39,7 @@ import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
@@ -202,7 +203,9 @@ private fun Header(
         // нечему. Ключ — вся реплика целиком, иначе «Просыпается» мигало бы на каждом шаге.
         AnimatedContent(
             targetState = copy,
-            transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(120)) },
+            transitionSpec = {
+                fadeIn(MafiaSpring.FAST_EFFECTS.spec()) togetherWith fadeOut(MafiaSpring.FAST_EFFECTS.spec())
+            },
             label = "night-cue",
             modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
         ) { shown ->

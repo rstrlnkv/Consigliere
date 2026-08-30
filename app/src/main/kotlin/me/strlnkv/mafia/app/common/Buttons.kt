@@ -1,7 +1,6 @@
 package me.strlnkv.mafia.app.common
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -88,9 +88,9 @@ private fun pressRadius(
     val pressed by interactionSource.collectIsPressedAsState()
     val radius by animateDpAsState(
         targetValue = if (pressed) size.pressedRadius else size.restRadius,
-        // ~60 мс, `fastEffects` (§9). Форма — не позиция и не размер: пружина по позиции
-        // обещала бы, что вещь сейчас переедет, а на игровых экранах ничто не переезжает.
-        animationSpec = tween(durationMillis = 60),
+        // `fastEffects` (§9): 138 мс, критическое затухание. Форма — не позиция и не размер,
+        // и пружина без перелёта ничего не обещает переехать: она приходит к цели и встаёт.
+        animationSpec = MafiaSpring.FAST_EFFECTS.spec(),
         label = "press-morph",
     )
     return radius
