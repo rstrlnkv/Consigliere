@@ -24,6 +24,59 @@ sealed interface Screen {
 }
 
 /**
+ * Имя экрана для сохранения — **не `ordinal` и не `toString()`**.
+ *
+ * `ordinal` привязывает сохранённое состояние к порядку объявления: переставили два экрана
+ * местами, и ведущий, вернувшийся из фона, оказался в чужом. `toString()` у `data object`
+ * даёт имя класса и работает — но это подробность языка, а не договор, и она меняется
+ * без предупреждения. Имена здесь выписаны, и `ScreenSaverTest` следит, чтобы ни один
+ * экран не остался без своего.
+ */
+internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
+    Screen.Main to "main",
+    Screen.Club to "club",
+    Screen.Roles to "roles",
+    Screen.RoleEditor to "role-editor",
+    Screen.Archive to "archive",
+    Screen.Settings to "settings",
+    Screen.Stats to "stats",
+    Screen.GameCard to "game-card",
+    Screen.TableSetup to "table-setup",
+    Screen.Seating to "seating",
+    Screen.Dealing to "dealing",
+    Screen.Night to "night",
+    Screen.NightSummary to "night-summary",
+    Screen.Vote to "vote",
+    Screen.GameOver to "game-over",
+)
+
+private val SCREENS_BY_NAME: Map<String, Screen> = SCREEN_NAMES.entries.associate { (k, v) -> v to k }
+
+/**
+ * Состояние навигации плоским списком строк и обратно.
+ *
+ * Пересоздание активности — не редкость, а **штатное событие**: поворот телефона, смена
+ * системного шрифта, возврат из фона после того, как система убрала процесс. До этого
+ * `AppState` жил в обычном `remember` и пропадал целиком, а ведущий оказывался на главном
+ * экране посреди ночи.
+ */
+internal fun AppState.saved(): List<String> = buildList {
+    add(SCREEN_NAMES.getValue(screen))
+    add(if (inGame) "1" else "0")
+    addAll(backStack.map(SCREEN_NAMES::getValue))
+}
+
+internal fun restoredAppState(saved: List<String>): AppState? {
+    if (saved.size < 2) return null
+    val screen = SCREENS_BY_NAME[saved[0]] ?: return null
+    return AppState(
+        screen = screen,
+        inGame = saved[1] == "1",
+        backStack = saved.drop(2).mapNotNull(SCREENS_BY_NAME::get),
+    )
+}
+
+/**
  * Куда смотрит приложение. Чистый Kotlin: экраны решают, что показать, а не как сюда попали.
  *
  * Навигационной библиотеки нет намеренно. Поток партии линеен, экранов десять,

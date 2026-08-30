@@ -19,6 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,9 +89,30 @@ import me.strlnkv.mafia.engine.WinState
  * отпускает сессию и только потом переключает экран, и это единственное место, где
  * `Screen.Main` ставится с работающей партией на руках.
  */
+/**
+ * Навигация переживает пересоздание активности плоским списком строк — `Bundle` умеет хранить
+ * список строк, а `AppState` с его `sealed` экранами не умеет.
+ */
+private val AppStateSaver: Saver<AppState, Any> = Saver(
+    save = { it.saved() },
+    restore = { saved ->
+        @Suppress("UNCHECKED_CAST")
+        restoredAppState(saved as List<String>)
+    },
+)
+
 @Composable
 fun MafiaApp(data: MafiaData) {
-    var appState by remember { mutableStateOf(AppState()) }
+    // **Пересоздание активности — штатное событие**, а не редкость: поворот телефона, смена
+    // системного шрифта, возврат из фона после того, как система убрала процесс. С обычным
+    // `remember` ведущий оказывался на главном экране посреди ночи, и всё, что он ввёл
+    // в текущую ночь, пропадало вместе с моделью.
+    //
+    // Сохраняется **навигация**, а не партия: партия и так лежит в архиве списком событий,
+    // и её восстанавливает `GameSession.restore` по своему `id`. Два места правды тут были
+    // бы хуже одного забытого экрана.
+    var appState by rememberSaveable(stateSaver = AppStateSaver) { mutableStateOf(AppState()) }
+    var restoredGameId by rememberSaveable { mutableStateOf<String?>(null) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
@@ -188,12 +211,22 @@ fun MafiaApp(data: MafiaData) {
      */
     suspend fun openRestored(restored: GameSession) {
         session = restored
+        restoredGameId = restored.id
         val phase = restored.state.value.phase
         nightViewModel = if (phase is Phase.Night) NightViewModel(restored) else null
         voteViewModel = null
         boardOpen = false
         appState = appState.startGame()
         if (phase is Phase.Day) openDay(restored)
+    }
+
+    // Партию поднимают обратно **один раз** и только если навигация говорит, что она шла:
+    // ключ эффекта — сам идентификатор, и повторный проход по той же партии его не запустит.
+    LaunchedEffect(restoredGameId) {
+        val id = restoredGameId
+        if (id != null && session == null && appState.inGame) {
+            GameSession.restore(id, data.archive)?.let { openRestored(it) }
+        }
     }
 
     BackHandler {

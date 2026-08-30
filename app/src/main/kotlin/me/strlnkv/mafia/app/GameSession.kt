@@ -25,7 +25,12 @@ import me.strlnkv.mafia.engine.WinState
  * свежая запись лежит в базе.
  */
 class GameSession(
-    private val id: String,
+    /**
+     * Идентификатор записи в архиве. Открыт наружу затем, что после пересоздания активности
+     * партию восстанавливают **по нему** — второго места, где живёт «какая партия сейчас
+     * идёт», в приложении нет и заводить его не надо.
+     */
+    val id: String,
     private val game: Game,
     val catalog: RoleCatalog,
     private val archive: GameArchive,
