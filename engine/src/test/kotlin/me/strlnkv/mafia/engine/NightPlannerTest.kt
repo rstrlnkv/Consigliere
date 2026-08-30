@@ -199,6 +199,25 @@ class NightPlannerTest {
     }
 
     /**
+     * Стол, где выстрел в своего разрешён. Правило есть у клубов и так, и этак: где-то это
+     * фол, где-то просто глупость, а записать случившееся ведущий обязан в обоих случаях.
+     * Включённое — список целей снова все живые, включая своих.
+     */
+    @Test
+    fun `a table that allows it keeps the faction own among the targets`() {
+        val roles = listOf(
+            BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.MANIAC,
+            BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
+        val state = gameWith(roles, tableAllowingOwnFire(roles))
+        val shot = factionAttack(state, catalog)
+
+        assertEquals(
+            listOf(seat(1), seat(2), seat(3), seat(4), seat(5)),
+            NightPlanner.allowedTargets(state, catalog, shot, seat(1)),
+        )
+    }
+
+    /**
      * Запрет — про атаку, а не про всякое коллективное действие. Фракционная проверка
      * своего бессмысленна, но безвредна, и запрещать её движку не за что: самодельная
      * роль вправе её завести, а движок вправе только не мешать.

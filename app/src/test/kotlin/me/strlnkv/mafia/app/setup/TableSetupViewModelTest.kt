@@ -104,6 +104,21 @@ class TableSetupViewModelTest {
         assertTrue(vm.tableConfig().skipVoteOnMajority, "включённое правило должно доехать до стола")
     }
 
+    /**
+     * Выстрел в своего — правило стола, а не приговор движка: клубы играют по-разному.
+     * Умолчание — «нельзя»: владелец нашёл разрешённый выстрел как дефект, и стол, который
+     * ведущий не трогал, обязан играть тем, чего он ждал.
+     */
+    @Test
+    fun `the team may shoot its own only when the host turns it on`() {
+        val vm = vm(10)
+        assertFalse(vm.state.factionMayShootItsOwn)
+        assertFalse(vm.tableConfig().factionMayShootItsOwn)
+
+        vm.setFactionMayShootItsOwn(true)
+        assertTrue(vm.tableConfig().factionMayShootItsOwn, "включённое правило должно доехать до стола")
+    }
+
     @Test
     fun `resetting brings the suggestion back`() {
         val vm = vm(10)
@@ -136,6 +151,7 @@ class TableSetupViewModelTest {
         first.setFirstDayNoVote(true)
         first.setRaiseAllOnTie(false)
         first.setSkipVoteOnMajority(true)
+        first.setFactionMayShootItsOwn(true)
         first.rememberTable()
 
         val second = TableSetupViewModel.forNewTable(roles, settings)
@@ -149,6 +165,8 @@ class TableSetupViewModelTest {
         // Четвёртый переключатель стола забывался: он есть в состоянии экрана и уезжает
         // в партию, но в сохранение не попал. Из четырёх запоминались три.
         assertTrue(second.state.skipVoteOnMajority)
+        // И пятый — тем же тестом, чтобы он не повторил судьбу четвёртого.
+        assertTrue(second.state.factionMayShootItsOwn)
     }
 
     /**

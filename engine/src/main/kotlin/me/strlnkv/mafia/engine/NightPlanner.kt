@@ -112,12 +112,16 @@ object NightPlanner {
     }
 
     /**
-     * Заявка коллективной атаки в своего — тот ход, которого в этой игре нет.
+     * Заявка коллективной атаки в своего, которой этот стол не разрешал.
      *
      * Одна функция на два места нарочно. Список целей подсказывает экрану, отказывает
      * `Game.commitNight`, и разойдись эти двое — экран показывал бы одно, а фасад требовал
      * другого. Тем же соображением в этом файле держится один `byWakeOrder` на ночной план
-     * и на ночь знакомства.
+     * и на ночь знакомства. Правило стола читается здесь же, а не у зовущих, — иначе
+     * `state.config` спрашивали бы в двух местах и однажды спросили бы по-разному.
+     *
+     * Правило берётся из `state.config`, то есть из события `TableSet` этой партии:
+     * стол доигрывается теми правилами, с которыми его собрали.
      *
      * Только `ATTACK` и только `FACTION`. Коллективная проверка или блокировка своего
      * бессмысленна, но безвредна, и запрещать её движку не за что: самодельная роль вправе
@@ -126,13 +130,15 @@ object NightPlanner {
      * Нейтралы сюда не попадают не оговоркой, а по правилу: нейтрал враг всем, включая
      * другого нейтрала, — «своих» у него нет и вычёркивать из целей нечего.
      */
-    fun isOwnFactionShot(
+    fun isForbiddenOwnShot(
         state: GameState,
         catalog: RoleCatalog,
         roleId: RoleId,
         abilityIndex: Int,
         target: SeatNo,
     ): Boolean {
+        if (state.config.factionMayShootItsOwn) return false
+
         val role = catalog.role(roleId)
         val ability = role.abilities[abilityIndex]
         if (ability.actor != Actor.FACTION || ability.action != ActionKind.ATTACK) return false
@@ -151,9 +157,9 @@ object NightPlanner {
      * выдавать разные списки на один и тот же шаг в зависимости от того, чьё место
      * подставил экран. Поэтому личные правила цели здесь не считаются вовсе.
      *
-     * Вместо них на коллективной атаке стоит [isOwnFactionShot]: свои живые места
-     * недоступны так же, как мёртвые. Это правило стола, а не движка, — ведущий решил,
-     * что такого хода в его игре нет, — и оно снимает ровно коллективную атаку.
+     * Вместо них на коллективной атаке стоит [isForbiddenOwnShot]: пока стол не разрешил
+     * стрелять в своих, свои живые места недоступны так же, как мёртвые. Разрешит —
+     * список снова станет всеми живыми.
      */
     fun allowedTargets(
         state: GameState,
@@ -168,7 +174,7 @@ object NightPlanner {
         val alive = state.alivePlayers.map { it.seat }
         if (step.actor == Actor.FACTION) {
             return alive
-                .filterNot { isOwnFactionShot(state, catalog, step.roleId, step.abilityIndex, it) }
+                .filterNot { isForbiddenOwnShot(state, catalog, step.roleId, step.abilityIndex, it) }
                 .sorted()
         }
 

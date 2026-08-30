@@ -50,6 +50,7 @@ internal class DataStoreSettingsRepository(
     private val introNight = booleanPreferencesKey("first_night_is_intro")
     private val noFirstVote = booleanPreferencesKey("first_day_no_vote")
     private val raiseAll = booleanPreferencesKey("raise_all_on_tie")
+    private val ownFire = booleanPreferencesKey("faction_may_shoot_its_own")
     private val keepScreenOn = booleanPreferencesKey("keep_screen_on")
     private val ignoreFontScale = booleanPreferencesKey("ignore_system_font_scale_in_game")
     private val lastRoster = stringPreferencesKey("last_roster")
@@ -72,6 +73,7 @@ internal class DataStoreSettingsRepository(
             firstNightIsIntro = prefs[introNight] ?: defaults.firstNightIsIntro,
             firstDayNoVote = prefs[noFirstVote] ?: defaults.firstDayNoVote,
             raiseAllOnTie = prefs[raiseAll] ?: defaults.raiseAllOnTie,
+            factionMayShootItsOwn = prefs[ownFire] ?: defaults.factionMayShootItsOwn,
             keepScreenOn = prefs[keepScreenOn] ?: defaults.keepScreenOn,
             ignoreSystemFontScaleInGame = prefs[ignoreFontScale] ?: defaults.ignoreSystemFontScaleInGame,
             // Испорченный или записанный будущей сборкой ростер — не повод уронить настройки:
@@ -87,6 +89,7 @@ internal class DataStoreSettingsRepository(
         prefs[introNight] = settings.firstNightIsIntro
         prefs[noFirstVote] = settings.firstDayNoVote
         prefs[raiseAll] = settings.raiseAllOnTie
+        prefs[ownFire] = settings.factionMayShootItsOwn
         prefs[keepScreenOn] = settings.keepScreenOn
         prefs[ignoreFontScale] = settings.ignoreSystemFontScaleInGame
         prefs[lastRoster] = RosterJson.encode(settings.lastRoster)

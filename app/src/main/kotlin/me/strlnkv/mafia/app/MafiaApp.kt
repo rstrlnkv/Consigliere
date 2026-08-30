@@ -382,6 +382,7 @@ fun MafiaApp(data: MafiaData) {
                         onFirstDayNoVoteChange = setupVm::setFirstDayNoVote,
                         onRaiseAllOnTieChange = setupVm::setRaiseAllOnTie,
                         onSkipVoteOnMajorityChange = setupVm::setSkipVoteOnMajority,
+                        onFactionMayShootItsOwnChange = setupVm::setFactionMayShootItsOwn,
                         onNext = {
                             seatingViewModel = SeatingViewModel(setupVm.state.playerCount)
                             appState = appState.go(Screen.Seating)

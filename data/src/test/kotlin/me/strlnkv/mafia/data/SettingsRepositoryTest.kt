@@ -80,6 +80,21 @@ class SettingsRepositoryTest {
         assertEquals(true, onSettings(file) { it.observe().first() }.ignoreSystemFontScaleInGame)
     }
 
+    /**
+     * Пятый переключатель стола обязан доехать **до файла**, а не только до `HostSettings`:
+     * четвёртый туда не доехал, и ведущий включает его заново каждый вечер. Проверка нарочно
+     * идёт через новый репозиторий над тем же файлом.
+     */
+    @Test
+    fun `the own-fire rule survives a new repository`() = runTest {
+        val file = tempFile()
+        assertEquals(false, onSettings(file) { it.observe().first() }.factionMayShootItsOwn)
+
+        onSettings(file) { it.update { current -> current.copy(factionMayShootItsOwn = true) } }
+
+        assertEquals(true, onSettings(file) { it.observe().first() }.factionMayShootItsOwn)
+    }
+
     @Test
     fun `an update survives a new repository over the same file`() = runTest {
         val file = tempFile()

@@ -115,6 +115,18 @@ class EventCodecTest {
     }
 
     @Test
+    fun `a table config from before the own-fire rule reads as the rule switched off`() {
+        // Пятый переключатель стола — такое же поле со значением по умолчанию, как четвёртый
+        // выше: старый TableSet, ничего о нём не знавший, обязан разобраться.
+        val old = """{"version":2,"events":[{"type":"TableSet","config":{"roster":{"civilian":1},"dealMode":"MANUAL","firstNightIsIntro":false,"firstDayNoVote":false,"raiseAllOnTie":true,"skipVoteOnMajority":false},"seats":[{"no":1,"name":"Аня"}],"roles":[]}]}"""
+
+        val config = (EventCodec.decode(old).single() as GameEvent.TableSet).config
+
+        assertFalse(config.factionMayShootItsOwn, "старый стол читается запретом — умолчание одно на всех")
+        assertEquals(2, Engine.SCHEMA_VERSION, "новое поле со значением по умолчанию версию схемы не поднимает")
+    }
+
+    @Test
     fun `a role from before the feminine name reads without one`() {
         // Вторая форма имени — тоже поле со значением по умолчанию, и версию схемы она
         // не поднимает: партия, записанная до неё, обязана открываться как была.

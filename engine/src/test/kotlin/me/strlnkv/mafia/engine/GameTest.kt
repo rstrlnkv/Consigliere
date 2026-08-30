@@ -389,10 +389,14 @@ class GameTest {
     // ── Коллективная атака не берёт своих ────────────────────────────────────────
 
     /** Стол из живой партии владельца: дон, мафия и трое мирных. */
-    private fun donAndMafia(): Game {
+    private fun donAndMafia(mayShootItsOwn: Boolean = false): Game {
         val donRoster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 3)
         val game = Game(catalog)
-        game.start(config(donRoster), (1..5).map { Seat(seat(it), "И$it") }, donRoster.keys.map { catalog.role(it) })
+        game.start(
+            config(donRoster, factionMayShootItsOwn = mayShootItsOwn),
+            (1..5).map { Seat(seat(it), "И$it") },
+            donRoster.keys.map { catalog.role(it) },
+        )
         game.assignRoles(
             mapOf(
                 seat(1) to BuiltInRoles.DON,
@@ -421,6 +425,38 @@ class GameTest {
         assertTrue("1" in refusal.message.orEmpty(), "отказ обязан назвать место: ${refusal.message}")
         assertEquals(2, game.events.size, "отказавший ход истории не меняет")
         assertTrue(game.state.player(seat(1)).alive)
+    }
+
+    /**
+     * Тот же ход за столом, где ведущий правило включил. Клубы играют по-разному, и запрет
+     * поэтому переключатель, а не приговор: где-то выстрел в своего фол, где-то просто
+     * глупость, а записать случившееся ведущий обязан в обоих случаях.
+     */
+    @Test
+    fun `the facade takes the same shot at a table that allows it`() {
+        val game = donAndMafia(mayShootItsOwn = true)
+
+        game.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+
+        assertFalse(game.state.player(seat(1)).alive)
+    }
+
+    /**
+     * Правило принадлежит столу, а не сегодняшним настройкам ведущего: оно едет внутри
+     * `TableSet`, как роли, — и партия, восстановленная из собственных событий, доигрывается
+     * тем, с чем её собрали. Один и тот же ход, один и тот же каталог, два разных ответа.
+     */
+    @Test
+    fun `a game plays by the rule its own table was built with`() {
+        val allowing = Game.from(donAndMafia(mayShootItsOwn = true).events)
+        assertTrue(allowing.state.config.factionMayShootItsOwn)
+        allowing.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+        assertFalse(allowing.state.player(seat(1)).alive)
+
+        val plain = Game.from(donAndMafia().events)
+        assertFailsWith<IllegalArgumentException> {
+            plain.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+        }
     }
 
     /**

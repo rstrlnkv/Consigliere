@@ -10,8 +10,15 @@ fun config(
     firstDayNoVote: Boolean = false,
     raiseAllOnTie: Boolean = true,
     skipVoteOnMajority: Boolean = false,
+    factionMayShootItsOwn: Boolean = false,
     dealMode: DealMode = DealMode.MANUAL,
-) = TableConfig(roster, dealMode, firstNightIsIntro, firstDayNoVote, raiseAllOnTie, skipVoteOnMajority)
+) = TableConfig(
+    roster, dealMode, firstNightIsIntro, firstDayNoVote, raiseAllOnTie, skipVoteOnMajority, factionMayShootItsOwn,
+)
+
+/** Стол из тех же ролей, но с правилом, которое ведущий включил сам. */
+fun tableAllowingOwnFire(roles: List<RoleId>): TableConfig =
+    config(roles.groupingBy { it }.eachCount(), factionMayShootItsOwn = true)
 
 /** Партия с ролями, розданными по порядку мест. Первое место — место 1. */
 fun gameWith(roles: List<RoleId>, table: TableConfig? = null): GameState {
