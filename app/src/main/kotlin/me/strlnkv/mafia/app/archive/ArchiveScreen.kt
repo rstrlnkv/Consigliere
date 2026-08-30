@@ -12,9 +12,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -23,6 +29,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.ListModeButton
+import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -37,6 +45,19 @@ import me.strlnkv.mafia.app.theme.MafiaType
  *
  * Краска, шрифты и формы Material 3 сюда ещё не натянуты — это отдельный проход. Здесь
  * взято только устройство экрана, менять которое потом значило бы переписать его целиком.
+ *
+ * **Удаление живёт за режимом правки — тем же, что у клуба и у библиотеки ролей.** Довод
+ * у всех трёх один и тот же: это списки, которые **читают**, а рядом стоят экраны, которые
+ * заполняют, — у состава стола и у рассадки управление стоит всегда, потому что там ничего
+ * и не читают. Слово «Удалить», повторённое вдоль тридцати одной строки, перестало бы
+ * называть (§5) и начало бы кричать, а кричит оно про единственное необратимое действие
+ * приложения. Режим стоит тут ещё и второй службой: до удаления ведущий делает лишний
+ * осознанный шаг, и это ровно тот шаг, которого разрушающему действию не хватает.
+ *
+ * Тап по строке открывает карточку в обоих видах: прятать разбор за режим значило бы
+ * потерять то, ради чего архив и заводился. А «Продолжить» в правке уступает место
+ * «Удалить»: две двери в одной строке 56 dp не встают, и правка — про список, а не про
+ * возвращение за стол.
  */
 @Composable
 fun ArchiveScreen(
@@ -44,10 +65,31 @@ fun ArchiveScreen(
     onResume: (String) -> Unit,
     /** Карточка партии. Записью, а не идентификатором: итог строка уже знает. */
     onOpen: (ArchiveEntry) -> Unit,
+    /** Удалить насовсем. Спрашивается до того, как сюда дойдёт ([DeleteQuestion]). */
+    onDelete: (ArchiveEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Вид не переживает уход с экрана — намеренно, как и в клубе: правка кончается вместе
+    // с делом, ради которого её открыли.
+    var editing by remember { mutableStateOf(false) }
+    // Какую партию спрашивают удалить. Ключей у `remember` тут нет: вопрос живёт ровно
+    // столько, сколько открыт, и закрывается через `asking = null`, унося состояние с собой.
+    var asking by remember { mutableStateOf<ArchiveEntry?>(null) }
+
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Архив", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Архив",
+                style = MafiaType.cue,
+                color = LocalMafiaColors.current.text,
+                modifier = Modifier.weight(1f),
+            )
+            // Править нечего, пока нечего и удалять: у архива из одних нечитаемых записей
+            // переключатель был бы дверью в комнату без единой кнопки.
+            if (state.evenings.any { evening -> evening.games.any { it.deletable } }) {
+                ListModeButton(editing = editing, onClick = { editing = !editing })
+            }
+        }
 
         // Счётчик появляется, только когда есть что считать: «0 партий» над словами
         // «партий пока нет» — это одно и то же, сказанное дважды.
@@ -99,14 +141,60 @@ fun ArchiveScreen(
                     ArchiveGameRow(
                         entry = entry,
                         zone = state.zone,
+                        editing = editing,
                         onResume = { onResume(entry.id) },
                         onOpen = { onOpen(entry) },
+                        onAskDelete = { asking = entry },
                     )
                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
         }
     }
+
+    asking?.let { entry ->
+        DeleteQuestion(
+            entry = entry,
+            zone = state.zone,
+            onConfirm = {
+                onDelete(entry)
+                asking = null
+            },
+            onDismiss = { asking = null },
+        )
+    }
+}
+
+/**
+ * Вопрос перед единственным необратимым действием приложения.
+ *
+ * Слова живут в [deleteTitle] и [deleteBody], а не в разметке: у незакрытой партии вопрос
+ * другой, и проверять это на снимке экрана значило бы не проверять вовсе.
+ *
+ * «Отмена» осталась текстовой — §4 называет отмену в диалоге единственным местом, где
+ * текстовый стиль законен. Главное действие названо глаголом, а не «Да»: «Да» верно
+ * в любом диалоге и потому не говорит, на что соглашаются.
+ */
+@Composable
+private fun DeleteQuestion(
+    entry: ArchiveEntry,
+    zone: ZoneId,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(deleteTitle(entry)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                deleteBody(entry, zone).forEach { line ->
+                    Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text)
+                }
+            }
+        },
+        confirmButton = { MafiaButton(text = "Удалить", onClick = onConfirm, size = MafiaButtonSize.S) },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
 }
 
 /**
@@ -161,7 +249,14 @@ private val MARK_SLOT: Dp = 16.dp
  * строку на весь список. Действие тут называют, а не повторяют.
  */
 @Composable
-private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Unit, onOpen: () -> Unit) {
+private fun ArchiveGameRow(
+    entry: ArchiveEntry,
+    zone: ZoneId,
+    editing: Boolean,
+    onResume: () -> Unit,
+    onOpen: () -> Unit,
+    onAskDelete: () -> Unit,
+) {
     val unreadable = entry.outcome as? ArchiveOutcome.Unreadable
 
     Row(
@@ -199,8 +294,16 @@ private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Un
         // Брошенная партия несёт одну дверь, последняя незакрытая — обе. Разбор открывается
         // тапом по строке у всех читаемых одинаково, а «Продолжить» стоит словом: второй
         // такой строки в списке нет по построению, а не по стечению обстоятельств.
-        if (entry.resumable) {
-            MafiaOutlinedButton(text = "Продолжить", onClick = onResume, size = MafiaButtonSize.S)
+        //
+        // В правке на этом месте стоит «Удалить» — и у нечитаемой строки не стоит ничего.
+        // Данные у неё целы, испорчено только чтение, и удаление уничтожило бы восстановимое
+        // (§12, `ArchiveEntry.deletable`).
+        when {
+            editing && entry.deletable ->
+                MafiaOutlinedButton(text = "Удалить", onClick = onAskDelete, size = MafiaButtonSize.S)
+
+            !editing && entry.resumable ->
+                MafiaOutlinedButton(text = "Продолжить", onClick = onResume, size = MafiaButtonSize.S)
         }
     }
 }

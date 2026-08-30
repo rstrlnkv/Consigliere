@@ -95,6 +95,7 @@ fun SeatingScreen(
     clubPlayers: List<ClubPlayer>,
     onAssignClubPlayer: (Int, ClubPlayer) -> Unit,
     onAssignGuest: (Int, String) -> Unit,
+    onAssignNickname: (Int, String) -> Unit,
     onFillFromClub: () -> Unit,
     onMove: (Int, Int) -> Unit,
     onSwap: (Int, Int) -> Unit,
@@ -196,6 +197,7 @@ fun SeatingScreen(
                         seatedIds = seatedIds,
                         onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
                         onAssignGuest = { name -> onAssignGuest(index, name) },
+                        onAssignNickname = { nickname -> onAssignNickname(index, nickname) },
                         onMoveUp = { if (index > 0) onMove(index, index - 1) },
                         onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
                     )
@@ -339,7 +341,11 @@ private fun TableView(
                     )
                     // Имя под фишкой — целиком или никак: обрезок читается хуже пустого
                     // места и врёт про длину.
-                    val name = slots.getOrNull(index)?.let { TableSchema.nameUnderChip(it.shortName) }
+                    // Под фишкой стоит то же имя, каким место назовут ночью: прозвище, если
+                    // его взяли, иначе имя за столом. Решает это `Seat.spokenName` — одно
+                    // правило на схему рассадки и на всю партию.
+                    val name = slots.getOrNull(index)
+                        ?.let { TableSchema.nameUnderChip(it.toSeat(spot.seatNo).spokenName) }
                     if (name != null) {
                         Text(
                             text = name,
@@ -570,6 +576,7 @@ private fun SeatRow(
     seatedIds: Set<String>,
     onAssignClubPlayer: (ClubPlayer) -> Unit,
     onAssignGuest: (String) -> Unit,
+    onAssignNickname: (String) -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
@@ -590,6 +597,11 @@ private fun SeatRow(
     // запоминается вовсе, а **считается в композиции** из клуба, занятых и набранного.
     var focused by remember { mutableStateOf(false) }
     var fieldWidth by remember { mutableStateOf(0) }
+    // Прозвище живёт своим черновиком по той же причине, что и имя: модель его подрезает
+    // ([SeatingViewModel.setNickname]), и без черновика пробел стирался бы под курсором.
+    // Ключей у `remember` нет и здесь — правило строки одно на оба поля.
+    var nicknameDraft by remember { mutableStateOf(slot.nickname) }
+    val nickname = if (slot.nickname == nicknameDraft.trim()) nicknameDraft else slot.nickname
 
     val hints = if (focused) ClubSuggestion.of(clubPlayers, seatedIds, name) else emptyList()
 
@@ -605,34 +617,57 @@ private fun SeatRow(
         )
         Spacer(Modifier.width(SeatColumn.GAP))
 
-        // Подсказка висит **над** списком, а не стоит в строке: `Popup` не участвует
-        // в раскладке вовсе, поэтому высота строки от появления подсказки не меняется
-        // и список не прыгает под пальцем ведущего.
-        Box(modifier = Modifier.weight(1f)) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    draft = it
-                    onAssignGuest(it)
-                },
-                placeholder = { Text("Имя или гость") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { fieldWidth = it.width }
-                    .onFocusChanged { focused = it.isFocused },
-            )
-
-            if (hints.isNotEmpty()) {
-                ClubHint(
-                    players = hints,
-                    width = fieldWidth,
-                    onPick = { player ->
-                        draft = player.name
-                        onAssignClubPlayer(player)
+        // **Прозвище стоит второй строкой, а не вторым полем в ряд, и это замер.** На 360 dp
+        // строке остаётся 226.4: два поля с зазором дают каждому 77.2 dp под текст, а одна
+        // подсказка «Имя или гость» просит 118.6 — то есть уже она не поместилась бы в свою
+        // же половину при системном масштабе 1.0. Второй строкой оба поля получают прежние
+        // 194.4, и поле имени вместе с занавеской клуба под ним остаётся ровно таким,
+        // каким было: подсказка меряется по ширине поля, и ужать поле значило бы ужать её.
+        Column(modifier = Modifier.weight(1f)) {
+            // Подсказка висит **над** списком, а не стоит в строке: `Popup` не участвует
+            // в раскладке вовсе, поэтому высота строки от появления подсказки не меняется
+            // и список не прыгает под пальцем ведущего.
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        draft = it
+                        onAssignGuest(it)
                     },
+                    placeholder = { Text("Имя или гость") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { fieldWidth = it.width }
+                        .onFocusChanged { focused = it.isFocused },
                 )
+
+                if (hints.isNotEmpty()) {
+                    ClubHint(
+                        players = hints,
+                        width = fieldWidth,
+                        onPick = { player ->
+                            draft = player.name
+                            onAssignClubPlayer(player)
+                        },
+                    )
+                }
             }
+
+            // Подсказка — одно слово, а не «Прозвище на партию»: длинная просит 177 dp
+            // и при системном масштабе 1.3 уже не помещается в 194.4, то есть обрезалась бы
+            // ровно у того ведущего, который увеличил шрифт. «На партию» сказано в другом
+            // месте — тем, что поле стоит на рассадке и в клубе его нет.
+            OutlinedTextField(
+                value = nickname,
+                onValueChange = {
+                    nicknameDraft = it
+                    onAssignNickname(it)
+                },
+                placeholder = { Text("Прозвище") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
         }
 
         Spacer(Modifier.width(8.dp))

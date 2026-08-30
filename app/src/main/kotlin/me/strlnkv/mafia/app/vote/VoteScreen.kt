@@ -657,10 +657,10 @@ private fun VoterPicker(
         val density = LocalDensity.current
         val scale = LocalGameTypeScale.current
         val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
-        val title = VoteRhythm.voterPickerTitle(names.accusative(candidate))
+        val title = pickerTitle(candidate, names)
         val titleSlot = VoteRhythm.voterPickerTitleSlot(
             current = title,
-            others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> names.accusative(seat) },
+            others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> pickerTitle(seat, names) },
         ) { text -> measuredTextHeight(measurer, density, scale.cue, text, width) }
         val hint = "отметь все поднятые руки и подтверди разом"
         val hintSlot = measuredTextHeight(measurer, density, scale.question, hint, width)
@@ -730,7 +730,7 @@ private fun ColumnScope.RaiseAllQuestion(
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
         Text(text = "Равенство второй раз", style = MafiaType.cue, color = LocalMafiaColors.current.text)
         Text(
-            text = "Город поднимает всех: " + ui.raiseAllCandidates.joinToString(" и ") { names.accusative(it) } + "?",
+            text = raiseAllQuestionText(ui.raiseAllCandidates, names),
             style = MafiaType.question,
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 12.dp),
@@ -794,6 +794,35 @@ private fun ColumnScope.Outcome(
         Spacer(Modifier.width(12.dp))
         MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.weight(1f))
     }
+}
+
+/**
+ * Заголовок листа выбора голосующих для одного кандидата.
+ *
+ * Живёт функцией, а не строкой в разметке, потому что заголовок считается **дважды**:
+ * один раз для открытого кандидата и один раз для всех выставленных мест круга — слот
+ * заголовка закреплён на весь круг, иначе сетка листа ездит между открытиями. Две записи
+ * одного выбора конструкции разошлись бы молча, и разошлись бы ровно на прозвище.
+ */
+internal fun pickerTitle(seat: SeatNo, names: SeatNames): String =
+    names.accusative(seat)
+        ?.let(VoteRhythm::voterPickerTitle)
+        ?: VoteRhythm.voterPickerTitleNominal(names.nominative(seat))
+
+/**
+ * Вопрос про поднятие всех — перечисление, и потому оно всё в одном падеже.
+ *
+ * Двоеточие тут стояло и раньше, и после него законно стоит именительный: имена в списке
+ * называют, а не дополняют глагол. Пока у всех имён есть вторая форма, фраза говорит ею —
+ * так она читается привычнее; хватает одного прозвища, чтобы весь список перешёл
+ * в именительный, потому что список в двух падежах читают вслух со спотыканием.
+ */
+internal fun raiseAllQuestionText(candidates: List<SeatNo>, names: SeatNames): String {
+    val declinable = candidates.all { names.declinable(it) }
+    val listed = candidates.joinToString(" и ") { seat ->
+        if (declinable) checkNotNull(names.accusative(seat)) else names.nominative(seat)
+    }
+    return "Город поднимает всех: $listed?"
 }
 
 /**

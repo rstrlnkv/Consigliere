@@ -479,4 +479,75 @@ class SeatingViewModelTest {
         assertEquals(SeatingView.TABLE, vm.state.view)
         assertEquals(SeatingView.TABLE, vm.state.shownView)
     }
+
+    // ── Прозвище на партию ───────────────────────────────────────────────────────
+
+    @Test
+    fun `прозвище уезжает в место и вытесняет имя за столом`() {
+        val vm = SeatingViewModel(requiredCount = 1)
+        vm.assignClubPlayer(0, sasha)
+        vm.setNickname(0, "Шум")
+
+        val seat = vm.seats().single()
+        assertEquals("Шум", seat.nickname)
+        assertEquals("Саша", seat.name, "имя за столом никуда не девается — оно нужно падежам")
+        assertEquals("p3", seat.playerId, "связь с клубом прозвище не рвёт: партия обязана попасть в статистику")
+        assertEquals("Шум", seat.spokenName)
+    }
+
+    /**
+     * **Набор имени прозвище не стирает.** `assignGuest` зовут на каждую нажатую букву,
+     * и слот пересоздаётся целиком: без явного переноса ведущий, дописавший к «Лена»
+     * фамилию, терял бы взятое минуту назад прозвище — молча и посреди строки.
+     */
+    @Test
+    fun `прозвище переживает набор имени и выбор из клуба`() {
+        val vm = SeatingViewModel(requiredCount = 1)
+        vm.setNickname(0, "Шум")
+
+        vm.assignGuest(0, "Ле")
+        vm.assignGuest(0, "Лен")
+        vm.assignGuest(0, "Лена")
+        assertEquals("Шум", vm.state.slots.single().nickname)
+
+        vm.assignClubPlayer(0, anna)
+        assertEquals("Шум", vm.state.slots.single().nickname, "выбор из клуба уточняет человека, а не меняет его")
+    }
+
+    /** Место освободили — прозвище ушло вместе с человеком: оно было взято ему, а не стулу. */
+    @Test
+    fun `пустое место теряет прозвище`() {
+        val vm = SeatingViewModel(requiredCount = 1)
+        vm.assignGuest(0, "Лена")
+        vm.setNickname(0, "Шум")
+
+        vm.assignGuest(0, "")
+
+        assertEquals("", vm.state.slots.single().nickname)
+    }
+
+    /** Пробелы в поле — это «прозвища не брали», а не прозвище из пробелов. */
+    @Test
+    fun `прозвище из пробелов остаётся пустым`() {
+        val vm = SeatingViewModel(requiredCount = 1)
+        vm.assignGuest(0, "Лена")
+        vm.setNickname(0, "   ")
+
+        assertEquals("Лена", vm.seats().single().spokenName)
+    }
+
+    /** Пересадка везёт слот целиком: человека переселили вместе с тем, как его сегодня зовут. */
+    @Test
+    fun `прозвище переезжает вместе с человеком`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignGuest(0, "Лена")
+        vm.setNickname(0, "Шум")
+        vm.assignGuest(1, "Глеб")
+
+        vm.swap(0, 1)
+        assertEquals(listOf("", "Шум"), vm.seats().map { it.nickname })
+
+        vm.move(1, 0)
+        assertEquals(listOf("Шум", ""), vm.seats().map { it.nickname })
+    }
 }

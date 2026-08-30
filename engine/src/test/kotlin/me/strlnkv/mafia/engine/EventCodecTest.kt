@@ -140,6 +140,54 @@ class EventCodecTest {
     }
 
     @Test
+    fun `a seat from before the nickname reads without one`() {
+        // Прозвище на партию — такое же поле со значением по умолчанию, как переключатели
+        // стола выше, и версию схемы оно не поднимает. Проверка тут не про равенство
+        // объектов, а про **пятнадцать партий, уже лежащих у владельца**: их `seats`
+        // ключа `nickname` не содержат вовсе, и разбор обязан подставить пустую строку,
+        // а не упасть на неизвестном поле.
+        val old = """{"version":2,"events":[{"type":"TableSet","config":{"roster":{"civilian":1},"dealMode":"MANUAL","firstNightIsIntro":false,"firstDayNoVote":false,"raiseAllOnTie":true,"skipVoteOnMajority":false},"seats":[{"no":1,"name":"Аня","playerId":"club-42"}],"roles":[]}]}"""
+
+        val seat = (EventCodec.decode(old).single() as GameEvent.TableSet).seats.single()
+
+        assertEquals("", seat.nickname, "у старой записи прозвища не было — и не должно появиться из воздуха")
+        assertEquals("Аня", seat.spokenName, "без прозвища место зовут именем — тем же, что и до правки")
+        assertEquals(2, Engine.SCHEMA_VERSION, "новое поле со значением по умолчанию версию схемы не поднимает")
+    }
+
+    @Test
+    fun `a nickname survives the round trip and stays inside the game`() {
+        val nicknamed = listOf(
+            tableSet(
+                mapOf(BuiltInRoles.CIVILIAN to 1),
+                listOf(Seat(seat(1), "Лена", playerId = "club-42", nickname = "Шум")),
+            )
+        )
+        val json = EventCodec.encode(nicknamed)
+
+        // Прозвище едет в архив вместе с рассадкой — иначе карточка **той** партии
+        // назвала бы человека не тем именем, каким его звали в тот вечер.
+        assertTrue(json.contains("\"nickname\":\"Шум\""))
+        assertEquals(nicknamed, EventCodec.decode(json))
+        assertEquals(2, EventCodec.versionOf(json), "поле, а не новый вид события: версия остаётся прежней")
+
+        // Прозвище **вытесняет** имя, а не лежит рядом с ним неиспользованным: у места одна
+        // форма на партию, и решает её `spokenName` — и для рассадки, и для ночи, и для архива.
+        val restored = (EventCodec.decode(json).single() as GameEvent.TableSet).seats.single()
+        assertEquals("Шум", restored.spokenName)
+        assertEquals("Лена", restored.name, "имя из клуба при этом никуда не девается")
+    }
+
+    @Test
+    fun `a seat without a nickname still writes the field out`() {
+        // Тот же довод, что у `raiseAllAnswer`: без encodeDefaults поле исчезло бы из JSON,
+        // и смысл пустого прозвища начал бы зависеть от того, каким умолчание будет через год.
+        val plain = listOf(tableSet(mapOf(BuiltInRoles.CIVILIAN to 1), listOf(Seat(seat(1), "Аня"))))
+
+        assertTrue(EventCodec.encode(plain).contains("\"nickname\""))
+    }
+
+    @Test
     fun `an archive with a skipped vote is written as version 2`() {
         // Новый вид события — смена формата: сборка, не знающая VoteSkipped, приняла бы
         // такой архив по номеру версии и упала на разборе.

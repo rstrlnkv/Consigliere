@@ -134,20 +134,47 @@ fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: Se
  * не говорит об очерёдности стадий — её знает движок, а не эта фраза.
  */
 fun actionPhraseWithTargetSingular(actions: List<ActionKind>, target: SeatNo, names: SeatNames): String =
-    phrase(actions, target, names, ::verbSingular)
+    phrase(actions, target, names, plural = false)
 
 /** То же для множественного числа — коллективная заявка с несколькими следствиями. */
 fun actionPhraseWithTargetPlural(actions: List<ActionKind>, target: SeatNo, names: SeatNames): String =
-    phrase(actions, target, names, ::verbPlural)
+    phrase(actions, target, names, plural = true)
 
+/**
+ * **Место, названное прозвищем, разворачивает строку в назывную:** «Мафия стреляет, цель — Шум».
+ *
+ * Второй формы у прозвища нет (`SeatNames.accusative` возвращает `null`), а придумать её здесь
+ * значило бы придумать её везде. Приём тот же, которым разбор обходит неизвестный род
+ * (`NightBreakdown.deed`): падежная связка уступает место назывной, и цель встаёт
+ * в именительный.
+ *
+ * Слово «цель» названо, а не подразумевается знаком: «Мафия стреляет — Шум» на доске, где
+ * строки читают по одной и быстро, прочиталось бы как «Шум стреляет». Двоеточие после него —
+ * подпись к значению, та же, что в «Под защитой: Лена»; тире на этом месте было бы двадцатым
+ * в приложении и не сказало бы ничего сверх (§9г, `DashBudgetTest`). Глаголы при этом
+ * остаются те же, и словарь у строки один.
+ */
 private fun phrase(
     actions: List<ActionKind>,
     target: SeatNo,
     names: SeatNames,
-    verbOf: (ActionKind) -> String,
+    plural: Boolean,
 ): String {
-    val verbs = actions.sortedBy { needsPreposition(it) }.map(verbOf)
-    return verbs.joinToString(" и ") + " " + names.accusative(target)
+    val ordered = actions.sortedBy { needsPreposition(it) }
+    val whom = names.accusative(target)
+        ?: return ordered.joinToString(" и ") { nominalVerb(it, plural) } +
+            ", цель: " + names.nominative(target)
+    return ordered.joinToString(" и ") { if (plural) verbPlural(it) else verbSingular(it) } + " " + whom
+}
+
+/**
+ * Тот же глагол без предлога. Предлог управляет падежом, а в назывной конструкции падежа нет
+ * вовсе: «стреляет в, цель — Шум» не собирается ни во что. Словарь при этом остаётся один —
+ * предлог снимается тем же признаком, которым он и ставится.
+ */
+private fun nominalVerb(action: ActionKind, plural: Boolean): String {
+    val verb = if (plural) verbPlural(action) else verbSingular(action)
+    return if (needsPreposition(action)) verb.removeSuffix(" в") else verb
 }
 
 /** Единственный глагол заявки, которому мало винительного падежа: «стреляет **в** Глеба». */

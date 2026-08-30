@@ -27,8 +27,25 @@ data class SeatSlot(
     val name: String = "",
     val playerId: String? = null,
     val shortName: String = name,
+    /**
+     * Прозвище на эту партию — то, чем человека зовут сегодня и только сегодня. Живёт
+     * в месте, а не в клубе: один и тот же игрок бывает «Доктором» вчера и «Шумом» сегодня,
+     * и клубу такое знать незачем (`Seat.nickname`).
+     *
+     * Пустое — прозвища не брали, и это обычный случай: большинство партий играют именами.
+     */
+    val nickname: String = "",
 ) {
     val isSeated: Boolean get() = name.isNotBlank()
+
+    /**
+     * Место движка для позиции [no] (нумерация с единицы).
+     *
+     * Собирается здесь, а не в двух местах экрана, потому что «каким именем зовут за столом»
+     * решает `Seat.spokenName` — и схема стола обязана рисовать под фишкой то же самое, что
+     * потом произнесёт ночь. Своя копия `ifBlank` в разметке разошлась бы с движком молча.
+     */
+    fun toSeat(no: Int): Seat = Seat(SeatNo(no), shortName, playerId, nickname)
 }
 
 data class SeatingUiState(
@@ -104,13 +121,44 @@ class SeatingViewModel(requiredCount: Int) {
             state = state.copy(error = "«${player.name}» уже сидит за этим столом")
             return
         }
-        setSlot(index, SeatSlot(name = player.name, playerId = player.id, shortName = player.shortName))
+        // Прозвище переживает выбор из клуба: ведущий сперва пишет «Шум», а потом тапает
+        // строку подсказки, чтобы связать место с карточкой, — это уточнение того же
+        // человека, а не другой человек на том же стуле.
+        setSlot(
+            index,
+            SeatSlot(
+                name = player.name,
+                playerId = player.id,
+                shortName = player.shortName,
+                nickname = state.slots[index].nickname,
+            ),
+        )
     }
 
-    /** Гость клуба не знает: `playerId` не заполняется, и это нормально. Пустое имя освобождает место. */
+    /**
+     * Гость клуба не знает: `playerId` не заполняется, и это нормально. Пустое имя освобождает
+     * место — **вместе с прозвищем**: прозвище было взято человеку, а не стулу, и остаться
+     * на опустевшем месте оно не может.
+     *
+     * Пока имя набирают, прозвище на месте остаётся: этот метод зовут на **каждую букву**,
+     * и пересоздание слота стирало бы прозвище тому, кто просто дописал фамилию.
+     */
     fun assignGuest(index: Int, name: String) {
         val trimmed = name.trim()
-        setSlot(index, if (trimmed.isEmpty()) SeatSlot() else SeatSlot(name = trimmed))
+        val kept = state.slots[index].nickname
+        setSlot(index, if (trimmed.isEmpty()) SeatSlot() else SeatSlot(name = trimmed, nickname = kept))
+    }
+
+    /**
+     * Прозвище на партию. Пустая строка снимает его — обратно к имени, без отдельной двери.
+     *
+     * Прозвище пустому месту не запрещено: ведущий заполняет строку в том порядке, в каком
+     * ему удобно, а запрет означал бы, что набранное в поле молча пропадает. В партию оно
+     * всё равно не уедет — незанятое место дальше рассадки не проходит
+     * ([SeatingUiState.canProceed]).
+     */
+    fun setNickname(index: Int, nickname: String) {
+        setSlot(index, state.slots[index].copy(nickname = nickname.trim()))
     }
 
     /**
@@ -200,9 +248,7 @@ class SeatingViewModel(requiredCount: Int) {
      * В место едет [SeatSlot.shortName]: все экраны партии — это стол, и имя на них
      * то, которым за столом зовут. Паспортное остаётся в клубе.
      */
-    fun seats(): List<Seat> = state.slots.mapIndexed { index, slot ->
-        Seat(SeatNo(index + 1), slot.shortName, slot.playerId)
-    }
+    fun seats(): List<Seat> = state.slots.mapIndexed { index, slot -> slot.toSeat(index + 1) }
 
     private fun setSlot(index: Int, slot: SeatSlot) {
         val mutable = state.slots.toMutableList()
