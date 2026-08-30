@@ -142,11 +142,13 @@ fun NightScreen(
             return@BoxWithConstraints
         }
 
-        // Слот ответа держится на всех шагах, когда высоты не хватило: воздуха, который
-        // поглотил бы его появление, там уже нет, и без брони сетка прыгала бы на проверке.
+        // Слот ответа держится на **всех** шагах ночи, в которой проверки бывают, — и пустует,
+        // пока шаг не проверка. Иначе сетка едет между шагами: ровно это и показал прогон
+        // на 411 × 731, где на шагах дона и шерифа плитка ужималась с 78 до 57, а первый ряд
+        // уезжал на 84 dp вниз. Ритм это уже считал так (`fit` берёт `hasCheckStep`, а не
+        // «идёт ли проверка сейчас») — расходилась только отрисовка.
         val showAnswer = copy.answerSlot && prompt is NightPrompt.Individual
-        val reserveAnswer = showAnswer || (!fit.fits && hasCheckStep)
-        val answerSpace = if (reserveAnswer) NightRhythm.ANSWER_SLOT + NightRhythm.GAP_UNDER_ANSWER else 0.dp
+        val reserveAnswer = hasCheckStep
         // Слот строки «не помещается» считается по её содержимому и ширине экрана: на 320 dp
         // та же фраза встаёт в три ряда вместо двух (§7а).
         val noticeSpace = if (fit.fits) {
@@ -155,18 +157,10 @@ fun NightScreen(
             NightRhythm.noticeSlot(maxWidth, LocalDensity.current.fontScale) + NightRhythm.GAP_INSIDE_GROUP
         }
 
-        // Сетка занимает то, что осталось, но не больше своего полного роста. Прокручивается
-        // она сама: рамка сетки остаётся на месте, едет только её содержимое — поэтому
-        // и на коротком экране сетка стоит там же все шесть шагов ночи.
-        val gridSpace = maxHeight -
-            NightRhythm.headerAndControls(
-                fit.gapAroundGroup,
-                fit.cueSlot,
-                fit.ribbon,
-                fit.actionSlot,
-                fit.questionSlot,
-            ) -
-            answerSpace - noticeSpace
+        // Сетка занимает то, что осталось, но не больше своего полного роста. Внутри этой
+        // рамки плитка ужимается сама — второй член формулы §7а меряет ровно её высоту, —
+        // и только когда ужиматься уже некуда, содержимое едет под прокруткой.
+        val gridSpace = NightRhythm.gridSpace(maxHeight, reserveAnswer, fit) - noticeSpace
         val gridHeight = NightRhythm.gridHeight(players.size, maxWidth)
             .coerceAtMost(gridSpace.coerceAtLeast(NightRhythm.MIN_GRID))
 

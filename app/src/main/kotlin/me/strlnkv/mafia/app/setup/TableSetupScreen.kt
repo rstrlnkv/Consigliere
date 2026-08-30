@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.setup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
@@ -58,7 +60,14 @@ fun TableSetupScreen(
 ) {
     val byFaction = catalog.all.groupBy { it.faction }
 
-    LazyColumn(modifier = modifier.fillMaxWidth().padding(24.dp)) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    // Пол по высоте объявляется **здесь**, а не в момент раздачи: ниже 560 dp доступной
+    // высоты приложение не ведёт стол больше десяти, и узнать об этом надо до того, как
+    // за стол сели. Высота меряется, а не берётся из модели устройства, — режим навигации
+    // меняет её на 24 dp (§7б), и это больше первого шага уплотнения.
+    val maxSeats = SeatGridMetrics.maxSeats(maxHeight, TableSetupViewModel.MAX_PLAYER_COUNT)
+
+    LazyColumn(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
         item {
             Text(text = "Состав стола", style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
@@ -71,8 +80,12 @@ fun TableSetupScreen(
                     value = state.playerCount,
                     onChange = onPlayerCountChange,
                     min = TableSetupViewModel.MIN_PLAYER_COUNT,
-                    max = TableSetupViewModel.MAX_PLAYER_COUNT,
+                    max = maxSeats,
                 )
+            }
+
+            if (maxSeats < TableSetupViewModel.MAX_PLAYER_COUNT) {
+                ReasonLine(text = tooShortForBigTable(maxSeats))
             }
 
             TextButton(onClick = onResetToSuggestion, modifier = Modifier.padding(top = 4.dp)) {
@@ -153,12 +166,23 @@ fun TableSetupScreen(
 
             Button(
                 onClick = onNext,
-                enabled = state.canStart,
+                // Запомненный стол мог быть собран на другом телефоне: строка выше объясняет,
+                // а мёртвая кнопка не даёт сесть за стол, который приложение не поведёт (§4).
+                enabled = state.canStart && state.playerCount <= maxSeats,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
             ) { Text("Дальше") }
         }
     }
+    }
 }
+
+/**
+ * Причина, по которой стол ограничен. Названа числом мест, а не высотой экрана: ведущий
+ * управляет числом мест, а не тем, сколько у него пикселей.
+ */
+internal fun tooShortForBigTable(maxSeats: Int): String =
+    "Экран слишком низкий: приложение берётся вести стол не больше $maxSeats — " +
+        "на большем сетка мест перестала бы помещаться целиком"
 
 /** Мёртвый путь вперёд говорит громче цвета — причина ошибки идёт обычным текстом с левой линейкой. */
 @Composable

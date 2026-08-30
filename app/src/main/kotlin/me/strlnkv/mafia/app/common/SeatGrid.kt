@@ -109,8 +109,11 @@ fun SeatGrid(
     val columns = SeatGridMetrics.columns(tiles.size)
 
     BoxWithConstraints(modifier = modifier) {
-        val tileWidth = SeatGridMetrics.tileWidth(maxWidth, columns)
-        val tileHeight = SeatGridMetrics.tileHeight(tileWidth, columns)
+        // Плитка считается по **обоим** членам §7а: по ширине сетки и по её высоте. Второй
+        // член — то, из-за чего лестница уплотнения не закрывала дефицит: дефицит растёт
+        // вместе с шириной, а ужимали шапку. Ужимать надо плитку.
+        val tileWidth = SeatGridMetrics.tileWidth(maxWidth, maxHeight, tiles.size)
+        val tileHeight = SeatGridMetrics.tileHeight(tileWidth)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),

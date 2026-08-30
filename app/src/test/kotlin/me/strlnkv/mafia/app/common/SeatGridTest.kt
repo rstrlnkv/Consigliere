@@ -225,20 +225,23 @@ class SeatGridTest {
         assertEquals(4, SeatGridMetrics.columns(16))
     }
 
-    /** Три колонки — своя нарисованная плитка, 98 × 96, а не растянутая четырёхколоночная. */
+    /**
+     * **Три колонки при N ≤ 9 — это 96 × 107, а не 96 × 94.** Своей нарисованной плитки
+     * у трёхколоночной сетки нет: эта сетка не нарисована ни в одном макете — ровно поэтому
+     * в трёх документах стояло три разных числа, а в коде четвёртое. Пропорция одна: 72 × 80.
+     */
     @Test
-    fun `три колонки почти квадратны`() {
+    fun `три колонки — та же пропорция, что и четыре`() {
         val tile = SeatGridMetrics.tileWidthOnScreen(360.dp, columns = 3)
         assertDp(96f, tile, "98.67 упирается в потолок 96")
-        assertDp(94f, SeatGridMetrics.tileHeight(tile, columns = 3))
+        assertDp(107f, SeatGridMetrics.tileHeight(tile))
     }
 
     // ── Имя ──────────────────────────────────────────────────────────────────────
 
     /**
-     * Замеры из §6: в плитку 72 помещается 66 dp. «Александра» — 78, и обрезок здесь
-     * читается хуже пустого места: он врёт про длину, а по длине имени за столом узнают
-     * человека раньше, чем прочитают буквы.
+     * «Александра» — 78 dp, и обрезок здесь читается хуже пустого места: он врёт про длину,
+     * а по длине имени за столом узнают человека раньше, чем прочитают буквы.
      */
     @Test
     fun `имя рисуется целиком или не рисуется вовсе`() {
@@ -246,14 +249,34 @@ class SeatGridTest {
 
         assertTrue(SeatNameRule.fits(24.dp, tile), "Ира")
         assertTrue(SeatNameRule.fits(48.dp, tile), "Кирилл")
-        assertTrue(SeatNameRule.fits(58.dp, tile), "Светлана")
         assertFalse(SeatNameRule.fits(78.dp, tile), "Александра")
     }
 
+    /**
+     * **Ширина имени на плитке — `tile − 12`, а не 66 dp.** 66 верно на 360 dp и только там:
+     * на 320 это 50. От этого зависит, какое имя стоит, а какое едет маятником — «Светлана»
+     * (58 dp) помещается на 360 и не помещается на 320.
+     */
     @Test
-    fun `поле под имя — 66 dp в плитке 72`() {
-        assertDp(66f, SeatNameRule.room(72.dp))
-        assertDp(90f, SeatNameRule.room(96.dp), "на широком экране влезает больше — и это тоже вычисляется")
+    fun `поле под имя вычисляется от плитки, а не задано числом`() {
+        assertDp(60f, SeatNameRule.room(72.dp), "плитка 360 dp")
+        assertDp(50f, SeatNameRule.room(SeatGridMetrics.tileWidthOnScreen(320.dp)), "плитка 320 dp")
+        assertDp(84f, SeatNameRule.room(96.dp), "на широком экране влезает больше — и это тоже вычисляется")
+
+        assertTrue(SeatNameRule.fits(58.dp, SeatGridMetrics.tileWidthOnScreen(360.dp)), "Светлана на 360")
+        assertFalse(SeatNameRule.fits(58.dp, SeatGridMetrics.tileWidthOnScreen(320.dp)), "Светлана на 320")
+    }
+
+    /**
+     * Окно, по которому решают «влезло», и окно, по которому едет маятник, — **одно и то же**.
+     * Пока их было два (`tile − 6` при замере и `tile − 12` при ходе), имя длиной ровно между
+     * ними считалось влезшим и рисовалось шире плитки.
+     */
+    @Test
+    fun `вместимость и ход маятника меряются одним окном`() {
+        for (tile in listOf(56.dp, 62.dp, 72.dp, 84.75.dp, 96.dp)) {
+            assertDp(0f, SeatNameRule.travel(SeatNameRule.room(tile), tile), "плитка $tile")
+        }
     }
 
     /**
@@ -278,5 +301,66 @@ class SeatGridTest {
     fun `маятник проезжает ровно невлезшее`() {
         assertDp(18f, SeatNameRule.travel(78.dp, 72.dp), "78 − (72 − 12)")
         assertDp(0f, SeatNameRule.travel(40.dp, 72.dp), "влезшему ездить некуда")
+    }
+
+    // ── Плитка по высоте ─────────────────────────────────────────────────────────
+
+    /**
+     * **Второй член формулы §7а.** Бюджет ряда переводится обратно в ширину пропорцией 72/80,
+     * и на 411 × 731 со столом на шестнадцать это даёт 68 вместо 84.75.
+     */
+    @Test
+    fun `плитка считается по высоте не хуже, чем по ширине`() {
+        // 683 доступно, 355 шапка с кнопками, обычный шаг: сетке остаётся 328.
+        assertDp(68f, SeatGridMetrics.wantedTile(411.dp - 48.dp, 328.dp, seats = 16))
+        // Тот же экран на шаге проверки: 96 dp уходят слоту ответа.
+        assertDp(46.8f, SeatGridMetrics.wantedTile(411.dp - 48.dp, 232.dp, seats = 16))
+    }
+
+    /**
+     * Ниже пола плитка не опускается, но **решение принимается по числу до пола**: зажатую
+     * плитку не отличить от помещающейся, и отказ тогда получался бы обрезкой.
+     */
+    @Test
+    fun `пол зажимает плитку, но не прячет отказ`() {
+        assertDp(56f, SeatGridMetrics.tileWidth(411.dp - 48.dp, 232.dp, seats = 16))
+        assertTrue(SeatGridMetrics.wantedTile(411.dp - 48.dp, 232.dp, seats = 16) < SeatGridMetrics.MIN)
+    }
+
+    /** Высоты вдоволь — берёт своё первый член, и плитка та же, что была нарисована. */
+    @Test
+    fun `при избытке высоты плитка остаётся той, что по ширине`() {
+        assertDp(72f, SeatGridMetrics.wantedTile(360.dp - 48.dp, 2000.dp, seats = 16))
+        assertDp(96f, SeatGridMetrics.wantedTile(800.dp - 48.dp, 2000.dp, seats = 16), "потолок держит")
+    }
+
+    /**
+     * **Потолок 96 включается с 456 dp, а не с 480.** 480 стояло в таблице §7а строкой
+     * «480 и шире» и читалось порогом, хотя порог наступает на 24 dp раньше.
+     */
+    @Test
+    fun `потолок наступает с 456 dp`() {
+        assertDp(96f, SeatGridMetrics.tileWidthOnScreen(SeatGridMetrics.CEILING_WIDTH))
+        assertTrue(SeatGridMetrics.tileWidthOnScreen(455.dp) < SeatGridMetrics.MAX)
+        assertEquals(456.dp, SeatGridMetrics.CEILING_WIDTH)
+    }
+
+    /**
+     * **Плитку не округляют до целых dp.** На 411 dp выходит 84.75, и 85 дают ряд на 1 dp
+     * шире поля — сетка вылезает, а на скриншоте это выглядит как «чуть-чуть не так».
+     */
+    @Test
+    fun `плитка не округляется до целых dp`() {
+        val tile = SeatGridMetrics.tileWidthOnScreen(411.dp)
+
+        assertTrue(tile.value % 1f != 0f, "плитка $tile округлена — ряд станет шире поля")
+        assertTrue(
+            SeatGridMetrics.rowWidth(tile, 4) <= 411.dp - SeatGridMetrics.SIDE * 2,
+            "ряд ${SeatGridMetrics.rowWidth(tile, 4)} не влезает в поле ${411.dp - SeatGridMetrics.SIDE * 2}",
+        )
+        assertTrue(
+            SeatGridMetrics.rowWidth(85.dp, 4) > 411.dp - SeatGridMetrics.SIDE * 2,
+            "округлённая до 85 плитка обязана не влезать — иначе проверка выше ничего не проверяет",
+        )
     }
 }

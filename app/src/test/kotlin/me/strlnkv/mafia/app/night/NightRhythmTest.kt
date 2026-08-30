@@ -69,7 +69,7 @@ class NightRhythmTest {
      */
     @Test
     fun `the drawn tile is the one the spec measured, and the ceiling really is a ceiling`() {
-        assertEquals(80.dp, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(360.dp), 4))
+        assertEquals(80.dp, SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
         assertEquals(96.dp, SeatGridMetrics.tileWidthOnScreen(480.dp))
         assertEquals(450.67.dp.round(), NightRhythm.gridHeight(16, 480.dp).round())
         assertTrue(
@@ -82,7 +82,7 @@ class NightRhythmTest {
     private fun asTheGridLaysItOut(seats: Int, screenWidth: Dp): Dp {
         val columns = SeatGridMetrics.columns(seats)
         val tileWidth = SeatGridMetrics.tileWidth(screenWidth - SeatGridMetrics.SIDE * 2, columns)
-        val tileHeight = SeatGridMetrics.tileHeight(tileWidth, columns)
+        val tileHeight = SeatGridMetrics.tileHeight(tileWidth)
         val rows = (seats + columns - 1) / columns
         return tileHeight * rows + SeatGridMetrics.GAP * (rows - 1)
     }
