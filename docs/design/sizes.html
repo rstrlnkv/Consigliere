@@ -103,6 +103,7 @@ tr:last-child td{border-bottom:none;}
 
 поШирине = (ширина − поля − промежутки) / колонок
 поВысоте = ((доступно − шапка − слотОтвета − 8 × (рядов − 1)) / рядов) × 72 / 80
+<b>слот ответа резервируется на всю ночь, а не на шаг: появляющийся слот сдвинул бы сетку</b>
 <b>tile     = clamp(min(поШирине, поВысоте), 56, 96)</b>
 
 нужно = шапка + рядов × tile × 80/72 + 8 × (рядов − 1) + слотОтвета</pre>
@@ -125,7 +126,7 @@ tr:last-child td{border-bottom:none;}
 
 <section>
   <div class="sec-head"><span class="sec-num">03</span><h2>Восемь экранов подряд</h2></div>
-  <p class="lede">Стол на шестнадцать, шаг проверки — самая тяжёлая конфигурация приложения. Слева направо экраны растут, и видно, что именно меняется: не раскладка, а плитка.</p>
+  <p class="lede">Стол на шестнадцать в ночи с проверками — самая тяжёлая конфигурация приложения. Слева направо экраны растут, и видно, что именно меняется: не раскладка, а плитка.</p>
   <div class="gal" id="gal16"></div>
   <p class="lede" style="margin-top:34px">Девять игроков — единственный случай трёх колонок, и до сих пор он не был нарисован ни разу. Именно поэтому в трёх документах жили три разных размера плитки.</p>
   <div class="gal" id="gal9"></div>
@@ -133,7 +134,7 @@ tr:last-child td{border-bottom:none;}
 
 <section>
   <div class="sec-head"><span class="sec-num">04</span><h2>Матрица</h2></div>
-  <p class="lede">Семь экранов × два режима навигации × четыре конфигурации стола. Отказы перечислены заранее — иначе отказ читается как дефект.</p>
+  <p class="lede">Семь экранов × два режима навигации × четыре конфигурации стола. Слот ответа резервируется на всю ночь: появляющийся слот сдвинул бы сетку между шагами. Отказы перечислены заранее — иначе отказ читается как дефект.</p>
   <div class="tw"><table id="matrix"></table></div>
 </section>
 
@@ -148,7 +149,7 @@ tr:last-child td{border-bottom:none;}
 
   function plan(W,H,nav,N,check){
     var top=24, bot=(nav==='жесты')?24:48, avail=H-top-bot;
-    var cols=(N>9)?4:3, rows=Math.ceil(N/cols), ans=check?96:0;
+    var cols=(N>9)?4:3, rows=Math.ceil(N/cols), ans=check?96:0;   // резерв на всю ночь, не на шаг
     var pad=48, gaps=8*(cols-1), head=HEAD_FULL, steps=[], tile, th, need, byW, byH, floored=false;
     for(var k=0;k<=LADDER.length;k++){
       byW=(W-pad-gaps)/cols;
@@ -232,7 +233,7 @@ tr:last-child td{border-bottom:none;}
     ctl.appendChild(group('экран',DEVS.map(function(d,i){return [d[0]+'×'+d[1],i];}),state.dev,function(v){state.dev=v;render();}));
     ctl.appendChild(group('навигация',[['жесты','жесты'],['три кнопки','кнопки']],state.nav,function(v){state.nav=v;render();}));
     ctl.appendChild(group('стол',[['9',9],['10',10],['12',12],['16',16]],state.N,function(v){state.N=v;render();}));
-    ctl.appendChild(group('шаг',[['обычный',false],['проверка',true]],state.check,function(v){state.check=v;render();}));
+    ctl.appendChild(group('ночь',[['с проверками',true],['без проверок',false]],state.check,function(v){state.check=v;render();}));
 
     var d=DEVS[state.dev], p=plan(d[0],d[1],state.nav,state.N,state.check);
     var wrap=document.getElementById('devwrap'); wrap.innerHTML=''; wrap.appendChild(draw(p));
@@ -271,7 +272,7 @@ tr:last-child td{border-bottom:none;}
   // ── матрица
   function matrix(){
     var t=document.getElementById('matrix');
-    var confs=[[9,false,'9 · обычный'],[10,true,'10 · проверка'],[16,false,'16 · обычный'],[16,true,'16 · проверка']];
+    var confs=[[9,false,'9 · без проверок'],[10,true,'10 · с проверками'],[16,false,'16 · без проверок'],[16,true,'16 · с проверками']];
     var h='<thead><tr><th>Экран</th><th>Навигация</th><th>Доступно</th>';
     confs.forEach(function(c){h+='<th>'+c[2]+'</th>';});
     h+='</tr></thead><tbody>';
