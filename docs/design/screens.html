@@ -232,6 +232,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <div class="rail-head">До темноты</div>
   <a class="cue" href="#glavnaya"><span class="n">01</span>Главная</a>
   <a class="cue" href="#klub"><span class="n">02</span>Клуб игроков</a>
+  <a class="cue" href="#guests"><span class="n">02b</span>Гости в клуб</a>
   <a class="cue" href="#stol"><span class="n">03</span>Настройка стола</a>
   <a class="cue" href="#rassadka"><span class="n">04</span>Рассадка · вид</a>
   <a class="cue" href="#settings"><span class="n">17</span>Настройки</a>
@@ -256,11 +257,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
 <header class="top">
   <h1>Восемнадцать экранов</h1>
-  <p class="standfirst">Восемнадцать экранов в тридцати трёх состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
+  <p class="standfirst">Восемнадцать экранов в тридцати четырёх состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
   <div class="meta">
     <span>Макеты · 30.08.2026</span>
     <span>360 × 780 dp · поля 24</span>
-    <span>33 состояния · данные настоящие: стол на 10, ночь 2</span>
+    <span>34 состояния · данные настоящие: стол на 10, ночь 2</span>
   </div>
 </header>
 
@@ -334,6 +335,38 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       <div class="cap">
         <div class="t">02 · Игроки клуба</div>
         <div class="d">Намеренно скучный экран. Штатный список M3, штатное меню в строке. Единственная своя деталь — <b>вторая строка моноширинной</b>: числа партий выстраиваются в колонку, и ведущий видит клуб как таблицу, не читая её.<br><br>Добавление ушло в <b>плавающую кнопку</b>: поле ввода наверху занимало место постоянно ради действия, которое случается раз в вечер, и отодвигало список — то, ради чего экран открывают. FAB размера M (56 dp, скругление 16) — <b>единственный плавающий элемент во всём приложении, и только здесь.</b> Тень у него нулевая: в Material тень рисуется осветлением подложки, а это налог на свет. Держится он на заливке и форме, и может себе это позволить — экран открывают до того, как погасят лампы.</div>
+      </div>
+    </div>
+
+    <!-- 02b Клуб — гости прошлой партии -->
+    <div class="plate" id="guests">
+      <div class="phone">
+        <div class="status"><span>23:06</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Игроки клуба</span>
+          </div>
+          <div style="height:16px"></div>
+          <div style="overflow:hidden;position:relative;flex:1">
+            <div class="sechead" style="margin-bottom:4px">Играли гостями сегодня</div>
+            <div class="l-t" style="margin-bottom:4px">Считать начнём с новых партий: в сыгранных приложение не знало, что это он</div>
+            <div class="row" style="padding:11px 0"><div class="grow b-t">Дима</div><span class="b o b-xs" style="display:inline-flex">+ в клуб</span></div>
+            <div class="row" style="padding:11px 0"><div class="grow b-t">Света</div><span class="b o b-xs" style="display:inline-flex">+ в клуб</span></div>
+            <div class="sechead" style="margin:18px 0 2px">В клубе · 14 человек</div>
+            <div class="row"><div class="grow"><div class="b-t">Аня</div><div class="sub mono">18 партий · 61 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Глеб</div><div class="sub mono">22 партии · 45 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Даша</div><div class="sub mono">9 партий · 55 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Кирилл</div><div class="sub mono">31 партия · 51 %</div></div><span class="dimc">⋮</span></div>
+            <div class="scroll-hint"></div>
+          </div>
+        </div>
+        <div class="fab">+</div>
+      </div>
+      <div class="cap">
+        <div class="t">02b · Гости прошлой партии</div>
+        <div class="d">Гость, пришедший второй раз, — тот же человек, но приложение об этом не знает, и ведущий вводит имя заново. Путь «повысить до клубного» нужен, и <b>в строке рассадки ему не место</b>: там снова стало бы четыре контрола, ровно то, от чего мы там избавились. Он живёт здесь, где список гостей вечера уже есть: в архиве место несёт <code>playerId</code>, у гостя пустой, и найти их — один проход по событиям партии.<br><br><b>Подпись обязана быть честной, и это главное решение экрана.</b> Повышение означает «с сегодняшнего дня он в клубе», а не «он всегда был в клубе»: у мест в сыгранных партиях <code>playerId</code> остался пустым, и переписывать историю ради статистики нельзя. Поэтому строка говорит прямо — <b>считать начнём с новых партий</b>, и объясняет почему: тогда приложение не знало, что это он. Формулировка вроде «привязать прошлые партии» была бы обещанием, которого приложение не выполнит.<br><br>Секция стоит первой и живёт до следующей партии: она полезна ровно в тот вечер, когда гости ещё в памяти у ведущего. Дальше исчезает сама — «плюс в клуб» остаётся у плавающей кнопки, как и раньше.<br><br><b>В списке гость от клубного по-прежнему неотличим.</b> Разница в данных есть, и она отвечает на другой вопрос — попадёт ли партия в чью-то статистику. Экрану рассадки про это знать нечего, а этому — есть.</div>
       </div>
     </div>
 
