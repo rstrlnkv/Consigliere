@@ -226,6 +226,37 @@ fun consequenceOf(action: ActionKind): String = when (action) {
     ActionKind.ATTACK -> "Сработает последним: после блокировок, проверок и защит"
 }
 
+/**
+ * Ступень ночного конвейера, как её видит ведущий: слово и то число, которым она живёт
+ * в движке.
+ */
+data class NightStage(val label: String, val priority: Int)
+
+/**
+ * Цепочка ступеней в том порядке, в каком их проходит `NightResolver`.
+ *
+ * Порядок **не написан здесь руками** — он сортируется по `Priority`, то есть по тем же
+ * числам, которые расставляет `priorityOf`. Поменяются числа в движке — переставится
+ * цепочка, а не разойдётся с ним молча. Ровно эта развязка и позволила убрать поле
+ * приоритета из формы: у проверки не бывает другого места в конвейере.
+ */
+val NIGHT_CHAIN: List<NightStage> = listOf(
+    NightStage("Блок", Priority.BLOCK),
+    NightStage("Проверка", Priority.CHECK),
+    NightStage("Защита", Priority.PROTECT),
+    NightStage("Выстрел", Priority.ATTACK),
+).sortedBy { it.priority }
+
+/**
+ * Какая ступень цепочки горит — или `null`, когда не горит ни одна.
+ *
+ * `null` у `PROTECT_VOTE`, и это не пропуск: защита от изгнания ночью **не срабатывает
+ * вовсе**, её заявку читает голосование следующего дня. Погашенная цепочка говорит то же,
+ * что предложение над ней, — и говорит это раскладом, а не ещё одной строкой текста.
+ */
+fun litStage(action: ActionKind): Int? =
+    if (action == ActionKind.PROTECT_VOTE) null else priorityOf(action)
+
 private val CYRILLIC = mapOf(
     'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "e",
     'ж' to "zh", 'з' to "z", 'и' to "i", 'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m",

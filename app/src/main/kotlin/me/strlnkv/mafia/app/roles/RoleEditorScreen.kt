@@ -267,6 +267,46 @@ private fun FeminineFormField(value: String, onValueChange: (String) -> Unit) {
     }
 }
 
+/**
+ * Цепочка ночного конвейера с подсвеченной ступенью.
+ *
+ * Предложение над ней говорит **словами**, где заявка сработает; цепочка показывает то же
+ * **местом** — и второе читается взглядом, а первое чтением. Вместе они отвечают на вопрос,
+ * ради которого в форме когда-то стояло число: почему именно двадцатка.
+ *
+ * У защиты от изгнания не горит ни одна ступень, и это честнее пустого места: ночью она
+ * не срабатывает вовсе, её заявку читает голосование следующего дня.
+ *
+ * Стрелка — знак шрифта, как «·» в подписи действия и «—» на месте нуля голосов. Иконок
+ * в приложении нет ни одной, и эта строка их не заводит.
+ */
+@Composable
+private fun NightChain(action: ActionKind) {
+    val colors = LocalMafiaColors.current
+    val lit = litStage(action)
+
+    Row(
+        modifier = Modifier.padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NIGHT_CHAIN.forEachIndexed { index, stage ->
+            if (index > 0) {
+                Text(
+                    text = "→",
+                    style = MafiaType.micro,
+                    color = colors.textInert,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
+            Text(
+                text = stage.label,
+                style = MafiaType.micro,
+                color = if (stage.priority == lit) colors.text else colors.textInert,
+            )
+        }
+    }
+}
+
 /** 40 dp против 48 у «Названия» — разница читается как разница в требовательности. */
 private val FEMININE_FIELD_HEIGHT = 40.dp
 
@@ -302,6 +342,8 @@ private fun AbilityForm(
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 4.dp),
         )
+
+        NightChain(action = ability.action)
 
         // Спрашивается только у проверки: у всех остальных ответ ничего не значит,
         // и роль с ним движок не выразит.

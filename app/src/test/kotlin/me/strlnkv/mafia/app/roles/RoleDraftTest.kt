@@ -97,4 +97,45 @@ class RoleDraftTest {
         }
         assertEquals("Сработает после блокировок, до защит и выстрелов", consequenceOf(ActionKind.CHECK))
     }
+
+    /**
+     * Цепочка на экране обязана идти в том же порядке, в каком её проходит движок. Порядок
+     * не написан словами: он сортируется по `Priority`, и проверка сверяет результат с этими
+     * же числами, а не со своим списком.
+     */
+    @Test
+    fun `the chain runs in the engine order, not in the order it was typed`() {
+        assertEquals(
+            listOf(Priority.BLOCK, Priority.CHECK, Priority.PROTECT, Priority.ATTACK),
+            NIGHT_CHAIN.map { it.priority },
+        )
+        assertEquals(listOf("Блок", "Проверка", "Защита", "Выстрел"), NIGHT_CHAIN.map { it.label })
+        assertEquals(
+            NIGHT_CHAIN.map { it.priority }.sorted(),
+            NIGHT_CHAIN.map { it.priority },
+            "цепочка разошлась с приоритетами движка",
+        )
+    }
+
+    /**
+     * Каждое действие зажигает **ровно одну** ступень — кроме защиты от изгнания, которая
+     * не зажигает ни одной. Это не пропуск: ночью она не срабатывает вовсе, и погашенная
+     * цепочка говорит то же, что предложение над ней.
+     */
+    @Test
+    fun `every action lights exactly one stage, and the vote shield lights none`() {
+        for (action in ActionKind.entries) {
+            val lit = litStage(action)
+            if (action == ActionKind.PROTECT_VOTE) {
+                assertNull(lit, "защита от изгнания зажгла ночную ступень")
+            } else {
+                assertEquals(
+                    1,
+                    NIGHT_CHAIN.count { it.priority == lit },
+                    "$action зажгло ${NIGHT_CHAIN.count { it.priority == lit }} ступеней вместо одной",
+                )
+                assertEquals(priorityOf(action), lit, "$action горит не там, где считает движок")
+            }
+        }
+    }
 }
