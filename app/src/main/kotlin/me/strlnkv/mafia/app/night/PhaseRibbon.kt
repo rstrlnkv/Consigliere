@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.night
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +93,13 @@ private val PhaseRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
  * Полноширинная — поля 24 dp она рисует себе сама, поэтому в неё можно уехать пальцем
  * до самого края экрана.
  *
+ * **Лента закреплена на двух строках, а колонка длиннее прокручивается внутри себя.**
+ * Раньше высота ленты шла за самой длинной колонкой. Внутри партии это было верно — состав
+ * заморожен на рассадке, — но тогда **ответ на вопрос «помещается ли стол» зависел
+ * от содержимого редактора ролей**: ведущий заводит шестую чёрную роль, и стол, помещавшийся
+ * вчера, сегодня нет, без единой видимой причины. Полный набор чёрных (мафия, дон, адвокат,
+ * тихушник, крёстный) добавлял 54 dp к и без того не помещающемуся экрану.
+ *
  * **Прозрачности здесь нет ни в одном состоянии.** Будущие шаги стояли на `textDim` под
  * `alpha = 0.3f`, что даёт 1.73:1 — ниже волосяной линии: компонент, чья работа показать
  * форму ночи целиком, показывал её неразличимо (§2). Состояния задаются токенами:
@@ -172,7 +180,15 @@ private fun PhaseColumnView(column: PhaseColumn) {
                 .padding(bottom = 7.dp),
         )
         Spacer(Modifier.height(8.dp))
-        column.items.forEach { item -> RoleLine(item) }
+        // Две строки — и прокрутка внутри колонки, а не рост ленты. Прокрутка, а не обрез:
+        // роль, выпавшая из ленты насовсем, — это молчаливая обрезка, которой нет нигде.
+        Column(
+            modifier = Modifier
+                .height(NightRhythm.RIBBON_ROLES_HEIGHT)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            column.items.forEach { item -> RoleLine(item) }
+        }
     }
 }
 

@@ -35,29 +35,28 @@ object NightRhythm {
 
     val TOP_PAD = 10.dp
 
-    /** Лента фаз при двух ролях в самой длинной колонке — та, что нарисована в §7. */
-    val RIBBON = 65.dp
-
     /** Заголовок колонки с линейкой под ним: 14 текста, 7 до линии, 8 после. */
     private val RIBBON_HEAD = 29.dp
 
     /** Строка роли в колонке. */
-    private val RIBBON_ROW = 18.dp
+    val RIBBON_ROW = 18.dp
 
     /**
-     * Лента ровно такая, какую требует самая длинная колонка, но не ниже нарисованных 65.
+     * **Лента закреплена на двух строках.** Колонка выше двух ролей прокручивается внутри
+     * себя — высота ленты от содержимого не зависит.
      *
-     * §7 задаёт 65 — это заголовок и **две** роли, ровно столько, сколько в макете. Стол
-     * с пятью чёрными (мафия, дон, крёстный, тихушник, адвокат) законен, и на нём колонка
-     * «Чёрные» длиннее: фиксированные 65 обрезали бы её молча, а молча резать не разрешается
-     * нигде (§7а).
+     * Раньше лента росла за самой длинной колонкой, и внутри партии это было верно: состав
+     * заморожен на рассадке, сетка между шагами не ездит. Довод дизайна сильнее: при
+     * динамической высоте **ответ на вопрос «помещается ли стол» начинает зависеть
+     * от содержимого редактора ролей**. Ведущий заводит шестую чёрную роль — и стол,
+     * помещавшийся вчера, сегодня нет, без единой видимой причины; по жалобе это не отладить.
      *
-     * Сетка от этого не едет между шагами: состав стола заморожен на рассадке, значит лента
-     * одной высоты всю партию. Требование §7 — «сетка стоит на одном месте все шесть шагов
-     * ночи», а не «лента ровно 65 на любом столе».
+     * Группировка по десяткам `wakeOrder` даёт до пяти чёрных (мафия, дон, адвокат, тихушник,
+     * крёстный), и полный набор добавлял бы 54 dp к и без того не помещающемуся экрану.
      */
-    fun ribbonHeight(longestColumn: Int): Dp =
-        maxOf(RIBBON, RIBBON_HEAD + RIBBON_ROW * longestColumn)
+    val RIBBON_ROLES = 2
+    val RIBBON_ROLES_HEIGHT = RIBBON_ROW * RIBBON_ROLES
+    val RIBBON = RIBBON_HEAD + RIBBON_ROLES_HEIGHT
 
     /** Зазор вокруг группы. Первое, чем платят на низком экране (§7а). */
     val GAP_AROUND_GROUP = 28.dp
@@ -107,13 +106,13 @@ object NightRhythm {
      * Померенная высота одной строки каждого закреплённого слота.
      *
      * **Слот вмещает столько, сколько намерено, а не сколько назначено в dp** (§7). Умолчания —
-     * нарисованные числа §7; на устройстве выходит другое: одна строка реплики в Golos Text
-     * при 34 sp занимает 40 dp, а не 38, потому что шрифту под выносные элементы нужно больше,
-     * чем задано интерлиньяжем. Прошлая редакция этого не видела — `clipToBounds` срезал
-     * разницу молча, и ровно про это написан весь раздел.
+     * нарисованные числа §7, и они же выходят при системном масштабе 1.0… почти: одна строка
+     * реплики в Golos Text при 34 sp занимает 40 dp, а не 38, потому что шрифту под выносные
+     * элементы нужно больше, чем задано интерлиньяжем. Прошлая редакция этого не видела —
+     * `clipToBounds` срезал разницу молча, и ровно про это написан весь раздел.
      *
-     * Замер не отменяет ритм, а входит в него: слот растёт на замер, шапка становится выше,
-     * сетке остаётся меньше. Когда высоты уже не хватает — отказ словами.
+     * Разница не отменяет ритм, а входит в него: слот растёт на замер, шапка становится выше,
+     * сетке остаётся меньше, плитка ужимается (§7а). Когда ужиматься уже некуда — отказ.
      */
     data class SlotRows(
         val cueRow: Dp = CUE_ROW,
@@ -144,8 +143,13 @@ object NightRhythm {
     fun gridHeight(seats: Int, screenWidth: Dp): Dp =
         SeatGridMetrics.gridHeightOnScreen(seats, screenWidth)
 
-    /** Лента, ужатая до одной строки: только текущая фаза и роль в ней. */
-    val RIBBON_SINGLE_ROW = 36.dp
+    /**
+     * Лента, ужатая до одной строки: только текущая фаза и роль в ней.
+     *
+     * Заголовок и **одна** строка — то есть минус [RIBBON_ROW], 18 dp, а не 29. Третий шаг
+     * лестницы был описан неверно, и вся лестница давала не 83 dp, а 72.
+     */
+    val RIBBON_SINGLE_ROW = RIBBON_HEAD + RIBBON_ROW
 
     /**
      * Строка «стол не помещается». Слот появляется только когда сжимать больше нечего,
@@ -242,9 +246,8 @@ object NightRhythm {
     fun required(
         seats: Int,
         answerSlot: Boolean,
-        longestColumn: Int = 2,
         screenWidth: Dp = DRAWN_WIDTH,
-    ): Dp = required(GAP_AROUND_GROUP, CUE_SLOT, ribbonHeight(longestColumn), seats, answerSlot, screenWidth)
+    ): Dp = required(GAP_AROUND_GROUP, CUE_SLOT, RIBBON, seats, answerSlot, screenWidth)
 
     private fun required(
         gap: Dp,
@@ -280,7 +283,7 @@ object NightRhythm {
      *
      * 1. зазоры вокруг группы 28 → 20, минус 16;
      * 2. верхняя строка реплики скрывается, остаётся имя группы, минус 38;
-     * 3. лента фаз в одну строку, только текущая фаза.
+     * 3. лента фаз в одну строку, только текущая фаза, минус 18.
      *
      * Порядок фиксирован намеренно: **один и тот же стол на одном и том же телефоне обязан
      * выглядеть одинаково от партии к партии**, иначе выученная позиция места перестаёт быть
@@ -298,19 +301,17 @@ object NightRhythm {
         available: Dp,
         seats: Int,
         answerSlot: Boolean,
-        longestColumn: Int,
         screenWidth: Dp = DRAWN_WIDTH,
         rows: SlotRows = SlotRows(),
     ): NightFit {
-        val fullRibbon = ribbonHeight(longestColumn)
         val two = rows.cueTwoRows
         val one = rows.cueOneRow
         val act = rows.actionSlot
         val ask = rows.questionSlot
         val ladder = listOf(
-            NightFit(GAP_AROUND_GROUP, two, fullRibbon, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, two, fullRibbon, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, one, fullRibbon, act, ask, showWakeVerb = false, ribbonSingleRow = false, fits = true),
+            NightFit(GAP_AROUND_GROUP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, one, RIBBON, act, ask, showWakeVerb = false, ribbonSingleRow = false, fits = true),
             NightFit(TIGHT_GAP, one, RIBBON_SINGLE_ROW, act, ask, showWakeVerb = false, ribbonSingleRow = true, fits = true),
         )
 
