@@ -35,6 +35,7 @@ fun MainScreen(
     onNewGame: () -> Unit,
     onClub: () -> Unit,
     onArchive: () -> Unit,
+    onStats: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -60,7 +61,7 @@ fun MainScreen(
             MainMenuButton(title = "Новая партия", onClick = onNewGame)
             MainMenuButton(title = "Игроки", onClick = onClub)
             MainMenuButton(title = "Архив", onClick = onArchive)
-            MainMenuButton(title = "Статистика", subtitle = "скоро", enabled = false, onClick = {})
+            MainMenuButton(title = "Статистика", onClick = onStats)
             MainMenuButton(title = "Роли", subtitle = "скоро", enabled = false, onClick = {})
         }
 
