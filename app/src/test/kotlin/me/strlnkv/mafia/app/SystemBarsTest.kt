@@ -214,9 +214,17 @@ class SystemBarsTest {
         val text = nightScreen.readText()
 
         assertTrue("BoxWithConstraints(" in text, "мастер ночи перестал мерить себя")
+        // Между замером и ритмом стоит ровно одно вычитание — строка «отменить голосование
+        // дня N», которая тоже занимает высоту (`NightRhythm.availableFor`). Проверяется
+        // поэтому вся цепочка, а не одна её половина: замеренная высота обязана дойти
+        // до `fit`, и дойти без подмены на что-либо, взятое у устройства.
         assertTrue(
-            "NightRhythm.fit(maxHeight," in text,
+            "NightRhythm.availableFor(maxHeight," in text,
             "решение «помещается ли стол» больше не берёт измеренную высоту `BoxWithConstraints`",
+        )
+        assertTrue(
+            "NightRhythm.fit(available," in text,
+            "высота, посчитанная от замера, больше не доезжает до лестницы уплотнения",
         )
 
         val assumed = listOf("LocalConfiguration", "screenHeightDp", "screenWidthDp", "DisplayMetrics", "WindowMetrics")

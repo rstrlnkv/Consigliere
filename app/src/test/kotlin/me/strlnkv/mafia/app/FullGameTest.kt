@@ -126,7 +126,8 @@ class FullGameTest {
                     vm.choose(kill)
                 }
                 is NightPrompt.Individual -> vm.choose(prompt.allowedTargets.first())
-                NightPrompt.None -> error("мастер кончился раньше черновика — шагов больше, чем вопросов")
+                NightPrompt.Empty, NightPrompt.Done ->
+                    error("мастер кончился раньше черновика — шагов больше, чем вопросов")
             }
             vm.next()
         }

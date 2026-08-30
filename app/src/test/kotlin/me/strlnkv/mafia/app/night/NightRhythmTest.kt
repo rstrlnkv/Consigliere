@@ -78,6 +78,49 @@ class NightRhythmTest {
         )
     }
 
+    /**
+     * Строка «отменить голосование дня N» снимается **с экрана**, а не с одной сетки: ритм
+     * считается уже по тому, что осталось. Ночь, из которой отменять нечего, при этом
+     * считается ровно теми же числами §7, какими считалась всегда.
+     */
+    @Test
+    fun `the vote undo line is taken off the screen before the rhythm is laid out`() {
+        assertEquals(720.dp, NightRhythm.availableFor(720.dp, voteUndo = false))
+        assertEquals(
+            720.dp - NightRhythm.VOTE_UNDO - NightRhythm.GAP_INSIDE_GROUP,
+            NightRhythm.availableFor(720.dp, voteUndo = true),
+        )
+    }
+
+    /**
+     * И **лестница уплотнения видит эту высоту**, а не узнаёт о ней после раскладки. Иначе
+     * на низком экране шапка со строкой отмены наехала бы на сетку молча, а строка «стол
+     * не помещается» продолжала бы уверять, что всё поместилось.
+     *
+     * Проверяется не число, а направление: со строкой отмены раскладка не бывает щедрее,
+     * чем без неё, ни на одной высоте экрана, — и хоть на одной высоте она беднее, иначе
+     * проверка была бы зелена и при полностью проигнорированной строке.
+     */
+    @Test
+    fun `the compression ladder sees the vote undo line, it does not learn of it too late`() {
+        var differed = false
+        for (height in 480..900 step 4) {
+            val plain = NightRhythm.fit(height.dp, seats = 12, answerSlot = true, screenWidth = DRAWN)
+            val undo = NightRhythm.fit(
+                NightRhythm.availableFor(height.dp, voteUndo = true),
+                seats = 12,
+                answerSlot = true,
+                screenWidth = DRAWN,
+            )
+
+            assertTrue(undo.gapAroundGroup <= plain.gapAroundGroup, "зазоры на $height dp")
+            assertTrue(plain.showWakeVerb || !undo.showWakeVerb, "глагол пробуждения на $height dp")
+            assertTrue(plain.fits || !undo.fits, "отказ на $height dp")
+            if (undo != plain) differed = true
+        }
+        assertTrue(differed, "строка отмены не стоила раскладке ничего ни на одной высоте — её не считают")
+    }
+
     /** Тот же расчёт, которым живёт `SeatGrid`: поля экрана снаружи, колонки и плитка внутри. */
     private fun asTheGridLaysItOut(seats: Int, screenWidth: Dp): Dp {
         val columns = SeatGridMetrics.columns(seats)

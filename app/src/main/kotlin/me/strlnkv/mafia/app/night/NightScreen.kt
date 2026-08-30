@@ -82,6 +82,12 @@ import me.strlnkv.mafia.engine.SeatNo
  *
  * «Закончить ночь» здесь нет ни в каком виде — только кнопка «Доска».
  *
+ * **Отмена голосования — здесь, и это не «отмена ночи».** Ведущий узнаёт об ошибке
+ * в подсчёте через минуту после того, как ушёл в ночь, и он в этот момент стоит на первом
+ * шаге мастера. Строка [undoVoteDay] называет день, а не ночь, и возвращает партию в него;
+ * «отменить сведение ночи N» живёт на разборе и снимает совсем другое событие. Кнопка стоит
+ * в шапке, а не в нижнем ряду: там «Дальше», и промах по ней в темноте стоил бы дня.
+ *
  * Возврат на шаг назад живёт в том же нижнем ряду, что и «Дальше», и по той же причине:
  * жмут его сразу после промаха по «Дальше», в темноте и не глядя, — то есть тем же пальцем
  * и в той же трети экрана. Стрелка в шапке была бы перехватом телефона, а перехват
@@ -95,10 +101,13 @@ fun NightScreen(
     players: List<PlayerState>,
     catalog: RoleCatalog,
     canGoBack: Boolean,
+    /** День, голосование которого ещё можно снять, — или `null`, когда снимать нечего. */
+    undoVoteDay: Int?,
     onChoose: (SeatNo) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     onOpenBoard: () -> Unit,
+    onUndoVote: () -> Unit,
     onRaiseShield: () -> Unit,
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,7 +126,13 @@ fun NightScreen(
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val rows = slotRows(measurer, density)
-        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, maxWidth, rows)
+        // Строка «отменить голосование дня N» снимается с экрана **до** расчёта, а не
+        // вычитается потом у одной сетки: иначе на низком экране лестница и строка
+        // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
+        // на сетку молча. Внутри ночи величина не меняется — до «Закончить ночь» партия
+        // стоит на месте, — поэтому и раскладка на всех шагах ночи одна и та же.
+        val available = NightRhythm.availableFor(maxHeight, undoVoteDay != null)
+        val fit = NightRhythm.fit(available, players.size, hasCheckStep, maxWidth, rows)
 
         // Отказ с выходом показывается **только когда виноват системный масштаб**: тот же
         // расчёт прогоняется на масштабе 1.0, и если там стол помещается, кнопка «не
@@ -125,7 +140,7 @@ fun NightScreen(
         // и там — виноват телефон, а не шрифт, и врать ведущему кнопкой нельзя: он получит
         // строку «стол не помещается» и прокручиваемую сетку.
         val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f))
-        val fitsUnscaled = NightRhythm.fit(maxHeight, players.size, hasCheckStep, maxWidth, unscaled).fits
+        val fitsUnscaled = NightRhythm.fit(available, players.size, hasCheckStep, maxWidth, unscaled).fits
         if (!fit.fits && fitsUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",
@@ -159,7 +174,7 @@ fun NightScreen(
         // Сетка занимает то, что осталось, но не больше своего полного роста. Внутри этой
         // рамки плитка ужимается сама — второй член формулы §7а меряет ровно её высоту, —
         // и только когда ужиматься уже некуда, содержимое едет под прокруткой.
-        val gridSpace = NightRhythm.gridSpace(maxHeight, reserveAnswer, fit) - noticeSpace
+        val gridSpace = NightRhythm.gridSpace(available, reserveAnswer, fit) - noticeSpace
         val gridHeight = NightRhythm.gridHeight(players.size, maxWidth)
             .coerceAtMost(gridSpace.coerceAtLeast(NightRhythm.MIN_GRID))
 
@@ -168,6 +183,8 @@ fun NightScreen(
                 columns = columns,
                 fit = fit,
                 copy = copy,
+                undoVoteDay = undoVoteDay,
+                onUndoVote = onUndoVote,
                 onRaiseShield = onRaiseShield,
                 modifier = Modifier.weight(1f),
             )
@@ -203,7 +220,7 @@ fun NightScreen(
 
             Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
             Controls(
-                hasStep = prompt !is NightPrompt.None,
+                hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual,
                 canGoBack = canGoBack,
                 onBack = onBack,
                 onOpenBoard = onOpenBoard,
@@ -252,6 +269,8 @@ private fun Header(
     columns: List<PhaseColumn>,
     fit: NightRhythm.NightFit,
     copy: NightCopy,
+    undoVoteDay: Int?,
+    onUndoVote: () -> Unit,
     onRaiseShield: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -299,6 +318,23 @@ private fun Header(
 
         Spacer(Modifier.height(fit.gapAroundGroup))
         QuestionSlot(copy, slot = fit.questionSlot)
+
+        // Отмена голосования стоит в воздухе под вопросом, а не в нижнем ряду: внизу
+        // «Дальше», и палец идёт туда вслепую весь мастер. Она же и не исчезает между
+        // шагами — до «Закончить ночь» партия не меняется, и снять голосование можно
+        // с любого шага ночи; появляющаяся и пропадающая кнопка двигала бы шапку.
+        // Размер S — тот же, что у «отменить сведение ночи» на разборе (§4), и слово
+        // «день» в ней сказано ровно затем, чтобы эти две отмены нельзя было спутать.
+        if (undoVoteDay != null) {
+            Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
+            MafiaOutlinedButton(
+                text = "отменить голосование дня $undoVoteDay",
+                onClick = onUndoVote,
+                size = MafiaButtonSize.S,
+                modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
+            )
+        }
+
         Spacer(Modifier.weight(1f))
     }
 }
@@ -500,7 +536,7 @@ private val BACK_WIDTH = 48.dp
  * Текст шапки, собранный из шага. Отдельный тип, а не три ветки вёрстки: слоты одни и те же
  * на всех шагах ночи, и разводить их по веткам значит однажды дать одной ветке лишние 4 dp.
  */
-private data class NightCopy(
+internal data class NightCopy(
     val wakeVerb: String?,
     val who: String,
     val action: String?,
@@ -509,13 +545,28 @@ private data class NightCopy(
     val answerSlot: Boolean,
 )
 
-private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
-    is NightPrompt.None -> NightCopy(
+/**
+ * **Два состояния без шага, и слова у них разные.** Шага нет и в ночи знакомства, и на выходе
+ * из мастера, но сказать про них одно и то же значит соврать в половине случаев: в первой
+ * действий правда не было, во второй ведущий только что ввёл заявки, доска их показывает,
+ * и они ждут «Закончить ночь».
+ */
+internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
+    is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
         who = "Действий этой ночью нет",
         action = null,
         actionTail = null,
         question = "Открой доску, чтобы свести ночь",
+        answerSlot = false,
+    )
+
+    is NightPrompt.Done -> NightCopy(
+        wakeVerb = null,
+        who = "Заявки собраны",
+        action = null,
+        actionTail = null,
+        question = "Открой доску, чтобы закончить ночь",
         answerSlot = false,
     )
 
@@ -565,7 +616,7 @@ private fun tilesFor(
     val actingFaction: Faction?
 
     when (prompt) {
-        is NightPrompt.None -> {
+        NightPrompt.Empty, NightPrompt.Done -> {
             allowed = emptyList()
             chosen = null
             actingSeats = emptyList()
