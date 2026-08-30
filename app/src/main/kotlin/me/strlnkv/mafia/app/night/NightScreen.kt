@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -101,7 +102,13 @@ fun NightScreen(
         val showAnswer = copy.answerSlot && prompt is NightPrompt.Individual
         val reserveAnswer = showAnswer || (!fit.fits && hasCheckStep)
         val answerSpace = if (reserveAnswer) NightRhythm.ANSWER_SLOT + NightRhythm.GAP_UNDER_ANSWER else 0.dp
-        val noticeSpace = if (fit.fits) 0.dp else NightRhythm.NOTICE_SLOT + NightRhythm.GAP_INSIDE_GROUP
+        // Слот строки «не помещается» считается по её содержимому и ширине экрана: на 320 dp
+        // та же фраза встаёт в три ряда вместо двух (§7а).
+        val noticeSpace = if (fit.fits) {
+            0.dp
+        } else {
+            NightRhythm.noticeSlot(maxWidth, LocalDensity.current.fontScale) + NightRhythm.GAP_INSIDE_GROUP
+        }
 
         // Сетка занимает то, что осталось, но не больше своего полного роста. Прокручивается
         // она сама: рамка сетки остаётся на месте, едет только её содержимое — поэтому
@@ -122,14 +129,12 @@ fun NightScreen(
             )
 
             if (!fit.fits) {
-                // Короче двух строк `note` на 360 dp: слот 42 dp, и строка, объясняющая, что
-                // ничего не срезано, обрезанной быть не может.
+                // Высоту строка берёт свою, без слота и без `clipToBounds`: место под неё
+                // выше уже посчитано, а нож ей не нужен ни при каком промахе расчёта —
+                // строку, объясняющую, что ничего не срезано, срезать нельзя.
                 ReasonNote(
-                    text = "Стол не помещается целиком. Ничего не срезано — сетка прокручивается.",
-                    modifier = Modifier
-                        .padding(horizontal = NightRhythm.SIDE_PAD)
-                        .height(NightRhythm.NOTICE_SLOT)
-                        .clipToBounds(),
+                    text = NightRhythm.NOTICE,
+                    modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
                 )
                 Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
             }
