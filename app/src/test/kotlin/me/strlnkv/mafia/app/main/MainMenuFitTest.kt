@@ -8,226 +8,413 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
- * Главное меню и высота, которой у телефона нет.
+ * Главный экран и высота, которой у телефона нет.
  *
- * Семь кнопок по 56 с промежутками по 12, заголовок и поля 48 — сумма считается здесь,
- * а не в экране, намеренно: **экран больше ничего не решает по числу, он прокручивается.**
- * Число нужно затем, чтобы сказать, был ли дефект настоящим и на каких телефонах, — и
- * чтобы правка «уменьшим отступ, и хватит» не прошла молча: она бы не хватила.
+ * Проверка пережила смену раскладки: считался столбец из семи кнопок, теперь считается
+ * сетка два на три. **Модель поменялась, утверждение осталось то же** — экран обязан
+ * помещаться, а если не помещается, обязан сказать это числом, а не обрезать. Столбец
+ * не помещался на 320 × 480 с дефицитом 184.8 dp и терял нижнюю кнопку даже на
+ * нарисованном 360 × 640; сетка платит высотой за половину ширины и просит вдвое меньше.
+ *
+ * Считается здесь, а не в экране, намеренно: **экран больше ничего не решает по числу,
+ * он прокручивается.** Число нужно затем, чтобы говорить о дефекте вслух.
  *
  * Все числа сняты с самих файлов шрифтов ([TypeMetrics]), а не с оценки по средней ширине
- * знака. Разница здесь не косметическая: одна строка «Мафия» занимает 52.8 dp вместо
- * назначенных шкалой 46 — почти семь лишних dp только на заголовке.
+ * знака: разница здесь не косметическая, «Игроки клуба» на 320 dp помещается в строку
+ * с запасом в 1.75 dp, и оценка ошиблась бы стороной.
  */
 class MainMenuFitTest {
 
     // ── Замер ────────────────────────────────────────────────────────────────────
 
     /**
-     * Строка `result` занимает больше, чем ей назначено интерлиньяжем: 44 sp в Golos Text
-     * просят 52.8 dp под выносные элементы, а шкала обещает 46. Считать по шкале значит
-     * недосчитать 6.8 dp на каждом экране с заголовком.
+     * Заголовок сел со ступени `result` на `cue`: 44 sp занимали 52.8 dp и перерастали слот
+     * шапки, который делят с настройками, ещё до того, как ведущий тронет системный шрифт.
+     * 34 sp занимают 40.8 — в слот 48 они помещаются, и помещаются с воздухом.
      */
     @Test
-    fun `одна строка заголовка занимает 52,8 dp, а не назначенные 46`() {
-        assertDp(52.8f, TypeMetrics.lineHeight(MafiaType.result), "«Мафия» 44 sp Golos 600")
-        assertDp(19.2f, TypeMetrics.lineHeight(MainMenu.LABEL), "подпись кнопки 16 sp — замер больше интерлиньяжа")
-        assertDp(14f, TypeMetrics.lineHeight(MafiaType.micro), "вторая строка 11 sp")
+    fun `заголовок помещается в слот шапки, а прежний не помещался`() {
+        assertDp(40.8f, TypeMetrics.lineHeight(MainMenu.TITLE), "«Мафия» 34 sp Golos 600")
+        assertTrue(TypeMetrics.lineHeight(MainMenu.TITLE) < MainMenu.HEADER, "заголовок перерос слот шапки")
+        assertDp(21f, TypeMetrics.lineHeight(MainMenu.LABEL), "подпись клетки 15 sp")
     }
 
-    /** Самая длинная подпись меню — «Продолжить партию»; на узком телефоне запаса у неё 52 dp. */
+    /**
+     * Самая длинная подпись — «Продолжить партию», и она **не помещается в клетку ни на одной
+     * ширине**: даже на телефоне владельца ей нужно 151.3 dp при 156.8 доступных, а на 360
+     * доступно 123. Это не дефект: клетка нарисована под две строки, и 96 dp у неё ровно
+     * на две.
+     */
     @Test
     fun `самая длинная подпись меряется, а не прикидывается`() {
-        assertDp(167.8f, TypeMetrics.width(MainMenu.RESUME, MainMenu.LABEL), "«Продолжить партию» 16 sp Golos 600")
-        assertDp(93.5f, TypeMetrics.width(MainMenu.STATS, MainMenu.LABEL), "«Статистика» 16 sp Golos 600")
-        assertDp(224f, labelWidth(320.dp), "под подпись на 320 dp остаётся 224")
-    }
+        assertDp(151.3f, TypeMetrics.width(MainMenu.RESUME, MainMenu.LABEL), "«Продолжить партию» 15 sp Golos")
+        assertDp(101.3f, TypeMetrics.width(MainMenu.CLUB, MainMenu.LABEL), "«Игроки клуба»")
+        assertDp(84.3f, TypeMetrics.width(MainMenu.STATS, MainMenu.LABEL), "«Статистика»")
 
-    // ── Что не помещалось ────────────────────────────────────────────────────────
-
-    /**
-     * **320 × 480 — телефон, на котором пропадали две нижние кнопки.** Меню просит 660.8 dp
-     * с кнопкой продолжения и 592.8 без неё; экрана с полосами системы остаётся 408.
-     * Дефицит — 253 dp: столько не отдать ни отступами, ни кеглем, и «ужать и хватит»
-     * здесь не работает.
-     */
-    @Test
-    fun `на 320 dp меню не помещается ни с продолжением, ни без него`() {
-        assertDp(660.8f, required(320.dp, resumable = true), "семь кнопок")
-        assertDp(592.8f, required(320.dp, resumable = false), "шесть кнопок")
-
-        val usable = 480.dp - STATUS_BAR - THREE_BUTTON_NAV
-        assertDp(408f, usable, "экран за вычетом полос")
-        assertTrue(required(320.dp, resumable = false) > usable, "шесть кнопок обязаны не помещаться")
-        assertDp(184.8f, required(320.dp, resumable = false) - usable, "дефицит без продолжения")
+        assertDp(123f, labelWidth(360.dp), "подписи в клетке на 360 dp остаётся 123")
+        assertDp(103f, labelWidth(320.dp), "на 320 dp — 103")
     }
 
     /**
-     * **И не только на 320.** Нарисованный телефон 360 × 640 с тремя кнопками навигации
-     * теряет нижнюю кнопку тоже: 568 dp против 592.8. Дефект жил не на краю ассортимента.
+     * Клетка на 360 dp — 151 × 96, ровно числа §4. Ширина считается по ритму, а не берётся
+     * константой: 151 это то, что осталось от 360 после полей 24 и промежутка 10, поделённое
+     * пополам.
      */
     @Test
-    fun `нарисованный 360 x 640 с тремя кнопками теряет нижнюю кнопку`() {
+    fun `клетка на 360 dp выходит 151 на 96`() {
+        assertDp(151f, cellWidth(360.dp), "ширина клетки")
+        assertDp(96f, cellHeight(MainMenu.CLUB, 360.dp, 1f), "рост клетки в покое")
+        assertDp(96f, cellHeight(MainMenu.RESUME, 360.dp, 1f), "две строки подписи ровно занимают 96")
+    }
+
+    /**
+     * **96 — это сумма содержимого, а не назначенный квадрат.**
+     *
+     * Пол клетки считается по самому высокому, что в ней бывает: поля 13 сверху и снизу,
+     * рисунок 20, воздух 8 и подпись. Одна строка просит 75, две — ровно 96, три — 117.
+     * Совпадение двух строк с полом не случайность и не подгон: две строки и есть то,
+     * во что встаёт самая длинная подпись набора на нарисованной ширине, и клетка нарисована
+     * под неё.
+     *
+     * **Сорок восемь здесь нижняя граница счёта, а не ответ.** Цель касания §4 клетка
+     * перекрывает вдвое, и это не делает 48 её высотой: высоту задаёт содержимое.
+     */
+    @Test
+    fun `пол клетки — сумма её содержимого`() {
+        val frame = MainMenu.CELL_PAD_V * 2 + MainMenu.GLYPH + MainMenu.GLYPH_GAP
+        val line = TypeMetrics.lineHeight(MainMenu.LABEL)
+
+        assertDp(54f, frame, "поля, рисунок и воздух")
+        assertDp(75f, frame + line, "одна строка подписи")
+        assertDp(96f, frame + line * 2, "две строки")
+        assertDp(117f, frame + line * 3, "три строки")
+
+        assertEquals(MainMenu.CELL_MIN, frame + line * 2, "пол клетки разошёлся с суммой её содержимого")
+        assertTrue(MainMenu.CELL_MIN > MafiaButtonSize.TOUCH, "48 — нижняя граница счёта, а не высота клетки")
+    }
+
+    /**
+     * **Три строки подписи клетку растят, а не обрезаются.** Проверка нужна затем, что 96 dp
+     * держат ровно две: 26 полей, 20 рисунка, 8 воздуха и 42 текста дают в точности 96,
+     * и третья строка обязана уйти в рост.
+     */
+    @Test
+    fun `третья строка растит клетку`() {
+        assertEquals(3, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(360.dp), 1.6f))
+        assertDp(117f, cellHeight(MainMenu.RESUME, 360.dp, 1f, forcedRows = 3), "клетка под три строки")
+        assertTrue(cellHeight(MainMenu.RESUME, 360.dp, 1f, forcedRows = 3) > MainMenu.CELL_MIN)
+    }
+
+    // ── Что просит экран ─────────────────────────────────────────────────────────
+
+    /**
+     * Сетка при системном масштабе 1.0 просит 308 dp **на любой ширине от 320**: подпись,
+     * переехавшая в две строки, укладывается в те же 96, потому что 96 и есть 26 полей,
+     * 20 рисунка, 8 воздуха и две строки по 21. Экран целиком просит 440 — 60 сверху,
+     * 48 шапки, 308 сетки, 24 снизу.
+     *
+     * **На 280 dp сетка просит 329**, и это не исключение из правила, а само правило:
+     * «Продолжить партию» перестаёт помещаться в две строки, нижняя строка вырастает
+     * до 117, и сетка растёт вместе с ней вместо того, чтобы срезать подпись.
+     */
+    @Test
+    fun `сетка просит 308 dp от 320 и выше, а экран 440`() {
+        listOf(320, 360, 393, 411, 480).forEach { width ->
+            assertDp(308f, gridHeight(width.dp, resumable = true), "сетка на $width dp")
+        }
+        assertDp(440f, required(360.dp, resumable = true), "экран целиком")
+
+        assertDp(329f, gridHeight(280.dp, resumable = true), "сетка на 280 dp")
+        assertEquals(3, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(280.dp), 1f), "и вот почему")
+    }
+
+    /**
+     * **320 × 480 — телефон, на котором пропадали две нижние кнопки.** Столбцу не хватало
+     * 184.8 dp: столько не отдать ни отступами, ни кеглем. Сетке не хватает 32 при трёх
+     * кнопках навигации и 8 при жестах.
+     *
+     * Дефицит остался, и это честнее нуля: 480 dp высоты — телефон, на котором не помещается
+     * почти ничего, и подгонять под него отступы значило бы разредить экран у всех остальных.
+     * Число названо, экран прокручивается, клетки не пропадают.
+     */
+    @Test
+    fun `на 320 x 480 сетка не помещается, но дефицит стал 32 вместо 184,8`() {
+        val threeButtons = 480.dp - STATUS_BAR - THREE_BUTTON_NAV
+        val gestures = 480.dp - STATUS_BAR - GESTURE_NAV
+
+        assertDp(408f, threeButtons, "экран за вычетом статуса и трёх кнопок")
+        assertDp(32f, required(320.dp, resumable = true) - threeButtons, "дефицит при трёх кнопках")
+        assertDp(8f, required(320.dp, resumable = true) - gestures, "дефицит при жестах")
+    }
+
+    /**
+     * **Нарисованный 360 × 640 сетку помещает, а столбец не помещал.** Ровно этот телефон
+     * терял нижнюю кнопку с дефицитом 24.8 dp: дефект жил не на краю ассортимента. Теперь
+     * у него 128 dp запаса.
+     */
+    @Test
+    fun `нарисованный 360 x 640 с тремя кнопками сетку помещает`() {
         val usable = 640.dp - STATUS_BAR - THREE_BUTTON_NAV
         assertDp(568f, usable)
-        assertTrue(required(360.dp, resumable = false) > usable, "шесть кнопок не помещаются и здесь")
-        assertDp(24.8f, required(360.dp, resumable = false) - usable)
+        assertTrue(required(360.dp, resumable = true) < usable, "сетка обязана помещаться здесь")
+        assertDp(128f, usable - required(360.dp, resumable = true), "запас")
     }
 
     /**
-     * Телефон владельца — 427.6 × 931.8 dp при системном масштабе 0.9 — меню помещает
-     * с запасом 228 dp. Это и есть приёмка: правка не должна делать прокрутку там, где
-     * её видно, и обязана оставить меню по центру.
+     * Телефон владельца — 427.6 × 931.8 dp при системном масштабе 0.9. Это и есть приёмка:
+     * правка не должна делать прокрутку там, где её видно, и обязана оставить сетку по центру.
      */
     @Test
-    fun `на телефоне владельца меню помещается и остаётся по центру`() {
+    fun `на телефоне владельца экран помещается и сетка остаётся по центру`() {
         val usable = 931.8.dp - STATUS_BAR - GESTURE_NAV
         val asked = required(427.6.dp, resumable = true, fontScale = 0.9f)
 
-        assertDp(655.5f, asked, "семь кнопок при масштабе 0.9")
+        assertDp(440f, asked, "экран при масштабе 0.9")
         assertTrue(asked < usable, "на этом телефоне прокрутки быть не должно")
-        assertDp(228.3f, usable - asked, "запас")
+        assertDp(443.8f, usable - asked, "запас")
     }
 
     // ── Монотонность ─────────────────────────────────────────────────────────────
 
     /**
-     * Уже экран — меню не ниже. Проверка ловит «починку» подгонкой под одну ширину:
-     * подпись, переехавшая в две строки, растит кнопку, а не исчезает.
+     * Уже экран — сетка не ниже. Проверка ловит «починку» подгонкой под одну ширину:
+     * подпись, переехавшая на строку ниже, растит клетку, а не исчезает.
      */
     @Test
-    fun `уже экран — меню никогда не ниже`() {
+    fun `уже экран — сетка никогда не ниже`() {
         listOf(1f, 1.15f, 1.3f, 1.5f, 2f).forEach { scale ->
             var previous = 0.dp
             (480 downTo 280).forEach { width ->
                 val asked = required(width.dp, resumable = true, fontScale = scale)
                 assertTrue(
                     asked >= previous,
-                    "на $width dp при масштабе $scale меню стало ниже, чем на ${width + 1}",
+                    "на $width dp при масштабе $scale экран стал ниже, чем на ${width + 1}",
                 )
                 previous = asked
             }
         }
     }
 
-    /** Крупнее системный шрифт — меню не ниже. Ни на одной ширине. */
+    /** Крупнее системный шрифт — экран не ниже. Ни на одной ширине. */
     @Test
-    fun `крупнее шрифт — меню никогда не ниже`() {
+    fun `крупнее шрифт — экран никогда не ниже`() {
         listOf(320, 360, 393, 411, 480).forEach { width ->
             var previous = 0.dp
             var scale = 0.85f
             while (scale <= 2.0f) {
                 val asked = required(width.dp, resumable = true, fontScale = scale)
-                assertTrue(asked >= previous, "на $width dp масштаб $scale дал меню ниже предыдущего")
+                assertTrue(asked >= previous, "на $width dp масштаб $scale дал экран ниже предыдущего")
                 previous = asked
                 scale += 0.05f
             }
         }
     }
 
-    /** Кнопка продолжения никогда не бесплатна: с ней меню строго выше. */
+    /**
+     * **Продолжение больше не стоит высоты, и в этом весь смысл перекладки.** В столбце
+     * седьмая кнопка добавляла свои 68 dp; в сетке она делит строку с «Новой партией»,
+     * а когда её нет, строку занимает одна клетка во всю ширину — и подпись в ней
+     * переносится реже, а не чаще.
+     */
     @Test
-    fun `кнопка продолжения всегда стоит высоты`() {
-        listOf(320, 360, 427).forEach { width ->
-            assertTrue(
-                required(width.dp, resumable = true) > required(width.dp, resumable = false),
-                "на $width dp продолжение ничего не стоило",
-            )
+    fun `пустое состояние никогда не выше полного`() {
+        listOf(280, 320, 360, 427).forEach { width ->
+            listOf(1f, 1.3f, 1.6f, 2f).forEach { scale ->
+                assertTrue(
+                    required(width.dp, resumable = false, fontScale = scale) <=
+                        required(width.dp, resumable = true, fontScale = scale),
+                    "на $width dp при масштабе $scale экран без продолжения оказался выше",
+                )
+            }
         }
     }
 
     /**
-     * Ровно тот масштаб, на котором «Продолжить партию» перестаёт быть одной строкой
-     * на узком телефоне: 1.34 (замер даёт порог 1.3348). Ниже — одна строка и кнопка
-     * 60.2 dp, выше — две и 86.2. Двадцать шесть лишних dp появляются от одного шага
-     * настройки шрифта, и появляются они на экране, который и без них не помещался.
-     *
-     * Порог переехал с 1.31, когда подпись стала подписью **ступени** — 16 sp Golos 600
-     * вместо `body` 17 sp: та же строка стала на 3.6 dp уже, и одного шага масштаба ей
-     * теперь хватает дольше. Число здесь не цель, а замер: важно, что порог существует
-     * и что за ним кнопка растёт, а не обрезается.
+     * Ровно тот масштаб, на котором «Продолжить партию» перестаёт помещаться в две строки
+     * на узком телефоне. Число здесь не цель, а замер: важно, что порог существует и что
+     * за ним клетка растёт, а не обрезается.
      */
     @Test
-    fun `на 320 dp подпись переезжает в две строки на масштабе 1,34`() {
-        assertEquals(1, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.33f))
-        assertEquals(2, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.34f))
+    fun `на 320 dp подпись переезжает в три строки на масштабе 1,12`() {
+        assertEquals(2, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.11f))
+        assertEquals(3, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.12f))
 
-        assertDp(60.2f, buttonHeight(MainMenu.RESUME, SAMPLE_SUBTITLE, 320.dp, 1.33f))
-        assertDp(86.2f, buttonHeight(MainMenu.RESUME, SAMPLE_SUBTITLE, 320.dp, 1.34f))
+        assertDp(100.6f, cellHeight(MainMenu.RESUME, 320.dp, 1.11f))
+        assertDp(124.6f, cellHeight(MainMenu.RESUME, 320.dp, 1.12f))
     }
 
-    // ── Экран действительно прокручивается ───────────────────────────────────────
+    // ── Экран действительно тот, который посчитали ───────────────────────────────
 
     /**
-     * Числа выше говорят, что меню не помещается; то, что оно при этом **не теряется молча**,
-     * стоит в самом экране. Проверяется исходный текст: на скриншоте одного телефона экран
-     * без прокрутки выглядит ровно как экран с прокруткой.
+     * Числа выше говорят, что экран местами не помещается; то, что он при этом **не теряется
+     * молча**, стоит в самом экране. Проверяется исходный текст: на скриншоте одного телефона
+     * экран без прокрутки выглядит ровно как экран с прокруткой.
      */
     @Test
-    fun `экран прокручивается, а не обрезает меню`() {
-        val source = mainScreen.readText()
-
-        assertTrue("verticalScroll" in source, "прокрутка из главного экрана пропала — кнопки снова уедут молча")
+    fun `экран прокручивается, а не обрезает сетку`() {
         assertTrue(
-            "heightIn(min = viewport)" in source,
-            "меню перестало держать высоту окна — центрирование, ради которого экран и нарисован, ушло",
+            "verticalScroll(rememberScrollState())" in code,
+            "прокрутка из главного экрана пропала — клетки снова уедут молча",
+        )
+        assertTrue("heightIn(min = viewport)" in code, "экран перестал держать высоту окна")
+        assertTrue(
+            "heightIn(min = below)" in code,
+            "сетка перестала стоять по центру остатка — центрирование, ради которого экран и нарисован, ушло",
+        )
+    }
+
+    /**
+     * Обе клетки строки одной высоты. Держится это `IntrinsicSize.Min` на строке и
+     * `fillMaxHeight` на клетках, и **на глаз этого не видно ни на одном скриншоте
+     * с масштабом 1.0**: расходятся клетки только там, где подпись одной из них переехала
+     * на лишнюю строку.
+     */
+    @Test
+    fun `клетки строки держат одну высоту`() {
+        assertTrue(
+            ".height(IntrinsicSize.Min)" in code,
+            "строка сетки перестала мерить самую высокую клетку",
+        )
+        assertEquals(
+            6,
+            Regex("fillMaxHeight\\(\\)").findAll(code).count(),
+            "клеток, тянущихся на высоту строки, стало не шесть",
         )
     }
 
     /**
      * Список подписей в [MainMenu] обязан оставаться тем же списком, что рисует экран:
-     * по нему считается высота, и кнопка, заведённая мимо него, вернула бы тот же дефект
+     * по нему считается высота, и клетка, заведённая мимо него, вернула бы тот же дефект
      * в тишине.
      */
     @Test
-    fun `список подписей совпадает с числом кнопок в экране`() {
-        val source = mainScreen.readText()
-        val drawn = Regex("MainMenuButton\\(").findAll(source).count() - 1 // минус объявление самой кнопки
+    fun `список подписей совпадает с числом клеток в экране`() {
+        val drawn = Regex("MenuCell\\(").findAll(code).count() - 1 // минус объявление самой клетки
 
-        assertEquals(MainMenu.TITLES.size + 1, drawn, "кнопок в экране не столько, сколько в MainMenu")
+        // Пять из списка плюс «Продолжить партию» плюс вторая «Новая партия» в пустом состоянии.
+        assertEquals(MainMenu.TITLES.size + 2, drawn, "клеток в экране не столько, сколько в MainMenu")
         MainMenu.TITLES.forEach { title ->
-            assertTrue("\"$title\"" in source || "MainMenu." in source, "подпись «$title» экрану неизвестна")
+            assertTrue("\"$title\"" in code || "MainMenu." in code, "подпись «$title» экрану неизвестна")
+        }
+    }
+
+    /**
+     * **Залитая клетка — одна на экран, и в обоих состояниях.** `ButtonRegistryTest` считает
+     * залитые по вызовам `MafiaButton`, а клетка сетки кнопкой лесенки не стала — значит,
+     * главный экран выпал бы из-под того правила целиком. Считается здесь: два `filled = true`
+     * в файле, и оба в разных ветках одного `if`.
+     */
+    @Test
+    fun `залитая клетка одна на экран в обоих состояниях`() {
+        assertEquals(
+            2,
+            Regex("filled = true").findAll(code).count(),
+            "залитых клеток в файле не две — а их ровно две: «Продолжить партию» и «Новая партия» " +
+                "в пустом состоянии, в разных ветках одного `if`",
+        )
+        assertTrue(
+            code.indexOf("state.resumable == null") < code.indexOf("filled = true"),
+            "первая залитая стоит раньше развилки — значит, на экране их может оказаться две",
+        )
+    }
+
+    /**
+     * **Настройки в сетке не живут.** Шестая клетка отдана действию, а настройки уехали
+     * в шапку; вернувшись в сетку, они снова отняли бы место у «Продолжить партию».
+     */
+    @Test
+    fun `настройки стоят в шапке, а не в сетке`() {
+        assertTrue(MainMenu.SETTINGS !in MainMenu.TITLES, "настройки вернулись в список клеток")
+        assertTrue("MainHeader" in code, "шапки в экране нет")
+        assertTrue(
+            "MenuCell(MainMenu.SETTINGS" !in code,
+            "настройки снова стали клеткой сетки",
+        )
+    }
+
+    /**
+     * Подписи клеток держатся в двух словах, как все подписи приложения (§9г). Считается
+     * здесь потому, что `ButtonLabelTest` разбирает вызовы кнопок, а клетка сетки кнопкой
+     * не является: без этой проверки правило перестало бы касаться главного экрана молча.
+     */
+    @Test
+    fun `подпись клетки держится в двух словах`() {
+        (MainMenu.TITLES + MainMenu.RESUME + MainMenu.SETTINGS).forEach { title ->
+            val words = title.split(' ').count { word -> word.any { it.isLetter() } }
+            assertTrue(words <= 2, "подпись «$title» в $words слова (§9г)")
         }
     }
 
     // ── Арифметика ритма ─────────────────────────────────────────────────────────
 
     /**
-     * Высота меню при ширине [width] и системном масштабе [fontScale].
+     * Высота экрана при ширине [width] и системном масштабе [fontScale].
      *
      * Считается здесь, а не в приложении, потому что приложению это число больше не нужно:
      * оно прокручивается при любом. Проверке нужно — чтобы говорить о дефекте числом.
      */
-    private fun required(width: Dp, resumable: Boolean, fontScale: Float = 1f): Dp {
-        val titles = if (resumable) listOf(MainMenu.RESUME) + MainMenu.TITLES else MainMenu.TITLES
-        val buttons = titles.mapIndexed { index, title ->
-            val subtitle = if (resumable && index == 0) SAMPLE_SUBTITLE else null
-            buttonHeight(title, subtitle, width, fontScale)
+    private fun required(width: Dp, resumable: Boolean, fontScale: Float = 1f): Dp =
+        MainMenu.TOP_PAD +
+            maxOf(MainMenu.HEADER, TypeMetrics.lineHeight(MainMenu.TITLE, fontScale)) +
+            gridHeight(width, resumable, fontScale) +
+            MainMenu.BOTTOM_PAD
+
+    /** Высота сетки: три строки клеток и два промежутка между ними. */
+    private fun gridHeight(width: Dp, resumable: Boolean, fontScale: Float = 1f): Dp {
+        val rows = rowsOf(resumable)
+        val heights = rows.map { row ->
+            row.map { title ->
+                val cell = if (row.size == 1) fullWidth(width) else cellWidth(width)
+                cellHeight(title, width, fontScale, cellWidth = cell)
+            }.max()
         }
-        return MainMenu.VERTICAL_PAD * 2 +
-            TypeMetrics.lineHeight(MafiaType.result, fontScale) +
-            MainMenu.TITLE_GAP +
-            buttons.fold(0.dp) { sum, height -> sum + height } +
-            MainMenu.GAP * (buttons.size - 1)
+        return heights.fold(0.dp) { sum, height -> sum + height } + MainMenu.GAP * (rows.size - 1)
     }
 
-    /** Высота одной кнопки: тап-цель 56 — пол, а не ответ; текст растит её выше. */
-    private fun buttonHeight(title: String, subtitle: String?, width: Dp, fontScale: Float): Dp {
-        val available = labelWidth(width)
-        val titleRows = rows(title, MainMenu.LABEL, available, fontScale)
-        val subtitleRows = subtitle?.let { rows(it, MafiaType.micro, available, fontScale) } ?: 0
-        val text = TypeMetrics.lineHeight(MainMenu.LABEL, fontScale) * titleRows +
-            TypeMetrics.lineHeight(MafiaType.micro, fontScale) * subtitleRows
-        return maxOf(MainMenu.BUTTON_MIN, text + MainMenu.BUTTON_PAD_V * 2)
+    /**
+     * Строки сетки сверху вниз. Порядок тот же, что в экране: справочники в двух верхних,
+     * действия в нижней. Продолжать нечего — нижняя строка становится одной клеткой
+     * во всю ширину, а не мёртвой парой.
+     */
+    private fun rowsOf(resumable: Boolean): List<List<String>> = listOf(
+        listOf(MainMenu.CLUB, MainMenu.ROLES),
+        listOf(MainMenu.ARCHIVE, MainMenu.STATS),
+        if (resumable) listOf(MainMenu.NEW_GAME, MainMenu.RESUME) else listOf(MainMenu.NEW_GAME),
+    )
+
+    /**
+     * Рост клетки: [MainMenu.CELL_MIN] — пол, а не ответ. Выше него клетку поднимает текст:
+     * поля, рисунок, воздух и столько строк подписи, сколько влезло в ширину.
+     */
+    private fun cellHeight(
+        title: String,
+        width: Dp,
+        fontScale: Float,
+        cellWidth: Dp = cellWidth(width),
+        forcedRows: Int? = null,
+    ): Dp {
+        val lines = forcedRows
+            ?: rows(title, MainMenu.LABEL, cellWidth - MainMenu.CELL_PAD_H * 2, fontScale)
+        val content = MainMenu.CELL_PAD_V * 2 +
+            MainMenu.GLYPH +
+            MainMenu.GLYPH_GAP +
+            TypeMetrics.lineHeight(MainMenu.LABEL, fontScale) * lines
+        return maxOf(MainMenu.CELL_MIN, content)
     }
 
-    /** Сколько остаётся подписи: поля экрана с двух сторон и поля кнопки с двух сторон. */
-    private fun labelWidth(screen: Dp): Dp =
-        screen - MainMenu.SIDE_PAD * 2 - MainMenu.BUTTON_PAD_H * 2
+    /** Ширина клетки: от экрана отнимаются поля и промежуток, остаток пополам. */
+    private fun cellWidth(screen: Dp): Dp =
+        (screen - MainMenu.SIDE_PAD * 2 - MainMenu.GAP) / MainMenu.COLUMNS
+
+    /** Клетка во всю строку — «Новая партия», когда продолжать нечего. */
+    private fun fullWidth(screen: Dp): Dp = screen - MainMenu.SIDE_PAD * 2
+
+    /** Сколько остаётся подписи внутри клетки. Контур ширины не занимает: он рисуется поверх. */
+    private fun labelWidth(screen: Dp): Dp = cellWidth(screen) - MainMenu.CELL_PAD_H * 2
 
     /**
      * Во сколько строк встанет [text]. Перенос жадный и по словам — тот же, что у `Text`;
@@ -254,9 +441,6 @@ class MainMenuFitTest {
         return rows
     }
 
-    /** Вторая строка кнопки продолжения — с цифрами: они в Golos самые широкие знаки. */
-    private val SAMPLE_SUBTITLE = "30 августа, 21:40 · игроков: 10"
-
     /** Полосы системы: статус около 24, жесты около 24, три кнопки около 48 (§7б). */
     private val STATUS_BAR = 24.dp
     private val GESTURE_NAV = 24.dp
@@ -267,6 +451,48 @@ class MainMenuFitTest {
             abs(actual.value - expected) < 0.5f,
             "ожидалось $expected dp, получено ${actual.value} dp $hint",
         )
+    }
+
+    /**
+     * Исходный текст экрана **без комментариев**.
+     *
+     * Разница не косметическая: проверка «прокрутка на месте» искала слово `verticalScroll`
+     * во всём файле, и удаление самого вызова её не роняло — слово оставалось в строке
+     * импорта. То же и с `IntrinsicSize.Min`, о котором говорит KDoc клетки. Проверка,
+     * читающая объяснение вместо кода, зелена ровно тогда, когда объяснение ещё не поправили.
+     */
+    private val code: String by lazy { withoutComments(mainScreen.readText()) }
+
+    /** Комментарии долой, литералы целы: `//` внутри строки — не комментарий. */
+    private fun withoutComments(text: String): String {
+        val out = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            when {
+                text.startsWith("//", i) -> while (i < text.length && text[i] != '\n') i++
+                text.startsWith("/*", i) ->
+                    i = text.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: text.length
+
+                text[i] == '"' -> {
+                    out.append(text[i])
+                    i++
+                    while (i < text.length && text[i] != '"' && text[i] != '\n') {
+                        out.append(text[i])
+                        i += if (text[i] == '\\') 2 else 1
+                    }
+                    if (i < text.length) {
+                        out.append(text[i])
+                        i++
+                    }
+                }
+
+                else -> {
+                    out.append(text[i])
+                    i++
+                }
+            }
+        }
+        return out.toString()
     }
 
     private val mainScreen: File = run {
