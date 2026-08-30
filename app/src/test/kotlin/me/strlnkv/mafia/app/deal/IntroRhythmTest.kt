@@ -1,11 +1,13 @@
 package me.strlnkv.mafia.app.deal
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.FakeTextLayout
+import me.strlnkv.mafia.app.common.seatGridForm
 
 /**
  * **Сетка стоит на одном месте все шаги ночи знакомства.**
@@ -120,5 +122,86 @@ class IntroRhythmTest {
     @Test
     fun `ночь с одним вопросом меряется по нему одному`() {
         assertEquals(drawn.height(IntroRhythm.cue("Мафия")), IntroRhythm.cueSlot("Мафия", emptyList(), drawn::height))
+    }
+
+    // ── Сама сетка, а не слот над ней ────────────────────────────────────────────
+
+    /**
+     * Слот проверялся, а сетка — нет, и дефект жил ровно в этом зазоре: слот стоял намертво,
+     * а **сетка внутри отданной ей рамки вставала в её верх**. На мастере ночи это не было
+     * видно, потому что там рамка равна росту сетки; тут рамкой служит остаток `weight(1f)`,
+     * и на 448 × 997 со столом на четыре под сеткой оставалось 374 dp пустоты.
+     *
+     * Считается тем же, чем считает экран: `IntroRhythm` даёт вертикальный ритм, `seatGridForm`
+     * — рост сетки в отданной рамке, и низ сетки есть низ рамки, потому что сетка к нему
+     * прижата (§7, `SeatGrid`).
+     */
+    private fun gridTop(
+        available: Dp,
+        width: Dp,
+        seats: Int,
+        role: String,
+        layout: FakeTextLayout = drawn,
+    ): Dp {
+        val cueSlot = IntroRhythm.cueSlot(role, roles - role, layout::height)
+        val above = IntroRhythm.aboveGrid(
+            headerRow = layout.height("Ночь знакомства"),
+            cueSlot = cueSlot,
+            questionRow = layout.height("Кто это?"),
+        )
+        val box = available - above - IntroRhythm.BELOW_GRID
+        val grid = seatGridForm(seats, width, box)
+        // Прижата к низу: верх сетки — это низ рамки минус её рост.
+        return above + (box - grid.height).coerceAtLeast(0.dp)
+    }
+
+    /**
+     * **Верх сетки один и тот же на каждом шаге ночи знакомства.** Это то же утверждение,
+     * ради которого закреплён весь ритм мастера ночи, — только доведённое до самой сетки,
+     * а не до слота над ней.
+     *
+     * Проверяется мутацией дважды: сделать слот реплики шаговым (`cueSlot(role, emptyList())`)
+     * — верх поедет между «Доном» и «Мафией»; снять прижатие к низу (вернуть в `gridTop`
+     * просто `above`) — верх перестанет зависеть от роста сетки, и вместе с ним перестанет
+     * держаться низ, ради которого §7 и написан.
+     */
+    @Test
+    fun `верх сетки совпадает на всех шагах ночи знакомства`() {
+        for (available in listOf(480.dp, 640.dp, 800.dp, 997.dp)) {
+            for (seats in listOf(4, 9, 10, 16)) {
+                val tops = roles.map { gridTop(available, 400.dp, seats, it) }.distinct()
+                assertEquals(
+                    1,
+                    tops.size,
+                    "$seats мест на высоте $available: верх сетки поехал между шагами — $tops",
+                )
+            }
+        }
+    }
+
+    /**
+     * И **низ сетки стоит там, где кончается экран за вычетом нижнего ряда**, — то есть
+     * сетка прижата к низу, а не висит под шапкой. Это и есть проверенная мутацией разница
+     * между «рамка занимает остаток» и «сетка занимает верх рамки».
+     */
+    @Test
+    fun `низ сетки — это низ рамки, а не низ шапки`() {
+        val available = 997.dp
+        val seats = 4
+        val top = gridTop(available, 400.dp, seats, "Мафия")
+        val cueSlot = IntroRhythm.cueSlot("Мафия", roles - "Мафия", drawn::height)
+        val above = IntroRhythm.aboveGrid(
+            headerRow = drawn.height("Ночь знакомства"),
+            cueSlot = cueSlot,
+            questionRow = drawn.height("Кто это?"),
+        )
+        val grid = seatGridForm(seats, 400.dp, available - above - IntroRhythm.BELOW_GRID)
+
+        assertEquals(
+            available - IntroRhythm.BELOW_GRID,
+            top + grid.height,
+            "низ сетки не совпал с низом рамки — значит сетка стоит не там, где её ищет палец",
+        )
+        assertTrue(top > above, "на высоком экране сетке есть куда опуститься, иначе тест пуст")
     }
 }

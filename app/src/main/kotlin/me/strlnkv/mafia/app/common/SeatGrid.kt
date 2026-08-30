@@ -141,9 +141,21 @@ fun SeatGrid(
                 columns = GridCells.Fixed(plan.columns),
                 horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
                 verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+                // **Вниз, а не вверх** (§7): плитки стоят над кнопками, потому что большой
+                // палец достаёт нижнюю треть экрана не сгибаясь, а перехват телефона
+                // в темноте — это выпущенный телефон.
+                //
+                // Рамка задаёт высоту, но не говорит, где эта высота стоит в остатке, —
+                // и до правки не говорил никто: сетка вставала в верх рамки. На мастере
+                // ночи это не было видно, потому что там рамка равна росту сетки
+                // (`NightRhythm.NightLayout.gridBox`), и верх рамки совпадает с низом.
+                // Там же, где рамкой служит остаток `weight(1f)` — на ночи знакомства
+                // и на голосовании, — сетка уезжала под шапку: на 448 × 997 со столом
+                // на четыре под ней оставалось 374 dp пустоты, а низ рамки был занят
+                // ничем. Одна и та же сетка стояла на двух экранах одной ночи по-разному.
                 modifier = Modifier
-                    .width(plan.width)
-                    .align(Alignment.TopCenter),
+                    .align(Alignment.BottomCenter)
+                    .width(plan.width),
             ) {
                 items(tiles, key = { it.seatNo.value }) { tile ->
                     SeatTileView(
@@ -200,7 +212,7 @@ private val BOTTOM_FEATHER = 12.dp
  * списка**, а тут за краем есть ещё места.
  */
 @Composable
-private fun SideScrollGrid(
+private fun BoxScope.SideScrollGrid(
     tiles: List<SeatTile>,
     form: SeatGridForm,
     marks: SeatTileMarks,
@@ -208,7 +220,9 @@ private fun SideScrollGrid(
 ) {
     val colors = LocalMafiaColors.current
 
-    Box(modifier = Modifier.fillMaxWidth().clipToBounds()) {
+    // Вниз, как и обычная сетка: уступка меняет форму стола, а не то место экрана,
+    // где ведущий его ищет.
+    Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().clipToBounds()) {
         // **Вертикальная прокрутка — не второй вид сетки, а обещание четвёртой уступки**
         // (§7а): плитка зажата полом касания, ряды в отданную рамку не помещаются, и §7
         // разрешает этому стоить «все шестнадцать разом», но не разрешает срезать молча.
