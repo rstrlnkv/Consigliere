@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
@@ -62,6 +63,11 @@ import me.strlnkv.mafia.engine.SeatNo
  * `tiles` с теми же местами в тех же ячейках.
  *
  * «Закончить ночь» здесь нет ни в каком виде — только кнопка «Доска».
+ *
+ * Возврат на шаг назад живёт в том же нижнем ряду, что и «Дальше», и по той же причине:
+ * жмут его сразу после промаха по «Дальше», в темноте и не глядя, — то есть тем же пальцем
+ * и в той же трети экрана. Стрелка в шапке была бы перехватом телефона, а перехват
+ * в темноте это выпущенный телефон.
  */
 @Composable
 fun NightScreen(
@@ -70,8 +76,10 @@ fun NightScreen(
     hasCheckStep: Boolean,
     players: List<PlayerState>,
     catalog: RoleCatalog,
+    canGoBack: Boolean,
     onChoose: (SeatNo) -> Unit,
     onNext: () -> Unit,
+    onBack: () -> Unit,
     onOpenBoard: () -> Unit,
     onRaiseShield: () -> Unit,
     modifier: Modifier = Modifier,
@@ -143,7 +151,13 @@ fun NightScreen(
             )
 
             Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
-            Controls(hasStep = prompt !is NightPrompt.None, onOpenBoard = onOpenBoard, onNext = onNext)
+            Controls(
+                hasStep = prompt !is NightPrompt.None,
+                canGoBack = canGoBack,
+                onBack = onBack,
+                onOpenBoard = onOpenBoard,
+                onNext = onNext,
+            )
             Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
         }
     }
@@ -337,19 +351,53 @@ private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog) {
 
 /**
  * Управление шагом — M (56), прижато к нижнему краю. Слепое попадание держится не высотой
- * кнопки, а тем, что «Дальше» занимает две трети ширины и стоит там, где палец её ждёт (§10).
+ * кнопки, а тем, что «Дальше» занимает большую часть ширины и стоит там, где палец её ждёт (§10).
  *
- * Заливка ровно одна: «Дальше». Ночь, в которой шагов нет, показывает единственную кнопку —
+ * Заливка ровно одна: «Дальше». Ночь, в которой шагов нет, показывает те же кнопки —
  * и тогда главное действие «Доска», потому что свести ночь можно только там.
+ *
+ * **Ряд стал трёхступенчатым: возврат и «Доска» — S (40), «Дальше» — M (56).** Высоту ряда
+ * задаёт «Дальше», поэтому слот [NightRhythm.CONTROLS] остался тем же 56, и сетка над ним
+ * не сдвинулась ни на пиксель — это и есть главное требование §7.
+ *
+ * «Доска» ушла с M на S не ради опрятности, а по ширине: 320 dp дают под ряд 272, «Дальше»
+ * просит 111 на текст с паддингами, и три кнопки M там не помещаются — «Дальше» обрезалась
+ * до «Даль». Обрезанное главное действие хуже, чем контур на 16 dp ниже. Заодно ступенька
+ * стала честнее: **заливка и высота теперь совпадают** — главное действие ровно одно
+ * и по цвету, и по росту, а не одно по цвету против двух равновеликих контуров (§4, §10).
+ *
+ * Стрелка, а не слово: «Назад» стоит ещё 30 dp ширины, и платить за него пришлось бы
+ * опять «Дальше». Значка здесь нет — «←» это знак шрифта, такой же, как «·» в подписи
+ * действия и «—» на месте нуля голосов; иконки §7 по-прежнему оставляет трём фракционным
+ * знакам. Ширина возврата задана явно: `ButtonDefaults.MinWidth` — 58 dp, и под одну
+ * стрелку это ровно на десяток больше, чем нужно.
+ *
+ * На первом шаге возврат недоступен, но **не исчезает**: пропадающая кнопка сдвинула бы
+ * два оставшихся действия ровно на первом шаге ночи и переучивала бы палец каждую ночь.
+ * Недоступная — контур `hairline` и текст `textInert`, как везде (§4).
  */
 @Composable
-private fun ColumnScope.Controls(hasStep: Boolean, onOpenBoard: () -> Unit, onNext: () -> Unit) {
+private fun ColumnScope.Controls(
+    hasStep: Boolean,
+    canGoBack: Boolean,
+    onBack: () -> Unit,
+    onOpenBoard: () -> Unit,
+    onNext: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        MafiaOutlinedButton(
+            text = "←",
+            onClick = onBack,
+            enabled = canGoBack,
+            size = MafiaButtonSize.S,
+            modifier = Modifier.width(BACK_WIDTH),
+        )
+        Spacer(Modifier.width(12.dp))
         if (hasStep) {
-            MafiaOutlinedButton(text = "Доска", onClick = onOpenBoard)
+            MafiaOutlinedButton(text = "Доска", onClick = onOpenBoard, size = MafiaButtonSize.S)
             Spacer(Modifier.width(12.dp))
             MafiaButton(text = "Дальше", onClick = onNext, modifier = Modifier.weight(1f))
         } else {
@@ -357,6 +405,9 @@ private fun ColumnScope.Controls(hasStep: Boolean, onOpenBoard: () -> Unit, onNe
         }
     }
 }
+
+/** Ширина возврата: одна стрелка и зона касания, а не `ButtonDefaults.MinWidth` в 58 dp. */
+private val BACK_WIDTH = 48.dp
 
 /**
  * Текст шапки, собранный из шага. Отдельный тип, а не три ветки вёрстки: слоты одни и те же

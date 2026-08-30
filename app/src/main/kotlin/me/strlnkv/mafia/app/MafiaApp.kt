@@ -504,8 +504,12 @@ fun MafiaApp(data: MafiaData) {
                             hasCheckStep = vm.hasCheckStep,
                             players = s.state.value.players,
                             catalog = s.catalog,
+                            canGoBack = vm.canGoBack,
                             onChoose = vm::choose,
                             onNext = vm::next,
+                            // Шаг назад по черновику и только по нему: до «Закончить ночь»
+                            // в партии не меняется ничего, откатывать нечего (§9в).
+                            onBack = vm::previous,
                             onOpenBoard = { boardOpen = true },
                             onRaiseShield = { appState = appState.shield(true) },
                         )

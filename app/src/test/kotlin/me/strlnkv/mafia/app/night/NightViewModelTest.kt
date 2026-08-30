@@ -150,6 +150,74 @@ class NightViewModelTest {
         assertEquals(1, prompt.total)
     }
 
+    /**
+     * Возврат — не «отменить». Он двигает мастер по черновику и **ничего не пишет**:
+     * в партии до «Закончить ночь» не меняется ничего, поэтому и откатывать нечего.
+     * Заявка, введённая на шаге, обязана остаться на нём — иначе ведущий, промахнувшийся
+     * по «Дальше», терял бы вместе с шагом и ответ, ради которого на него вернулся.
+     */
+    @Test
+    fun `the way back is offered everywhere except the very first step`() = runTest {
+        val vm = NightViewModel(session())
+
+        assertFalse(vm.canGoBack, "с первого шага возвращаться некуда")
+
+        vm.next() // шериф
+        assertTrue(vm.canGoBack)
+
+        vm.next() // доктор 1/2
+        assertTrue(vm.canGoBack)
+
+        vm.next() // доктор 2/2 — тот же шаг, второй носитель: назад всё равно есть куда
+        assertTrue(vm.canGoBack)
+    }
+
+    @Test
+    fun `going back lowers the step and keeps the choice made on it`() = runTest {
+        val vm = NightViewModel(session())
+        vm.choose(SeatNo(6)) // мафия стреляет в мирного
+        vm.next()
+        vm.choose(SeatNo(1)) // шериф проверяет мафию
+
+        val sheriffStep = (vm.prompt as NightPrompt.Individual).step
+        assertEquals(1, vm.steps.indexOf(sheriffStep))
+
+        vm.previous()
+
+        val back = vm.prompt
+        assertIs<NightPrompt.Collective>(back)
+        assertEquals(0, vm.steps.indexOf(back.step), "номер шага уменьшился")
+        assertEquals(SeatNo(6), back.chosen, "заявка шага пережила возврат")
+
+        vm.next()
+        val forward = vm.prompt
+        assertIs<NightPrompt.Individual>(forward)
+        assertEquals(SeatNo(1), forward.chosen, "заявка шага, с которого ушли, тоже цела")
+        assertEquals(
+            RevealedInfo.OfFaction(Faction.BLACK),
+            forward.checkResult,
+            "и ответ проверки считается по ней заново, а не показывается по памяти",
+        )
+    }
+
+    /** Возврат внутри шага `SOLO` — тот же самый возврат: носитель, а не шаг. */
+    @Test
+    fun `going back inside a solo step keeps each holder's own choice`() = runTest {
+        val vm = NightViewModel(session())
+        vm.next() // шериф
+        vm.next() // доктор 1/2
+        vm.choose(SeatNo(6))
+        vm.next() // доктор 2/2
+        vm.choose(SeatNo(7))
+
+        vm.previous()
+
+        val first = vm.prompt
+        assertIs<NightPrompt.Individual>(first)
+        assertEquals(1, first.position)
+        assertEquals(SeatNo(6), first.chosen)
+    }
+
     @Test
     fun `stepping back before the first step does nothing`() = runTest {
         val vm = NightViewModel(session())
