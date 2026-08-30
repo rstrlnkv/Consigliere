@@ -1,20 +1,23 @@
 package me.strlnkv.mafia.app.night
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -38,6 +41,25 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * не листая (§7).
  */
 data class PhaseColumn(val title: String, val items: List<WakeItem>)
+
+/**
+ * Какая колонка сейчас идёт. Ноль, если текущей нет вовсе, — лента тогда стоит с начала,
+ * а не прячет начало ночи.
+ */
+fun currentPhaseIndex(columns: List<PhaseColumn>): Int =
+    columns.indexOfFirst { column -> column.items.any { it.status == WakeStatus.CURRENT } }
+        .coerceAtLeast(0)
+
+/**
+ * Что рисуется под заголовком колонки. **В сжатом виде — ничего, и колонка при этом
+ * остаётся** (§7а): исчезают имена ролей, а не фазы.
+ *
+ * Зачёркнутые потраченные `ONCE_PER_GAME` в сжатом виде не показываются. Это осознанная
+ * потеря: мастер ночи и так не позовёт потраченную роль, а на низком экране 36 dp стоят
+ * дороже напоминания.
+ */
+fun ribbonRows(column: PhaseColumn, headsOnly: Boolean): List<WakeItem> =
+    if (headsOnly) emptyList() else column.items
 
 /**
  * Как шаг подписан в ленте. Коллективный — фракцией, а не ролью-представителем: она не
@@ -93,6 +115,19 @@ private val PhaseRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
  * Полноширинная — поля 24 dp она рисует себе сама, поэтому в неё можно уехать пальцем
  * до самого края экрана.
  *
+ * **На низком экране лента теряет имена, но не форму.** Третьей ступенью лестницы стояло
+ * «лента в одну строку, только текущая фаза», и это был худший из возможных разменов:
+ * лента существует, чтобы ведущий видел форму ночи и своё место в ней, и первым же
+ * уплотнением она этой способности лишалась. Остаётся деталь, теряется контекст — при том
+ * что деталь дублируется репликой в 34 sp рядом. Правильный размен обратный: **колонки
+ * остаются все, исчезают имена ролей под ними**, и он вдвое выгоднее — 36 dp вместо 18.
+ *
+ * **Текущая фаза держится в видимой области сама.** На узком экране четыре заголовка
+ * не помещаются, и уезжать должна пройденная часть, а не предстоящая: лента встаёт так,
+ * чтобы текущая колонка стояла у левого края и всё, что после неё, было видно. Прокрутка
+ * мгновенная, без анимации: движущийся источник света в тёмной комнате не окупается ничем
+ * (§9), а лента ездит на каждом шаге ночи.
+ *
  * **Лента закреплена на двух строках, а колонка длиннее прокручивается внутри себя.**
  * Раньше высота ленты шла за самой длинной колонкой. Внутри партии это было верно — состав
  * заморожен на рассадке, — но тогда **ответ на вопрос «помещается ли стол» зависел
@@ -108,36 +143,26 @@ private val PhaseRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
 @Composable
 fun PhaseRibbon(
     columns: List<PhaseColumn>,
-    singleRow: Boolean,
+    headsOnly: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMafiaColors.current
+    val current = currentPhaseIndex(columns)
+    val scroll = rememberLazyListState()
+    // Текущая колонка встаёт к левому краю — значит уезжает пройденное, а предстоящее
+    // остаётся видно. Список сам ничего не двигает, когда двигать нечего: на широком
+    // экране все заголовки помещаются, и сдвиг выходит нулевым.
+    LaunchedEffect(current, columns.size) { scroll.scrollToItem(current) }
 
     Box(modifier = modifier.clipToBounds()) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = NightRhythm.SIDE_PAD),
+        LazyRow(
+            state = scroll,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = NightRhythm.SIDE_PAD),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            if (singleRow) {
-                // Плотный режим: место есть только под одну строку, и правду про то,
-                // где ведущий сейчас, она говорит целиком (§7а).
-                val current = columns.firstOrNull { column ->
-                    column.items.any { it.status == WakeStatus.CURRENT }
-                } ?: columns.firstOrNull()
-                if (current != null) {
-                    Text(
-                        text = current.title.uppercase(),
-                        style = PhaseTitleStyle,
-                        color = colors.text,
-                        maxLines = 1,
-                    )
-                    current.items.forEach { item -> RoleLine(item) }
-                }
-            } else {
-                columns.forEach { column -> PhaseColumnView(column) }
+            items(columns.size, key = { columns[it].title }) { index ->
+                PhaseColumnView(column = columns[index], headsOnly = headsOnly)
             }
         }
 
@@ -155,7 +180,7 @@ fun PhaseRibbon(
 }
 
 @Composable
-private fun PhaseColumnView(column: PhaseColumn) {
+private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean) {
     val colors = LocalMafiaColors.current
     val current = column.items.any { it.status == WakeStatus.CURRENT }
     val rule = if (current) colors.border else colors.hairline
@@ -179,15 +204,18 @@ private fun PhaseColumnView(column: PhaseColumn) {
                 }
                 .padding(bottom = 7.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        // Две строки — и прокрутка внутри колонки, а не рост ленты. Прокрутка, а не обрез:
-        // роль, выпавшая из ленты насовсем, — это молчаливая обрезка, которой нет нигде.
-        Column(
-            modifier = Modifier
-                .height(NightRhythm.RIBBON_ROLES_HEIGHT)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            column.items.forEach { item -> RoleLine(item) }
+        val rows = ribbonRows(column, headsOnly)
+        if (rows.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            // Две строки — и прокрутка внутри колонки, а не рост ленты. Прокрутка, а не обрез:
+            // роль, выпавшая из ленты насовсем, — это молчаливая обрезка, которой нет нигде.
+            Column(
+                modifier = Modifier
+                    .height(NightRhythm.RIBBON_ROLES_HEIGHT)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                rows.forEach { item -> RoleLine(item) }
+            }
         }
     }
 }

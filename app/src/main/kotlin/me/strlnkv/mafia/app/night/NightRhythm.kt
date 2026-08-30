@@ -190,12 +190,20 @@ object NightRhythm {
     }
 
     /**
-     * Лента, ужатая до одной строки: только текущая фаза и роль в ней.
+     * **Лента до заголовков: колонки все, имена ролей уходят.** Третья ступень лестницы,
+     * минус [RIBBON_ROLES_HEIGHT] — 36 dp, вдвое больше прежних восемнадцати.
      *
-     * Заголовок и **одна** строка — то есть минус [RIBBON_ROW], 18 dp, а не 29. Третий шаг
-     * лестницы был описан неверно, и вся лестница давала не 83 dp, а 72.
+     * Прежняя третья ступень была «лента в одну строку, только текущая фаза», и это
+     * **худший из возможных разменов**: лента существует, чтобы ведущий видел форму ночи
+     * и своё место в ней, и первым же уплотнением она этой способности лишалась. Терялся
+     * контекст, а оставалась деталь — при том что деталь дублируется: текущая роль стоит
+     * рядом в 34 sp самым крупным текстом экрана.
+     *
+     * Правильный размен обратный, и он ещё и вдвое выгоднее: ведущий по-прежнему видит,
+     * что ночь состоит из блока, чёрных, проверок и защиты, и что он сейчас на третьей
+     * из четырёх.
      */
-    val RIBBON_SINGLE_ROW = RIBBON_HEAD + RIBBON_ROW
+    val RIBBON_HEADS_ONLY = RIBBON - RIBBON_ROLES_HEIGHT
 
     /**
      * Экран, на котором мерена вся §7: 360 dp в ширину. Числа раздела сказаны про него,
@@ -223,7 +231,7 @@ object NightRhythm {
         val actionSlot: Dp,
         val questionSlot: Dp,
         val showWakeVerb: Boolean,
-        val ribbonSingleRow: Boolean,
+        val ribbonHeadsOnly: Boolean,
     )
 
     /**
@@ -261,7 +269,7 @@ object NightRhythm {
      *
      * 1. **высота плитки** — до целевых 56 dp; ширина не трогается вовсе;
      * 2. **лестница шапки** — зазоры 28 → 20 (−16), верхняя строка реплики, лента
-     *    в одну строку (−18); ступень стоит **ровно то, что стоит убранное**: на компактной
+     *    до заголовков (−36); ступень стоит **ровно то, что стоит убранное**: на компактной
      *    шкале строка реплики это 32 dp, а не 38, и вычитать надо её, а не число из таблицы;
      * 3. **две строки с боковой прокруткой** — сетка 2 × ⌈N/2⌉, и лестница отрабатывает
      *    заново с самого верха;
@@ -337,10 +345,10 @@ object NightRhythm {
         val act = rows.actionSlot
         val ask = rows.questionSlot
         return listOf(
-            NightFit(0, GAP_AROUND_GROUP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false),
-            NightFit(1, TIGHT_GAP, two, RIBBON, act, ask, showWakeVerb = true, ribbonSingleRow = false),
-            NightFit(2, TIGHT_GAP, one, RIBBON, act, ask, showWakeVerb = false, ribbonSingleRow = false),
-            NightFit(3, TIGHT_GAP, one, RIBBON_SINGLE_ROW, act, ask, showWakeVerb = false, ribbonSingleRow = true),
+            NightFit(0, GAP_AROUND_GROUP, two, RIBBON, act, ask, showWakeVerb = true, ribbonHeadsOnly = false),
+            NightFit(1, TIGHT_GAP, two, RIBBON, act, ask, showWakeVerb = true, ribbonHeadsOnly = false),
+            NightFit(2, TIGHT_GAP, one, RIBBON, act, ask, showWakeVerb = false, ribbonHeadsOnly = false),
+            NightFit(3, TIGHT_GAP, one, RIBBON_HEADS_ONLY, act, ask, showWakeVerb = false, ribbonHeadsOnly = true),
         )
     }
 

@@ -139,7 +139,7 @@ class NightRhythmTest {
         assertEquals(65.dp, NightRhythm.RIBBON)
         assertEquals(2, NightRhythm.RIBBON_ROLES)
         assertEquals(NightRhythm.RIBBON_ROW * 2, NightRhythm.RIBBON_ROLES_HEIGHT)
-        assertEquals(NightRhythm.RIBBON - NightRhythm.RIBBON_ROW, NightRhythm.RIBBON_SINGLE_ROW)
+        assertEquals(NightRhythm.RIBBON - NightRhythm.RIBBON_ROLES_HEIGHT, NightRhythm.RIBBON_HEADS_ONLY)
     }
 
     /** Сетка при вдоволь доступной высоты: плитка встаёт нарисованной пропорцией. */

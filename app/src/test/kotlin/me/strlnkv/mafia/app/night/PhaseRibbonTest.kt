@@ -1,8 +1,10 @@
 package me.strlnkv.mafia.app.night
 
+import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.engine.Faction
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Лента фаз читается из `wakeOrder` и больше ниоткуда. Проверяется ровно то, что нельзя
@@ -87,5 +89,76 @@ class PhaseRibbonTest {
     @Test
     fun `an empty night has no columns at all`() {
         assertEquals(emptyList(), phaseColumns(emptyList()))
+    }
+
+    // ── Сжатая лента: колонки все, имена ролей уходят ────────────────────────────
+
+    private val night = listOf(
+        solo("Путана", 10),
+        collective(Faction.BLACK, 20),
+        solo("Дон", 21),
+        solo("Шериф", 40, WakeStatus.CURRENT),
+        solo("Ясновидящий", 41),
+        solo("Доктор", 50),
+    )
+
+    /**
+     * **Правильный размен обратный прежнему.** Третьей ступенью лестницы стояло «лента
+     * в одну строку, только текущая фаза», и это был худший из возможных разменов: лента
+     * существует, чтобы ведущий видел форму ночи и своё место в ней, и первым же уплотнением
+     * она этой способности лишалась. Терялся контекст, оставалась деталь — при том что
+     * деталь дублируется репликой в 34 sp рядом.
+     */
+    @Test
+    fun `сжатая лента показывает все фазы, а не одну`() {
+        val columns = phaseColumns(night)
+
+        assertEquals(listOf("Блок", "Чёрные", "Проверки", "Защита"), columns.map { it.title })
+        assertTrue(columns.all { ribbonRows(it, headsOnly = true).isEmpty() }, "имена ролей обязаны уйти")
+        assertTrue(columns.all { ribbonRows(it, headsOnly = false).isNotEmpty() }, "и вернуться в полной ленте")
+    }
+
+    /** Экономия — 36 dp вместо 18: вдвое больше, и при этом форма ночи цела. */
+    @Test
+    fun `сжатие ленты стоит вдвое больше прежнего`() {
+        assertEquals(36.dp, NightRhythm.RIBBON - NightRhythm.RIBBON_HEADS_ONLY)
+        assertEquals(NightRhythm.RIBBON_ROLES_HEIGHT, NightRhythm.RIBBON - NightRhythm.RIBBON_HEADS_ONLY)
+        assertEquals(29.dp, NightRhythm.RIBBON_HEADS_ONLY, "заголовок с линейкой под ним")
+    }
+
+    /**
+     * **Текущая фаза держится в видимой области сама.** На узком экране четыре заголовка
+     * не помещаются, и уезжать должна пройденная часть, а не предстоящая: лента встаёт
+     * текущей колонкой к левому краю.
+     */
+    @Test
+    fun `текущая фаза находится при любом числе фаз`() {
+        val columns = phaseColumns(night)
+
+        assertEquals(2, currentPhaseIndex(columns), "проверки — третья колонка из четырёх")
+
+        for (order in listOf(10, 20, 40, 50, 60)) {
+            val stack = night.map { item ->
+                if (item.wakeOrder == order) item.copy(status = WakeStatus.CURRENT)
+                else item.copy(status = WakeStatus.FUTURE)
+            }
+            val shown = phaseColumns(stack)
+            val index = currentPhaseIndex(shown)
+
+            assertTrue(index in shown.indices || shown.isEmpty(), "фаза $order выпала из ленты")
+            if (shown.any { c -> c.items.any { it.status == WakeStatus.CURRENT } }) {
+                assertTrue(
+                    shown[index].items.any { it.status == WakeStatus.CURRENT },
+                    "лента встала не на ту колонку для фазы $order",
+                )
+            }
+        }
+    }
+
+    /** Текущей нет вовсе — лента стоит с начала, а не прячет начало ночи. */
+    @Test
+    fun `без текущей фазы лента стоит с начала`() {
+        assertEquals(0, currentPhaseIndex(phaseColumns(listOf(solo("Доктор", 50)))))
+        assertEquals(0, currentPhaseIndex(emptyList()))
     }
 }

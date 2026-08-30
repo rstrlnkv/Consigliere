@@ -57,7 +57,7 @@ class NightFitTest {
 
         assertEquals(28.dp, fit.fit.gapAroundGroup, "шапку трогать не пришлось")
         assertTrue(fit.fit.showWakeVerb)
-        assertFalse(fit.fit.ribbonSingleRow)
+        assertFalse(fit.fit.ribbonHeadsOnly)
         assertFalse(fit.grid.sideScroll)
         assertFalse(fit.strained)
 
@@ -84,7 +84,7 @@ class NightFitTest {
 
         assertEquals(28.dp, fit.gapAroundGroup)
         assertTrue(fit.showWakeVerb)
-        assertFalse(fit.ribbonSingleRow)
+        assertFalse(fit.ribbonHeadsOnly)
     }
 
     // ── Вторая уступка: лестница шапки ───────────────────────────────────────────
@@ -96,7 +96,7 @@ class NightFitTest {
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertTrue(fit.showWakeVerb, "верхняя строка реплики дороже зазоров")
-        assertFalse(fit.ribbonSingleRow)
+        assertFalse(fit.ribbonHeadsOnly)
     }
 
     /** Вторым — верхняя строка реплики: остаётся имя группы, минус 38. */
@@ -106,13 +106,18 @@ class NightFitTest {
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertFalse(fit.showWakeVerb)
-        assertFalse(fit.ribbonSingleRow, "лента дороже верхней строки реплики")
+        assertFalse(fit.ribbonHeadsOnly, "лента дороже верхней строки реплики")
     }
 
-    /** Третьим — лента. */
+    /**
+     * Третьим — лента до заголовков: **колонки все, имена ролей уходят**, минус 36.
+     * Прежний размен был обратным и худшим: лента лишалась ровно того, ради чего стоит.
+     */
     @Test
-    fun `лента ужимается последней`() {
-        assertTrue(layout(available = 550, seats = 16).fit.ribbonSingleRow)
+    fun `лента ужимается последней и теряет имена, а не колонки`() {
+        assertTrue(layout(available = 550, seats = 16).fit.ribbonHeadsOnly)
+        assertEquals(NightRhythm.RIBBON_HEADS_ONLY, layout(available = 550, seats = 16).fit.ribbon)
+        assertEquals(36.dp, NightRhythm.RIBBON - NightRhythm.RIBBON_HEADS_ONLY)
     }
 
     // ── Третья уступка: две строки с боковой прокруткой ──────────────────────────
@@ -166,7 +171,7 @@ class NightFitTest {
 
         assertEquals(28.dp, fit.gapAroundGroup, "шапка вернулась к нетронутой")
         assertTrue(fit.showWakeVerb)
-        assertFalse(fit.ribbonSingleRow)
+        assertFalse(fit.ribbonHeadsOnly)
     }
 
     /** И в двух строках лестница проходится так же, ступень за ступенью. */
@@ -174,7 +179,7 @@ class NightFitTest {
     fun `в двух строках лестница идёт тем же порядком`() {
         assertEquals(20.dp, layout(available = 480, seats = 16).fit.gapAroundGroup)
         assertFalse(layout(available = 440, seats = 16).fit.showWakeVerb)
-        assertTrue(layout(available = 420, seats = 16).fit.ribbonSingleRow)
+        assertTrue(layout(available = 420, seats = 16).fit.ribbonHeadsOnly)
     }
 
     // ── Четвёртая уступка: пол касания ───────────────────────────────────────────
@@ -185,7 +190,7 @@ class NightFitTest {
      */
     @Test
     fun `ниже пола касания раскладка не опускается`() {
-        val squeezed = layout(available = 390, seats = 16)
+        val squeezed = layout(available = 370, seats = 16)
 
         assertEquals(SeatGridMetrics.FLOOR, squeezed.grid.tileHeight)
         assertTrue(squeezed.strained, "зажатую полом плитку раскладка называет вслух")
@@ -218,10 +223,10 @@ class NightFitTest {
      * прошлая редакция отказывалась вести даже стол на шесть.
      *
      * Две строки по восемь мест, плитка 62 по ширине в обоих режимах, высота — по остатку.
-     * `docs/design/sizes.html` считает в этих двух клетках 64.5 и 61.5: он вычитает
-     * за ступень «верхняя строка реплики» записанные 38 dp и на компактной шкале, где эта
-     * строка стоит 32. Ступень стоит ровно то, что стоит убранное, — поэтому здесь 61.5
-     * и 58.5.
+     * `docs/design/sizes.html` считает в этих двух клетках 64.5 и 61.5, и расходится он
+     * дважды: вычитает за ступень «верхняя строка реплики» записанные 38 dp там, где
+     * на компактной шкале строка стоит 32, и за ступень ленты — 18 там, где §7а требует 36.
+     * Ступень стоит ровно то, что стоит убранное.
      */
     @Test
     fun `на 320 на 480 стол на шестнадцать помещается в обоих режимах навигации`() {
@@ -237,7 +242,7 @@ class NightFitTest {
         }
 
         assertDp(61.5f, gestures.grid.tileHeight, "жесты")
-        assertDp(58.5f, threeButtons.grid.tileHeight, "три кнопки")
+        assertDp(67.5f, threeButtons.grid.tileHeight, "три кнопки")
     }
 
     // ── Порядок уступок фиксирован ───────────────────────────────────────────────
@@ -391,19 +396,20 @@ class NightFitTest {
     fun `состав ролей не решает, помещается ли стол`() {
         assertEquals(65.dp, NightRhythm.RIBBON)
         assertEquals(36.dp, NightRhythm.RIBBON_ROLES_HEIGHT, "две строки по 18 — и ни строкой больше")
+        assertEquals(29.dp, NightRhythm.RIBBON_HEADS_ONLY, "сжатая лента — заголовки с линейкой")
     }
 
-    /** Лестница даёт 72 dp — 16 + 38 + 18. */
+    /** Лестница даёт 90 dp — 16 + 38 + 36: лента до заголовков вдвое выгоднее прежней. */
     @Test
-    fun `лестница целиком стоит 72 dp`() {
+    fun `лестница целиком стоит 90 dp`() {
         val full = NightRhythm.headerAndControls()
         val tightest = NightRhythm.headerAndControls(
             gapAroundGroup = 20.dp,
             cueSlot = NightRhythm.CUE_ROW,
-            ribbon = NightRhythm.RIBBON_SINGLE_ROW,
+            ribbon = NightRhythm.RIBBON_HEADS_ONLY,
         )
 
-        assertEquals(72.dp, full - tightest)
+        assertEquals(90.dp, full - tightest)
     }
 
     private val sourceRoot: File = run {

@@ -261,7 +261,7 @@ private fun Header(
         ) {
             PhaseRibbon(
                 columns = columns,
-                singleRow = fit.ribbonSingleRow,
+                headsOnly = fit.ribbonHeadsOnly,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             // Поле 24 — то же, что у всей шапки; свои 12 кнопка добирает сама, и «Скрыть»
