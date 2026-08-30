@@ -280,13 +280,19 @@ object NightRhythm {
      *
      * 1. зазоры вокруг группы 28 → 20, минус 16;
      * 2. верхняя строка реплики скрывается, остаётся имя группы, минус 38;
-     * 3. лента фаз в одну строку, только текущая фаза, минус 29.
+     * 3. лента фаз в одну строку, только текущая фаза.
      *
      * Порядок фиксирован намеренно: **один и тот же стол на одном и том же телефоне обязан
      * выглядеть одинаково от партии к партии**, иначе выученная позиция места перестаёт быть
      * выученной. Поэтому решение принимается по столу и экрану — и никогда по тому, какой шаг
      * сейчас открыт: [answerSlot] считается по тому, бывают ли в этой ночи шаги проверки,
      * а не по тому, идёт ли проверка сейчас.
+     *
+     * **Попадание считается по плитке, а не по сумме слотов.** Лестница даёт фиксированные
+     * 72 dp, а дефицит фиксированным не является: плитка растёт с шириной, ряды растут
+     * с плиткой, бюджет высоты не растёт, — и на 411 × 731 не хватало 86 dp, которых
+     * в лестнице нет и не будет. Уплотняется плитка (§7а, второй член формулы), а лестница
+     * добирает ей высоты; шаг считается годным, когда плитка не ушла ниже пола 56.
      */
     fun fit(
         available: Dp,
@@ -309,16 +315,38 @@ object NightRhythm {
         )
 
         ladder.forEach { step ->
-            if (required(step, seats, answerSlot, screenWidth) <= available) return step
+            if (tile(step, available, seats, answerSlot, screenWidth) >= SeatGridMetrics.MIN) {
+                return step
+            }
         }
         return ladder.last().copy(fits = false)
     }
 
-    /** Сколько просит этот шаг лестницы целиком — с померенными слотами, а не с назначенными. */
-    private fun required(fit: NightFit, seats: Int, answerSlot: Boolean, screenWidth: Dp): Dp =
-        headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot) +
-            gridHeight(seats, screenWidth) +
-            if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
+    /**
+     * Сколько высоты остаётся сетке на этом шаге лестницы. Строка «стол не помещается» сюда
+     * не входит намеренно: она появляется **после** того, как лестница кончилась, и считать
+     * её заранее значило бы отнимать место у того, что ещё могло влезть.
+     */
+    fun gridSpace(
+        available: Dp,
+        answerSlot: Boolean,
+        fit: NightFit,
+    ): Dp = available -
+        headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot) -
+        if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
+
+    /** Плитка, которую просит этот шаг лестницы, — до пола: по ней и решают, попал ли шаг. */
+    private fun tile(
+        fit: NightFit,
+        available: Dp,
+        seats: Int,
+        answerSlot: Boolean,
+        screenWidth: Dp,
+    ): Dp = SeatGridMetrics.wantedTile(
+        gridWidth = screenWidth - SIDE_PAD * 2,
+        gridHeight = gridSpace(available, answerSlot, fit),
+        seats = seats,
+    )
 
     /** Ужатый зазор вокруг группы. Внутренний зазор 8 не трогается: он и есть группировка. */
     private val TIGHT_GAP = 20.dp

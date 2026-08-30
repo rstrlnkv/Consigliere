@@ -1,27 +1,110 @@
 package me.strlnkv.mafia.app.night
 
+import androidx.compose.ui.unit.Dp
+import java.io.File
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.SeatGridMetrics
 
 /**
- * Стол на шестнадцать на шаге проверки не помещается ни на одном телефоне (§7а), и порядок,
- * в котором раскладка ужимается, важнее самого сжатия: **один и тот же стол на одном и том же
- * телефоне обязан выглядеть одинаково от партии к партии**, иначе выученная позиция места
- * перестаёт быть выученной.
+ * Стол на шестнадцать на шаге проверки не помещается ни на одном телефоне (§7а) — но
+ * **лестница уплотнения недостаточна по построению**, и это главная находка проверки.
  *
- * Числа доступной высоты — из §7а: 360 × 800 даёт ~728 dp контента, 393 × 892 — ~820,
- * 360 × 640 — всего ~568.
+ * Лестница ужимает шапку и даёт фиксированные 72 dp. Дефицит фиксированным не является:
+ * плитка растёт с шириной, ряды растут с плиткой, бюджет высоты не растёт. Худший случай —
+ * широкий и низкий экран, и это не экзотика, а целое поколение 16:9: на 411 × 731 четыре
+ * ряда просят 401 dp вместо нарисованных 344, нужно 852 при доступных 683, и после всей
+ * лестницы не хватает 86 dp, которых в ней нет и не будет.
+ *
+ * Поэтому ужимается **плитка**, а лестница добирает ей высоты. Проверяется здесь ровно это:
+ * где плитка справляется сама, где ей нужна лестница и где отказ становится **посчитанным,
+ * а не полученным обрезкой**.
  */
 class NightFitTest {
 
-    private fun fit(available: Int, seats: Int, answer: Boolean = false, longestColumn: Int = 2) =
-        NightRhythm.fit(available.dp, seats, answerSlot = answer, longestColumn = longestColumn)
+    private fun fit(
+        available: Int,
+        seats: Int,
+        answer: Boolean = false,
+        longestColumn: Int = 2,
+        screen: Int = 360,
+    ) = NightRhythm.fit(available.dp, seats, answerSlot = answer, longestColumn = longestColumn, screenWidth = screen.dp)
+
+    /** Плитка, которую в итоге получит сетка на этом экране: то, что нарисует `SeatGrid`. */
+    private fun tile(
+        available: Int,
+        seats: Int,
+        answer: Boolean = false,
+        longestColumn: Int = 2,
+        screen: Int = 360,
+    ): Dp {
+        val fit = fit(available, seats, answer, longestColumn, screen)
+        return SeatGridMetrics.wantedTile(
+            gridWidth = screen.dp - NightRhythm.SIDE_PAD * 2,
+            gridHeight = NightRhythm.gridSpace(available.dp, answer, fit),
+            seats = seats,
+        )
+    }
+
+    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
+        assertTrue(abs(actual.value - expected) < 0.5f, "ожидалось $expected dp, получено ${actual.value} dp $hint")
+    }
+
+    // ── Худший случай: широкий и низкий ──────────────────────────────────────────
+
+    /**
+     * **411 × 731 — то, ради чего второй член формулы и появился.** Плитка по ширине там
+     * 84.75, четыре ряда просят 401 dp вместо 344, и лестница из 72 dp не закрывает дефицит
+     * в 86. Плитка по высоте даёт 68 — и экран помещается **без единого шага уплотнения**.
+     */
+    @Test
+    fun `широкий и низкий экран ужимает плитку, а не шапку`() {
+        val fit = fit(available = 683, seats = 16, screen = 411)
+
+        assertEquals(28.dp, fit.gapAroundGroup, "шапку трогать не пришлось")
+        assertTrue(fit.showWakeVerb)
+        assertFalse(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+
+        assertDp(84.75f, SeatGridMetrics.tileWidthOnScreen(411.dp), "плитка по ширине")
+        assertDp(68f, tile(available = 683, seats = 16, screen = 411), "плитка по высоте меньше — она и берётся")
+    }
+
+    /**
+     * Тот же экран на шаге проверки: 46.8 — ниже пола 56. Отказ **посчитан**, а не получен
+     * обрезкой, и лестница до него доходит честно, шаг за шагом.
+     */
+    @Test
+    fun `на шаге проверки там же плитка уходит под пол, и лестница добирает ей высоту`() {
+        // Без уплотнения бюджет ряда даёт 46.8 — ровно то число, которым §7а объявляет отказ.
+        val untouched = NightRhythm.gridSpace(
+            683.dp,
+            answerSlot = true,
+            fit = NightRhythm.fit(1000.dp, seats = 16, answerSlot = true, longestColumn = 2, screenWidth = 411.dp),
+        )
+        assertDp(
+            46.8f,
+            SeatGridMetrics.wantedTile(411.dp - NightRhythm.SIDE_PAD * 2, untouched, seats = 16),
+            "плитка до уплотнения",
+        )
+
+        val fit = fit(available = 683, seats = 16, answer = true, screen = 411)
+
+        assertEquals(20.dp, fit.gapAroundGroup)
+        assertFalse(fit.showWakeVerb, "двух ступеней хватило")
+        assertFalse(fit.ribbonSingleRow, "лента цела — платить ею не пришлось")
+        assertTrue(fit.fits)
+        assertTrue(tile(683, 16, answer = true, screen = 411) >= SeatGridMetrics.MIN)
+    }
+
+    // ── Лестница: порядок фиксирован ─────────────────────────────────────────────
 
     @Test
-    fun `a table that fits is not compressed at all`() {
+    fun `стол, который помещается, не ужимают ничем`() {
         val fit = fit(available = 728, seats = 10)
 
         assertEquals(28.dp, fit.gapAroundGroup)
@@ -32,9 +115,8 @@ class NightFitTest {
 
     /** Первым платят зазором вокруг группы: 28 → 20, минус 16. Реплика и лента целы. */
     @Test
-    fun `the gaps around the group are the first thing paid`() {
-        // 355 + 344 = 699 при обычном шаге на шестнадцати; ужать надо ровно на чуть-чуть.
-        val fit = fit(available = 690, seats = 16)
+    fun `первыми платят зазоры вокруг группы`() {
+        val fit = fit(available = 715, seats = 16, answer = true)
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertTrue(fit.showWakeVerb, "верхняя строка реплики дороже зазоров")
@@ -44,8 +126,8 @@ class NightFitTest {
 
     /** Вторым — верхняя строка реплики: остаётся имя группы, минус 38. */
     @Test
-    fun `the wake verb goes second, and the group name stays`() {
-        val fit = fit(available = 660, seats = 16)
+    fun `вторым уходит глагол, имя группы остаётся`() {
+        val fit = fit(available = 700, seats = 16, answer = true)
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertFalse(fit.showWakeVerb)
@@ -55,46 +137,19 @@ class NightFitTest {
 
     /** Третьим — лента в одну строку, только текущая фаза. */
     @Test
-    fun `the ribbon collapses last`() {
-        val fit = fit(available = 620, seats = 16)
+    fun `лента ужимается последней`() {
+        val fit = fit(available = 650, seats = 16, answer = true)
 
         assertTrue(fit.ribbonSingleRow)
         assertTrue(fit.fits)
     }
 
     /**
-     * Ровно тот случай, ради которого раздел написан: шестнадцать на шаге проверки требуют
-     * 795 dp, а самый обычный телефон даёт 728. Все три ступени вместе снимают 83 — влезает.
+     * Ниже лестницы — отказ. Молча резать не разрешается нигде: раскладка говорит
+     * `fits = false`, и экран обязан сказать об этом словами.
      */
     @Test
-    fun `sixteen players on a check step fit an ordinary phone only after all three steps`() {
-        assertEquals(795.dp, NightRhythm.required(seats = 16, answerSlot = true))
-
-        val fit = fit(available = 728, seats = 16, answer = true)
-
-        assertEquals(20.dp, fit.gapAroundGroup)
-        assertFalse(fit.showWakeVerb)
-        assertTrue(fit.ribbonSingleRow)
-        assertTrue(fit.fits)
-    }
-
-    /** На большом экране тот же стол не ужимается ничем. */
-    @Test
-    fun `the same table on a taller phone keeps everything`() {
-        val fit = fit(available = 820, seats = 16, answer = true)
-
-        assertEquals(28.dp, fit.gapAroundGroup)
-        assertTrue(fit.showWakeVerb)
-        assertFalse(fit.ribbonSingleRow)
-        assertTrue(fit.fits)
-    }
-
-    /**
-     * 360 × 640 не спасают и все три ступени. Молча резать не разрешается нигде — раскладка
-     * говорит `fits = false`, и экран обязан сказать об этом словами.
-     */
-    @Test
-    fun `a short phone runs out of steps, and says so instead of cutting`() {
+    fun `короткий экран доходит до конца лестницы и говорит об этом`() {
         val fit = fit(available = 568, seats = 16, answer = true)
 
         assertFalse(fit.fits)
@@ -103,54 +158,61 @@ class NightFitTest {
         assertTrue(fit.ribbonSingleRow)
     }
 
+    /** На большом экране тот же стол не ужимается ничем. */
+    @Test
+    fun `на высоком телефоне тот же стол сохраняет всё`() {
+        val fit = fit(available = 820, seats = 16, answer = true, screen = 393)
+
+        assertEquals(28.dp, fit.gapAroundGroup)
+        assertTrue(fit.showWakeVerb)
+        assertFalse(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+    }
+
     /**
      * Порядок фиксирован намеренно: раскладка обязана зависеть только от стола и экрана,
      * а не от того, какой шаг сейчас открыт. Иначе шапка перестраивалась бы посреди ночи.
      */
     @Test
-    fun `the ladder is decided by the table and the screen, never by luck`() {
+    fun `лестница решается столом и экраном, а не удачей`() {
         repeat(3) {
-            assertEquals(fit(available = 728, seats = 16, answer = true), fit(available = 728, seats = 16, answer = true))
+            assertEquals(fit(available = 700, seats = 16, answer = true), fit(available = 700, seats = 16, answer = true))
         }
     }
 
     /**
      * **Режим навигации — не мелочь, а другой экран.** Нижний инсет около 24 dp при жестах
-     * и около 48 dp при трёх кнопках (§7б), и разница между режимами (24) **крупнее первого
-     * шага уплотнения** (16). Значит один и тот же телефон у ведущего с тремя кнопками
-     * и у ведущего с жестами — это два разных экрана, и стол на шестнадцать уплотняется
-     * у одного и не уплотняется у другого.
-     *
-     * Отсюда правило: доступное берётся **измеренным инсетом**, а не высотой устройства.
-     * Сейчас так и есть — `NightScreen` меряет `BoxWithConstraints` внутри отступа
-     * по `safeDrawing`, — но вышло это побочно, а держаться должно намеренно: подставь сюда
-     * высоту устройства, и оба ведущих получат раскладку одного из них. Ошибка тихая,
-     * и на эмуляторе с жестами её не видно вовсе.
+     * и около 48 dp при трёх кнопках (§7б). Раньше разница читалась по ступеням лестницы;
+     * теперь её первым делом впитывает плитка — и именно поэтому замер стал важнее, а не
+     * менее важен: подставь сюда высоту устройства, и оба ведущих получат чужую плитку.
      */
     @Test
-    fun `the navigation mode changes the layout, so the fit is measured and not assumed`() {
-        // 360 × 800. Сверху полоса состояния 24 в обоих режимах, снизу — 24 или 48.
-        val device = 800.dp
-        val gestures = device - 24.dp - 24.dp
-        val threeButton = device - 24.dp - 48.dp
+    fun `режим навигации меняет плитку, значит доступное меряется, а не угадывается`() {
+        val device = 800
+        val gestures = device - 24 - 24
+        val threeButton = device - 24 - 48
 
-        assertEquals(24.dp, gestures - threeButton, "цена трёх кнопок — 24 dp")
-        assertTrue(
-            gestures - threeButton > 28.dp - 20.dp,
-            "если бы разница режимов была меньше первого шага уплотнения, замер был бы роскошью",
-        )
+        assertEquals(24, gestures - threeButton, "цена трёх кнопок — 24 dp")
 
-        val withGestures = NightRhythm.fit(gestures, seats = 16, answerSlot = true, longestColumn = 2)
-        val withButtons = NightRhythm.fit(threeButton, seats = 16, answerSlot = true, longestColumn = 2)
+        val withGestures = tile(gestures, seats = 16, answer = true)
+        val withButtons = tile(threeButton, seats = 16, answer = true)
 
-        assertTrue(withGestures.fits && withButtons.fits, "стол влезает в обоих режимах — платят разным")
-        assertFalse(withGestures.ribbonSingleRow, "при жестах хватило двух ступеней: лента цела")
-        assertTrue(withButtons.ribbonSingleRow, "при трёх кнопках пришлось ужать и ленту")
-        assertTrue(
-            withGestures != withButtons,
-            "раскладка перестала зависеть от режима навигации — значит её считают " +
-                "по высоте устройства, а не по измеренному инсету",
-        )
+        assertTrue(withGestures > withButtons, "три кнопки обязаны стоить плитке высоты")
+        assertTrue(withButtons >= SeatGridMetrics.MIN, "и всё же стол ведут в обоих режимах")
+    }
+
+    /**
+     * Ровно та высота, где режимы расходятся уже раскладкой: жестам хватает плитки,
+     * трём кнопкам приходится звать лестницу.
+     */
+    @Test
+    fun `на границе режим навигации расходится и лестницей`() {
+        val withGestures = fit(available = 724, seats = 16, answer = true)
+        val withButtons = fit(available = 700, seats = 16, answer = true)
+
+        assertTrue(withGestures.showWakeVerb)
+        assertFalse(withButtons.showWakeVerb)
+        assertTrue(withGestures.fits && withButtons.fits)
     }
 
     /**
@@ -191,8 +253,8 @@ class NightFitTest {
         val drawn = NightRhythm.SlotRows(cueRow = 40.dp, action = 16.dp, question = 24.dp)
         val scaled = NightRhythm.SlotRows(cueRow = 60.dp, action = 24.dp, question = 36.dp)
 
-        assertTrue(NightRhythm.fit(728.dp, 16, answerSlot = true, longestColumn = 2, rows = drawn).fits)
-        assertFalse(NightRhythm.fit(728.dp, 16, answerSlot = true, longestColumn = 2, rows = scaled).fits)
+        assertTrue(NightRhythm.fit(660.dp, 16, answerSlot = true, longestColumn = 2, rows = drawn).fits)
+        assertFalse(NightRhythm.fit(660.dp, 16, answerSlot = true, longestColumn = 2, rows = scaled).fits)
     }
 
     /**
@@ -208,11 +270,64 @@ class NightFitTest {
 
     /** Длинная колонка ленты платит той же лестницей, а не отдельным правилом. */
     @Test
-    fun `a long phase column is paid for by the same ladder`() {
-        val short = fit(available = 700, seats = 16, longestColumn = 2)
-        val long = fit(available = 700, seats = 16, longestColumn = 5)
+    fun `длинная колонка ленты платит той же плиткой`() {
+        val short = tile(available = 700, seats = 16, longestColumn = 2)
+        val long = tile(available = 700, seats = 16, longestColumn = 5)
 
-        assertTrue(short.showWakeVerb)
-        assertFalse(long.showWakeVerb, "лента выросла на 54 — платить пришлось дальше по лестнице")
+        assertTrue(long < short, "пять чёрных в колонке отнимают у плитки высоту")
+    }
+
+    /**
+     * **Слот ответа резервируется ночью, а не шагом.**
+     *
+     * `fit` всегда считал бюджет по `hasCheckStep` — «бывают ли в этой ночи проверки», —
+     * а рисовал экран слот только на самом шаге проверки. Пока плитка была фиксированной,
+     * расхождение пряталось в прокрутке; со второй половиной формулы §7а оно вылезло наружу:
+     * на 411 × 731 на шагах дона и шерифа плитка ужималась с 78 до 57, и первый ряд уезжал
+     * на 84 dp вниз — та самая **сетка, съехавшая между шагами**, которой §7 не разрешает.
+     *
+     * Проверяется исходный текст: на скриншоте одного шага съехавшая сетка выглядит просто
+     * как сетка.
+     */
+    @Test
+    fun `слот ответа резервирует ночь, а не шаг`() {
+        val night = File(sourceRoot, "me/strlnkv/mafia/app/night/NightScreen.kt")
+        assertTrue(night.isFile, "не найден ${night.path} — тест смотрит в пустоту")
+
+        val line = night.readLines().firstOrNull { it.trimStart().startsWith("val reserveAnswer") }
+
+        assertEquals(
+            "val reserveAnswer = hasCheckStep",
+            line?.trim(),
+            "резерв слота ответа снова зависит от текущего шага — сетка поедет между шагами",
+        )
+
+        assertEquals(
+            96.dp,
+            NightRhythm.gridSpace(700.dp, answerSlot = false, fit = fit(700, 16, answer = true)) -
+                NightRhythm.gridSpace(700.dp, answerSlot = true, fit = fit(700, 16, answer = true)),
+            "и цена этого резерва — те самые 96 dp, которые считает ритм",
+        )
+    }
+
+    private val sourceRoot: File = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null && !File(dir, "app/src/main/kotlin").isDirectory) {
+            dir = dir.parentFile
+        }
+        File(dir ?: File("."), "app/src/main/kotlin")
+    }
+
+    // ── Пол по высоте ────────────────────────────────────────────────────────────
+
+    /**
+     * **Пол по высоте объявляется тоже.** Прошлая редакция объявила пол по ширине (плитка 56,
+     * на выпускаемых телефонах недостижим) и не объявила пола по высоте вовсе.
+     */
+    @Test
+    fun `ниже 560 dp приложение не берётся вести стол больше десяти`() {
+        assertEquals(10, SeatGridMetrics.maxSeats(559.dp, ceiling = 24))
+        assertEquals(24, SeatGridMetrics.maxSeats(560.dp, ceiling = 24))
+        assertEquals(24, SeatGridMetrics.maxSeats(683.dp, ceiling = 24))
     }
 }
