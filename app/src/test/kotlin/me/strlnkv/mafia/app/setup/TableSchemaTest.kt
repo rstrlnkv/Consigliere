@@ -180,14 +180,21 @@ class TableSchemaTest {
     }
 
     /**
-     * Приложение предлагает не все формы, которые умеет считать схема: квадрат и круг описаны
-     * спекой и геометрией, но в переключателе их нет. Гасить вид «Стол» надо по тем формам,
-     * которые ведущий **может выбрать**, иначе схема останется живой за счёт квадрата,
-     * до которого не дотянуться.
+     * **Переключатель предлагает все формы, какие схема умеет считать.** Раньше две из
+     * четырёх были посчитаны и покрыты, но до экрана не доходили: квадрат и круг жили только
+     * в тестах. Ценой была не одна недоступная форма — вид «Стол» гасился по двум формам
+     * из четырёх, и стол на пятнадцать мест, который квадрат несёт, оставался списком.
+     *
+     * Порядок — часть утверждения: он же порядок сегментов и он же порядок умолчания.
      */
     @Test
-    fun `предлагаются только те формы, что стоят в переключателе`() {
-        assertEquals(listOf(TableShape.WITH_HEADS, TableShape.FACING_ONLY), TableShape.OFFERED)
+    fun `переключатель предлагает все формы, которые схема умеет считать`() {
+        assertEquals(shapes, TableShape.OFFERED, "форма, посчитанная схемой, обязана дойти до экрана")
+        assertEquals(
+            listOf(TableShape.WITH_HEADS, TableShape.FACING_ONLY, TableShape.SQUARE, TableShape.CIRCLE),
+            TableShape.OFFERED,
+            "сначала две длинные формы — они отвечают на один вопрос, — потом геометрия",
+        )
     }
 
     /**
@@ -237,6 +244,69 @@ class TableSchemaTest {
                 turned,
                 "форма $shape нумерует не по часовой: углы от места 1 — $turned",
             )
+        }
+    }
+
+    // ── Столешница ───────────────────────────────────────────────────────────────
+
+    /**
+     * **Круглый стол обязан читаться кругом.** Пока круг до переключателя не доходил, под
+     * ним рисовалась та же длинная полоса, что и под длинным столом; заметить это было нечем,
+     * потому что до круга было не дотянуться. Здесь «круглая» значит одно: скругление равно
+     * половине стороны, а стороны равны между собой.
+     */
+    @Test
+    fun `у круга столешница круглая, у остальных форм — нет`() {
+        val circle = TableSchema.surface(TableShape.CIRCLE)
+        assertEquals(circle.width, circle.height, "круглая столешница обязана быть квадратной в габарите")
+        assertEquals(circle.width / 2, circle.radius, "скругление в половину стороны — это и есть круг")
+
+        for (shape in shapes - TableShape.CIRCLE) {
+            val top = TableSchema.surface(shape)
+            assertTrue(
+                top.radius < minOf(top.width, top.height) / 2,
+                "форма $shape получила круглую столешницу",
+            )
+        }
+    }
+
+    /** Столешница — часть схемы, а не то, что из неё торчит. */
+    @Test
+    fun `столешница каждой формы лежит внутри схемы`() {
+        for (shape in shapes) {
+            val top = TableSchema.surface(shape)
+            assertTrue(top.width > 0f && top.height > 0f, "форма $shape отдала пустую столешницу")
+            assertTrue(
+                top.x >= 0f && top.y >= 0f &&
+                    top.x + top.width <= TableSchema.WIDTH_DP &&
+                    top.y + top.height <= TableSchema.HEIGHT_DP,
+                "форма $shape вывела столешницу за схему 360×470",
+            )
+        }
+    }
+
+    /**
+     * **Имя под фишкой ложится на фон, а не на линию столешницы.** Проверяется по всем столам,
+     * которые форма несёт, а не по десяти местам: у круга и квадрата кольцо мест не двигается
+     * от их числа, а у длинных форм двигается колонка — и именно она подходит к полосе ближе
+     * всего.
+     */
+    @Test
+    fun `столешница не залезает ни под одну ячейку места`() {
+        for (shape in shapes) {
+            val top = TableSchema.surface(shape)
+            for (seats in 4..carries.getValue(shape)) {
+                for (spot in TableSchema.spots(shape, seats)) {
+                    val overlapX = spot.x + TableSchema.CELL_WIDTH_DP / 2 > top.x &&
+                        spot.x - TableSchema.CELL_WIDTH_DP / 2 < top.x + top.width
+                    val overlapY = spot.y + TableSchema.CELL_HEIGHT_DP / 2 > top.y &&
+                        spot.y - TableSchema.CELL_HEIGHT_DP / 2 < top.y + top.height
+                    assertFalse(
+                        overlapX && overlapY,
+                        "форма $shape на $seats местах: ячейка ${spot.seatNo} легла на столешницу",
+                    )
+                }
+            }
         }
     }
 

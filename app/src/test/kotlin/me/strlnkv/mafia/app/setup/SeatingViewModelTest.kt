@@ -307,7 +307,7 @@ class SeatingViewModelTest {
         assertEquals(1, vm.state.slots.count { it.playerId == anna.id })
     }
 
-    /** Клуб короче стола — сажает скольких может: «рассажено 3 из 6» это работа, а не отказ. */
+    /** Клуб короче стола — сажает скольких может: «занято 3 из 6» это работа, а не отказ. */
     @Test
     fun `a club shorter than the table leaves the rest of the seats empty`() {
         val vm = SeatingViewModel(requiredCount = 6)
@@ -381,24 +381,32 @@ class SeatingViewModelTest {
 
     // --- Столы, которые схема не несёт -------------------------------------------------
     //
-    // Схема 360 × 470 несёт 12 мест «с торцами» и 14 «только напротив», а стол собирается
-    // до 24 (`TableSetupViewModel.MAX_PLAYER_COUNT`). Пока раскладка не решена, вид «Стол»
-    // на таких столах **не предлагается** — это заглушка, а не правило.
+    // Схема 360 × 470 несёт 12 мест «с торцами», 14 «только напротив», 14 кругом и 16
+    // квадратом, а стол собирается до 24 (`TableSetupViewModel.MAX_PLAYER_COUNT`). Пока
+    // раскладка не решена, вид «Стол» на больших столах **не предлагается** — это заглушка,
+    // а не правило.
+    //
+    // Формы, которые стол не несёт, из переключателя не пропадают: экран рисует все четыре
+    // и гасит непроходящие. Здесь проверяется, какие из них **включены**.
 
     @Test
-    fun `стол, который несут обе формы, предлагает обе`() {
+    fun `стол, который несут все четыре формы, включает все четыре`() {
         val vm = SeatingViewModel(requiredCount = 12)
 
-        assertEquals(listOf(TableShape.WITH_HEADS, TableShape.FACING_ONLY), vm.state.tableShapes)
+        assertEquals(TableShape.OFFERED, vm.state.tableShapes)
         assertTrue(vm.state.canShowTable)
     }
 
     @Test
-    fun `на столе, который несёт одна форма, остаётся она — и стол открывается в ней`() {
+    fun `форма, чей предел стол перерос, гаснет одна, а не тянет за собой остальные`() {
         val vm = SeatingViewModel(requiredCount = 13)
 
-        assertEquals(listOf(TableShape.FACING_ONLY), vm.state.tableShapes, "«с торцами» несёт только 12")
-        assertTrue(vm.state.canShowTable, "13 мест «только напротив» несёт")
+        assertEquals(
+            listOf(TableShape.FACING_ONLY, TableShape.SQUARE, TableShape.CIRCLE),
+            vm.state.tableShapes,
+            "«с торцами» несёт только 12, остальные три — больше",
+        )
+        assertTrue(vm.state.canShowTable, "13 мест несут три формы из четырёх")
         assertEquals(
             TableShape.FACING_ONLY,
             vm.state.shape,
@@ -406,17 +414,33 @@ class SeatingViewModelTest {
         )
     }
 
+    /**
+     * **Пятнадцать и шестнадцать мест держит один квадрат** — и держал бы всё это время.
+     * Пока квадрат до переключателя не доходил, эти два стола оставались списком, хотя
+     * схема их несёт.
+     */
+    @Test
+    fun `на столе, который несёт одна форма, остаётся она — и стол открывается в ней`() {
+        for (seats in intArrayOf(15, 16)) {
+            val vm = SeatingViewModel(requiredCount = seats)
+
+            assertEquals(listOf(TableShape.SQUARE), vm.state.tableShapes, "$seats мест несёт только квадрат")
+            assertTrue(vm.state.canShowTable, "$seats мест квадрат несёт")
+            assertEquals(TableShape.SQUARE, vm.state.shape, "стол открывается формой, которая его несёт")
+        }
+    }
+
     @Test
     fun `стол, который не несёт ни одна форма, вида «Стол» не имеет`() {
-        val vm = SeatingViewModel(requiredCount = 15)
+        val vm = SeatingViewModel(requiredCount = 17)
 
         assertEquals(emptyList(), vm.state.tableShapes)
-        assertFalse(vm.state.canShowTable, "15 мест не несёт ни «с торцами», ни «только напротив»")
+        assertFalse(vm.state.canShowTable, "17 мест не несёт ни одна из четырёх форм")
     }
 
     @Test
     fun `на такой стол не переключиться, даже если попросить`() {
-        val vm = SeatingViewModel(requiredCount = 15)
+        val vm = SeatingViewModel(requiredCount = 17)
 
         vm.setView(SeatingView.TABLE)
 
@@ -438,8 +462,8 @@ class SeatingViewModelTest {
         // Состояние собирается руками, как его мог бы собрать restore или тест экрана:
         // решение «что показать» живёт в состоянии, а не в двух местах сразу.
         val state = SeatingUiState(
-            slots = List(15) { SeatSlot() },
-            requiredCount = 15,
+            slots = List(17) { SeatSlot() },
+            requiredCount = 17,
             view = SeatingView.TABLE,
         )
 

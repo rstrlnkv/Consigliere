@@ -42,6 +42,11 @@ import me.strlnkv.mafia.app.theme.MafiaType
  *
  * Цель касания — 48 dp невидимыми полями, рисунок остаётся ростом [HEIGHT]: то же
  * разведение рисунка и пальца, что у лесенки кнопок.
+ *
+ * **Выключенная пилюля остаётся на месте.** Третье состояние заведено доводом макета 04d:
+ * у круглого стола выбор «с торцами / только напротив» бессмыслен, и если его прятать,
+ * ведущий, вернувшийся к длинному столу, не найдёт, куда делись опции. Поэтому [enabled]
+ * гасит текст до `textInert` и снимает нажатие, а места в раскладке не отдаёт.
  */
 @Composable
 fun ChoicePill(
@@ -49,6 +54,7 @@ fun ChoicePill(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -63,6 +69,7 @@ fun ChoicePill(
         modifier = modifier
             .selectable(
                 selected = selected,
+                enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
@@ -70,7 +77,11 @@ fun ChoicePill(
             .heightIn(min = TOUCH)
             .wrapContentHeight(Alignment.CenterVertically)
             .heightIn(min = HEIGHT)
-            .border(1.dp, if (selected) colors.border else colors.hairline, RoundedCornerShape(radius))
+            .border(
+                1.dp,
+                if (selected && enabled) colors.border else colors.hairline,
+                RoundedCornerShape(radius),
+            )
             .clip(RoundedCornerShape(radius))
             .padding(horizontal = PAD),
         contentAlignment = Alignment.Center,
@@ -78,7 +89,11 @@ fun ChoicePill(
         Text(
             text = text,
             style = MafiaType.label,
-            color = if (selected) colors.text else colors.textDim,
+            color = when {
+                !enabled -> colors.textInert
+                selected -> colors.text
+                else -> colors.textDim
+            },
         )
     }
 }
