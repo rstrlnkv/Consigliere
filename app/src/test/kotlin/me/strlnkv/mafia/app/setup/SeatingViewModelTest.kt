@@ -307,7 +307,7 @@ class SeatingViewModelTest {
         assertEquals(1, vm.state.slots.count { it.playerId == anna.id })
     }
 
-    /** Клуб короче стола — сажает скольких может: «рассажено 3 из 6» это работа, а не отказ. */
+    /** Клуб короче стола — сажает скольких может: «занято 3 из 6» это работа, а не отказ. */
     @Test
     fun `a club shorter than the table leaves the rest of the seats empty`() {
         val vm = SeatingViewModel(requiredCount = 6)

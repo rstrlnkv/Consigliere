@@ -102,7 +102,7 @@ fun SeatingScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Рассадка", style = MafiaType.cue, color = LocalMafiaColors.current.text)
                     Text(
-                        text = "рассажено ${state.seatedCount} из ${state.requiredCount}",
+                        text = "занято ${state.seatedCount} из ${state.requiredCount}",
                         style = MafiaType.label,
                         color = LocalMafiaColors.current.textDim,
                         modifier = Modifier.padding(top = 4.dp),
@@ -200,7 +200,7 @@ fun SeatingScreen(
         }
 
         MafiaButton(
-            text = "Дальше",
+            text = "Раздать роли",
             onClick = onNext,
             enabled = state.canProceed,
             modifier = Modifier.fillMaxWidth().padding(24.dp),
