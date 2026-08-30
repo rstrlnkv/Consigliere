@@ -40,15 +40,36 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * Не список и не жёлоб. Плоский перечень имён отвечал только на «где я сейчас»; колонки
  * отвечают ещё и на «что вообще будет этой ночью» — ведущий видит форму ночи целиком,
  * не листая (§7).
+ *
+ * @param status состояние **самой колонки**, когда ролей под ней нет вовсе. Ночь его
+ *   не задаёт: там состояние колонки выводится из ролей в ней, и выводится верно. День
+ *   показывает той же лентой круги голосования (макет 11), а у круга нет ни ролей,
+ *   ни чего-либо ещё, из чего состояние можно вывести, — поэтому оно приходит снаружи.
+ *   `null` значит «выведи из ролей», то есть ровно прежнее поведение.
  */
-data class PhaseColumn(val title: String, val items: List<WakeItem>)
+data class PhaseColumn(
+    val title: String,
+    val items: List<WakeItem>,
+    val status: WakeStatus? = null,
+)
+
+/**
+ * Состояние колонки: заданное снаружи, а иначе выведенное из ролей под ней.
+ *
+ * Выводится в два состояния из четырёх — текущая и будущая, — потому что ночь больше
+ * от заголовка колонки и не требовала: пройденное там видно по ролям. Заданное снаружи
+ * состояние живёт всеми четырьмя: «Перестрелка», которая не понадобилась, обязана
+ * потухнуть, а не остаться ждущей.
+ */
+internal fun columnStatus(column: PhaseColumn): WakeStatus = column.status
+    ?: if (column.items.any { it.status == WakeStatus.CURRENT }) WakeStatus.CURRENT else WakeStatus.FUTURE
 
 /**
  * Какая колонка сейчас идёт. Ноль, если текущей нет вовсе, — лента тогда стоит с начала,
  * а не прячет начало ночи.
  */
 fun currentPhaseIndex(columns: List<PhaseColumn>): Int =
-    columns.indexOfFirst { column -> column.items.any { it.status == WakeStatus.CURRENT } }
+    columns.indexOfFirst { column -> columnStatus(column) == WakeStatus.CURRENT }
         .coerceAtLeast(0)
 
 /**
@@ -162,6 +183,12 @@ internal const val RIBBON_SAMPLE = "Ару"
  * вчера, сегодня нет, без единой видимой причины. Полный набор чёрных (мафия, дон, адвокат,
  * тихушник, крёстный) добавлял 54 dp к и без того не помещающемуся экрану.
  *
+ * **Лента не только ночная.** Тот же компонент стоит на дневном голосовании и показывает
+ * там круги дня: «Круг 1», «Перестрелка», «Поднимать всех» (`VoteRhythm.circles`, макет 11).
+ * Ролей под заголовками там нет вовсе, поэтому состояние колонки приходит полем
+ * [PhaseColumn.status], а не выводится из них. Ночь этого поля не задаёт и ведёт себя
+ * ровно как прежде.
+ *
  * **Прозрачности здесь нет ни в одном состоянии.** Будущие шаги стояли на `textDim` под
  * `alpha = 0.3f`, что даёт 1.73:1 — ниже волосяной линии: компонент, чья работа показать
  * форму ночи целиком, показывал её неразличимо (§2). Состояния задаются токенами:
@@ -173,6 +200,12 @@ fun PhaseRibbon(
     headsOnly: Boolean,
     rolesHeight: Dp,
     modifier: Modifier = Modifier,
+    /**
+     * Поля, которые лента рисует себе сама. Ночь стоит во всю ширину экрана и рисует их
+     * сама (24 dp), чтобы в неё можно было уехать пальцем до края; день ставит ленту
+     * внутрь уже отступленной колонки экрана, и вторые 24 dp были бы отступом от отступа.
+     */
+    sidePad: Dp = NightRhythm.SIDE_PAD,
 ) {
     val colors = LocalMafiaColors.current
     val current = currentPhaseIndex(columns)
@@ -186,7 +219,7 @@ fun PhaseRibbon(
         LazyRow(
             state = scroll,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = NightRhythm.SIDE_PAD),
+            contentPadding = PaddingValues(horizontal = sidePad),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             items(columns.size, key = { columns[it].title }) { index ->
@@ -210,14 +243,22 @@ fun PhaseRibbon(
 @Composable
 private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean, rolesHeight: Dp) {
     val colors = LocalMafiaColors.current
-    val current = column.items.any { it.status == WakeStatus.CURRENT }
+    val status = columnStatus(column)
+    val current = status == WakeStatus.CURRENT
     val rule = if (current) colors.border else colors.hairline
 
     Column {
         Text(
             text = column.title.uppercase(),
             style = RibbonTitleStyle,
-            color = if (current) colors.text else colors.textDim,
+            // Три токена, а не два: ночь заголовками различала «здесь я сейчас» и «будет»,
+            // и большего ей не требовалось. Круг, который не понадобился, — третье
+            // состояние, и на `textDim` он остался бы неотличим от ждущего.
+            color = when (status) {
+                WakeStatus.CURRENT -> colors.text
+                WakeStatus.FUTURE -> colors.textDim
+                WakeStatus.PAST, WakeStatus.SPENT -> colors.textInert
+            },
             maxLines = 1,
             // Линейка рисуется под текстом, а не отдельным элементом: ширина колонки задана
             // самым длинным словом в ней, и `fillMaxWidth` растянул бы её на весь экран.
