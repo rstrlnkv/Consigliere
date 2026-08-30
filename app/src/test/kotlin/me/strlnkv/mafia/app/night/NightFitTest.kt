@@ -412,6 +412,115 @@ class NightFitTest {
         assertEquals(90.dp, full - tightest)
     }
 
+    // ── Шапка не платит за пол касания ───────────────────────────────────────────
+
+    /**
+     * **Слот вопроса пропадал не из-за замера, а из-за арифметики родителя.**
+     *
+     * Четвёртая уступка поднимает плитку до пола касания, и рост сетки становится больше
+     * остатка, который ей оставила шапка. Разницу забирал не тот, кто её потратил: сетка
+     * стояла в `height(grid.height)`, шапка — в `weight(1f)`, и `Column` отрезал лишнее
+     * у шапки **с конца**, то есть у вопроса, последнего её слота. `heightIn(min =)` тут
+     * бессилен по построению: минимум родительский максимум не переспорит.
+     *
+     * Числа — снятые на устройстве, 320 × 480 dp, API 37, системный масштаб 1.5, стол
+     * на десять: доступного 404, слот вопроса просит 58.5, реплика без глагола 69, лента
+     * 73.5. Лестница доходит до последней ступени, остаток сетке — 54.5 dp, а пол касания
+     * просит 104. Разница 49.5 и уходила у вопроса: на экране он занимал 9.0 dp из 58.5.
+     *
+     * Проверяется мутацией: вернуть `gridBox = grid.height` — и шапке снова не хватит
+     * ровно этих 49.5.
+     */
+    @Test
+    fun `рамка сетки не залезает в шапку, когда плитку держит пол касания`() {
+        val measured = NightRhythm.SlotRows(
+            scale = GameTypeScale.COMPACT,
+            cueRow = 35.dp,
+            action = 21.5f.dp,
+            question = 58.5f.dp,
+            ribbonHeadRow = 19.5f.dp,
+            ribbonRow = 19.5f.dp,
+            cue = 70.dp,
+            cueNoVerb = 69.dp,
+        )
+        val fit = NightRhythm.layout(404.dp, seats = 10, screenWidth = 320.dp, rows = measured)
+
+        assertTrue(fit.strained, "на этом экране плитку держит пол касания")
+        assertDp(54.5f, NightRhythm.gridSpace(404.dp, fit.fit), "остаток, оставленный шапкой")
+        assertDp(104f, fit.grid.height, "рост сетки по полу касания — больше остатка")
+        assertDp(54.5f, fit.gridBox, "рамка сетки равна остатку, а не росту")
+        assertFalse(fit.headerCramped, "сама шапка на этом экране помещается")
+
+        assertHeaderWhole(available = 404.dp, layout = fit)
+    }
+
+    /**
+     * И то же правило на всей матрице приёмки: **рамка сетки никогда не больше остатка,
+     * а значит шапке всегда достаётся вся сумма её слотов.**
+     *
+     * Замеры перебираются вместе с экранами: слот, выросший вдвое от системного шрифта, —
+     * не крайний случай, а тот самый, на котором дефект и жил.
+     */
+    @Test
+    fun `шапке всегда достаётся вся сумма её слотов`() {
+        val measures = listOf(
+            NightRhythm.SlotRows(GameTypeScale.FULL),
+            NightRhythm.SlotRows(GameTypeScale.COMPACT),
+            NightRhythm.SlotRows(
+                scale = GameTypeScale.COMPACT,
+                cueRow = 35.dp, action = 21.5f.dp, question = 58.5f.dp,
+                ribbonHeadRow = 19.5f.dp, ribbonRow = 19.5f.dp, cue = 70.dp, cueNoVerb = 69.dp,
+            ),
+            NightRhythm.SlotRows(
+                scale = GameTypeScale.FULL,
+                cueRow = 41.dp, action = 45.5f.dp, question = 81.dp,
+                ribbonHeadRow = 24.dp, ribbonRow = 27.dp, cue = 82.dp, cueNoVerb = 82.dp,
+            ),
+        )
+
+        for (rows in measures) {
+            for (screen in listOf(320, 360, 393, 411, 480)) {
+                for (seats in listOf(6, 10, 16)) {
+                    for (available in 300..900 step 10) {
+                        val fit = NightRhythm.layout(available.dp, seats, screen.dp, rows)
+                        assertTrue(
+                            fit.gridBox <= fit.grid.height,
+                            "$screen × $available, мест $seats: рамка ${fit.gridBox} больше самой сетки",
+                        )
+                        assertHeaderWhole(available.dp, fit)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Шапке достаётся всё, что осталось от экрана после сетки и нижнего ряда, — и этого
+     * обязано хватать на сумму её слотов. Считается ровно так, как считает `Column`:
+     * сетка и низ берут своё, остальное отдаётся `weight(1f)`.
+     */
+    private fun assertHeaderWhole(available: Dp, layout: NightRhythm.NightLayout) {
+        val below = NightRhythm.GAP_UNDER_GRID + NightRhythm.CONTROLS + NightRhythm.BOTTOM_PAD
+        val header = available - layout.gridBox - below
+        val slots = NightRhythm.headerAndControls(
+            layout.fit.gapAroundGroup,
+            layout.fit.cueSlot,
+            layout.fit.ribbon,
+            layout.fit.actionSlot,
+            layout.fit.questionSlot,
+        ) - below
+        if (layout.headerCramped) {
+            // Шапка не помещается сама по себе — тогда она прокручивается, и сетке
+            // не достаётся ничего. Обрезки нет и здесь, но проверять надо другое.
+            assertEquals(0.dp, layout.gridBox, "шапке не хватило экрана — сетке достаётся ноль")
+            return
+        }
+        assertTrue(
+            header >= slots - 0.01f.dp,
+            "шапке достаётся $header при сумме слотов $slots — разницу отрежут у вопроса",
+        )
+    }
+
     private val sourceRoot: File = run {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (dir != null && !File(dir, "app/src/main/kotlin").isDirectory) {

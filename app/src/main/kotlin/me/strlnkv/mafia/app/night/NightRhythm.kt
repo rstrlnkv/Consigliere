@@ -160,8 +160,14 @@ object NightRhythm {
      * «отменить голосование». Без строки — ровно [available]: ночь, из которой
      * отменять нечего, считается теми же числами §7, какими считалась всегда.
      */
-    fun availableFor(available: Dp, voteUndo: Boolean): Dp =
-        if (voteUndo) available - VOTE_UNDO - GAP_INSIDE_GROUP else available
+    fun availableFor(available: Dp, voteUndo: Boolean, controls: Dp = CONTROLS): Dp {
+        val undo = if (voteUndo) VOTE_UNDO + GAP_INSIDE_GROUP else 0.dp
+        // Нижний ряд снимается так же, как строка отмены: **до** расчёта, а не потом
+        // у одной сетки. Ряд, выросший до двух этажей на узком экране (`NightControls`),
+        // иначе отобрал бы свои 52 dp у шапки — она стоит в `weight(1f)`, и `Column`
+        // отрезал бы их с конца, у слота вопроса.
+        return available - undo - (controls - CONTROLS).coerceAtLeast(0.dp)
+    }
 
     /** Управление шагом — M (56), а не L (96): 96 съедали высоту, которая нужнее сетке (§10). */
     val CONTROLS = 56.dp
@@ -304,6 +310,39 @@ object NightRhythm {
         val fit: NightFit,
         val grid: SeatGridForm,
         val strained: Boolean,
+        /**
+         * **Рамка, в которой сетка стоит на экране, — и она никогда не больше [gridSpace].**
+         *
+         * У [SeatGridForm.height] другая работа: это рост сетки, посчитанный по плитке,
+         * а плитку четвёртая уступка поднимает до пола касания. Когда пол выше остатка,
+         * рост сетки **больше того места, которое ей оставила шапка**, и разницу забирает
+         * не сетка, а `Column`: шапка стоит в `weight(1f)`, и лишнее у неё отрезается
+         * с конца — то есть у вопроса, последнего слота шапки.
+         *
+         * Ровно это и наблюдалось на 320 × 480: слот вопроса просил 58.5 dp, а получал
+         * 9.0, и на масштабе, где просил ещё больше, узел исчезал вовсе. `heightIn(min =)`
+         * тут бессилен по построению — минимум родительский максимум не переспорит.
+         *
+         * Поэтому сетка получает **рамку, а не рост**, и внутри рамки прокручивается —
+         * это и обещает §7а («может стоить все шестнадцать разом, но не стоит партии»)
+         * и KDoc [strained] прямо над этим. Шапке при этом достаётся ровно сумма её слотов:
+         * `available − gridBox − 96` не меньше, чем `available − gridSpace − 96`, а это
+         * и есть сумма слотов по построению [headerAndControls].
+         */
+        val gridBox: Dp,
+        /**
+         * **Экран, на котором не помещается уже сама шапка** — то есть сумма её слотов
+         * больше, чем остаётся от него после нижнего ряда. Сетке тогда не достаётся
+         * ничего ([gridBox] равен нулю), а шапке всё равно не хватает.
+         *
+         * Отказа нет и здесь (§7): шапка **прокручивается**. Жест поднятия ширмы на ней
+         * в этом случае уступает прокрутке — и это честная цена: ширма поднимается ещё
+         * и кнопкой, а срезанный вопрос ничем не поднимается.
+         *
+         * Ни на одном экране из таблицы §7а этого не наступает; поле стоит затем, что
+         * «не наступает» — утверждение о числах, а числа задаёт системный шрифт.
+         */
+        val headerCramped: Boolean,
     ) {
         /**
          * **Чего стоила эта раскладка** — по фиксированному порядку §7а: ступени шапки
@@ -363,7 +402,7 @@ object NightRhythm {
         ladder.forEach { step ->
             val height = tileHeight(step, available, tileWidth, gridRows)
             if (height >= SeatGridMetrics.TARGET) {
-                return NightLayout(step, form(columns, gridRows, tileWidth, height), strained = false)
+                return layoutOf(step, available, form(columns, gridRows, tileWidth, height), strained = false)
             }
         }
 
@@ -377,8 +416,9 @@ object NightRhythm {
             ladder.forEach { step ->
                 val height = tileHeight(step, available, tileWidth, finalRows)
                 if (height >= SeatGridMetrics.TARGET) {
-                    return NightLayout(
+                    return layoutOf(
                         step,
+                        available,
                         form(finalColumns, finalRows, tileWidth, height, sideScroll = true),
                         strained = false,
                     )
@@ -388,10 +428,27 @@ object NightRhythm {
 
         val last = ladder.last()
         val wanted = tileHeight(last, available, tileWidth, finalRows)
-        return NightLayout(
+        return layoutOf(
             last,
+            available,
             form(finalColumns, finalRows, tileWidth, wanted.coerceAtLeast(SeatGridMetrics.FLOOR), rebuild),
             strained = wanted < SeatGridMetrics.FLOOR,
+        )
+    }
+
+    /**
+     * Раскладка вместе с рамкой сетки. Рамка считается **здесь и только здесь**: посчитанная
+     * у вызывающего, она разошлась бы с [gridSpace] на первой же правке ритма, а разойдясь,
+     * вернула бы ровно тот дефект, ради которого заведена (см. [NightLayout.gridBox]).
+     */
+    private fun layoutOf(fit: NightFit, available: Dp, grid: SeatGridForm, strained: Boolean): NightLayout {
+        val space = gridSpace(available, fit)
+        return NightLayout(
+            fit = fit,
+            grid = grid,
+            strained = strained,
+            gridBox = minOf(grid.height, space.coerceAtLeast(0.dp)),
+            headerCramped = space < 0.dp,
         )
     }
 

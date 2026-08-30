@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -124,11 +125,15 @@ fun SeatGrid(
     modifier: Modifier = Modifier,
     form: SeatGridForm? = null,
 ) {
+    val colors = LocalMafiaColors.current
+    // Поле, которое занимает сверху номер места, — по замеру, один раз на всю сетку.
+    // Цифры Plex Mono табличные, все одной высоты, и мерить достаточно одну.
+    val marks = rememberSeatTileMarks()
     BoxWithConstraints(modifier = modifier) {
         val plan = form ?: seatGridForm(tiles.size, maxWidth, maxHeight)
 
         if (plan.sideScroll) {
-            SideScrollGrid(tiles = tiles, form = plan, onTap = onTap)
+            SideScrollGrid(tiles = tiles, form = plan, marks = marks, onTap = onTap)
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(plan.columns),
@@ -139,12 +144,42 @@ fun SeatGrid(
                     .align(Alignment.TopCenter),
             ) {
                 items(tiles, key = { it.seatNo.value }) { tile ->
-                    SeatTileView(tile = tile, width = plan.tileWidth, height = plan.tileHeight, onTap = onTap)
+                    SeatTileView(
+                        tile = tile,
+                        width = plan.tileWidth,
+                        height = plan.tileHeight,
+                        marks = marks,
+                        onTap = onTap,
+                    )
                 }
             }
         }
+
+        // **Ряд, уехавший вниз, обязан сказать, что он там есть.** Сетка выше отданной ей
+        // рамки прокручивается (четвёртая уступка §7а), а обрыв без растушёвки читается как
+        // конец стола — ровно то, за что §7а растушевал правый край ленты и боковой прокрутки.
+        // Разница дороже, чем кажется: «мест больше нет» и «мест не видно» — это разные
+        // ответы на один взгляд, и ведущий в темноте различает их только по этой полоске.
+        if (plan.height > maxHeight) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(BOTTOM_FEATHER)
+                    .drawBehind {
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.ground)))
+                    },
+            )
+        }
     }
 }
+
+/**
+ * Растушёвка нижнего края — 12 dp, как у правого края ленты фаз (§7а), а не 40, как
+ * у боковой прокрутки: снизу её кладут на рамку, которой и так не хватило высоты, и
+ * сорок съели бы видимый ряд целиком.
+ */
+private val BOTTOM_FEATHER = 12.dp
 
 /**
  * Две строки с боковой прокруткой — третья уступка §7а.
@@ -162,26 +197,41 @@ fun SeatGrid(
  * списка**, а тут за краем есть ещё места.
  */
 @Composable
-private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (SeatNo) -> Unit) {
+private fun SideScrollGrid(
+    tiles: List<SeatTile>,
+    form: SeatGridForm,
+    marks: SeatTileMarks,
+    onTap: (SeatNo) -> Unit,
+) {
     val colors = LocalMafiaColors.current
 
     Box(modifier = Modifier.fillMaxWidth().clipToBounds()) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
-        ) {
-            for (column in 0 until form.columns) {
-                Column(verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP)) {
-                    for (row in 0 until form.rows) {
-                        val index = row * form.columns + column
-                        if (index >= tiles.size) continue
-                        Box(modifier = Modifier.width(form.tileWidth)) {
-                            SeatTileView(
-                                tile = tiles[index],
-                                width = form.tileWidth,
-                                height = form.tileHeight,
-                                onTap = onTap,
-                            )
+        // **Вертикальная прокрутка — не второй вид сетки, а обещание четвёртой уступки**
+        // (§7а): плитка зажата полом касания, ряды в отданную рамку не помещаются, и §7
+        // разрешает этому стоить «все шестнадцать разом», но не разрешает срезать молча.
+        // Без неё ряд, не влезший в рамку, просто исчезал за её краем.
+        //
+        // Модификатор прокрутки, а не ленивый список: ленивый сочиняет строки, пока
+        // не заполнит видимую часть, и на нулевой высоте не заполняет ничего.
+        Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+            ) {
+                for (column in 0 until form.columns) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP)) {
+                        for (row in 0 until form.rows) {
+                            val index = row * form.columns + column
+                            if (index >= tiles.size) continue
+                            Box(modifier = Modifier.width(form.tileWidth)) {
+                                SeatTileView(
+                                    tile = tiles[index],
+                                    width = form.tileWidth,
+                                    height = form.tileHeight,
+                                    marks = marks,
+                                    onTap = onTap,
+                                )
+                            }
                         }
                     }
                 }
@@ -203,7 +253,13 @@ private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (Se
 private val FEATHER = 40.dp
 
 @Composable
-private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) -> Unit) {
+private fun SeatTileView(
+    tile: SeatTile,
+    width: Dp,
+    height: Dp,
+    marks: SeatTileMarks,
+    onTap: (SeatNo) -> Unit,
+) {
     val colors = LocalMafiaColors.current
     val ink = seatTileInk(seatState(tile), colors)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
@@ -244,9 +300,9 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
         )
 
         if (tile.count != null) {
-            VotingFace(tile = tile, ink = ink, width = width, colors = colors)
+            VotingFace(tile = tile, ink = ink, width = width, height = height, marks = marks, colors = colors)
         } else {
-            NightFace(tile = tile, ink = ink, width = width)
+            NightFace(tile = tile, ink = ink, width = width, height = height, marks = marks)
         }
 
         if (ink.diagonal) {
@@ -309,8 +365,14 @@ private fun BoxScope.ActingRuler(color: Color) {
  * ([SeatNumberMark]), зеркально знаку фракции.
  */
 @Composable
-private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp, height: Dp, marks: SeatTileMarks) {
+    Box(
+        // Имя не встаёт под номер: на плитке, зажатой полом касания, оно центрируется
+        // в том, что осталось под ним. На высокой плитке отступ равен нулю, и нарисованная
+        // раскладка не двигается ни на dp (§6, `SeatNameRule.nameTop`).
+        modifier = Modifier.fillMaxSize().padding(top = marks.nameTop(height)),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = false)
             if (tile.note != null) {
@@ -330,9 +392,19 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
  * телефоне.
  */
 @Composable
-private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: MafiaColors) {
+private fun VotingFace(
+    tile: SeatTile,
+    ink: SeatTileInk,
+    width: Dp,
+    height: Dp,
+    marks: SeatTileMarks,
+    colors: MafiaColors,
+) {
     val count = tile.count ?: 0
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(top = marks.nameTop(height)),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 // Прочерк, а не «0»: ноль голосов — это отсутствие, и оно не должно
@@ -350,6 +422,40 @@ private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: Mafi
             if (tile.note != null) {
                 Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
             }
+        }
+    }
+}
+
+/**
+ * Что плитка знает о своих метках: сколько сверху занимает номер и во сколько встаёт имя.
+ *
+ * Оба числа — **замер, а не кегль, умноженный на масштаб**: кривая системного масштаба
+ * нелинейна и принадлежит Compose, а не платформе, — крупные кегли на ней почти не растут,
+ * мелкие растут в полтора раза. Номер и имя стоят на мелких ступенях, то есть растут
+ * сильно, а плитка при этом стоит на полу касания и не растёт вовсе. Отсюда и наезд.
+ */
+data class SeatTileMarks(val numberBand: Dp, val nameHeight: Dp) {
+    fun nameTop(tileHeight: Dp): Dp = SeatNameRule.nameTop(tileHeight, numberBand, nameHeight)
+}
+
+/**
+ * Метки плитки при текущей шкале и системном масштабе. Меряются один раз на всю сетку:
+ * цифры Plex Mono табличные, а имя набрано одной ступенью на всех плитках.
+ */
+@Composable
+private fun rememberSeatTileMarks(): SeatTileMarks {
+    val scale = LocalGameTypeScale.current
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(measurer, density, scale) {
+        with(density) {
+            SeatTileMarks(
+                numberBand = SeatNameRule.NUMBER_TOP +
+                    measurer.measure("8", SeatTileType.number(scale), density = this)
+                        .size.height.toDp(),
+                nameHeight = measurer.measure("Ару", SeatTileType.name(scale), density = this)
+                    .size.height.toDp(),
+            )
         }
     }
 }

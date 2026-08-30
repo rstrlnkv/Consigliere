@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,8 @@ import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
+import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.pinnedToSlot
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -150,7 +154,14 @@ fun NightScreen(
         // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
         // на сетку молча. Внутри ночи величина не меняется — до «Закончить ночь» партия
         // стоит на месте, — поэтому и раскладка на всех шагах ночи одна и та же.
-        val available = NightRhythm.availableFor(maxHeight, undoVoteDay != null)
+        // Нижний ряд меряется **до** расчёта ритма и той же мерой, что и шапка: на 320 dp
+        // при крупном системном шрифте три кнопки в строку не встают, и лишнее забирала
+        // `maxLines = 1` у «Дальше» — у главного действия шага. Ряд, выросший до двух
+        // этажей, обязан заплатить сам, а не отобрать высоту у шапки (`NightControls`).
+        val hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual
+        val controls = controlsFit(measurer, density, maxWidth)
+        val available =
+            NightRhythm.availableFor(maxHeight, undoVoteDay != null, controls.height)
         val layout = NightRhythm.layout(available, players.size, maxWidth, rows)
 
         // **Вести стол приложение не отказывается ни на одном экране** (§7а): уступки
@@ -183,6 +194,7 @@ fun NightScreen(
                 Header(
                     columns = columns,
                     fit = layout.fit,
+                    cramped = layout.headerCramped,
                     ribbonRoles = rows.ribbonRoles,
                     copy = copy,
                     answer = checkAnswer(prompt, copy, catalog),
@@ -198,13 +210,18 @@ fun NightScreen(
                     modifier = Modifier
                         .padding(horizontal = NightRhythm.SIDE_PAD)
                         .fillMaxWidth()
-                        .height(layout.grid.height),
+                        // Рамка, а не рост: рост сетки поднят полом касания и бывает больше
+                        // того, что ей оставила шапка. Разницу забирал бы `Column` у шапки,
+                        // стоящей в `weight(1f)`, — и отрезал бы её с конца, то есть у слота
+                        // вопроса. Внутри рамки сетка прокручивается (§7а).
+                        .height(layout.gridBox),
                     form = layout.grid,
                 )
 
                 Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
                 Controls(
-                    hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual,
+                    hasStep = hasStep,
+                    fit = controls,
                     canGoBack = canGoBack,
                     onBack = onBack,
                     onOpenBoard = onOpenBoard,
@@ -318,7 +335,9 @@ private fun measuredLines(
         val lead = if (answer?.faction != null) ANSWER_GLYPH + ANSWER_GLYPH_GAP else 0.dp
         val questionStyle = scale.question.copy(fontWeight = questionInk(answer, colors).weight).pinnedToSlot()
         val text = answer?.text ?: copy.question
-        question = maxOf(question, measuredTextHeight(measurer, density, questionStyle, text, room - lead))
+        val qh = measuredTextHeight(measurer, density, questionStyle, text, room - lead)
+
+        question = maxOf(question, qh)
     }
 
     return MeasuredLines(cue = cue, cueNoVerb = cueNoVerb, action = action, question = question)
@@ -346,6 +365,8 @@ private fun measuredLines(
 private fun Header(
     columns: List<PhaseColumn>,
     fit: NightRhythm.NightFit,
+    /** Сумма слотов больше экрана — шапка прокручивается, а не теряет последний слот. */
+    cramped: Boolean,
     ribbonRoles: Dp,
     copy: NightCopy,
     answer: CheckAnswer?,
@@ -357,6 +378,16 @@ private fun Header(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // **Прокрутка вместо потерянного слота.** Шапка стоит в `weight(1f)`, то есть
+            // получает ровно то, что осталось от экрана, — и когда сумма её слотов больше,
+            // `Column` отрезает лишнее с конца, у вопроса. Это и есть та молчаливая обрезка,
+            // против которой написан §7, и `heightIn(min =)` её не ловит по построению.
+            //
+            // Прокрутка включается только там, где иначе что-то пропало бы: на всех экранах
+            // таблицы §7а её нет, и жест поднятия ширмы работает как обычно. Там, где она
+            // есть, жест уступает ей — ширму поднимает ещё и кнопка, а срезанный вопрос
+            // не поднимает ничто.
+            .then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, dragAmount -> if (dragAmount > 0f) onRaiseShield() }
             },
@@ -619,35 +650,111 @@ internal fun checkAnswer(prompt: NightPrompt, copy: NightCopy, catalog: RoleCata
 @Composable
 private fun ColumnScope.Controls(
     hasStep: Boolean,
+    fit: NightControls.ControlsFit,
     canGoBack: Boolean,
     onBack: () -> Unit,
     onOpenBoard: () -> Unit,
     onNext: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val back: @Composable () -> Unit = {
         MafiaOutlinedButton(
             text = "←",
             onClick = onBack,
             enabled = canGoBack,
             size = MafiaButtonSize.S,
-            modifier = Modifier.width(BACK_WIDTH),
+            modifier = Modifier.width(NightControls.BACK_WIDTH),
         )
-        Spacer(Modifier.width(12.dp))
-        if (hasStep) {
-            MafiaOutlinedButton(text = "Доска", onClick = onOpenBoard, size = MafiaButtonSize.S)
-            Spacer(Modifier.width(12.dp))
-            MafiaButton(text = "Дальше", onClick = onNext, modifier = Modifier.weight(1f))
-        } else {
+    }
+
+    if (!hasStep) {
+        // Ряд держит **высоту своей ступени**, а не своей кнопки: иначе ночь, дошедшая
+        // до «Заявки собраны», ужала бы нижний ряд и сдвинула сетку над ним.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = fit.height)
+                .padding(horizontal = NightRhythm.SIDE_PAD),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            back()
+            Spacer(Modifier.width(fit.gap))
             MafiaButton(text = "Доска", onClick = onOpenBoard, modifier = Modifier.weight(1f))
         }
+        return
+    }
+
+    // Третья ступень: «Дальше» уходит на свой этаж во всю ширину. Ряд стал выше на 52 dp,
+    // и эти 52 уже вычтены из доступного (`NightRhythm.availableFor`) — платит сетка,
+    // как и за всякую другую уступку §7а, а не шапка молчаливой обрезкой.
+    if (fit.stacked) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            back()
+            Spacer(Modifier.width(fit.gap))
+            MafiaOutlinedButton(
+                text = "Доска",
+                onClick = onOpenBoard,
+                size = MafiaButtonSize.S,
+                modifier = Modifier.weight(1f),
+                padding = fit.boardPadding,
+            )
+        }
+        Spacer(Modifier.height(NightControls.GAP))
+        MafiaButton(
+            text = "Дальше",
+            onClick = onNext,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
+            padding = fit.nextPadding,
+        )
+        return
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        back()
+        Spacer(Modifier.width(fit.gap))
+        MafiaOutlinedButton(
+            text = "Доска",
+            onClick = onOpenBoard,
+            size = MafiaButtonSize.S,
+            padding = fit.boardPadding,
+        )
+        Spacer(Modifier.width(fit.gap))
+        MafiaButton(
+            text = "Дальше",
+            onClick = onNext,
+            modifier = Modifier.weight(1f),
+            padding = fit.nextPadding,
+        )
     }
 }
 
-/** Ширина возврата: одна стрелка и зона касания, а не `ButtonDefaults.MinWidth` в 58 dp. */
-private val BACK_WIDTH = 48.dp
+/**
+ * Ступень нижнего ряда — по **замеренным** подписям на **той же ширине**, на которой ряд
+ * и рисуют.
+ *
+ * Меряется не то, что стоит на экране сейчас, а обе подписи ряда сразу: ряд от шага ночи
+ * не зависит, и зависеть не должен — иначе он менял бы высоту под пальцем ведущего, а
+ * вместе с ней ездила бы сетка над ним.
+ */
+@Composable
+private fun controlsFit(
+    measurer: TextMeasurer,
+    density: Density,
+    width: Dp,
+): NightControls.ControlsFit {
+    val board = mafiaButtonTextStyle(MafiaButtonSize.S, filled = false)
+    val next = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
+    return NightControls.fit(
+        rowWidth = width - NightRhythm.SIDE_PAD * 2,
+        board = measuredTextWidth(measurer, density, board, "Доска"),
+        next = measuredTextWidth(measurer, density, next, "Дальше"),
+    )
+}
 
 /**
  * Текст шапки, собранный из шага. Отдельный тип, а не три ветки вёрстки: слоты одни и те же

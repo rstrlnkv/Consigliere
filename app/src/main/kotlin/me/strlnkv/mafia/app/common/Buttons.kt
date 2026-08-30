@@ -180,6 +180,13 @@ fun MafiaButton(
     size: MafiaButtonSize = MafiaButtonSize.M,
     maxLines: Int = 1,
     /**
+     * Поля подписи по горизонтали. Умолчание — паддинг ступени (§4); мастер ночи ужимает
+     * его до соседней ступени, когда ряд из трёх кнопок не встаёт в ширину экрана
+     * (`NightControls`). **Ужимается то, что не текст:** обрезанная подпись главного
+     * действия — та самая молчаливая обрезка, которую §7 запрещает.
+     */
+    padding: Dp = size.padding,
+    /**
      * Вторая строка — **состояние, а не подпись**: у кнопки продолжения партии она говорит,
      * какую именно партию продолжат. Подписи держит `ButtonLabelTest` в двух словах, и это
      * правило второй строки не касается: её читают глазами, стоя перед приложением, а не
@@ -204,7 +211,7 @@ fun MafiaButton(
                 disabledContainerColor = Color.Transparent,
                 disabledContentColor = colors.textInert,
             ),
-            contentPadding = PaddingValues(horizontal = size.padding, vertical = MafiaButtonSize.TEXT_PAD),
+            contentPadding = PaddingValues(horizontal = padding, vertical = MafiaButtonSize.TEXT_PAD),
             modifier = modifier
                 .touchTarget()
                 // Высота — минимум, а не жёсткая: при крупном системном шрифте кнопка,
@@ -237,6 +244,8 @@ fun MafiaOutlinedButton(
     enabled: Boolean = true,
     size: MafiaButtonSize = MafiaButtonSize.M,
     maxLines: Int = 1,
+    /** Та же уступка, что у залитой кнопки: ужимается поле, а не подпись. */
+    padding: Dp = size.padding,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -253,7 +262,7 @@ fun MafiaOutlinedButton(
                 contentColor = colors.text,
                 disabledContentColor = colors.textInert,
             ),
-            contentPadding = PaddingValues(horizontal = size.padding, vertical = MafiaButtonSize.TEXT_PAD),
+            contentPadding = PaddingValues(horizontal = padding, vertical = MafiaButtonSize.TEXT_PAD),
             modifier = modifier
                 .touchTarget()
                 .heightIn(min = size.height)
