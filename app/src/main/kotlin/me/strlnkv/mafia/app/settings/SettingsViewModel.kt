@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.settings
 import kotlinx.coroutines.flow.Flow
 import me.strlnkv.mafia.data.HostSettings
 import me.strlnkv.mafia.data.SettingsRepository
+import me.strlnkv.mafia.data.gameBrightnessOrDefault
 import me.strlnkv.mafia.engine.DealMode
 
 /**
@@ -24,6 +25,17 @@ class SettingsViewModel(private val settings: SettingsRepository) {
 
     suspend fun setKeepScreenOn(on: Boolean) {
         settings.update { it.copy(keepScreenOn = on) }
+    }
+
+    /**
+     * Яркость окна в партии.
+     *
+     * Значение зажимается здесь, а не только на чтении с диска: ползунок отдаёт долю от своего
+     * диапазона, и диапазон этот меняется правкой одной строки на экране. Настройка, которой
+     * ведущий может погасить себе экран посреди ночи, чинится перезапуском приложения.
+     */
+    suspend fun setGameBrightness(value: Float) {
+        settings.update { it.copy(gameBrightness = gameBrightnessOrDefault(value)) }
     }
 
     suspend fun setIgnoreSystemFontScaleInGame(on: Boolean) {

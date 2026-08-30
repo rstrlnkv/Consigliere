@@ -8,6 +8,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
@@ -120,6 +121,7 @@ class SettingsRepositoryTest {
             skipVoteOnMajority = true,
             factionMayShootItsOwn = true,
             keepScreenOn = false,
+            gameBrightness = 0.75f,
             ignoreSystemFontScaleInGame = true,
             lastRoster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.CIVILIAN to 5),
         )
@@ -131,7 +133,7 @@ class SettingsRepositoryTest {
         // его ради одной проверки дороже, чем прочитать поля дата-класса напрямую.
         val defaults = HostSettings()
         val fields = HostSettings::class.java.declaredFields.filterNot { it.isSynthetic }
-        assertTrue(fields.size >= 10, "полей стало меньше десяти — проверка смотрит не туда")
+        assertTrue(fields.size >= 11, "полей стало меньше одиннадцати — проверка смотрит не туда")
 
         for (field in fields) {
             field.isAccessible = true
@@ -186,6 +188,26 @@ class SettingsRepositoryTest {
         assertEquals(13, loaded.lastPlayerCount)
         assertEquals(true, loaded.raiseAllOnTie, "ключа в файле нет — берётся умолчание")
         assertEquals(DealMode.MANUAL, loaded.dealMode)
+    }
+
+    /**
+     * Яркость приезжает в окно числом, и число это светит ведущему в лицо. Единица, попавшая
+     * в файл из сборки с другим диапазоном (или ноль, который у Android значит «погасить
+     * экран»), обязана упереться в край здесь, а не на окне.
+     */
+    @Test
+    fun `a brightness outside the range is clamped instead of reaching the window`() = runTest {
+        val tooBright = tempFile()
+        onStore(tooBright) { store -> store.edit { it[floatPreferencesKey("game_brightness")] = 4f } }
+        assertEquals(1f, onSettings(tooBright) { it.observe().first() }.gameBrightness)
+
+        val dark = tempFile()
+        onStore(dark) { store -> store.edit { it[floatPreferencesKey("game_brightness")] = 0f } }
+        assertEquals(0.1f, onSettings(dark) { it.observe().first() }.gameBrightness)
+
+        val broken = tempFile()
+        onStore(broken) { store -> store.edit { it[floatPreferencesKey("game_brightness")] = Float.NaN } }
+        assertEquals(0.4f, onSettings(broken) { it.observe().first() }.gameBrightness)
     }
 
     @Test

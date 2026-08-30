@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,7 @@ internal class DataStoreSettingsRepository(
     private val skipVote = booleanPreferencesKey("skip_vote_on_majority")
     private val ownFire = booleanPreferencesKey("faction_may_shoot_its_own")
     private val keepScreenOn = booleanPreferencesKey("keep_screen_on")
+    private val gameBrightness = floatPreferencesKey("game_brightness")
     private val ignoreFontScale = booleanPreferencesKey("ignore_system_font_scale_in_game")
     private val lastRoster = stringPreferencesKey("last_roster")
 
@@ -77,6 +79,9 @@ internal class DataStoreSettingsRepository(
             skipVoteOnMajority = prefs[skipVote] ?: defaults.skipVoteOnMajority,
             factionMayShootItsOwn = prefs[ownFire] ?: defaults.factionMayShootItsOwn,
             keepScreenOn = prefs[keepScreenOn] ?: defaults.keepScreenOn,
+            // Число из файла зажимается здесь, а не на экране: окно светит по нему, и
+            // единица с чужой запятой означала бы полную яркость в тёмной комнате.
+            gameBrightness = gameBrightnessOrDefault(prefs[gameBrightness]),
             ignoreSystemFontScaleInGame = prefs[ignoreFontScale] ?: defaults.ignoreSystemFontScaleInGame,
             // Испорченный или записанный будущей сборкой ростер — не повод уронить настройки:
             // они и так регенерируются (9.2), лучше начать пресет заново, чем упасть.
@@ -94,6 +99,7 @@ internal class DataStoreSettingsRepository(
         prefs[skipVote] = settings.skipVoteOnMajority
         prefs[ownFire] = settings.factionMayShootItsOwn
         prefs[keepScreenOn] = settings.keepScreenOn
+        prefs[gameBrightness] = settings.gameBrightness
         prefs[ignoreFontScale] = settings.ignoreSystemFontScaleInGame
         prefs[lastRoster] = RosterJson.encode(settings.lastRoster)
     }

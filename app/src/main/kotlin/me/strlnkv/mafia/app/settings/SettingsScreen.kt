@@ -9,15 +9,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.BuildConfig
+import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
+import me.strlnkv.mafia.app.common.brightnessPercent
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.HostSettings
+import me.strlnkv.mafia.data.MAX_GAME_BRIGHTNESS
+import me.strlnkv.mafia.data.MIN_GAME_BRIGHTNESS
 import me.strlnkv.mafia.engine.DealMode
 
 /**
@@ -30,6 +41,11 @@ import me.strlnkv.mafia.engine.DealMode
  * ничего вовсе. Процента в подписи нет намеренно: порога больше нет — вместимость слота
  * меряется, и на разных версиях Android один и тот же процент означает разное (§7).
  *
+ * **Самая ценная строка здесь — «Яркость в партии»** (§9 направления): экран ведущего
+ * это самый яркий предмет за тёмным столом. Применяется она не тут, а там же, где кроссфейд
+ * входа в партию, и потому на этом экране её действие увидеть нельзя: лампы гасят на раздаче
+ * (`screenBrightnessFor`).
+ *
  * Пока настройки не прочитаны с диска, строк нет. Нарисовать их значениями по умолчанию
  * и переставить через кадр — значит показать ведущему чужие ответы на его вопросы.
  *
@@ -39,6 +55,7 @@ import me.strlnkv.mafia.engine.DealMode
 fun SettingsScreen(
     settings: HostSettings?,
     onKeepScreenOnChange: (Boolean) -> Unit,
+    onGameBrightnessChange: (Float) -> Unit,
     onIgnoreSystemFontScaleChange: (Boolean) -> Unit,
     onDealModeChange: (DealMode) -> Unit,
     modifier: Modifier = Modifier,
@@ -57,6 +74,11 @@ fun SettingsScreen(
             reason = "Партия идёт полчаса, и ведущий не трогает телефон между ходами",
             checked = settings.keepScreenOn,
             onChange = onKeepScreenOnChange,
+        )
+
+        BrightnessRow(
+            value = settings.gameBrightness,
+            onChange = onGameBrightnessChange,
         )
 
         // Заголовок называет действие переключателя, а не то, чем он управляет. «Крупный
@@ -79,6 +101,17 @@ fun SettingsScreen(
             checked = settings.dealMode == DealMode.APP_DEALS,
             onChange = { on -> onDealModeChange(if (on) DealMode.APP_DEALS else DealMode.MANUAL) },
         )
+
+        GroupTitle("Приложение")
+
+        // Макет просит здесь «О приложении» со стрелкой, то есть экран. Экрана нет, и стрелка,
+        // ведущая в никуда, была бы обещанием, которого приложение не держит. Номер сборки
+        // отвечает на единственный вопрос, который приложение сейчас правда умеет закрыть.
+        ValueRow(
+            title = "Версия",
+            reason = "Называй её, если приложение повело себя не так.",
+            value = BuildConfig.VERSION_NAME,
+        )
     }
 }
 
@@ -90,6 +123,82 @@ private fun GroupTitle(text: String) {
         color = LocalMafiaColors.current.textDim,
         modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
     )
+}
+
+/**
+ * Яркость окна в партии: ползунок и **число**.
+ *
+ * Число обязательно. Ползунок без него не настраивается, а угадывается: «где-то чуть левее
+ * середины» нельзя ни повторить завтра, ни назвать вслух другому ведущему.
+ *
+ * Позиция бегунка живёт здесь, пока палец на экране, и это не второе место правды: настройка
+ * едет на диск и возвращается подпиской, то есть на несколько кадров позже пальца. Правится
+ * позиция **прямо в композиции**, как `shownState` в `MafiaApp`, а не эффектом на другом
+ * ключе: `remember(ключ)` рядом с эффектом уже дважды давал в этом приложении симптомы,
+ * которые с ним не связывались.
+ *
+ * На диск значение уходит **отпущенным пальцем**, а не каждым шагом ползунка: за диском
+ * файл, а видеть здесь всё равно нечего. Настройка светит в партии, экран настроек не
+ * затемняется, и живой отклик показал бы ведущему не то, что он получит за столом.
+ */
+@Composable
+private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
+    var position by remember { mutableFloatStateOf(value) }
+    var holding by remember { mutableStateOf(false) }
+    if (!holding && position != value) position = value
+
+    Column(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(
+                    text = "Яркость в партии",
+                    style = MafiaType.body,
+                    color = LocalMafiaColors.current.text,
+                )
+                Text(
+                    text = "Доля полной яркости, пока идёт партия; вне партии она системная. " +
+                        "Комнаты разные: свечи и потолочная лампа различаются вдвое.",
+                    style = MafiaType.micro,
+                    color = LocalMafiaColors.current.textDim,
+                )
+            }
+            Text(
+                text = "${brightnessPercent(position)}\u00A0%",
+                style = MafiaType.count,
+                color = LocalMafiaColors.current.text,
+            )
+        }
+        Slider(
+            value = position,
+            onValueChange = {
+                holding = true
+                position = it
+            },
+            onValueChangeFinished = {
+                holding = false
+                onChange(position)
+            },
+            valueRange = MIN_GAME_BRIGHTNESS..MAX_GAME_BRIGHTNESS,
+            steps = GAME_BRIGHTNESS_STEPS,
+        )
+    }
+    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+}
+
+/** Строка, которая ничего не спрашивает: слева вопрос, справа ответ приложения. */
+@Composable
+private fun ValueRow(title: String, reason: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(text = title, style = MafiaType.body, color = LocalMafiaColors.current.text)
+            Text(text = reason, style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
+        }
+        Text(text = value, style = MafiaType.count, color = LocalMafiaColors.current.textDim)
+    }
+    HorizontalDivider(color = LocalMafiaColors.current.hairline)
 }
 
 /** Тап-цель не меньше 56 dp — экран держат в руках, как и главный. */

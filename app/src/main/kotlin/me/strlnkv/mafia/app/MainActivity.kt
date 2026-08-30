@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
         // между запуском Activity и первым значением из файла на диске.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        // Вторая оконная настройка, `screenBrightness`, живёт **не здесь**, и это не забывчивость:
+        // она включается не на запуске приложения, а на входе в партию, а про то, какой экран
+        // сейчас открыт, знает только дерево Compose (`MafiaApp`, `screenBrightnessFor`).
+        // Умолчания у неё тоже нет: до первого значения с диска окно не трогается вовсе.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 data.settings.observe().collect { settings ->

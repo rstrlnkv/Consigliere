@@ -17,6 +17,9 @@ android {
 
     buildFeatures {
         compose = true
+        // Строка «Версия» на экране настроек: номер сборки называют, когда рассказывают
+        // о поломке. Иначе он не доступен из кода вовсе.
+        buildConfig = true
     }
 
     compileOptions {
