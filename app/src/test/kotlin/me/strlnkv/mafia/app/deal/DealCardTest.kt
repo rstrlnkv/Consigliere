@@ -1,0 +1,219 @@
+package me.strlnkv.mafia.app.deal
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
+import me.strlnkv.mafia.app.common.BRIEFING_KNOW
+import me.strlnkv.mafia.app.common.BRIEFING_LABELS
+import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
+
+/**
+ * Карточка показа роли — единственный экран, который видит игрок, и **четыре её свойства
+ * защищают тайну, а не стиль**. Ни одно из четырёх не видно ни на скриншоте, ни в дереве
+ * композиции: `FLAG_SECURE` проявляется только в миниатюре недавних приложений, ноль
+ * миллисекунд — только на записи 60 fps, сброс по `ON_PAUSE` — только после звонка,
+ * а заливка при удержании выглядит улучшением ровно до того момента, когда игрок решает,
+ * что не нажалось, и давит второй раз при десяти свидетелях.
+ *
+ * Поэтому проверяется исходный текст: каждое из четырёх — это одна строка, которую можно
+ * снять правкой, выглядящей в диффе уборкой.
+ *
+ * Второе, что тут держится, — **набор узлов карточки**. Строка, пропавшая узлом, неотличима
+ * от «здесь ничего и не было»; из трёх меток условна ровно одна.
+ */
+class DealCardTest {
+
+    private val source: String = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null && !File(dir, SCREEN).isFile) {
+            dir = dir.parentFile
+        }
+        File(dir ?: File("."), SCREEN).let { if (it.isFile) it.readText() else "" }
+    }
+
+    /** Тело `RoleCard`: от объявления до закрывающей скобки в первой позиции строки. */
+    private val card: String = run {
+        val lines = source.lines()
+        val start = lines.indexOfFirst { it.startsWith("private fun RoleCard(") }
+        val end = (start until lines.size).firstOrNull { lines[it] == "}" } ?: lines.lastIndex
+        lines.subList(maxOf(start, 0), end + 1).joinToString("\n")
+    }
+
+    @Test
+    fun `тест смотрит в настоящий экран`() {
+        assertTrue(source.length > 4000, "исходник экрана не найден или пуст: ${source.length} знаков")
+        assertTrue(card.contains("RoleGlyph("), "тело карточки не выделилось: «${card.take(80)}»")
+    }
+
+    // ── Четыре свойства защиты тайны ─────────────────────────────────────────────
+
+    /**
+     * Первое: **флаг ставится на весь экран и снимается при уходе с него.** Без него снимок
+     * задачи Android сохранит кадр с ролью в миниатюре недавних приложений, и роль утечёт
+     * после сворачивания.
+     */
+    @Test
+    fun `FLAG_SECURE ставится и снимается`() {
+        assertTrue("addFlags(WindowManager.LayoutParams.FLAG_SECURE)" in source, "флаг не ставится")
+        assertTrue("clearFlags(WindowManager.LayoutParams.FLAG_SECURE)" in source, "флаг не снимается")
+        assertTrue(
+            source.substringAfter("onDispose {").contains("clearFlags"),
+            "флаг снимается не в `onDispose` — значит, останется висеть после ухода с экрана",
+        )
+    }
+
+    /**
+     * Второе: **ноль миллисекунд в обе стороны.** Любая анимация тут читается игроком как
+     * «не нажалось». Проверяется отсутствие самих средств: анимация в Compose появляется
+     * одним вызовом, и назвать их по именам дешевле, чем потом ловить кадры.
+     */
+    @Test
+    fun `на карточке нет движения ни в одну сторону`() {
+        val motion = listOf(
+            "animate", "Animatable", "AnimatedVisibility", "AnimatedContent", "Crossfade",
+            "tween(", "spring(", "MafiaSpring", "updateTransition", "alpha(", "graphicsLayer",
+        )
+        val found = motion.filter { it in source }
+        assertEquals(emptyList(), found, "на экране показа роли завелось движение: $found")
+    }
+
+    /**
+     * Третье: **роль исчезает, когда приложение свернули.** Звонок среди раздачи не должен
+     * вернуть телефон с открытой ролью на экране.
+     */
+    @Test
+    fun `роль гаснет по ON_PAUSE`() {
+        assertTrue("Lifecycle.Event.ON_PAUSE" in source, "сброс по сворачиванию пропал")
+        assertTrue(
+            Regex("""ON_PAUSE\)\s*revealedSeat = null""").containsMatchIn(source),
+            "по `ON_PAUSE` гасится что-то другое",
+        )
+    }
+
+    /**
+     * Он же, но с другой стороны: **состояние показа не пересоздаётся между игроками.**
+     * `remember(seat.no)` рядом с `DisposableEffect(lifecycleOwner)` — та самая конструкция,
+     * что дала зависание голосования и утечку роли после сворачивания: наблюдатель остался бы
+     * с объектом первого места и со второго игрока гасил бы роль в пустоту.
+     */
+    @Test
+    fun `состояние показа помнится без ключа`() {
+        assertTrue(
+            "remember { mutableStateOf(null) }" in source,
+            "у `remember` состояния показа появился ключ — наблюдатель `ON_PAUSE` будет гасить чужой объект",
+        )
+        assertTrue("DisposableEffect(lifecycleOwner)" in source, "наблюдатель жизненного цикла ключуется иначе")
+    }
+
+    /**
+     * Четвёртое: **карточка не морфит и заливки не получает.** Форма и фон объявлены один раз
+     * и снаружи `when`, то есть не могут отличаться между «ожиданием» и «пальцем на экране».
+     */
+    @Test
+    fun `карточка не морфит и заливки при удержании не получает`() {
+        assertEquals(1, count("background("), "фон карточки объявлен не один раз")
+        assertEquals(1, count("RoundedCornerShape("), "форма карточки объявлена не один раз")
+
+        val states = source.substringAfter("            when {").substringBefore("\n        }")
+        for (mutation in listOf("background(", "RoundedCornerShape(", "clickable")) {
+            assertTrue(
+                mutation !in states,
+                "«$mutation» появилось внутри `when` — карточка меняет вид от того, лежит ли на ней палец",
+            )
+        }
+    }
+
+    /**
+     * И оно же с другой стороны: **зона удержания одна на оба состояния и гибкая.**
+     *
+     * Источники не сходятся между собой — макет 05 рисует 220 dp и зовёт это XL, §4 задаёт
+     * XL = 136, — но оба числа фиксированные, а §7 про эту карточку говорит прямо: слотов
+     * у неё нет, она гибкая и переносит текст. Любая константа тут вернула бы либо два разных
+     * размера на два состояния (то есть морф), либо пустой низ под карточкой мирного.
+     */
+    @Test
+    fun `зона удержания гибкая и одна на оба состояния`() {
+        assertTrue(".weight(1f)" in source, "зона удержания перестала быть гибкой")
+        assertTrue(
+            Regex("""\.height\(\s*(136|220)\.dp""").containsMatchIn(source).not(),
+            "зоне удержания назначили высоту числом — числа в источниках противоречат друг другу",
+        )
+        assertEquals(1, count(".pointerInput("), "жест удержания объявлен не один раз")
+    }
+
+    // ── Набор узлов карточки ─────────────────────────────────────────────────────
+
+    /**
+     * **Три метки, и условна ровно одна.** «Ночью» и «Знай» есть у любой роли, включая
+     * мирного; «И ещё» отсутствует у роли с одной заявкой, и это отсутствие настоящее.
+     *
+     * Проверяется набор, а не размеры: только что нашли дефект, где строка не обрезалась,
+     * а пропадала узлом, — и это неотличимо от «здесь ничего и не было».
+     */
+    @Test
+    fun `на карточке три метки, и условна ровно одна`() {
+        assertEquals(3, count("BriefingRow(", card), "рядов инструкции стало не три")
+        for (label in BRIEFING_LABELS) {
+            assertTrue(constantOf(label) in card, "метка «$label» на карточку не выведена")
+        }
+
+        val conditional = card.lines().filter { "BriefingRow(" in it && "?.let" in it }
+        assertEquals(
+            listOf(constantOf(BRIEFING_EXTRA)),
+            conditional.map { line -> BRIEFING_LABELS.map(::constantOf).first { it in line } },
+            "условной оказалась не та метка: условна ровно «$BRIEFING_EXTRA»",
+        )
+    }
+
+    /** Метки — те самые константы словаря, а не их копии, набранные на экране заново. */
+    @Test
+    fun `метки берутся из словаря, а не написаны на экране`() {
+        val literals = BRIEFING_LABELS.filter { "\"$it\"" in source }
+        assertEquals(emptyList(), literals, "метка написана на экране строкой мимо словаря")
+    }
+
+    /**
+     * Знак роли на этой поверхности — **64 dp**, и число названо в §5 прямо. На доске
+     * и в редакторе тот же знак живёт в 24: размер тут не украшение, а то, чем карточка
+     * в руках отличается от справочника через стол.
+     */
+    @Test
+    fun `знак роли на карточке — 64 dp`() {
+        assertTrue(
+            Regex("""RoleGlyph\(role = role, size = 64\.dp\)""").containsMatchIn(card),
+            "знак роли на карточке уже не 64 dp",
+        )
+    }
+
+    /**
+     * Ширина столбца меток **меряется, а не назначается**: 56 dp из макета сняты с одного
+     * кегля и одной ширины экрана, а метки растут вместе с системным масштабом (§7).
+     * Меряются все три метки, а не текущая: столбец обязан держать «Ночью» и тогда,
+     * когда рядом стоит «Знай».
+     */
+    @Test
+    fun `ширина столбца меток снимается замером всех трёх`() {
+        assertTrue("measuredTextWidth(" in card, "ширина столбца меток назначена числом")
+        assertTrue("BRIEFING_LABELS.maxOf" in card, "мерена не самая широкая метка из трёх")
+        assertTrue(
+            Regex("""\.width\(\s*56\.dp""").containsMatchIn(card).not(),
+            "ширина столбца вернулась к числу из макета",
+        )
+    }
+
+    private fun count(needle: String, where: String = source): Int =
+        Regex(Regex.escape(needle)).findAll(where).count()
+
+    private fun constantOf(label: String): String = when (label) {
+        BRIEFING_TONIGHT -> "BRIEFING_TONIGHT"
+        BRIEFING_EXTRA -> "BRIEFING_EXTRA"
+        BRIEFING_KNOW -> "BRIEFING_KNOW"
+        else -> error("метка «$label» не из словаря карточки")
+    }
+
+    private companion object {
+        const val SCREEN = "app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt"
+    }
+}

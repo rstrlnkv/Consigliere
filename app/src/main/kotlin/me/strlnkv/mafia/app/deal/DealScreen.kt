@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -24,24 +26,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
+import me.strlnkv.mafia.app.common.BRIEFING_KNOW
+import me.strlnkv.mafia.app.common.BRIEFING_LABELS
+import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
+import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.measuredTextHeight
+import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.common.roleBriefing
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
+import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -253,6 +269,22 @@ private fun AppDeal(
     }
 
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Зона удержания — **всё, что осталось от экрана**, и это не «пока не дошли руки».
+        //
+        // Числа в источниках не сходятся между собой: макет 05 рисует 220 dp и тут же зовёт
+        // это «размером XL по шкале M3E», а §4 задаёт XL = 136. Оба — фиксированная высота,
+        // и оба неверны по одной причине: §7 про эту карточку говорит прямо — «закреплённых
+        // слотов у карточки роли нет, она гибкая и переносит текст». Это единственное место,
+        // где спека говорит про раздачу, а не про шкалу вообще.
+        //
+        // Гибкая высота держит и второе обещание, ради которого всё затевалось: **карточка
+        // не морфит.** Ожидание и палец на экране получают одну и ту же коробку — та же
+        // цепочка модификаторов, меняется только содержимое. Любая из двух констант дала бы
+        // либо два разных размера на два состояния, либо пустой низ под короткой карточкой
+        // мирного; 136 dp вдобавок не вмещает знак 64, имя 44 sp и три ряда инструкции вовсе.
+        //
+        // 220 dp из макета — не потеря: на нарисованных 360 × 800 остаток ровно такого
+        // порядка. Число там описывало результат, а не задавало его.
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -272,16 +304,8 @@ private fun AppDeal(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                revealing && role != null -> {
-                    // Вторая из трёх поверхностей со знаком роли (§5): карточка в руках
-                    // одного человека. Знак опознаёт фракцию издалека, слово называет роль
-                    // точно, и заменять друг друга они не должны — поэтому здесь оба.
-                    val revealed = catalog.role(role)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RoleGlyph(role = revealed, size = 34.dp, modifier = Modifier.padding(end = 16.dp))
-                        Text(text = revealed.name, style = MafiaType.result, color = LocalMafiaColors.current.text)
-                    }
-                }
+                revealing && role != null ->
+                    RoleCard(role = catalog.role(role), modifier = Modifier.padding(24.dp))
                 alreadyShown ->
                     Text(text = "передай дальше", style = MafiaType.question, color = LocalMafiaColors.current.textDim)
                 else ->
@@ -311,3 +335,102 @@ private fun AppDeal(
         )
     }
 }
+
+/**
+ * Карточка показа роли: **что ты делаешь, что умеешь сверх этого и что о тебе знают другие**
+ * (макет 05b).
+ *
+ * У игрока две секунды и один взгляд, и за них он должен понять не только кто он, но и что
+ * ему делать ночью. Одного имени роли для этого не хватает: «Дон» ничего не говорит тому,
+ * кто сел за стол сегодня, — поэтому под именем стоит инструкция, а не украшение.
+ *
+ * Вторая из трёх поверхностей со знаком роли (§5): карточка в руках одного человека. Знак
+ * опознаёт фракцию издалека, слово называет роль точно, и заменять друг друга они не должны —
+ * поэтому здесь оба. Размер знака 64 dp назван в §5 прямо, и он тут единственный: на доске
+ * и в редакторе тот же знак живёт в 24.
+ *
+ * **Своих слов у карточки нет ни одного.** Имя роли и её фракция берутся у каталога, три
+ * строки инструкции — у `roleBriefing`, вывод проверки внутри «Знай» — у того же словаря,
+ * которым ведущий ответит на проверку ночью. Второй словарь тут разошёлся бы с первым молча.
+ */
+@Composable
+private fun RoleCard(role: Role, modifier: Modifier = Modifier) {
+    val colors = LocalMafiaColors.current
+    val briefing = roleBriefing(role)
+
+    // Ширина столбца меток считается по содержимому, а не назначается числом (§7): в макете
+    // стоит 56 dp, но это число снято с одного кегля и одной ширины экрана, а метки растут
+    // вместе с системным масштабом. Меряются **все три** метки, берётся самая широкая —
+    // столбец обязан держать «Ночью» и тогда, когда на карточке стоит «Знай».
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = BRIEFING_LABELS.maxOf { measuredTextWidth(measurer, density, BriefingLabel, it.uppercase()) }
+
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        RoleGlyph(role = role, size = 64.dp)
+        Text(
+            text = role.name,
+            style = MafiaType.result,
+            color = colors.text,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        Text(
+            text = factionLabel(role.faction).uppercase(),
+            style = FactionLine,
+            color = markColor(role.faction, colors),
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Spacer(
+            Modifier
+                .padding(top = 22.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .drawBehind { drawRect(colors.hairline) },
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            BriefingRow(BRIEFING_TONIGHT, briefing.tonight, labelWidth, colors.text)
+            // Строка «И ещё» отсутствует у роли с одной заявкой, и это отсутствие настоящее.
+            // Две другие стоят всегда: пропавший узел неотличим от «здесь ничего и не было».
+            briefing.extra?.let { BriefingRow(BRIEFING_EXTRA, it, labelWidth, colors.text) }
+            BriefingRow(BRIEFING_KNOW, briefing.know, labelWidth, colors.textDim)
+        }
+    }
+}
+
+/**
+ * Ряд инструкции: метка слева, текст справа.
+ *
+ * Метка выровнена по первой строке текста, а не по центру ряда: текст переносится, метка нет,
+ * и центрированная метка уезжала бы вниз тем сильнее, чем длиннее строка.
+ */
+@Composable
+private fun BriefingRow(label: String, text: String, labelWidth: Dp, color: Color) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label.uppercase(),
+            style = BriefingLabel,
+            color = LocalMafiaColors.current.textDim,
+            modifier = Modifier.width(labelWidth).padding(top = 3.dp),
+        )
+        Text(
+            text = text,
+            style = MafiaType.body,
+            color = color,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+        )
+    }
+}
+
+/**
+ * Метка ряда: `micro` с разрядкой. Стиль объявлен один раз, потому что им и меряют ширину
+ * столбца, и рисуют текст, — слот, померенный одним стилем и нарисованный другим, это два
+ * слота (та же причина, что у `pinnedToSlot`).
+ */
+private val BriefingLabel = MafiaType.micro.copy(letterSpacing = 0.1.em)
+
+/** Фракция под именем роли: `label` с разрядкой макета. */
+private val FactionLine = MafiaType.label.copy(letterSpacing = 0.14.em)
