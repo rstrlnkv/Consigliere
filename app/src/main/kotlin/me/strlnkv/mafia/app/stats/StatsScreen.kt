@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
+import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -74,7 +75,10 @@ fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
 
             state.table.isEmpty() -> EmptyNote(
                 title = "В клубе пока нет игроков",
-                hint = "Статистика считается по игрокам клуба. Заведи их на экране «Игроки».",
+                // Подсказка называет **дверь**, а не комнату: ведущий ищет глазами кнопку
+                // на главном экране, и она подписана «Игроки клуба». Имя комнаты («Игроки»)
+                // он увидит, только когда уже дойдёт.
+                hint = "Статистика считается по игрокам клуба. Заведи их на экране «${MainMenu.CLUB}».",
             )
 
             state.counted == 0 -> EmptyNote(

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -234,18 +235,32 @@ private fun ValueRow(title: String, reason: String, value: String, onClick: (() 
     HorizontalDivider(color = LocalMafiaColors.current.hairline)
 }
 
-/** Тап-цель не меньше 56 dp — экран держат в руках, как и главный. */
+/**
+ * Тап-цель не меньше 56 dp — экран держат в руках, как и главный.
+ *
+ * **Ловит строка целиком, а не сам переключатель.** Пока касание висело на `Switch`,
+ * две одинаковые на вид строки одного списка отвечали по-разному: соседняя «О приложении»
+ * ведёт в экран нажатием в любом месте, а эта — только пятном 52 dp у самого правого края,
+ * то есть дальше всего от большого пальца. `toggleable` вместо `clickable`: он же сообщает
+ * TalkBack, что строка **переключается**, а не открывается, и отдаёт ей текущее состояние.
+ */
 @Composable
 private fun SwitchRow(title: String, reason: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, onValueChange = onChange, role = Role.Switch)
+            .heightIn(min = 56.dp)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
             Text(text = title, style = MafiaType.body, color = LocalMafiaColors.current.text)
             Text(text = reason, style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        // Касание уже взято строкой: у самого переключателя своего обработчика нет,
+        // иначе одно нажатие по нему считалось бы дважды.
+        Switch(checked = checked, onCheckedChange = null)
     }
     HorizontalDivider(color = LocalMafiaColors.current.hairline)
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -86,12 +87,19 @@ fun RoleEditorScreen(
     onDuplicate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-    ) {
+    // **Форма прокручивается, кнопки — нет.** Пока весь экран был одним `verticalScroll`,
+    // «Сохранить» стояла в конце прокрутки: на пустой форме — сразу под нижним краем,
+    // на форме с двумя способностями — экраном ниже. Правило владельца «органы управления
+    // внизу» и §4 про мёртвую кнопку оба говорят про **низ экрана**, а не про низ ленты.
+    // Тот же приём, что в `RoleListScreen`: содержимое держит `weight(1f)`, кнопка живёт
+    // под ним и никуда не уезжает.
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+        ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = if (draft.editing == null) "Новая роль" else "Роль",
@@ -181,34 +189,41 @@ fun RoleEditorScreen(
             )
         }
 
-        (draft.problem ?: error)?.let { ReasonLine(it) }
+            Spacer(Modifier.height(24.dp))
+        }
 
-        MafiaButton(
-            text = "Сохранить",
-            onClick = onSave,
-            enabled = draft.ready,
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-        )
+        Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+            MafiaButton(
+                text = "Сохранить",
+                onClick = onSave,
+                enabled = draft.ready,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-        // Форма — экран, а не диалог, и §4 оставляет текстовый стиль отмене **в диалоге**.
-        // Здесь у выхода из формы своя строка во всю ширину, и контур на ней — не украшение:
-        // текстом эта кнопка не отличалась от подписи под полем.
-        MafiaOutlinedButton(
-            text = "Отменить",
-            onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
+            // **Причина стоит под мёртвой кнопкой, а не над ней** (§4). Над кнопкой она
+            // читалась подписью к последнему полю формы и объясняла не то, что мертво.
+            (draft.problem ?: error)?.let { ReasonLine(it) }
 
-        // Копия берёт форму такой, какая она сейчас на экране, а не такой, какой роль лежит
-        // на диске: ведущий копирует то, что видит. Оригинал при этом не трогается — копия
-        // заводит новую роль рядом, и шапка формы честно меняется на «Новая роль».
-        onDuplicate?.let {
+            // Форма — экран, а не диалог, и §4 оставляет текстовый стиль отмене **в диалоге**.
+            // Здесь у выхода из формы своя строка во всю ширину, и контур на ней — не украшение:
+            // текстом эта кнопка не отличалась от подписи под полем.
             MafiaOutlinedButton(
-                text = "Завести копию",
-                onClick = it,
-                size = MafiaButtonSize.S,
+                text = "Отменить",
+                onClick = onCancel,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
+
+            // Копия берёт форму такой, какая она сейчас на экране, а не такой, какой роль лежит
+            // на диске: ведущий копирует то, что видит. Оригинал при этом не трогается — копия
+            // заводит новую роль рядом, и шапка формы честно меняется на «Новая роль».
+            onDuplicate?.let {
+                MafiaOutlinedButton(
+                    text = "Завести копию",
+                    onClick = it,
+                    size = MafiaButtonSize.S,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
         }
     }
 }
@@ -528,15 +543,19 @@ private fun <T> Choices(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = ListRow.SLOT)
                     .clickable { onSelect(value) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // **Невыбранная точка стоит `border`, а не `hairline`.** На волосяной линии
+                // (1.31:1) она пропадала совсем, и шесть строк «Особенности» читались списком
+                // утверждений, а не выбором из шести. Швом эта точка не работает — она
+                // единственный знак того, что строку можно выбрать, и §2 меряет её как знак.
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .background(
-                            color = if (value == selected) LocalMafiaColors.current.text else LocalMafiaColors.current.hairline,
+                            color = if (value == selected) LocalMafiaColors.current.text else LocalMafiaColors.current.border,
                             shape = CircleShape,
                         ),
                 )

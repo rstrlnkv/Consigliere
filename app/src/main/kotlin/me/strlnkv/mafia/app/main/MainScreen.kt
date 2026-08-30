@@ -180,7 +180,10 @@ private fun SettingsSlot(onClick: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(MainMenu.SETTINGS_CIRCLE)
                 .clip(CircleShape)
-                .border(MainMenu.HAIRLINE, colors.hairline, CircleShape),
+                // Обводка `border`, а не `hairline`: шов между двумя почти чёрными и
+                // контур единственной цели — разная работа. На волосяной линии (1.31:1)
+                // круг выглядел недорисованным рядом с шестью клетками на 3.13:1.
+                .border(MainMenu.HAIRLINE, colors.border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             MenuGlyph(mark = MenuMark.SETTINGS, color = colors.textDim)

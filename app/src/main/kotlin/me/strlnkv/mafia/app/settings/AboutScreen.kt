@@ -105,7 +105,10 @@ fun AboutScreen(
         Text(
             text = "Golos Text и IBM Plex Mono под лицензией SIL Open Font License",
             style = MafiaType.micro,
-            color = colors.textInert,
+            // `textDim`, а не `textInert`: §2 отдаёт inert мёртвому, выключенному
+            // и отсутствующему. Лицензия шрифтов — живой читаемый текст, и на 2.77:1
+            // она была единственной строкой приложения ниже 4.5:1.
+            color = colors.textDim,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 24.dp, bottom = 24.dp),
         )

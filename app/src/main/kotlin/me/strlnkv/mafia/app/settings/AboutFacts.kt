@@ -38,7 +38,10 @@ data class AboutFigure(val value: String, val caption: String)
 fun aboutFigures(version: String, build: Int, roles: Int?): List<AboutFigure> = listOf(
     AboutFigure(version, "версия"),
     AboutFigure(build.toString(), "сборка"),
-    AboutFigure(roles?.toString().orEmpty(), "роли"),
+    // Подпись в родительном множественном — «ролей», а не «роли». Число над ней меняется,
+    // а подпись нет, и «21 роли» читалось согласованием, которого нет: при 1 вышло бы
+    // «1 роли», при 5 — «5 роли». Родительный работает меткой при любом числе.
+    AboutFigure(roles?.toString().orEmpty(), "ролей"),
 )
 
 /**

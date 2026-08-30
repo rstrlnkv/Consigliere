@@ -24,7 +24,19 @@ class AboutFactsTest {
         val figures = aboutFigures(version = "0.1.0", build = 1, roles = 21)
 
         assertEquals(listOf("0.1.0", "1", "21"), figures.map { it.value })
-        assertEquals(listOf("версия", "сборка", "роли"), figures.map { it.caption })
+        assertEquals(listOf("версия", "сборка", "ролей"), figures.map { it.caption })
+
+        // **Подпись не согласуется с числом и не должна.** Число над ней меняется, подпись
+        // нет: «21 роли» читалось согласованием, которого нет, и при 1 дало бы «1 роли»,
+        // при 5 — «5 роли». Родительный множественного работает меткой при любом числе —
+        // тем же приёмом, каким подписан счётчик модулей в Helm.
+        for (n in listOf(0, 1, 2, 5, 11, 21, 101)) {
+            assertEquals(
+                "ролей",
+                aboutFigures("0.1.0", 1, n).last().caption,
+                "подпись каталога поехала за числом $n",
+            )
+        }
     }
 
     /**
@@ -36,7 +48,7 @@ class AboutFactsTest {
         val figures = aboutFigures(version = "0.1.0", build = 1, roles = null)
 
         assertEquals("", figures.last().value)
-        assertEquals("роли", figures.last().caption, "подпись остаётся: слот не должен переехать")
+        assertEquals("ролей", figures.last().caption, "подпись остаётся: слот не должен переехать")
     }
 
     @Test
