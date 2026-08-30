@@ -10,11 +10,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SpineItem
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.over.FateRow
@@ -74,9 +75,8 @@ fun GameCardScreen(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                TextButton(onClick = onBack) {
-                    Text("Назад", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-                }
+                // Возврат в шапке — XS: это не действие карточки, а выход из неё (§4).
+                MafiaOutlinedButton(text = "Назад", onClick = onBack, size = MafiaButtonSize.XS)
             }
         }
 

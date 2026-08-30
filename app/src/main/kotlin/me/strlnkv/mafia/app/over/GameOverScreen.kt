@@ -4,11 +4,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -98,10 +97,11 @@ fun GameOverScreen(
             }
         }
 
-        Button(
+        MafiaButton(
+            text = "В начало",
             onClick = onHome,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp),
-        ) { Text("В начало") }
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        )
     }
 }
 

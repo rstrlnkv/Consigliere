@@ -4,20 +4,27 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -31,6 +38,11 @@ import me.strlnkv.mafia.app.theme.MafiaType
  *
  * Кегли живут здесь, а не в `MafiaType`: они следуют размеру кнопки, а не тексту, и смешать
  * их с текстовой шкалой значит однажды объяснять, почему `body` вдруг стал 16 (§3).
+ *
+ * **[height] — это высота рисунка, а не занятого места.** Ступени ниже [TOUCH] занимают
+ * 48 dp под палец и рисуются своим ростом: см. `touchTarget`. Пока это не было разведено,
+ * лесенка ниже 48 была объявлением, а не фактом — замер на эмуляторе показал у XS контур
+ * ростом 48.0 dp вместо 32.
  */
 enum class MafiaButtonSize(
     val height: Dp,
@@ -39,7 +51,7 @@ enum class MafiaButtonSize(
     val restRadius: Dp,
     val pressedRadius: Dp,
 ) {
-    /** Счётчики ролей ±, «отменить голос». Зона касания расширяется до 48 вызывающим. */
+    /** Счётчики ролей ±, «отменить голос». Рисуется на 32, места под палец занимает [TOUCH]. */
     XS(32.dp, 12.dp, 14.sp, 16.dp, 12.dp),
 
     /** Действия в строках, «отменить сведение». */
@@ -48,12 +60,50 @@ enum class MafiaButtonSize(
     /** Управление шагом ночи, доска, «закончить ночь», главный экран. */
     M(56.dp, 24.dp, 16.sp, 28.dp, 16.dp),
 
-    /**
-     * Кнопкой не используется: оба главных действия стали клетками сетки на главном экране.
-     * Ступень объявлена, чтобы шкала была полной (§4).
-     */
+    /** Вопрос о поднятии города на голосовании: «Да» и «Нет» ростом 96 (§4). */
     L(96.dp, 48.dp, 22.sp, 48.dp, 28.dp),
+    ;
+
+    companion object {
+        /**
+         * Цель касания: 48 dp, минимум M3 (§4). Отдельно от [height] потому, что это
+         * **разные вещи** — рисунок и палец. Кнопка XS рисуется на 32, а касание берёт
+         * 48 невидимыми полями; соседние кнопки разносит вызывающий, чтобы расширенные
+         * зоны не перекрывались.
+         */
+        val TOUCH: Dp = 48.dp
+
+        /**
+         * Поля подписи по вертикали. На всех ступенях текст с ними всё равно ниже своей
+         * высоты — 14 sp плюс 16 это 30 при XS в 32, — поэтому в покое они не двигают
+         * ничего. Работают они там, где кнопка перерастает ступень: при крупном системном
+         * шрифте подпись не упирается в собственный контур.
+         *
+         * Публичны затем, что по ним считает вместимость главного экрана `MainMenuFitTest`.
+         */
+        val TEXT_PAD: Dp = 8.dp
+    }
 }
+
+/**
+ * Резерв под цель касания — и **только резерв**: рисунок остаётся ростом своей ступени.
+ *
+ * Material делает это сам, но делает не так: его `minimumInteractiveComponentSize` стоит
+ * внутри `Surface`, то есть **под** нашим контуром и обрезкой. Из-за этого у ступеней ниже
+ * 48 контур рисовался по 48: «Доска» ростом S выходила 48 вместо 40, а у залитой кнопки
+ * обрезка морфа переставала совпадать с заливкой — заливку рисует `Surface` по своим 40,
+ * а `clip` резал по 48, и углы срезались мимо.
+ *
+ * Поэтому enforcement Material гасится (`LocalMinimumInteractiveComponentSize provides 0.dp`),
+ * а те же 48 резервируются здесь — **снаружи** контура. `wrapContentHeight` оставляет
+ * рисунку его собственную высоту и ставит его по центру резерва.
+ *
+ * Само расширение касания при этом никуда не девается и от этого модификатора не зависит:
+ * узел меньше `ViewConfiguration.minimumTouchTargetSize` Compose добивает до 48 на входе
+ * указателя. Резерв нужен затем, чтобы этим 48 было где поместиться.
+ */
+private fun Modifier.touchTarget(): Modifier =
+    heightIn(min = MafiaButtonSize.TOUCH).wrapContentHeight(Alignment.CenterVertically)
 
 /**
  * Морфинг формы при нажатии — то, что стоит в этом приложении вместо ripple.
@@ -96,9 +146,18 @@ private fun pressRadius(
     return radius
 }
 
-@Composable
-private fun buttonTextStyle(size: MafiaButtonSize, weight: FontWeight) =
-    MafiaType.body.copy(fontSize = size.fontSize, lineHeight = size.fontSize, fontWeight = weight)
+/**
+ * Подпись ступени.
+ *
+ * Не `@Composable` и не приватна затем, что по ней **меряют**: помещается ли меню главного
+ * экрана, считает `MainMenuFitTest` по этому самому стилю. Число, посчитанное по другому,
+ * разошлось бы с экраном и врало бы молча.
+ */
+fun mafiaButtonTextStyle(size: MafiaButtonSize, filled: Boolean): TextStyle = MafiaType.body.copy(
+    fontSize = size.fontSize,
+    lineHeight = size.fontSize,
+    fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
+)
 
 /**
  * Главное действие шага — ровно одно на экран. Единственная сплошная светлая заливка,
@@ -115,34 +174,52 @@ fun MafiaButton(
     enabled: Boolean = true,
     size: MafiaButtonSize = MafiaButtonSize.M,
     maxLines: Int = 1,
+    /**
+     * Вторая строка — **состояние, а не подпись**: у кнопки продолжения партии она говорит,
+     * какую именно партию продолжат. Подписи держит `ButtonLabelTest` в двух словах, и это
+     * правило второй строки не касается: её читают глазами, стоя перед приложением, а не
+     * боковым зрением на ходу партии. Больше нигде её нет.
+     */
+    subtitle: String? = null,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val radius = pressRadius(interactionSource, size)
 
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        shape = RoundedCornerShape(size.pressedRadius),
-        border = null,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colors.text,
-            contentColor = colors.ground,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = colors.textInert,
-        ),
-        contentPadding = PaddingValues(horizontal = size.padding),
-        modifier = modifier
-            // Высота — минимум, а не жёсткая: при крупном системном шрифте кнопка,
-            // обрезающая собственную подпись, была бы дефектом, а не аккуратностью.
-            .heightIn(min = size.height)
-            .then(
-                if (enabled) Modifier else Modifier.border(1.dp, colors.hairline, RoundedCornerShape(radius)),
-            )
-            .clip(RoundedCornerShape(radius)),
-    ) {
-        Text(text = text, style = buttonTextStyle(size, FontWeight.SemiBold), maxLines = maxLines)
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            shape = RoundedCornerShape(size.pressedRadius),
+            border = null,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.text,
+                contentColor = colors.ground,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = colors.textInert,
+            ),
+            contentPadding = PaddingValues(horizontal = size.padding, vertical = MafiaButtonSize.TEXT_PAD),
+            modifier = modifier
+                .touchTarget()
+                // Высота — минимум, а не жёсткая: при крупном системном шрифте кнопка,
+                // обрезающая собственную подпись, была бы дефектом, а не аккуратностью.
+                .heightIn(min = size.height)
+                .then(
+                    if (enabled) Modifier else Modifier.border(1.dp, colors.hairline, RoundedCornerShape(radius)),
+                )
+                .clip(RoundedCornerShape(radius)),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = text,
+                    style = mafiaButtonTextStyle(size, filled = true),
+                    maxLines = maxLines,
+                    textAlign = TextAlign.Center,
+                )
+                subtitle?.let { Text(text = it, style = MafiaType.micro, textAlign = TextAlign.Center) }
+            }
+        }
     }
 }
 
@@ -160,22 +237,30 @@ fun MafiaOutlinedButton(
     val interactionSource = remember { MutableInteractionSource() }
     val radius = pressRadius(interactionSource, size)
 
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        shape = RoundedCornerShape(size.pressedRadius),
-        border = null,
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = colors.text,
-            disabledContentColor = colors.textInert,
-        ),
-        contentPadding = PaddingValues(horizontal = size.padding),
-        modifier = modifier
-            .heightIn(min = size.height)
-            .border(1.dp, if (enabled) colors.border else colors.hairline, RoundedCornerShape(radius))
-            .clip(RoundedCornerShape(radius)),
-    ) {
-        Text(text = text, style = buttonTextStyle(size, FontWeight.Medium), maxLines = maxLines)
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            shape = RoundedCornerShape(size.pressedRadius),
+            border = null,
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = colors.text,
+                disabledContentColor = colors.textInert,
+            ),
+            contentPadding = PaddingValues(horizontal = size.padding, vertical = MafiaButtonSize.TEXT_PAD),
+            modifier = modifier
+                .touchTarget()
+                .heightIn(min = size.height)
+                .border(1.dp, if (enabled) colors.border else colors.hairline, RoundedCornerShape(radius))
+                .clip(RoundedCornerShape(radius)),
+        ) {
+            Text(
+                text = text,
+                style = mafiaButtonTextStyle(size, filled = false),
+                maxLines = maxLines,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

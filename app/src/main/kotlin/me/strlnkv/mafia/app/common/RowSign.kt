@@ -3,7 +3,10 @@ package me.strlnkv.mafia.app.common
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -117,4 +120,30 @@ fun RowSignButton(
             )
         }
     }
+}
+
+/**
+ * Переключатель вида списка в шапке — «Править» / «Готово».
+ *
+ * **Кнопкой лесенки он не стал намеренно.** Макеты 02 и 13 рисуют его обычным текстом цвета
+ * кости: без контура и без заливки. Пилюля на этом месте спорила бы ростом с заголовком
+ * списка и читалась бы как действие **над списком**, а он переключает вид — не делает
+ * ничего и ничего не отменяет. §4 отдаёт текстовый стиль отмене в диалоге, и здесь он
+ * был бы нарушен, если бы это была кнопка Material; это не она — это текст с целью касания,
+ * поэтому чужих радиусов и чужой индикации в шапке не остаётся.
+ *
+ * Цель касания — [ListRow.SLOT], тот же слот, что у знака в строке.
+ */
+@Composable
+fun ListModeButton(editing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text = ListRow.modeLabel(editing),
+        style = MafiaType.body,
+        color = LocalMafiaColors.current.text,
+        modifier = modifier
+            .clickable(onClick = onClick, role = Role.Button)
+            .heightIn(min = ListRow.SLOT)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .padding(horizontal = 12.dp),
+    )
 }

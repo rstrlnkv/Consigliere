@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,16 +13,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -83,9 +85,14 @@ fun TableSetupScreen(
                 )
             }
 
-            TextButton(onClick = onResetToSuggestion, modifier = Modifier.padding(top = 4.dp)) {
-                Text("По умолчанию")
-            }
+            // Возврат к предложенному составу — действие в строке, а не главное на экране:
+            // главное здесь одно, и это «Дальше» (§4).
+            MafiaOutlinedButton(
+                text = "По умолчанию",
+                onClick = onResetToSuggestion,
+                size = MafiaButtonSize.XS,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
 
         listOf(Faction.RED, Faction.BLACK, Faction.NEUTRAL).forEach { faction ->
@@ -164,11 +171,12 @@ fun TableSetupScreen(
                 }
             }
 
-            Button(
+            MafiaButton(
+                text = "Дальше",
                 onClick = onNext,
                 enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-            ) { Text("Дальше") }
+            )
         }
     }
 }
@@ -209,17 +217,35 @@ private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { if (value > min) onChange(value - 1) }, enabled = value > min) { Text("−") }
+    // Промежуток не украшение: у контурных кнопок счёт стоял вплотную к их линиям
+    // и двузначное число упиралось в «+» (§4 разносит соседние ± и по этой причине тоже).
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
+    ) {
+        MafiaOutlinedButton(
+            text = "−",
+            onClick = { if (value > min) onChange(value - 1) },
+            enabled = value > min,
+            size = MafiaButtonSize.XS,
+        )
         Text(
             text = value.toString(),
             style = MafiaType.count,
             color = LocalMafiaColors.current.text,
             modifier = Modifier.widthIn(min = 28.dp),
         )
-        TextButton(onClick = { if (value < max) onChange(value + 1) }, enabled = value < max) { Text("+") }
+        MafiaOutlinedButton(
+            text = "+",
+            onClick = { if (value < max) onChange(value + 1) },
+            enabled = value < max,
+            size = MafiaButtonSize.XS,
+        )
     }
 }
+
+/** Промежуток между счётом и знаками счётчика. */
+private val STEP_GAP = 8.dp
 
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */
 private fun describeError(error: RosterError, state: TableSetupUiState): String = when (error) {

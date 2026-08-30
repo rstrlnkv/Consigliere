@@ -12,12 +12,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -152,7 +153,7 @@ private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Un
         // тапом по строке у всех читаемых одинаково, а «Продолжить» стоит словом: второй
         // такой строки в списке нет по построению, а не по стечению обстоятельств.
         if (entry.resumable) {
-            TextButton(onClick = onResume) { Text(text = "Продолжить", style = MafiaType.body) }
+            MafiaOutlinedButton(text = "Продолжить", onClick = onResume, size = MafiaButtonSize.S)
         }
     }
 }

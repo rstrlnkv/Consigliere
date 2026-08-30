@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.roles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,17 +21,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.factionLabel
@@ -168,10 +169,12 @@ fun RoleEditorScreen(
         }
 
         if (draft.canAddAbility) {
-            OutlinedButton(
+            MafiaOutlinedButton(
+                text = if (draft.abilities.isEmpty()) "Добавить способность" else "Добавить вторую",
                 onClick = { onChange(draft.addAbility()) },
+                size = MafiaButtonSize.S,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            ) { Text(if (draft.abilities.isEmpty()) "Добавить способность" else "Добавить вторую") }
+            )
         } else {
             // Двух хватает всем известным ролям: дону нужны коллективный выстрел и личная
             // проверка. Третья ломает читаемость формы — это решение, а не нехватка места.
@@ -185,25 +188,32 @@ fun RoleEditorScreen(
 
         (draft.problem ?: error)?.let { ReasonLine(it) }
 
-        Button(
+        MafiaButton(
+            text = "Сохранить",
             onClick = onSave,
             enabled = draft.ready,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-        ) { Text("Сохранить") }
+        )
 
-        TextButton(
+        // Форма — экран, а не диалог, и §4 оставляет текстовый стиль отмене **в диалоге**.
+        // Здесь у выхода из формы своя строка во всю ширину, и контур на ней — не украшение:
+        // текстом эта кнопка не отличалась от подписи под полем.
+        MafiaOutlinedButton(
+            text = "Отменить",
             onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        ) { Text("Отменить") }
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
 
         // Копия берёт форму такой, какая она сейчас на экране, а не такой, какой роль лежит
         // на диске: ведущий копирует то, что видит. Оригинал при этом не трогается — копия
         // заводит новую роль рядом, и шапка формы честно меняется на «Новая роль».
         onDuplicate?.let {
-            TextButton(
+            MafiaOutlinedButton(
+                text = "Завести копию",
                 onClick = it,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            ) { Text("Завести копию") }
+                size = MafiaButtonSize.S,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
         }
     }
 }
@@ -325,7 +335,7 @@ private fun AbilityForm(
                 color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onRemove) { Text("Убрать") }
+            MafiaOutlinedButton(text = "Убрать", onClick = onRemove, size = MafiaButtonSize.XS)
         }
 
         Choices(
@@ -402,27 +412,36 @@ private fun AbilityForm(
 private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDraft) -> Unit) {
     val (before, after) = wakeNeighbours(draft.wakeOrder, roles)
     Column(modifier = Modifier.padding(top = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Промежуток тот же, что у счётчика ролей: у контурных кнопок счёт вплотную
+        // к их линиям упирался в «+».
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 text = "Порядок пробуждения",
                 style = MafiaType.body,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(
+            MafiaOutlinedButton(
+                text = "−",
                 onClick = { onChange(draft.withWakeOrder(draft.wakeOrder - 1)) },
                 enabled = draft.wakeOrder > 1,
-            ) { Text("−") }
+                size = MafiaButtonSize.XS,
+            )
             Text(
                 text = draft.wakeOrder.toString(),
                 style = MafiaType.count,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.widthIn(min = 28.dp),
             )
-            TextButton(
+            MafiaOutlinedButton(
+                text = "+",
                 onClick = { onChange(draft.withWakeOrder(draft.wakeOrder + 1)) },
                 enabled = draft.wakeOrder < 99,
-            ) { Text("+") }
+                size = MafiaButtonSize.XS,
+            )
         }
         Text(
             text = listOfNotNull(

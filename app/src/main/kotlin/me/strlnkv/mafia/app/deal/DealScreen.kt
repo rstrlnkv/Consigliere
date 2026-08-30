@@ -11,13 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
@@ -194,17 +193,15 @@ private fun IntroNight(
 
             Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
                 if (state.questionIndex > 0) {
-                    OutlinedButton(
-                        onClick = onPreviousRole,
-                        modifier = Modifier.height(56.dp),
-                    ) { Text("Назад") }
+                    MafiaOutlinedButton(text = "Назад", onClick = onPreviousRole)
                     Spacer(Modifier.width(12.dp))
                 }
-                Button(
+                MafiaButton(
+                    text = if (state.isLastQuestion) "Готово" else "Дальше",
                     onClick = { if (state.isLastQuestion) onFinish() else onNextRole() },
                     enabled = if (state.isLastQuestion) state.manualCanFinish else state.currentRoleIsFull,
-                    modifier = Modifier.weight(1f).height(56.dp),
-                ) { Text(if (state.isLastQuestion) "Готово" else "Дальше") }
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -306,10 +303,11 @@ private fun AppDeal(
             }
         }
 
-        Button(
+        MafiaButton(
+            text = if (state.isLastSeat) "Закончить раздачу" else "Передал",
             onClick = { if (state.isLastSeat) onFinish() else onAdvance() },
             enabled = alreadyShown,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).height(56.dp),
-        ) { Text(if (state.isLastSeat) "Закончить раздачу" else "Передал") }
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+        )
     }
 }

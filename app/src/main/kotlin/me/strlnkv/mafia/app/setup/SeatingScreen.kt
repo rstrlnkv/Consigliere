@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,12 +22,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +52,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import me.strlnkv.mafia.app.common.ChoicePill
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -144,11 +146,13 @@ fun SeatingScreen(
             // клуб уже за столом. Мёртвый путь вперёд честнее кнопки, которая нажимается
             // и молчит.
             if (state.view == SeatingView.LIST && clubPlayers.isNotEmpty()) {
-                OutlinedButton(
+                MafiaOutlinedButton(
+                    text = "Заполнить из клуба",
                     onClick = onFillFromClub,
                     enabled = state.slots.any { !it.isSeated } && clubPlayers.any { it.id !in seatedIds },
+                    size = MafiaButtonSize.S,
                     modifier = Modifier.padding(top = 12.dp),
-                ) { Text("Заполнить из клуба") }
+                )
             }
         }
 
@@ -190,11 +194,12 @@ fun SeatingScreen(
             )
         }
 
-        Button(
+        MafiaButton(
+            text = "Дальше",
             onClick = onNext,
             enabled = state.canProceed,
             modifier = Modifier.fillMaxWidth().padding(24.dp),
-        ) { Text("Дальше") }
+        )
     }
 }
 
@@ -381,6 +386,9 @@ private fun indexAt(spots: List<ChipSpot>, point: Offset): Int? = spots.firstOrN
         abs(point.y - spot.y) <= TableSchema.CELL_HEIGHT_DP / 2
 }?.let { it.seatNo - 1 }
 
+/** Круг знака перестановки — 32 dp, как «+» и «−» в строке списка (`ListRow.SIGN`). */
+private val MOVE_SIGN = 32.dp
+
 @Composable
 private fun <T> Segmented(
     options: List<Pair<T, String>>,
@@ -389,26 +397,12 @@ private fun <T> Segmented(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.border(1.dp, LocalMafiaColors.current.border, RoundedCornerShape(8.dp)),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { (value, title) ->
-            val active = value == selected
-            Box(
-                modifier = Modifier
-                    .background(
-                        if (active) LocalMafiaColors.current.text else Color.Transparent,
-                        RoundedCornerShape(8.dp),
-                    ),
-            ) {
-                TextButton(onClick = { onSelect(value) }) {
-                    Text(
-                        text = title,
-                        style = MafiaType.label,
-                        color = if (active) LocalMafiaColors.current.ground else LocalMafiaColors.current.textDim,
-                    )
-                }
-            }
+            ChoicePill(text = title, selected = value == selected, onClick = { onSelect(value) })
         }
     }
 }
@@ -493,14 +487,21 @@ private fun SeatRow(
             // вверх», — то есть форму значка вместо действия. Номер места в подписи стоит
             // затем, что подряд идут шестнадцать одинаковых пар, и «Вверх» без номера
             // не говорит, что именно поедет.
-            TextButton(
+            // Круг 32 dp с волосяным контуром — тот же знак в строке списка, что «+» и «−»
+            // в клубе, и ровно так он нарисован в макете 12. Ширина задана явно: без неё
+            // `ButtonDefaults.MinWidth` растянул бы стрелку в пилюлю на 58 dp.
+            MafiaOutlinedButton(
+                text = "▲",
                 onClick = onMoveUp,
-                modifier = Modifier.semantics { contentDescription = "Место $seatNo выше" },
-            ) { Text("▲") }
-            TextButton(
+                size = MafiaButtonSize.XS,
+                modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Место $seatNo выше" },
+            )
+            MafiaOutlinedButton(
+                text = "▼",
                 onClick = onMoveDown,
-                modifier = Modifier.semantics { contentDescription = "Место $seatNo ниже" },
-            ) { Text("▼") }
+                size = MafiaButtonSize.XS,
+                modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Место $seatNo ниже" },
+            )
         }
     }
 }

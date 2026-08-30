@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +28,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.archive.plural
+import me.strlnkv.mafia.app.common.ChoicePill
+import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -89,20 +91,15 @@ fun ClubScreen(
             )
             // Пустому клубу править нечего, и переключатель там был бы дверью в пустую комнату.
             if (state.players.isNotEmpty()) {
-                TextButton(onClick = { editing = !editing }) {
-                    Text(
-                        text = ListRow.modeLabel(editing),
-                        style = MafiaType.body,
-                        color = LocalMafiaColors.current.text,
-                    )
-                }
+                ListModeButton(editing = editing, onClick = { editing = !editing })
             }
         }
 
-        Button(
+        MafiaButton(
+            text = "Добавить игрока",
             onClick = { adding = true },
             modifier = Modifier.padding(top = 24.dp),
-        ) { Text("Добавить игрока") }
+        )
 
         state.error?.let { message ->
             Text(
@@ -422,8 +419,16 @@ private fun PlayerCard(
                 )
             }
         },
+        // «Готово» — главное действие карточки, и залитая на ней ровно одна. «Отмена»
+        // осталась текстовой: §4 называет отмену в диалоге единственным местом, где
+        // текстовый стиль законен, и это оно.
         confirmButton = {
-            TextButton(onClick = { onConfirm(draft) }, enabled = isReady(draft)) { Text("Готово") }
+            MafiaButton(
+                text = "Готово",
+                onClick = { onConfirm(draft) },
+                enabled = isReady(draft),
+                size = MafiaButtonSize.S,
+            )
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
@@ -446,14 +451,17 @@ private fun GenderChoice(gender: Gender?, onChange: (Gender?) -> Unit, modifier:
     }
 }
 
+/**
+ * Род — выбор, а не действие, и заливки он не получает: залитой в карточке одна, «Готово».
+ * Пока выбранный род был залитой кнопкой, на одной поверхности стояло две (§4).
+ */
 @Composable
 private fun GenderButton(label: String, value: Gender, chosen: Gender?, onChange: (Gender?) -> Unit) {
     // Повторный тап по выбранному снимает выбор: промах пальцем не должен оставлять
     // на человеке род, которого у него не спрашивали.
-    val onClick = { onChange(if (chosen == value) null else value) }
-    if (chosen == value) {
-        Button(onClick = onClick) { Text(label) }
-    } else {
-        OutlinedButton(onClick = onClick) { Text(label) }
-    }
+    ChoicePill(
+        text = label,
+        selected = chosen == value,
+        onClick = { onChange(if (chosen == value) null else value) },
+    )
 }
