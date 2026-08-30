@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
@@ -182,6 +184,15 @@ private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
                 onChange(position)
             },
             valueRange = MIN_GAME_BRIGHTNESS..MAX_GAME_BRIGHTNESS,
+            // Шаг остаётся, отметки уходят. Material рисует точку на каждый шаг и обе
+            // границы — при шаге в 5 % между 10 и 100 это девятнадцать точек по 4 dp
+            // на полосе шириной с экран: пунктир, а не шкала. Сказать они могут только
+            // то, что уже сказано числом справа, а стоят девятнадцать пятен костяного
+            // цвета на экране со считанным световым бюджетом (§1).
+            colors = SliderDefaults.colors(
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
+            ),
             steps = GAME_BRIGHTNESS_STEPS,
         )
     }
