@@ -157,6 +157,16 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .row:last-child{border-bottom:none;}
 .row:has(+ .scroll-hint){border-bottom:none;}
 /* плавающая кнопка — только на экранах при свете, без тени */
+.strow{display:flex;align-items:center;gap:4px;padding:9px 0;border-bottom:1px solid var(--hairline);}
+.strow:last-child{border-bottom:none;}
+.stname{flex:1;min-width:0;}
+.stname .nm{font-size:13px;line-height:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.stname .rl{font-size:11px;line-height:14px;font-weight:500;color:var(--inert);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+.stfig{font-family:var(--mono);font-size:14px;line-height:18px;font-variant-numeric:tabular-nums;text-align:right;flex:0 0 auto;}
+.stc{width:32px;}.str{width:42px;}
+.sthead{display:flex;align-items:center;gap:4px;padding-bottom:6px;border-bottom:1px solid var(--hairline);}
+.sthead span{font-size:11px;line-height:14px;font-weight:500;color:var(--inert);text-align:right;flex:0 0 auto;}
+.sthead .h1{flex:1;text-align:left;}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .mcard{border:1px solid var(--outline);border-radius:16px;padding:13px 14px;height:96px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;}
 .mcard .n{font-family:var(--mono);font-size:26px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--dim);}
@@ -263,6 +273,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <div class="rail-head later">Память</div>
   <a class="cue" href="#arhiv"><span class="n">14</span>Архив</a>
   <a class="cue" href="#stat"><span class="n">15</span>Статистика</a>
+  <a class="cue" href="#statempty"><span class="n">15b</span>Считать нечего</a>
   <a class="cue" href="#card"><span class="n">18</span>Карточка партии</a>
   <a class="cue" href="#redaktor"><span class="n">16</span>Редактор ролей</a>
 </nav>
@@ -271,11 +282,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
 <header class="top">
   <h1>Восемнадцать экранов</h1>
-  <p class="standfirst">Восемнадцать экранов в тридцати пяти состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
+  <p class="standfirst">Восемнадцать экранов в тридцати семи состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
   <div class="meta">
     <span>Макеты · 30.08.2026</span>
     <span>360 × 780 dp · поля 24</span>
-    <span>35 состояний · данные настоящие: стол на 10, ночь 2</span>
+    <span>37 состояний · данные настоящие: стол на 10, ночь 2</span>
   </div>
 </header>
 
@@ -301,12 +312,19 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           </div>
           <div class="spacer"></div>
           <div class="mgrid">
-            <div class="mcard"><div class="n">14</div><div><div class="t">01 · Главная</div>
-        <div class="d">Шесть клеток два на три, по центру экрана. <b>Действия — не отдельный блок под списком, а пятая и шестая клетки той же сетки</b>, и это снимает вопрос, который я не мог решить в предыдущих вариантах: чем заполнить сетку 2×3, если справочников всего четыре. Заполнять её нужно было тем, что и так есть.<br><br><b>Белая заливка ровно одна — «Продолжить партию».</b> Она несёт второй строкой, куда именно ведёт: «Ночь 2 · 10 игроков». Это единственная светящаяся вещь на экране, и по ней читается состояние приложения не читая: есть свет справа внизу — партия не закончена.<br><br>Числа в верхних четырёх клетках отвечают на «стоит ли туда идти» до того, как туда пошли: клуб на четырнадцать, две свои роли, тридцать одна партия за девять вечеров. Пилюля так не умела — она называлась и всё.<br><br><b>Сетка стоит по центру, а не прижата к верху.</b> Экран открывают при свете и двумя руками, спешить некуда, и центр — то место, куда взгляд приходит сам. Заодно это единственная раскладка, где важное не уезжает к краю: и «Новая партия», и «Продолжить» лежат в нижней трети, под большим пальцем, но заливка не оказывается на самом краю экрана.<br><br>Настройки — шестерёнка в шапке, <b>единственная иконка в приложении, стоящая вместо слова</b>. Остальные двенадцать системных знаков сопровождают текст, а не заменяют его.</div></div>
+            <div class="mcard"><div class="n">14</div><div><div class="t">Игроки клуба</div></div></div>
+            <div class="mcard"><div class="n">16 + 2</div><div><div class="t">Роли</div><div class="s">2 свои</div></div></div>
+            <div class="mcard"><div class="n">31</div><div><div class="t">Архив партий</div><div class="s">9 вечеров</div></div></div>
+            <div class="mcard"><div class="n">14</div><div><div class="t">Статистика</div></div></div>
+            <div class="mcard act"><div><div class="t">Новая партия</div></div></div>
+            <div class="mcard act fill"><div><div class="t">Продолжить партию</div><div class="s">Ночь 2 · 10 игроков</div></div></div>
+          </div>
+          <div class="spacer"></div>
+        </div>
       </div>
       <div class="cap">
         <div class="t">01 · Главная</div>
-        <div class="d">Было шесть одинаковых пилюль столбцом — самый безликий экран набора и при этом единственный, который открывают каждый раз. Разнообразие ему дало не украшение, а <b>разделение по весу</b>.<br><br><b>Два действия остались кнопками, четыре стали строками с числами.</b> «14», «16 + 2», «31» отвечают на вопрос «стоит ли туда идти» до того, как туда пошли: ведущий видит, что клуб пуст или что своих ролей стало две, не открывая ни того, ни другого. Пилюля этого сказать не могла — она умеет только называться.<br><br><b>Заливку получает то, что сейчас важнее.</b> Есть незаконченная партия — первична «Продолжить», и она несёт второй строкой, куда именно ведёт: «Ночь 2 · 10 игроков». Нет — первична «Новая партия» (макет 01b). Порядок кнопок не переставляется, меняется только вес: тот, кто вернулся посреди партии, ищет не то же, что тот, кто начинает вечер.<br><br>Два заголовка секций, «Справочники» и «Память», делят четыре строки по природе: первые две — то, что настраивают до игры, вторые — то, что смотрят после. Заголовки стоят 11 sp и почти ничего не светят, а список из шести пунктов превращают в два по два.<br><br><b>Настройки уехали из подвала в шапку и стали шестерёнкой.</b> Внизу они занимали целую строку ради того, чем пользуются раз в месяц; наверху это глиф 19 dp в кружке 36, и подвал исчез совсем. Слово тут не нужно: шестерёнка — один из немногих знаков, который выучен всеми и не требует подписи, и это единственная иконка в приложении, стоящая вместо слова.</div>
+        <div class="d">Шесть клеток два на три, по центру экрана. <b>Действия — не отдельный блок под списком, а пятая и шестая клетки той же сетки</b>, и это снимает вопрос, чем заполнить 2×3, если справочников всего четыре: заполнять её нужно тем, что и так есть.<br><br><b>Белая заливка ровно одна — «Продолжить партию».</b> Она несёт второй строкой, куда ведёт: «Ночь 2 · 10 игроков». По ней состояние приложения читается не читая: есть свет справа внизу — партия не закончена.<br><br>Числа в верхних четырёх клетках отвечают на «стоит ли туда идти» до того, как туда пошли. Пилюля так не умела — она называлась и всё.<br><br><b>Сетка стоит по центру.</b> Экран открывают при свете и двумя руками, спешить некуда. Заодно это единственная раскладка, где заливка лежит в нижней трети под большим пальцем, но не у самого края экрана.<br><br>Настройки — шестерёнка, <b>единственная иконка в приложении, стоящая вместо слова</b>.</div>
       </div>
     </div>
 
@@ -325,12 +343,18 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           </div>
           <div class="spacer"></div>
           <div class="mgrid">
-            <div class="mcard dead"><div class="n">—</div><div><div class="t">01b · Главная при первом запуске</div>
-        <div class="d">Ни одной партии, пустой клуб, нечего продолжать. Клетка «Продолжить партию» <b>не мертва, а отсутствует</b>: она ведёт в конкретную партию, и когда партии нет, обещать ей нечего. Освободившееся место забирает «Новая партия» — она занимает всю нижнюю строку и остаётся единственной залитой.<br><br>Верхние четыре клетки <b>остаются на месте с прочерками</b>, и это не противоречие. Мёртвая клетка «Архив партий · после первой партии» рассказывает новому ведущему, что приложение хранит сыгранное; отсутствующая не рассказала бы ничего. <b>Правило: пропадает то, что ведёт в конкретный объект; остаётся то, что называет возможность.</b><br><br>«Роли» живыми остаются сразу: шестнадцать встроенных есть с первого запуска, и посмотреть их можно до того, как заведён хоть один игрок.</div></div>
+            <div class="mcard dead"><div class="n">—</div><div><div class="t">Игроки клуба</div><div class="s">Пока никого</div></div></div>
+            <div class="mcard"><div class="n">16</div><div><div class="t">Роли</div></div></div>
+            <div class="mcard dead"><div class="n">—</div><div><div class="t">Архив партий</div><div class="s">После первой партии</div></div></div>
+            <div class="mcard dead"><div class="n">—</div><div><div class="t">Статистика</div></div></div>
+            <div class="mcard act fill wide"><div><div class="t">Новая партия</div></div></div>
+          </div>
+          <div class="spacer"></div>
+        </div>
       </div>
       <div class="cap">
         <div class="t">01b · Главная при первом запуске</div>
-        <div class="d">Ни одной партии, пустой клуб, нечего продолжать. <b>Кнопки «Продолжить партию» здесь нет вовсе</b> — не мёртвая, а отсутствующая: она ведёт в конкретную партию, и когда партии нет, ей нечего обещать.<br><br>А вот строки справочников и памяти <b>остаются на месте с прочерками</b>, и это не противоречие. Мёртвая строка «Архив партий · появится после первой партии» рассказывает новому ведущему, что приложение хранит сыгранное; отсутствующая строка не рассказала бы ничего. <b>Правило: пропадает то, что ведёт в конкретный объект; остаётся то, что называет возможность.</b><br><br>«Новая партия» — единственная живая кнопка и потому единственная залитая. Стрелок и подпрыгиваний к ней нет: на экране больше нечего нажать, и это уже указание.</div>
+        <div class="d">Ни одной партии, пустой клуб, нечего продолжать. Клетка «Продолжить партию» <b>не мертва, а отсутствует</b>: она ведёт в конкретную партию, и когда партии нет, обещать ей нечего. Место забирает «Новая партия» — занимает всю нижнюю строку и остаётся единственной залитой.<br><br>Верхние четыре <b>остаются с прочерками</b>. Мёртвая клетка «Архив партий · после первой партии» рассказывает новичку, что приложение хранит сыгранное; отсутствующая не рассказала бы ничего. <b>Правило: пропадает то, что ведёт в конкретный объект; остаётся то, что называет возможность.</b></div>
       </div>
     </div>
 
@@ -1480,7 +1504,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
     </div>
 
-<!-- 15 Статистика -->
+    <!-- 15 Статистика -->
     <div class="plate" id="stat">
       <div class="phone">
         <div class="status"><span>23:04</span><span>Мафия</span></div>
@@ -1490,34 +1514,78 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <span style="font-size:20px;color:var(--dim)">←</span>
             <span style="font-size:22px;font-weight:600">Статистика</span>
           </div>
-          <div style="height:14px"></div>
-          <div class="seg"><div class="on">По игрокам</div><div>По ролям</div></div>
+          <div class="l-t" style="margin-top:7px">в счёт: <span class="mono">31</span> партия из <span class="mono">33</span> · одна не закрыта · одна не читается</div>
           <div style="height:16px"></div>
           <div style="overflow:hidden;position:relative;flex:1">
             <div class="sechead" style="margin-bottom:2px">Давно не звали</div>
-            <div class="row" style="padding:10px 0"><span class="grow b-t">Наташа</span><span class="l-t">7 недель</span></div>
-            <div class="row" style="padding:10px 0"><span class="grow b-t">Максим</span><span class="l-t">5 недель</span></div>
-            <div class="row" style="padding:10px 0"><span class="grow b-t">Света</span><span class="l-t">месяц</span></div>
-            <div class="sechead" style="margin:18px 0 6px">Все · 14 человек</div>
-            <div style="display:flex;gap:8px;align-items:center;padding-bottom:7px;border-bottom:1px solid var(--hairline)">
-              <span class="m-t" style="flex:1;letter-spacing:.12em;text-transform:uppercase">Игрок</span>
-              <span class="m-t" style="width:30px;text-align:right;letter-spacing:.1em">ИГР</span>
-              <span style="width:42px;text-align:right"><svg width="9" height="9" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span>
-              <span style="width:42px;text-align:right"><svg width="9" height="9" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span>
-            </div>
-            <div class="row" style="padding:10px 0;gap:8px"><span class="grow b-t">Кирилл</span><span class="mono" style="width:30px;text-align:right;font-size:15px;color:var(--dim)">31</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">48 %</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--bone)">67 %</span></div>
-            <div class="row" style="padding:10px 0;gap:8px"><span class="grow b-t">Олег</span><span class="mono" style="width:30px;text-align:right;font-size:15px;color:var(--dim)">26</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">51 %</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">39 %</span></div>
-            <div class="row" style="padding:10px 0;gap:8px"><span class="grow b-t">Глеб</span><span class="mono" style="width:30px;text-align:right;font-size:15px;color:var(--dim)">22</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">41 %</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">55 %</span></div>
-            <div class="row" style="padding:10px 0;gap:8px"><span class="grow b-t">Аня</span><span class="mono" style="width:30px;text-align:right;font-size:15px;color:var(--dim)">18</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--bone)">68 %</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">33 %</span></div>
-            <div class="row" style="padding:10px 0;gap:8px"><span class="grow b-t">Марк</span><span class="mono" style="width:30px;text-align:right;font-size:15px;color:var(--dim)">15</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">60 %</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">60 %</span></div>
-            <div class="row" style="padding:10px 0;gap:8px"><span class="grow b-t">Настя</span><span class="mono" style="width:30px;text-align:right;font-size:15px;color:var(--dim)">12</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">50 %</span><span class="mono" style="width:42px;text-align:right;font-size:15px;color:var(--dim)">50 %</span></div>
+            <div class="row" style="padding:9px 0"><span class="grow b-t" style="font-size:15px">Наташа</span><span class="l-t">7 недель</span></div>
+            <div class="row" style="padding:9px 0"><span class="grow b-t" style="font-size:15px">Максим</span><span class="l-t">5 недель</span></div>
+            <div class="row" style="padding:9px 0"><span class="grow b-t" style="font-size:15px">Лена</span><span class="l-t">месяц</span></div>
+            <div style="height:10px"></div>
+            <div class="sthead"><span class="h1">игрок</span><span class="stc">партий</span><span class="stc">побед</span><span class="str"><span style="color:#FF7A5C">●</span></span><span class="str"><span style="color:#3FA9C9">◆</span></span><span class="str"><span style="color:#F2D98C">▲</span></span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Кирилл</div><div class="rl">мирный 12 · мафия 8 · дон 6</div></div><span class="stfig stc" style="color:var(--dim)">31</span><span class="stfig stc" style="color:var(--dim)">15</span><span class="stfig str" style="color:var(--dim)">48 %</span><span class="stfig str" style="color:var(--bone)">67 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Олег</div><div class="rl">мирный 14 · шериф 5</div></div><span class="stfig stc" style="color:var(--dim)">26</span><span class="stfig stc" style="color:var(--dim)">13</span><span class="stfig str" style="color:var(--dim)">51 %</span><span class="stfig str" style="color:var(--dim)">39 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Глеб</div><div class="rl">мафия 9 · мирный 8</div></div><span class="stfig stc" style="color:var(--dim)">22</span><span class="stfig stc" style="color:var(--dim)">9</span><span class="stfig str" style="color:var(--dim)">41 %</span><span class="stfig str" style="color:var(--dim)">55 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Аня</div><div class="rl">шериф 7 · мирная 6</div></div><span class="stfig stc" style="color:var(--dim)">18</span><span class="stfig stc" style="color:var(--dim)">11</span><span class="stfig str" style="color:var(--bone)">68 %</span><span class="stfig str" style="color:var(--dim)">33 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Марк</div><div class="rl">мирный 9 · доктор 4</div></div><span class="stfig stc" style="color:var(--dim)">15</span><span class="stfig stc" style="color:var(--dim)">9</span><span class="stfig str" style="color:var(--dim)">60 %</span><span class="stfig str" style="color:var(--dim)">60 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Настя</div><div class="rl">мирная 8 · доктор 3</div></div><span class="stfig stc" style="color:var(--dim)">12</span><span class="stfig stc" style="color:var(--dim)">4</span><span class="stfig str" style="color:var(--bone)">20 %</span><span class="stfig str" style="color:var(--dim)">50 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Лена</div><div class="rl">мирная 5 · маньяк 2</div></div><span class="stfig stc" style="color:var(--dim)">7</span><span class="stfig stc" style="color:var(--dim)">3</span><span class="stfig str" style="color:var(--dim)">40 %</span><span class="stfig str" style="color:var(--inert)">—</span><span class="stfig str" style="color:var(--dim)">50 %</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--dim)">Света</div><div class="rl">отставлена · мирная 6</div></div><span class="stfig stc" style="color:var(--dim)">9</span><span class="stfig stc" style="color:var(--dim)">5</span><span class="stfig str" style="color:var(--dim)">55 %</span><span class="stfig str" style="color:var(--dim)">50 %</span><span class="stfig str" style="color:var(--inert)">—</span></div>
+            <div class="strow"><div class="stname"><div class="nm" style="color:var(--bone)">Дима</div></div><span class="stfig stc" style="color:var(--inert)">—</span><span class="stfig stc" style="color:var(--inert)">—</span><span class="stfig str" style="color:var(--inert)">—</span><span class="stfig str" style="color:var(--inert)">—</span><span class="stfig str" style="color:var(--inert)">—</span></div>
             <div class="scroll-hint"></div>
           </div>
         </div>
       </div>
       <div class="cap">
         <div class="t">15 · Статистика</div>
-        <div class="d"><b>Экран отвечал не на тот вопрос.</b> Винрейт за красных и за чёрных — метрика игрока: она интересна тому, кто играет. Ведущему нужно другое, и первым — <b>кого звать в следующий раз</b>. Поэтому сверху секция «Давно не звали»: три человека, у которых партии есть, а последняя была давно. Это единственная строчка на экране, по которой можно что-то сделать, и она стоит первой.<br><br>Таблица осталась, но переехала вниз и потеряла слова в заголовках: вместо «Крас» и «Чёрн» — <b>фракционные знаки</b>. Дневной экран, цвет здесь ничего не стоит, а два значка объясняют колонки быстрее двух сокращений и совпадают с тем, что ведущий видит на плитках весь вечер.<br><br><b>Светлота выделяет выброс, а не значение.</b> У Кирилла 67 % за чёрных и у Ани 68 % за красных подняты до <code>text</code>, остальное живёт на <code>textDim</code>. Не «хорошо/плохо», а «посмотри сюда»: игрок, который слишком уверенно берёт одну сторону, — повод не позвать его в ту же роль, а не повод для награды.<br><br>Полосок и диаграмм нет: на четырнадцати строках они врут больше, чем показывают. Всё числовое — Plex Mono с табличными цифрами, выравнивание по правому краю.</div>
+        <div class="d"><b>Шапка называет то, что не посчитано, и это важнее самой таблицы.</b> «В счёт: 31 партия из 33 · одна не закрыта · одна не читается». Без неё число в колонке невозможно объяснить: у ведущего может оказаться десять незакрытых партий из четырнадцати, и тогда в счёт идёт меньше трети. Молчащая шапка превратила бы честный подсчёт в необъяснимый.<br><br><b>Прочерк — не ноль.</b> У Лены прочерк за чёрных: она за них не играла, и «0 %» был бы обвинением в том, чего не было. У Димы прочерки везде — он в клубе есть, партий за ним нет, и строка честно молчит вместо того, чтобы исчезнуть.<br><br><b>Светлота выделяет выброс, а не хороший процент, и порог симметричен.</b> Ярче стоят 67 % Кирилла за чёрных, 68 % Ани за красных — <b>и 20 % Насти</b>. Перекос вниз интересен ровно так же: это не «плохой игрок», а «не ставь его туда третий раз подряд». Считается от <code>|winRate − 0.5| ≥ 0.15</code> и не меньше трёх партий за сторону, поэтому 100 % после одной партии ярким не станет — самая обидная ложь, которую этот экран умеет сказать.<br><br><b>Света отставлена:</b> имя приглушено, строка на месте — её партии никуда не делись. В «Давно не звали» её нет: звать некуда.<br><br>Вторая строка под именем — частота ролей по убыванию. Она отвечает на «кем его обычно ставят», а это половина вопроса «кого звать сегодня чёрным». Имя роли берётся из самой свежей партии, где человек её играл: роль могли переименовать, и старое имя было бы именем, которого сегодня нет.</div>
+      </div>
+    </div>
+
+    <!-- 15b Статистика — считать нечего -->
+    <div class="plate" id="statempty">
+      <div class="phone">
+        <div class="status"><span>23:04</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Статистика</span>
+          </div>
+          <div class="l-t" style="margin-top:7px">в счёт: <span class="mono">0</span> партий из <span class="mono">14</span> · <span class="mono">14</span> не закрыты</div>
+          <div class="empty">
+            <div class="q-t" style="color:var(--bone)">Считать пока нечего</div>
+            <div style="height:10px"></div>
+            <div class="b-t" style="color:var(--dim);max-width:270px">В счёт идут только доигранные партии: у незакрытой нет победителя, и записать её кому-то в победу или в поражение было бы выдумкой.</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">15b · Считать пока нечего</div>
+        <div class="d">Клуб есть, партии есть, а посчитать нечего: все они не закрыты. <b>Это не редкий случай, а нормальный вечер</b> — партию бросают на середине чаще, чем доигрывают.<br><br>Таблица из прочерков была бы хуже: она выглядела бы как посчитанный ноль. Экран объясняет причину и <b>оставляет шапку со счётом</b> — «0 партий из 14 · 14 не закрыты», — чтобы ведущий видел, что приложение не потеряло его вечера, а просто не может записать победу тому, у кого её не было.<br><br>Текст взят из кода дословно. Он длиннее, чем принято для пустого состояния, и это верно: короткое «нет данных» оставило бы человека в уверенности, что приложение сломалось.</div>
+      </div>
+    </div>
+
+    <!-- 15c Статистика — клуба нет -->
+    <div class="plate" id="statnoclub">
+      <div class="phone">
+        <div class="status"><span>20:11</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Статистика</span>
+          </div>
+          <div class="empty">
+            <div class="q-t" style="color:var(--bone)">В клубе пока нет игроков</div>
+            <div style="height:10px"></div>
+            <div class="b-t" style="color:var(--dim);max-width:270px">Статистика считается по игрокам клуба — заведите их на экране «Игроки».</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">15c · В клубе пока нет игроков</div>
+        <div class="d">Состояние, до которого <b>в норме не дойти</b>: на главном экране клетка «Статистика» мертва, пока считать не по кому. Экран всё равно нарисован — попасть сюда можно из глубины, а тупик без объяснения хуже лишнего экрана.<br><br>Подсказка называет <b>причину и следующий шаг одним предложением</b>. Пустое состояние, которое только сообщает о пустоте, заставляет догадываться, куда идти.</div>
       </div>
     </div>
 
