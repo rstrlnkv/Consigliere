@@ -1,4 +1,4 @@
-<title>Пульт ведущего — шестнадцать экранов</title>
+<title>Пульт ведущего — восемнадцать экранов</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -118,6 +118,13 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .tile.v.busy{border-color:var(--hairline);}
 .tile.v.busy .sn,.tile.v.busy .nm{color:var(--inert);}
 .tile.sel .note{color:var(--ground);opacity:.55;}
+.tilewrap{position:relative;}
+.rolepill{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 6px);white-space:nowrap;background:var(--ground);border:1px solid var(--outline);border-radius:999px;padding:5px 12px;font-size:13px;line-height:16px;font-weight:600;z-index:2;}
+.hint{display:flex;align-items:center;gap:9px;border:1px dashed var(--hairline);border-radius:14px;padding:10px 13px;}
+.hint .g{font-size:15px;color:var(--inert);}
+.hint .t{font-size:13px;line-height:17px;color:var(--dim);}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:40px;}
+.ph-r.gone{text-decoration:line-through;opacity:.24;}
 
 /* стопка реплик */
 .tlwrap{position:relative;margin:0 -24px;flex:0 0 auto;}
@@ -227,6 +234,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <a class="cue" href="#klub"><span class="n">02</span>Клуб игроков</a>
   <a class="cue" href="#stol"><span class="n">03</span>Настройка стола</a>
   <a class="cue" href="#rassadka"><span class="n">04</span>Рассадка · стол</a>
+  <a class="cue" href="#settings"><span class="n">17</span>Настройки</a>
   <div class="rail-head later">Партия</div>
   <a class="cue" href="#deal"><span class="n">05</span>Раздача ролей</a>
   <a class="cue" href="#faction"><span class="n">06</span>Ночь · фракция</a>
@@ -240,18 +248,19 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <div class="rail-head later">Память</div>
   <a class="cue" href="#arhiv"><span class="n">14</span>Архив</a>
   <a class="cue" href="#stat"><span class="n">15</span>Статистика</a>
+  <a class="cue" href="#card"><span class="n">18</span>Карточка партии</a>
   <a class="cue" href="#redaktor"><span class="n">16</span>Редактор ролей</a>
 </nav>
 
 <main>
 
 <header class="top">
-  <h1>Шестнадцать экранов</h1>
-  <p class="standfirst">Шестнадцать экранов в двадцати семи состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
+  <h1>Восемнадцать экранов</h1>
+  <p class="standfirst">Восемнадцать экранов в тридцати двух состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
   <div class="meta">
     <span>Макеты · 30.08.2026</span>
     <span>360 × 780 dp · поля 24</span>
-    <span>27 состояний · данные настоящие: стол на 10, ночь 2</span>
+    <span>32 состояния · данные настоящие: стол на 10, ночь 2</span>
   </div>
 </header>
 
@@ -325,6 +334,30 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       <div class="cap">
         <div class="t">02 · Игроки клуба</div>
         <div class="d">Намеренно скучный экран. Штатный список M3, штатное меню в строке. Единственная своя деталь — <b>вторая строка моноширинной</b>: числа партий выстраиваются в колонку, и ведущий видит клуб как таблицу, не читая её.<br><br>Добавление ушло в <b>плавающую кнопку</b>: поле ввода наверху занимало место постоянно ради действия, которое случается раз в вечер, и отодвигало список — то, ради чего экран открывают. FAB размера M (56 dp, скругление 16) — <b>единственный плавающий элемент во всём приложении, и только здесь.</b> Тень у него нулевая: в Material тень рисуется осветлением подложки, а это налог на свет. Держится он на заливке и форме, и может себе это позволить — экран открывают до того, как погасят лампы.</div>
+      </div>
+    </div>
+
+    <!-- 02z Клуб — первый запуск -->
+    <div class="plate" id="klubempty">
+      <div class="phone">
+        <div class="status"><span>20:12</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Игроки клуба</span>
+          </div>
+          <div class="empty">
+            <div class="q-t" style="color:var(--bone)">Пока никого</div>
+            <div style="height:10px"></div>
+            <div class="b-t" style="color:var(--dim);max-width:240px">Заведи тех, кто играет у тебя за столом. Один раз — дальше они будут в каждой партии.</div>
+          </div>
+        </div>
+        <div class="fab">+</div>
+      </div>
+      <div class="cap">
+        <div class="t">02z · Клуб при первом запуске</div>
+        <div class="d">Первое, что видит новый ведущий, и до сих пор не нарисованное ни разу. Две строки: что здесь пусто и <b>зачем это заполнять</b>. Вторая важнее — «Пока никого» без неё оставляет человека гадать, обязателен ли клуб (нет, игроков можно завести прямо на рассадке).<br><br>Плавающая кнопка остаётся на месте и <b>не подсвечивается</b>: подпрыгивающая стрелка к единственному действию — тот самый онбординг, который раздражает со второго запуска. Пустой экран уже указывает на неё тем, что больше указывать не на что.<br><br><b>Архив и статистика пустого состояния не получают вовсе.</b> Их кнопки на главном мертвы, пока нечего показывать, и это дешевле: экран, куда нельзя попасть, не нужно рисовать. Правило общее — <b>пустой экран рисуется только там, куда можно прийти намеренно.</b></div>
       </div>
     </div>
 
@@ -586,6 +619,38 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
     </div>
 
+    <!-- 17 Настройки -->
+    <div class="plate" id="settings">
+      <div class="phone">
+        <div class="status"><span>21:38</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Настройки</span>
+          </div>
+          <div style="height:16px"></div>
+          <div style="overflow:hidden;position:relative;flex:1">
+            <div class="sechead" style="margin-bottom:2px">Экран в партии</div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Не гасить экран</div><div class="sub">Партия идёт полчаса</div></div><div class="sw on"></div></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Яркость в партии</div><div class="sub">Ниже системной на 40 %</div></div><span class="mono" style="font-size:17px">40 %</span></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Крупный шрифт системы</div><div class="sub">Выше 130 % ночной мастер не помещается</div></div><div class="sw"></div></div>
+            <div class="sechead" style="margin:16px 0 2px">Умолчания стола</div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Раздача</div><div class="sub">Приложение раздаёт</div></div><span class="inertc">›</span></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Форма стола</div><div class="sub">Длинный, с торцами</div></div><span class="inertc">›</span></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Звук</div><div class="sub">Телефон ведущего — подсказка столу</div></div><div class="sw"></div></div>
+            <div class="sechead" style="margin:16px 0 2px">Приложение</div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">О приложении</div><div class="sub">Версия 1.0</div></div><span class="inertc">›</span></div>
+            <div class="scroll-hint"></div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">17 · Настройки</div>
+        <div class="d">Кнопка на главном экране была с самого начала, экрана за ней не было. Четыре строки из шести решают одно и то же — <b>что происходит со светом</b>.<br><br><b>«Яркость в партии» — самая ценная настройка приложения, и она не про палитру.</b> §9 направления прямо говорит: понижение <code>screenBrightness</code> при входе в партию «может дать этому брифу больше, чем любое решение о палитре». Сорок процентов — умолчание, ручка у ведущего, потому что комнаты разные: свечи и потолочная лампа различаются вдвое.<br><br><b>«Крупный шрифт системы» — тот самый объявленный предел.</b> Реплика 34 sp в закреплённом слоте 76 dp при масштабе выше 130 % не помещается, и вместо тихой обрезки приложение говорит об этом вслух здесь, один раз. Переключатель не отключает системный масштаб — он разрешает мастеру ночи его игнорировать, оставляя всё остальное приложение масштабируемым.<br><br>Звук выключен по умолчанию и подписан причиной: звук из телефона ведущего — подсказка столу. Настройка есть, потому что решать за ведущего нельзя, но умолчание — предположение спеки.</div>
+      </div>
+    </div>
+
   </div>
 
   <div class="callout">
@@ -709,6 +774,121 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       <div class="cap">
         <div class="t">06 · Мастер ночи — коллективный шаг</div>
         <div class="d"><b>Плитки прижаты к низу, стопка реплик легла горизонтально наверх.</b> Причина физическая: большой палец достаёт нижнюю треть экрана не сгибаясь, а верхнюю — только перехватом телефона. Раньше сетка висела в середине ради левого жёлоба, который забирал 56 dp ширины у реплики 34 sp. Теперь жёлоба нет, реплика получила все 312 dp.<br><br><b>Порядок пробуждения наверху — не лента, а колонки фаз:</b> заголовок фазы, под ним её роли вертикально. Плоский список из шести имён отвечал только на «где я сейчас»; колонки отвечают ещё и на «что вообще будет этой ночью» — ведущий видит форму ночи целиком, не листая.<br><br>Фазы не придуманы: они <b>уже лежат в движке</b>. В <code>RoleCatalog</code> у <code>wakeOrder</code> десятки задают группу, а единицы — порядок внутри неё: 10 — путана, 20–24 — чёрные, 30 — нейтралы, 40–41 — проверки, 50–52 — защиты, 60 — стрелок. Заголовки колонок — это те же десятки, названные словами. Поэтому своя роль ведущего встаёт в правильную колонку сама, без отдельного поля в редакторе.<br><br>Личная проверка дона стоит в «Чёрных», а не в «Проверках», и это верно: у роли <code>wakeOrder = 21</code>, ведущий будит мафию и тут же спрашивает дона, не закрывая фракцию. Лента прокручивается и <b>уходит за правый край</b> — обрез сам сообщает, что фаз больше, чем видно.<br><br>Реплика читается как её произносят: <b>«Просыпается Мафия»</b>, а под ней действие — «Стреляет». Глагол пробуждения сверху и тише, имя группы снизу и в полный вес: ведущий поднимает глаза на середине фразы и должен поймать именно имя.<br><br><b>Вертикальный ритм собран из двух зазоров, а не из семи.</b> Внутри группы «Просыпается / Мафия / Стреляет» — 8 dp, вокруг неё — 28. Раньше действие стояло вплотную к имени (зазор 0), а до вопроса было 16: группировка читалась наизнанку, три строки выглядели одним слипшимся куском с произвольным отступом снизу. Теперь глаз видит два объекта: реплику и вопрос.<br><br>Реплика, действие и вопрос сидят в <b>закреплённых слотах</b> — 76, 18 и 26 dp. Высота шапки не зависит от того, «Мафия» там или «Ясновидящий», поэтому сетка стоит на одном месте все шесть шагов ночи. Замеры: самый длинный вопрос «Кого проверяет?» — 166 dp при доступных 312, самое длинное слово реплики «Просыпается» — 227. Переносов не будет ни на одном шаге.<br><br>Пять вещей на экране, и это весь бюджет. <b>Подпись — фракция и действие, а не имя роли:</b> <code>NightPlanner</code> выбирает представителя по <code>wakeOrder</code>, и он не закреплён между ночами — реплика читалась бы «Дон просыпается» одну ночь и «Мафия просыпается» другую просто потому, что дон умер. Место 3 мертво: контура нет, диагональ, не нажимается. Место 6 выбрано — полная инверсия, 0 мс. <b>Управление шагом — M (56 dp), а не L (96):</b> 96 dp съедали высоту, которая нужнее сетке, а слепое попадание держится не высотой кнопки, а тем, что она прижата к нижнему краю и занимает две трети ширины. Сетка стоит прямо над кнопками — палец идёт от «Дальше» к плиткам и обратно по кратчайшему пути.</div>
+      </div>
+    </div>
+
+    <!-- 06p Долгое нажатие — роль в пилюле -->
+    <div class="plate" id="longpress">
+      <div class="phone">
+        <div class="status"><span>22:07</span><span>Ночь 2</span></div>
+        <div class="body">
+          <div style="height:10px"></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div style="height:28px"></div>
+          <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
+          <div class="subslot"><span class="act-l"><b>Стреляет</b> <span></span></span></div>
+          <div class="qslot"><div class="q-t">Кого стреляют?</div></div>
+          <div class="spacer"></div>
+          <div class="grid">
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">1</span><span class="nm">Аня</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">2</span><span class="nm">Кирилл</span><span class="actbar" style="background:#3FA9C9"></span></div>
+            <div class="tile dead"><span class="sn">3</span><span class="nm">Даша</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">4</span><span class="nm">Олег</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">5</span><span class="nm">Настя</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">6</span><span class="nm">Лена</span></div>
+            <div class="tilewrap"><span class="rolepill">Крёстный</span><div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">7</span><span class="nm">Глеб</span><span class="actbar" style="background:#3FA9C9"></span></div></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">8</span><span class="nm">Марк</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">9</span><span class="nm">Ира</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">10</span><span class="nm">Пётр</span><span class="actbar" style="background:#3FA9C9"></span></div>
+          </div>
+          <div style="height:20px"></div>
+          <div style="display:flex;gap:12px;padding-bottom:20px">
+            <button class="b o b-m" style="padding:0 20px">Доска</button>
+            <button class="b b-m" style="flex:1;padding:0">Дальше</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">06p · Долгое нажатие — точная роль</div>
+        <div class="d">Жест, который спека §4 называет «одним договором о приватности на всё приложение», и которого в макетах до сих пор не было ни разу. <b>Долгое нажатие на плитку — точная роль в пилюле над ней, исчезает при отпускании.</b> Тот же жест и та же гарантия, что при раздаче: 0 мс туда, 0 мс обратно, ноль кадров после отпускания.<br><br>Пилюля встаёт <b>над</b> плиткой, а не под и не поверх: под — она уедет за нижний край в четвёртом ряду, поверх — закроет цифру, ради которой её и открыли. У верхнего ряда пилюля переворачивается вниз, это единственное исключение.<br><br><b>Название роли на плитке при этом по-прежнему не печатается никогда.</b> Разница в том, что здесь ведущий держит палец и сам решил посмотреть, а печатное имя читалось бы через плечо соседа всё время партии. Жест — это согласие, надпись — нет.</div>
+      </div>
+    </div>
+
+    <!-- 06z Первая ночь — знакомство -->
+    <div class="plate" id="intro">
+      <div class="phone">
+        <div class="status"><span>21:58</span><span>Ночь 2</span></div>
+        <div class="body">
+          <div style="height:10px"></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div style="height:28px"></div>
+          <div class="cueslot"><div class="cue-do">Первая ночь</div><div class="cue-who">Знакомство</div></div>
+          <div class="subslot"><span class="act-l"><b>Убийств нет</b> <span>· план пуст</span></span></div>
+          <div class="qslot"><div class="q-t">Дай фракциям увидеть друг друга</div></div>
+          <div class="spacer"></div>
+          <div class="hint" style="margin-bottom:18px">
+            <span class="g">↓</span>
+            <span class="t">Смахни вниз — экран закроется ширмой. Отпусти её так же.</span>
+          </div>
+          <div class="grid">
+            <div class="tile"><span class="sn">1</span><span class="nm">Аня</span></div>
+            <div class="tile"><span class="sn">2</span><span class="nm">Кирилл</span></div>
+            <div class="tile"><span class="sn">3</span><span class="nm">Даша</span></div>
+            <div class="tile"><span class="sn">4</span><span class="nm">Олег</span></div>
+            <div class="tile"><span class="sn">5</span><span class="nm">Настя</span></div>
+            <div class="tile"><span class="sn">6</span><span class="nm">Лена</span></div>
+            <div class="tile"><span class="sn">7</span><span class="nm">Глеб</span></div>
+            <div class="tile"><span class="sn">8</span><span class="nm">Марк</span></div>
+            <div class="tile"><span class="sn">9</span><span class="nm">Ира</span></div>
+            <div class="tile"><span class="sn">10</span><span class="nm">Пётр</span></div>
+          </div>
+          <div style="height:20px"></div>
+          <div style="display:flex;gap:12px;padding-bottom:20px">
+            <button class="b o b-m" style="padding:0 20px">Доска</button>
+            <button class="b b-m" style="flex:1;padding:0">Закончить ночь</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">06z · Первая ночь — знакомство</div>
+        <div class="d">При <code>firstNightIsIntro</code> движок отдаёт <b>пустой план</b>: <code>NightPlanner.plan()</code> возвращает <code>emptyList()</code>, и мастеру нечего показывать. Экран не должен от этого исчезать — ведущий всё равно ведёт ночь, просто не вводит заявок.<br><br>Сетка остаётся на месте и <b>вся неактивна</b>: ни значков фракций, ни выбираемых плиток. Это и есть сообщение — «сегодня отсюда ничего не вводят». Пустой экран вместо сетки был бы хуже: ведущий бы решил, что приложение не поняло состав.<br><br>Лента фаз пуста по той же причине, и ни одна колонка не подсвечена. Кнопка сразу «Закончить ночь», а не «Дальше»: шагов нет, идти некуда.<br><br><b>Подсказка про ширму живёт здесь, и только здесь.</b> Ширма вызывается смахиванием вниз — жестом, а не кнопкой, потому что её жмут не глядя, когда кто-то идёт за спиной, а по кнопке в такой момент промахиваются. Жест недискаверабелен, и цену за это платят один раз: первая ночь первой партии показывает пунктирную подсказку, дальше никогда.</div>
+      </div>
+    </div>
+
+    <!-- 06e Поздняя ночь — живых трое -->
+    <div class="plate" id="late">
+      <div class="phone">
+        <div class="status"><span>23:14</span><span>Ночь 2</span></div>
+        <div class="body">
+          <div style="height:10px"></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div style="height:28px"></div>
+          <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
+          <div class="subslot"><span class="act-l"><b>Стреляет</b> <span></span></span></div>
+          <div class="qslot"><div class="q-t">Кого стреляют?</div></div>
+          <div class="spacer"></div>
+          <div class="grid">
+            <div class="tile dead"><span class="sn">1</span><span class="nm">Аня</span></div>
+            <div class="tile dead"><span class="sn">2</span><span class="nm">Кирилл</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">3</span><span class="nm">Даша</span></div>
+            <div class="tile dead"><span class="sn">4</span><span class="nm">Олег</span></div>
+            <div class="tile dead"><span class="sn">5</span><span class="nm">Настя</span></div>
+            <div class="tile dead"><span class="sn">6</span><span class="nm">Лена</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">7</span><span class="nm">Глеб</span><span class="actbar" style="background:#3FA9C9"></span></div>
+            <div class="tile dead"><span class="sn">8</span><span class="nm">Марк</span></div>
+            <div class="tile dead"><span class="sn">9</span><span class="nm">Ира</span></div>
+            <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">10</span><span class="nm">Пётр</span><span class="actbar" style="background:#3FA9C9"></span></div>
+          </div>
+          <div style="height:20px"></div>
+          <div style="display:flex;gap:12px;padding-bottom:20px">
+            <button class="b o b-m" style="padding:0 20px">Доска</button>
+            <button class="b b-m" style="flex:1;padding:0">Дальше</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">06e · Поздняя ночь — живых трое</div>
+        <div class="d">Состояние, которого я не показывал и которое случается в каждой партии: к четвёртой ночи сетка — это <b>семь дыр и три плитки</b>. Выглядит пусто, и первым желанием было бы сжать её до трёх целей.<br><br><b>Сжимать нельзя.</b> §4 направления называет это одной из пяти ловушек, видимых только в комнате: ведущий сорок минут учил, что место 9 внизу слева, и на четвёртую ночь нажимает не того человека. Дыры — не пустое место, а <b>карта памяти</b>: позиция живых не меняется от того, сколько их осталось.<br><br>Побочно этот экран объясняет, почему мёртвая плитка получает диагональ, а не просто гаснет. На семи подряд одна только приглушённая светлота читалась бы как «экран не догрузился»; диагональ говорит, что так и задумано.</div>
       </div>
     </div>
 
@@ -1306,11 +1486,56 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
     </div>
 
+    <!-- 18 Карточка партии -->
+    <div class="plate" id="card">
+      <div class="phone">
+        <div class="status"><span>23:04</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:20px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Партия 27.08</span>
+          </div>
+          <div style="height:12px"></div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <svg width="20" height="20" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
+            <span class="ans">Чёрные</span>
+            <span class="l-t" style="margin-left:auto">ночь <span class="mono">4</span> · <span class="mono">10</span> мест</span>
+          </div>
+          <div style="height:16px"></div>
+          <div style="overflow:hidden;position:relative;flex:1">
+            <div class="stage"><span class="dot done"></span>
+              <div class="stage-l">Ночь 1 · знакомство</div>
+              <div class="ent"><span class="ent-n">—</span><div><div class="ent-b">Убийств нет</div></div></div>
+            </div>
+            <div class="stage"><span class="dot done"></span>
+              <div class="stage-l">День 1</div>
+              <div class="ent"><span class="ent-n">5</span><div><div class="ent-a">Настя <span class="r">· мирная</span></div><div class="ent-b">уходит · <span class="t">4</span> голоса из <span class="t">10</span></div></div></div>
+            </div>
+            <div class="stage"><span class="dot done"></span>
+              <div class="stage-l">Ночь 2</div>
+              <div class="ent"><span class="ent-n">6</span><div><div class="ent-a">Лена <span class="r">· мирная</span></div><div class="ent-b">убита <b>мафией</b></div></div></div>
+              <div class="ent mute"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <span class="t">7</span> — мафии нет</div></div></div>
+            </div>
+            <div class="stage"><span class="dot"></span>
+              <div class="stage-l">День 2</div>
+              <div class="ent mute"><span class="ent-n">—</span><div><div class="ent-b">Город отказался голосовать · <span class="t">6</span> из <span class="t">9</span></div></div></div>
+            </div>
+            <div class="scroll-hint"></div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">18 · Карточка партии</div>
+        <div class="d">Тринадцатый экран продуктовой спеки, который я пропустил. Весь ход по фазам — и <b>единственное место в приложении, где плотность разрешена</b>: партию читают потом, наедине, при свете, и листать её по одному событию было бы мучением.<br><br>Взята <b>та же спина с точками</b>, что на доске. Там она показывала порядок разрешения внутри одной ночи, здесь — порядок фаз всей партии. Один приём на два экрана, и второй объясняет первый: ведущий уже видел эту форму, когда сводил ночь.<br><br>Строки — те же <code>.ent</code>, что в разборе: номер места, имя, роль, что случилось. <b>Роли показаны все</b>, потому что партия кончилась и скрывать нечего; полосы «роли открыты» здесь нет по той же причине.<br><br>Пустая точка у «Дня 2» означает, что фаза прошла без выбывших. Отказ города голосовать записан отдельным событием <code>VoteSkipped</code> и читается как отдельная строка — иначе его не отличить от «голосовали и никого не увели».</div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <div class="footer">
-  Шестнадцать экранов · фундамент отдельным документом · продуктовая спека §10, визуальное направление §3–6
+  Восемнадцать экранов · фундамент отдельным документом · продуктовая спека §10, визуальное направление §3–6
 </div>
 
 </main>
