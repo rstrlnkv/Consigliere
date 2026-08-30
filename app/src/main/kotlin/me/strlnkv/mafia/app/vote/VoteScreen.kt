@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,19 +25,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.GameScreenScale
+import me.strlnkv.mafia.app.common.GameTypeScale
+import me.strlnkv.mafia.app.common.LocalGameTypeScale
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.PinnedSlot
+import me.strlnkv.mafia.app.common.SHIELD_LABEL
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
+import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
+import me.strlnkv.mafia.app.common.gameSlotRefusal
+import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
+import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
+import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
@@ -83,6 +97,8 @@ fun VoteScreen(
     /** Отменить решённое голосование и пересчитать день заново. */
     onCancel: () -> Unit,
     onRaiseShield: () -> Unit,
+    /** Единственный выход из отказа по системному масштабу — снять его с игровых экранов. */
+    onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // `remember` без ключей — намеренно. Ключ (например, номер круга) пересоздал бы
@@ -98,121 +114,195 @@ fun VoteScreen(
     // ведущего к кругу. Держится до следующей попытки: круг от этого не меняется.
     var skipMissed: Int? by remember { mutableStateOf<Int?>(null) }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "День $day · голосование",
-                    style = MafiaType.label,
-                    color = LocalMafiaColors.current.textDim,
-                    modifier = Modifier.weight(1f),
-                )
-                ShieldButton(onRaise = onRaiseShield)
-            }
+    // Ширина и высота нужны раньше раскладки: по ним считается и шкала §7а, и лестница
+    // уступок. Меряется **весь экран**, а не остаток внутри полей, — той же величиной
+    // живёт мастер ночи, и разойтись этим двум нельзя: сетка у них общая.
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val available = maxHeight
+        val screenWidth = maxWidth
+        // Шкала — по **измеренной доступной высоте**, а не по модели устройства (§7а).
+        // Голосование её не выставляло вовсе: на экране 428 dp высотой плитка набирала
+        // имя пятнадцатым кеглем, хотя §7а ниже 640 требует тринадцатого. Провайдится
+        // на весь экран, включая листы: сетка внутри них та же самая.
+        val scale = GameTypeScale.forAvailableHeight(available)
+        CompositionLocalProvider(LocalGameTypeScale provides scale) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxSize().padding(VoteRhythm.SCREEN_PAD)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = VoteRhythm.dayLine(day),
+                            style = MafiaType.label,
+                            color = LocalMafiaColors.current.textDim,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ShieldButton(onRaise = onRaiseShield)
+                    }
 
-            when {
-                ui.finished -> Outcome(
-                    ui = ui,
-                    names = names,
-                    onCancel = onCancel,
-                    onContinue = onContinue,
-                )
-                ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
-                else -> Round(
+                    when {
+                        ui.finished -> Outcome(
+                            ui = ui,
+                            names = names,
+                            onCancel = onCancel,
+                            onContinue = onContinue,
+                        )
+                        ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
+                        else -> Round(
+                            day = day,
+                            ui = ui,
+                            players = players,
+                            available = available,
+                            screenWidth = screenWidth,
+                            onPick = { picking = it },
+                            onFinishRound = onFinishRound,
+                            skipMissed = skipMissed,
+                            onAskSkip = {
+                                skipMissed = null
+                                asking = true
+                            },
+                            onIgnoreScale = onIgnoreScale,
+                        )
+                    }
+                }
+
+            // Круг сменился и выбранный больше не выставлен — список закрывается сам.
+            val candidate = picking?.takeIf { !ui.finished && it in ui.standing }
+            if (candidate != null) {
+                VoterPicker(
+                    candidate = candidate,
                     ui = ui,
                     players = players,
-                    onPick = { picking = it },
-                    onFinishRound = onFinishRound,
-                    skipMissed = skipMissed,
-                    onAskSkip = {
-                        skipMissed = null
-                        asking = true
+                    names = names,
+                    available = available,
+                    screenWidth = screenWidth,
+                    onCancel = { picking = null },
+                    onConfirm = { voters ->
+                        onSetVoters(candidate, voters)
+                        picking = null
                     },
                 )
             }
-        }
 
-        // Круг сменился и выбранный больше не выставлен — список закрывается сам.
-        val candidate = picking?.takeIf { !ui.finished && it in ui.standing }
-        if (candidate != null) {
-            VoterPicker(
-                candidate = candidate,
-                ui = ui,
-                players = players,
-                names = names,
-                onCancel = { picking = null },
-                onConfirm = { voters ->
-                    onSetVoters(candidate, voters)
-                    picking = null
-                },
-            )
-        }
-
-        if (asking && !ui.finished) {
-            SkipPicker(
-                ui = ui,
-                players = players,
-                onCancel = { asking = false },
-                onConfirm = { voters ->
-                    // Не набралось — вопрос закрывается, круг остаётся ровно таким, каким был,
-                    // а экран объясняет, чего не хватило. Набралось — исход покажет `Outcome`.
-                    if (!onPutSkipToCity(voters)) skipMissed = voters.size
-                    asking = false
-                },
-            )
+            if (asking && !ui.finished) {
+                SkipPicker(
+                    ui = ui,
+                    players = players,
+                    available = available,
+                    screenWidth = screenWidth,
+                    onCancel = { asking = false },
+                    onConfirm = { voters ->
+                        // Не набралось — вопрос закрывается, круг остаётся ровно таким, каким был,
+                        // а экран объясняет, чего не хватило. Набралось — исход покажет `Outcome`.
+                        if (!onPutSkipToCity(voters)) skipMissed = voters.size
+                        asking = false
+                    },
+                )
+            }
+            }
         }
     }
 }
 
 @Composable
 private fun ColumnScope.Round(
+    day: Int,
     ui: VoteUiState,
     players: List<PlayerState>,
+    /** Высота **всего экрана**, а не остатка: ею же живёт лестница мастера ночи (§7а). */
+    available: Dp,
+    screenWidth: Dp,
     onPick: (SeatNo) -> Unit,
     onFinishRound: () -> Unit,
     skipMissed: Int?,
     onAskSkip: () -> Unit,
+    onIgnoreScale: () -> Unit,
 ) {
-    // Ширина нужна раньше раскладки: сколько рядов займёт строка, зависит от неё, а слоты
-    // обязаны быть посчитаны до того, как сетка встанет на своё место. `maxWidth` здесь —
-    // уже ширина за вычетом полей экрана: 312 dp на нарисованных 360.
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val seats = players.size
-        val title = VoteRhythm.title(ui.runoff, ui.standing.size)
-        val score = VoteRhythm.scoreLine(ui.votesCast, ui.alive.size, ui.remainingVoters.size)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val seats = players.size
+    // Ширина контента — та, на которой строки и рисуются: 312 dp на нарисованных 360.
+    // Сколько рядов займёт строка, зависит от неё, а слоты обязаны быть посчитаны до того,
+    // как сетка встанет на своё место.
+    val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
+    val title = VoteRhythm.title(ui.runoff, ui.standing.size)
+    val score = VoteRhythm.scoreLine(ui.votesCast, ui.alive.size, ui.remainingVoters.size)
 
-        // Пол в два ряда — из макета: заголовок стоит в слоте на две строки независимо
-        // от того, занял он одну или две. Рост сверх пола даёт замер: «Перестрелка ·
-        // выставлено 10» при крупном системном шрифте не помещается и в два.
-        val titleSlot = maxOf(
-            measuredRowsHeight(measurer, density, MafiaType.cue, rows = 2),
-            VoteRhythm.titleSlot(title, seats) { text ->
-                measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth)
-            },
-        )
-        val scoreSlot = VoteRhythm.scoreSlot(score, seats) { text ->
-            measuredTextHeight(measurer, density, VoteRhythm.scoreStyle, text, maxWidth)
+    val slots = roundSlots(measurer, density, day, title, score, seats, width, ui.skipOffered)
+    // Плитка голосования держит счёт, имя и подпись под ним — и просит 62.3 dp
+    // на компактной шкале при масштабе 1.0 против 48, которыми её ограничивал общий пол.
+    // Подпись резервируется всегда, а не когда она есть: номера голосующих появляются
+    // под именем с первой поднятой рукой.
+    val tile = rememberSeatTileContent(voting = true, note = true)
+    val ladder = VoteRhythm.roundLadder(slots)
+    val layout = VoteRhythm.layout(
+        available = available,
+        seats = seats,
+        screenWidth = screenWidth,
+        chrome = ladder.map { fit -> VoteRhythm.roundChrome(fit, slots) },
+        tileFloor = tile.floor,
+    )
+    val fit = ladder[layout.step]
+
+    // **Отказ показывается только когда виноват масштаб** — то же правило, что у мастера
+    // ночи. Тот же расчёт прогоняется на 1.0, и если без системного масштаба стол встаёт,
+    // кнопка «не масштабировать игровые экраны» действительно чинит экран. Если сетка
+    // зажата и без масштаба — виноват телефон, и врать ведущему кнопкой нельзя: он получит
+    // прокручиваемую сетку, а не отказ.
+    if (layout.strained) {
+        val plain = Density(density.density, fontScale = 1f)
+        val plainSlots = roundSlots(measurer, plain, day, title, score, seats, width, ui.skipOffered)
+        val plainTile = rememberSeatTileContent(voting = true, note = true, density = plain)
+        val plainStrained = VoteRhythm.layout(
+            available = available,
+            seats = seats,
+            screenWidth = screenWidth,
+            chrome = VoteRhythm.roundLadder(plainSlots).map { step -> VoteRhythm.roundChrome(step, plainSlots) },
+            tileFloor = plainTile.floor,
+        ).strained
+        if (!plainStrained) {
+            GameFontScaleRefusal(
+                title = "Голосование не помещается",
+                reason = gameSlotRefusal(
+                    listOf(
+                        PinnedSlot("заголовок", fit.titleSlot, slots.title),
+                        PinnedSlot("плитка места", SeatGridMetrics.FLOOR, tile.height),
+                    ),
+                ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
+                onIgnoreScale = onIgnoreScale,
+                modifier = Modifier.weight(1f),
+            )
+            return
         }
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
-            // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
-            // а если замер промахнулся, текст выйдет за него целым и видимым.
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = titleSlot)) {
-                Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
-            }
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = scoreSlot)) {
-                Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
-            }
-            // Слота под предупреждение здесь больше нет. Он держал строку «Голосов больше,
-            // чем игроков за столом», которую с этого экрана **нельзя получить**: голоса
-            // вводят поимённо, `castVote` отказывает не-живому и повторному, и сумма весов
-            // поданных не превосходит суммы весов живых по построению (доказано перебором
-            // всех раскладок в `VoteControllerTest`). Пустой слот стоил высоты на каждом
-            // голосовании ради сообщения, которого не бывает.
-            Spacer(Modifier.height(16.dp))
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
+        // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
+        // а если замер промахнулся, текст выйдет за него целым и видимым.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = fit.gapAboveTitle)
+                .heightIn(min = fit.titleSlot),
+        ) {
+            Text(text = title, style = LocalGameTypeScale.current.cue, color = LocalMafiaColors.current.text)
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = VoteRhythm.GAP_ABOVE_SCORE)
+                .heightIn(min = slots.score),
+        ) {
+            Text(
+                text = score,
+                style = VoteRhythm.scoreStyle(LocalGameTypeScale.current),
+                color = LocalMafiaColors.current.textDim,
+            )
+        }
+        // Слота под предупреждение «голосов больше, чем игроков за столом» здесь нет:
+        // с этого экрана его **нельзя получить**. Голоса вводят поимённо, `castVote`
+        // отказывает не-живому и повторному, и сумма весов поданных не превосходит суммы
+        // весов живых по построению (доказано перебором в `VoteControllerTest`).
+        Spacer(Modifier.height(fit.gapUnderHeader))
     }
 
     SeatGrid(
@@ -228,32 +318,203 @@ private fun ColumnScope.Round(
             )
         },
         onTap = onPick,
+        // Форма приходит посчитанной, а не выводится сеткой из отданной ей рамки: иначе
+        // день и ночь считали бы одну и ту же геометрию порознь и разошлись бы молча
+        // на одном и том же столе. `weight` при этом остаётся: он отдаёт сетке ровно
+        // тот остаток, который есть на самом деле, — и в зажатом случае сетка
+        // прокручивается, а кнопки круга остаются на экране.
         modifier = Modifier.weight(1f).fillMaxWidth(),
+        // Растушёвка нужна и тогда, когда резерв под строку промаха отдан лестницей,
+        // а строка висит: сетка на эти 52 dp ниже своего роста, и без растушёвки нижний
+        // ряд обрывается ровно так же, как при зажатой раскладке. Считает это экран,
+        // а не расчёт: расчёт знает про резерв, а про то, висит ли строка сейчас, — нет.
+        form = layout.grid.copy(
+            scrolls = layout.grid.scrolls || (skipMissed != null && !fit.reserveMissedSkip),
+        ),
     )
 
-    if (skipMissed != null) {
-        Text(
-            text = "Город не отказался голосовать: за пропуск $skipMissed из ${ui.alive.size}, нужно ${ui.skipNeeded}",
-            style = MafiaType.body,
-            color = LocalMafiaColors.current.warn,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+    // Место под строку промаха занято всегда — пока лестница не дошла до последней ступени
+    // и не отдала этот резерв. Отданный, он не двигает ни одного места: сетка стоит выше
+    // строки и прижата к верху своего места, поэтому она становится ниже и прокручивается,
+    // а плитки остаются там же, где были.
+    if (ui.skipOffered && fit.reserveMissedSkip) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = VoteRhythm.GAP_ABOVE_BUTTON)
+                .heightIn(min = slots.missedSkip),
+        ) {
+            MissedSkip(skipMissed = skipMissed, ui = ui)
+        }
+    } else if (ui.skipOffered && skipMissed != null) {
+        // Резерв отдан — значит и зазор над строкой берётся только вместе со строкой:
+        // пустой отступ стоил бы 8 dp круглые сутки ради строки, которой сейчас нет,
+        // и на 320 × 480 ровно этих восьми не хватало нижнему ряду сетки.
+        Box(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON)) {
+            MissedSkip(skipMissed = skipMissed, ui = ui)
+        }
     }
 
+    RoundButtons(
+        inRow = fit.buttonsInRow,
+        skipOffered = ui.skipOffered,
+        onFinishRound = onFinishRound,
+        onAskSkip = onAskSkip,
+    )
+}
+
+/** Чего не хватило городу в последней попытке отказаться. Пусто, пока попытки не было. */
+@Composable
+private fun MissedSkip(skipMissed: Int?, ui: VoteUiState) {
+    if (skipMissed == null) return
+    Text(
+        text = VoteRhythm.missedSkipLine(skipMissed, ui.alive.size, ui.skipNeeded),
+        style = MafiaType.body,
+        color = LocalMafiaColors.current.warn,
+    )
+}
+
+/**
+ * Кнопки круга: столбиком, как нарисовано, и в один ряд на последней ступени лестницы (§7а).
+ *
+ * Ряд — не новый вид кнопок: той же парой стоят «Отмена» и «Готово» на листе выбора
+ * и на отказе города. Ступень стоит ровно то, что стоит убранная строка, — 64 dp,
+ * и это больше, чем даёт вся остальная лестница круга.
+ */
+@Composable
+private fun RoundButtons(
+    inRow: Boolean,
+    skipOffered: Boolean,
+    onFinishRound: () -> Unit,
+    onAskSkip: () -> Unit,
+) {
+    if (skipOffered && inRow) {
+        RoundButtonsInRow(onFinishRound = onFinishRound, onAskSkip = onAskSkip)
+        return
+    }
     MafiaButton(
         text = "Подвести круг",
         onClick = onFinishRound,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON),
     )
-
-    // Кнопки нет вовсе, если стол правила не включал: ведущему нечего предлагать городу.
-    if (ui.skipOffered) {
+    // Кнопки отказа нет вовсе, если стол правила не включал: ведущему нечего предлагать городу.
+    if (skipOffered) {
         MafiaOutlinedButton(
             text = "Не голосовать",
             onClick = onAskSkip,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON),
         )
     }
+}
+
+/**
+ * Та же пара в один ряд — последняя ступень лестницы круга.
+ *
+ * Отдельной функцией, а не веткой внутри [RoundButtons]: главное действие на экране одно,
+ * и залитая кнопка у него одна (§4). Две залитых в одном теле — это ровно то, что ловит
+ * `ButtonRegistryTest`, и ловит правильно: читающему тело не видно, что они исключают
+ * друг друга.
+ */
+@Composable
+private fun RoundButtonsInRow(onFinishRound: () -> Unit, onAskSkip: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON)) {
+        // Три строки, а не одна: на половине ширины «Не голосовать» в строку не встаёт,
+        // и при `maxLines = 1` от подписи оставалось «Не» — обрезок молча, ровно тот,
+        // против которого написан §7. Кнопка держит рост минимумом и растёт с подписью;
+        // выросшую высоту берёт и расчёт ([VoteRhythm.buttonHeight]).
+        MafiaOutlinedButton(
+            text = "Не голосовать",
+            onClick = onAskSkip,
+            maxLines = 3,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(VoteRhythm.BUTTON_GAP))
+        MafiaButton(
+            text = "Подвести круг",
+            onClick = onFinishRound,
+            maxLines = 3,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/**
+ * Самая высокая подпись кнопки круга на ширине [width].
+ *
+ * Меряется **обе подписи**, а не та, что кажется длиннее: в ряду половинной ширины
+ * «Не голосовать» переносится на две строки, «Подвести круг» — тоже, и какая из них выше
+ * при этом системном масштабе, решает замер. Из ширины кнопки вычитаются её собственные
+ * поля: подпись живёт в них, а не во всей кнопке.
+ */
+@Composable
+private fun buttonLabel(measurer: TextMeasurer, density: Density, width: Dp): Dp {
+    val room = (width - MafiaButtonSize.M.padding * 2).coerceAtLeast(0.dp)
+    return listOf("Подвести круг", "Не голосовать").maxOf { label ->
+        measuredTextHeight(measurer, density, mafiaButtonTextStyle(MafiaButtonSize.M, filled = true), label, room)
+    }
+}
+
+/**
+ * Замеры шапки круга — все разом и по одному месту.
+ *
+ * Отдельной функцией потому, что считается дважды: раз при этом системном масштабе и раз
+ * при 1.0, чтобы отличить «виноват шрифт» от «виноват телефон». Два расчёта по одному
+ * коду — единственный способ не дать им разойтись.
+ */
+@Composable
+private fun roundSlots(
+    measurer: TextMeasurer,
+    density: Density,
+    day: Int,
+    title: String,
+    score: String,
+    seats: Int,
+    width: Dp,
+    skipOffered: Boolean,
+): VoteRhythm.RoundSlots {
+    val scale = LocalGameTypeScale.current
+    // Кнопка ширмы забирает у строки дня свою ширину — её и надо вычесть, а не угадать:
+    // «День 1 · голосование» на 320 dp при масштабе 1.5 встаёт в два ряда, и строка
+    // становится выше цели касания.
+    val shield = measuredTextWidth(
+        measurer,
+        density,
+        mafiaButtonTextStyle(MafiaButtonSize.XS, filled = false),
+        SHIELD_LABEL,
+    ) + MafiaButtonSize.XS.padding * 2
+    return VoteRhythm.RoundSlots(
+        dayRow = VoteRhythm.dayRowHeight(
+            measuredTextHeight(
+                measurer,
+                density,
+                MafiaType.label,
+                VoteRhythm.dayLine(day),
+                (width - shield).coerceAtLeast(0.dp),
+            ),
+        ),
+        title = VoteRhythm.titleSlot(title, seats) { text ->
+            measuredTextHeight(measurer, density, scale.cue, text, width)
+        },
+        // Пол в два ряда — из макета: заголовок стоит в слоте на две строки независимо
+        // от того, занял он одну или две. Лестница отдаёт этот пол, а закрепление
+        // по замеру остаётся: между кругами сетка не ездит и после уступки.
+        titleFloor = measuredRowsHeight(measurer, density, scale.cue, rows = 2),
+        score = VoteRhythm.scoreSlot(score, seats) { text ->
+            measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
+        },
+        missedSkip = if (skipOffered) {
+            VoteRhythm.missedSkipSlot(seats) { text ->
+                measuredTextHeight(measurer, density, MafiaType.body, text, width)
+            }
+        } else {
+            0.dp
+        },
+        button = VoteRhythm.buttonHeight(buttonLabel(measurer, density, width)),
+        buttonInRow = VoteRhythm.buttonHeight(
+            buttonLabel(measurer, density, (width - VoteRhythm.BUTTON_GAP) / 2),
+        ),
+        skipOffered = skipOffered,
+    )
 }
 
 /**
@@ -268,6 +529,8 @@ private fun ColumnScope.Round(
 private fun SkipPicker(
     ui: VoteUiState,
     players: List<PlayerState>,
+    available: Dp,
+    screenWidth: Dp,
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
@@ -281,49 +544,61 @@ private fun SkipPicker(
         modifier = Modifier
             .fillMaxSize()
             .background(LocalMafiaColors.current.raised)
-            .padding(24.dp),
+            .padding(VoteRhythm.SCREEN_PAD),
     ) {
-        Text(
-            text = "Кто за то, чтобы не голосовать",
-            style = MafiaType.cue,
-            color = LocalMafiaColors.current.text,
-        )
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val scale = LocalGameTypeScale.current
+        val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
+        val title = "Кто за то, чтобы не голосовать"
         // Счёт поднятых рук меняется под пальцем ведущего — от «за пропуск 0» до «за
         // пропуск 10», — и вместе с числом знаков меняется число рядов. Слот снят
         // с самой широкой строки счёта, какую этот стол может показать.
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded)
-            val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
-                measuredTextHeight(measurer, density, VoteRhythm.scoreStyle, text, maxWidth)
-            }
-            val ruleSlot = measuredTextHeight(measurer, density, MafiaType.micro, VoteRhythm.SKIP_RULE, maxWidth)
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .heightIn(min = scoreSlot),
-                ) {
-                    Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
-                }
-                // Строка стоит всегда и не зависит ни от одного состояния листа, поэтому слот
-                // у неё — просто её собственный замер: расти ей неоткуда, кроме системного
-                // масштаба, а под ним она вырастет вместе со слотом.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 16.dp)
-                        .heightIn(min = ruleSlot),
-                ) {
-                    Text(
-                        text = VoteRhythm.SKIP_RULE,
-                        style = MafiaType.micro,
-                        color = LocalMafiaColors.current.textDim,
-                    )
-                }
-            }
+        val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded)
+        val titleSlot = measuredTextHeight(measurer, density, scale.cue, title, width)
+        val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
+            measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
+        }
+        val ruleSlot = measuredTextHeight(measurer, density, MafiaType.micro, VoteRhythm.SKIP_RULE, width)
+        // Отдавать этому листу нечего — ступень одна. Но сетка на нём та же, и мерить её
+        // надо так же: §7а стоит везде, где стоит сетка мест, а не только на мастере ночи.
+        val tile = rememberSeatTileContent(voting = false, note = false)
+        val layout = VoteRhythm.layout(
+            available = available,
+            seats = players.size,
+            screenWidth = screenWidth,
+            chrome = listOf(VoteRhythm.pickerChrome(titleSlot + VoteRhythm.GAP_ABOVE_SCORE + scoreSlot + VoteRhythm.SKIP_RULE_GAP + ruleSlot)),
+            tileFloor = tile.floor,
+        )
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
+            Text(text = title, style = scale.cue, color = LocalMafiaColors.current.text)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = VoteRhythm.GAP_ABOVE_SCORE)
+                .heightIn(min = scoreSlot),
+        ) {
+            Text(
+                text = score,
+                style = VoteRhythm.scoreStyle(scale),
+                color = LocalMafiaColors.current.textDim,
+            )
+        }
+        // Строка стоит всегда и не зависит ни от одного состояния листа, поэтому слот
+        // у неё — просто её собственный замер: расти ей неоткуда, кроме системного
+        // масштаба, а под ним она вырастет вместе со слотом.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = VoteRhythm.SKIP_RULE_GAP, bottom = VoteRhythm.GAP_UNDER_HEADER)
+                .heightIn(min = ruleSlot),
+        ) {
+            Text(
+                text = VoteRhythm.SKIP_RULE,
+                style = MafiaType.micro,
+                color = LocalMafiaColors.current.textDim,
+            )
         }
 
         SeatGrid(
@@ -338,9 +613,10 @@ private fun SkipPicker(
             },
             onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            form = layout.grid,
         )
 
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
             MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
             MafiaButton(
@@ -364,6 +640,8 @@ private fun VoterPicker(
     ui: VoteUiState,
     players: List<PlayerState>,
     names: SeatNames,
+    available: Dp,
+    screenWidth: Dp,
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
@@ -379,31 +657,44 @@ private fun VoterPicker(
         modifier = Modifier
             .fillMaxSize()
             .background(LocalMafiaColors.current.raised)
-            .padding(24.dp),
+            .padding(VoteRhythm.SCREEN_PAD),
     ) {
         // Лист открывают по нескольким кандидатам за круг, и сетка внутри него обязана
         // стоять на месте между открытиями: «Кто голосует за Александру» и «Кто голосует
         // за Яна» — разной высоты. Набор известен заранее: это выставленные места круга.
         // Имя в винительном, без номера (§9г): номер сетка уже сообщает позицией.
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val title = VoteRhythm.voterPickerTitle(names.accusative(candidate))
-            val titleSlot = VoteRhythm.voterPickerTitleSlot(
-                current = title,
-                others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> names.accusative(seat) },
-            ) { text -> measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth) }
-
-            Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
-                Text(text = title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
-            }
-        }
-        Text(
-            text = "отметь все поднятые руки и подтверди разом",
-            style = MafiaType.question,
-            color = LocalMafiaColors.current.textDim,
-            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val scale = LocalGameTypeScale.current
+        val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
+        val title = VoteRhythm.voterPickerTitle(names.accusative(candidate))
+        val titleSlot = VoteRhythm.voterPickerTitleSlot(
+            current = title,
+            others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> names.accusative(seat) },
+        ) { text -> measuredTextHeight(measurer, density, scale.cue, text, width) }
+        val hint = "отметь все поднятые руки и подтверди разом"
+        val hintSlot = measuredTextHeight(measurer, density, scale.question, hint, width)
+        // Плитка листа держит имя и подпись «→ 5» под ним — пол считается по ним, а не по 48.
+        val tile = rememberSeatTileContent(voting = false, note = true)
+        val layout = VoteRhythm.layout(
+            available = available,
+            seats = players.size,
+            screenWidth = screenWidth,
+            chrome = listOf(VoteRhythm.pickerChrome(titleSlot + VoteRhythm.GAP_ABOVE_SCORE + hintSlot)),
+            tileFloor = tile.floor,
         )
+
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
+            Text(text = title, style = scale.cue, color = LocalMafiaColors.current.text)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = VoteRhythm.GAP_ABOVE_SCORE, bottom = VoteRhythm.GAP_UNDER_HEADER)
+                .heightIn(min = hintSlot),
+        ) {
+            Text(text = hint, style = scale.question, color = LocalMafiaColors.current.textDim)
+        }
 
         SeatGrid(
             tiles = players.sortedBy { it.seat.value }.map { player ->
@@ -424,9 +715,10 @@ private fun VoterPicker(
             },
             onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            form = layout.grid,
         )
 
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
             MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
             MafiaButton(

@@ -2,11 +2,13 @@ package me.strlnkv.mafia.app.vote
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.FakeTextLayout
+import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.Phase
@@ -181,5 +183,219 @@ class VoteRhythmTest {
         val slots = titles.map { title -> VoteRhythm.voterPickerTitleSlot(title, titles, measure) }.toSet()
 
         assertEquals(1, slots.size, "заголовок листа поехал между кандидатами: $slots")
+    }
+
+    // ── Лестница §7а на дневном экране ───────────────────────────────────────────
+
+    /**
+     * Замеры приёмки на API 33, Pixel 7 Pro, стол на шестнадцать мест.
+     *
+     * Числа сняты `TextMeasurer`-ом на устройстве — теми же стилями, которыми экран
+     * рисуется, — и стоят здесь затем, чтобы модель раскладки проверялась **тем, что
+     * получилось на экране**, а не сама собой. Замер сходился с отданной сеткой высотой
+     * до сотых на всех пяти геометриях: 294.67 = 294.67, 165.33 = 165.33, 240.33 = 240.33,
+     * 125.0 = 125.0, 82.0 = 82.0.
+     */
+    private fun slots(
+        scale15: Boolean = false,
+        narrow: Boolean = false,
+        skipOffered: Boolean = true,
+    ) = VoteRhythm.RoundSlots(
+        dayRow = if (scale15) 48.67.dp else 48.dp,
+        title = if (scale15) 68.67.dp else 65.33.dp,
+        titleFloor = if (scale15) 68.67.dp else 65.33.dp,
+        score = if (scale15) 59.dp else 42.33.dp,
+        missedSkip = if (!skipOffered) 0.dp else if (scale15) 95.dp else 44.33.dp,
+        button = 56.dp,
+        buttonInRow = when {
+            scale15 -> 89.67.dp
+            narrow -> 67.33.dp
+            else -> 56.dp
+        },
+        skipOffered = skipOffered,
+    )
+
+    private val voteFloor = 62.33.dp
+    private val voteFloor15 = 81.33.dp
+
+    private fun layout(
+        available: Dp,
+        screen: Dp,
+        slots: VoteRhythm.RoundSlots,
+        floor: Dp,
+        seats: Int = 16,
+    ) = VoteRhythm.layout(
+        available = available,
+        seats = seats,
+        screenWidth = screen,
+        chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) },
+        tileFloor = floor,
+    )
+
+    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
+        assertTrue(
+            abs(actual.value - expected) < 0.5f,
+            "ожидалось $expected dp, получено ${actual.value} dp $hint",
+        )
+    }
+
+    /**
+     * **360 × 640 при масштабе 1.0 — тот самый экран из дефекта.** Было: сетке доставалось
+     * 193.7 dp при нужных 216, плитка 72 × 48, имена разрезаны краем плитки, четвёртый ряд
+     * срезан. Стало: лестница доходит до последней ступени и отдаёт сетке 294.7 — четыре
+     * ряда по 67.7, и плитка держит счёт, имя и подпись целиком.
+     */
+    @Test
+    fun `на 360 x 640 стол встаёт целиком, и плитка держит своё содержимое`() {
+        val fit = layout(available = 586.33.dp, screen = 360.dp, slots = slots(), floor = voteFloor)
+
+        assertFalse(fit.strained, "стол помещается — прокручивать нечего")
+        assertFalse(fit.grid.sideScroll)
+        assertEquals(4, fit.grid.rows)
+        assertDp(72f, fit.grid.tileWidth)
+        assertDp(67.67f, fit.grid.tileHeight)
+        assertTrue(fit.grid.tileHeight >= voteFloor, "плитка ниже своего содержимого — имя срежется")
+        assertDp(294.67f, fit.grid.height)
+    }
+
+    /**
+     * **320 × 480 при масштабе 1.5 — экран, где стола не было вовсе.** Сетке доставался
+     * 1 dp, и проголосовать было нельзя. Уступки кончаются и здесь, но кончаются они
+     * **прокруткой, а не пропажей**: плитка стоит на своём полу, все шестнадцать мест
+     * доступны, нижний край растушёван.
+     */
+    @Test
+    fun `на 320 x 480 при крупном шрифте сетка прокручивается, а не пропадает`() {
+        val fit = layout(available = 428.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15)
+
+        assertTrue(fit.strained, "места и вправду не хватает")
+        assertTrue(fit.grid.scrolls, "прокрутка без растушёвки читается как конец стола")
+        assertEquals(16, fit.grid.rows * fit.grid.columns, "все места на месте — ни одно не убрано")
+        assertDp(81.33f, fit.grid.tileHeight, "плитка встала на свой пол, а не на 48")
+        assertTrue(fit.grid.height > fit.space, "сетка выше отданного места — потому и прокручивается")
+    }
+
+    /**
+     * **Пол содержимого выше потолка пропорции — и побеждает пол.** На 320 dp пропорция
+     * 80/72 даёт 68.9, а лицо голосования при масштабе 1.5 просит 81.3. Оставленный потолок
+     * означал бы обрезку имени краем плитки: форма плитки — предпочтение, вместимость —
+     * требование.
+     */
+    @Test
+    fun `пол содержимого выше потолка пропорции`() {
+        val proportional = me.strlnkv.mafia.app.common.SeatGridMetrics.proportionalHeight(62.dp)
+        assertTrue(proportional < voteFloor15, "иначе проверка ниже ничего не проверяет: $proportional")
+
+        val fit = layout(available = 900.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15)
+
+        assertFalse(fit.strained, "высоты вдоволь")
+        assertDp(81.33f, fit.grid.tileHeight, "потолок пропорции поднялся до пола содержимого")
+    }
+
+    /**
+     * **Порядок уступок фиксирован** (§7а): чем больше высоты, тем дешевле раскладка,
+     * и ни на одном шаге наоборот. Та же проверка, какой держится лестница мастера ночи, —
+     * и та же причина: один и тот же стол на одном и том же телефоне обязан выглядеть
+     * одинаково от партии к партии.
+     */
+    @Test
+    fun `цена раскладки не растёт вместе с высотой экрана`() {
+        val costs = (380..900 step 4).map { height ->
+            layout(available = height.dp, screen = 360.dp, slots = slots(), floor = voteFloor)
+                .cost(VoteRhythm.LADDER_STEPS)
+        }
+
+        costs.zipWithNext().forEachIndexed { index, (lower, higher) ->
+            assertTrue(
+                higher <= lower,
+                "на ${380 + index * 4} dp раскладка стоила $lower, а на ${384 + index * 4} — $higher",
+            )
+        }
+    }
+
+    /**
+     * **Лестница отрабатывает раньше перестройки сетки** (§7а): ступени шапки дешевле
+     * двух строк с боковой прокруткой, и пока хоть одна ступень спасает четыре ряда,
+     * сетку не перестраивают.
+     */
+    @Test
+    fun `шапка платит раньше сетки`() {
+        val ladder = VoteRhythm.roundLadder(slots())
+        val chrome = ladder.map { fit -> VoteRhythm.roundChrome(fit, slots()) }
+        // Высота, на которой нулевая ступень не тянет четыре ряда, а последняя тянет.
+        // Плюс dp — не суеверие: ровно на границе бюджет и пол сходятся во float,
+        // и «не меньше» решается младшим разрядом, а проверка тут не про него.
+        val available = chrome.last() + SeatGridMetrics.gridHeight(4, voteFloor) + 1.dp
+
+        val fit = layout(available = available, screen = 360.dp, slots = slots(), floor = voteFloor)
+
+        assertFalse(fit.grid.sideScroll, "сетку перестроили там, где хватило бы шапки")
+        assertFalse(fit.strained)
+        assertEquals(4, fit.grid.rows)
+        assertTrue(fit.step > 0, "шапка обязана была заплатить")
+        assertTrue(
+            layout(available = chrome[0] + SeatGridMetrics.gridHeight(4, voteFloor) + 1.dp, screen = 360.dp, slots = slots(), floor = voteFloor).step == 0,
+            "на просторном экране лестница обязана стоять на нулевой ступени",
+        )
+    }
+
+    /**
+     * Ступень стоит **ровно то, что стоит убранное**. Числа тут не назначены: они выходят
+     * сложением того же ритма, которым экран и рисуется.
+     */
+    @Test
+    fun `каждая ступень стоит ровно то, что на ней отдано`() {
+        val slots = slots()
+        val chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) }
+
+        assertDp(
+            16f,
+            chrome[0] - chrome[1],
+            "первая ступень — два зазора по 16 вместо 8",
+        )
+        assertEquals(chrome[1], chrome[2], "заголовок мерен в два ряда: отдавать пол нечего")
+        assertDp(
+            (VoteRhythm.GAP_ABOVE_BUTTON + slots.button).value,
+            chrome[2] - chrome[3],
+            "ряд кнопок убирает ровно одну строку кнопки с её зазором",
+        )
+        assertDp(
+            (VoteRhythm.GAP_ABOVE_BUTTON + slots.missedSkip).value,
+            chrome[3] - chrome[4],
+            "последняя ступень отдаёт резерв под строку промаха с её зазором",
+        )
+    }
+
+    /**
+     * Стол, который отказ не предлагает, не платит ни за вторую кнопку, ни за резерв под
+     * строку промаха: лестница у него короче на обе ступени, и они ничего не меняют.
+     */
+    @Test
+    fun `стол без отказа не платит за то, чего у него нет`() {
+        val slots = slots(skipOffered = false)
+        val chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) }
+
+        assertEquals(chrome[2], chrome[3], "ряда кнопок из одной кнопки не бывает")
+        assertEquals(chrome[3], chrome[4], "резервировать нечего — строки промаха не будет")
+    }
+
+    /**
+     * У листов лестницы нет, и это не забывчивость: отдавать им нечего. Замер и прокрутка
+     * им нужны ровно так же — §7а стоит везде, где стоит сетка мест.
+     */
+    @Test
+    fun `лист считает ту же сетку одной ступенью`() {
+        val chrome = VoteRhythm.pickerChrome(header = 120.dp)
+        val fit = VoteRhythm.layout(
+            available = 586.33.dp,
+            seats = 16,
+            screenWidth = 360.dp,
+            chrome = listOf(chrome),
+            tileFloor = 48.dp,
+        )
+
+        assertEquals(0, fit.step)
+        assertFalse(fit.strained)
+        assertDp(72f, fit.grid.tileWidth, "геометрия листа — та же, что у круга и у ночи")
     }
 }

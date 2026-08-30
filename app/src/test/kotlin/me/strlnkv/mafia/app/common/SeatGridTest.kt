@@ -720,4 +720,70 @@ class SeatGridTest {
         assertDp(328f, form.height, "четыре ряда по 76 и три промежутка по 8")
         assertDp(363f, form.width, "ряд равен контенту")
     }
+
+    // ── Пол плитки считается по содержимому ──────────────────────────────────────
+
+    /**
+     * Замеры плитки на API 33, 320 × 480 и 360 × 640, системный масштаб 1.0 и 1.5.
+     * Сняты `TextMeasurer`-ом на устройстве теми же стилями, которыми плитка рисуется, —
+     * числа тут поэтому не назначены, а списаны с приёмки.
+     */
+    private fun voteFace(scale15: Boolean = false) = SeatTileContent(
+        numberBand = if (scale15) 26.67.dp else 19.33.dp,
+        count = if (scale15) 37.33.dp else 33.67.dp,
+        name = if (scale15) 24.dp else 15.67.dp,
+        note = if (scale15) 20.dp else 13.dp,
+    )
+
+    private fun nightFace() = SeatTileContent(numberBand = 19.33.dp, count = 0.dp, name = 15.67.dp, note = 0.dp)
+
+    /**
+     * **48 — нижняя граница счёта, а не ответ.** Ночная плитка держит одно имя и остаётся
+     * на цели касания; плитка голосования держит счёт, имя и подпись под ним и просит 62.3.
+     * Прижатая к 48, она режет имя собственным краем — тот самый дефект, ради которого
+     * пол и стал считаться.
+     */
+    @Test
+    fun `пол плитки считается по содержимому режима`() {
+        assertDp(48f, nightFace().floor, "ночному лицу хватает цели касания")
+        assertDp(62.34f, voteFace().floor, "лицо голосования просит счёт, имя и подпись")
+        assertDp(81.33f, voteFace(scale15 = true).floor, "при системном масштабе 1.5 — 81.3")
+
+        assertTrue(
+            voteFace().floor > SeatGridMetrics.FLOOR,
+            "если пол снова станет общими 48, плитка голосования опять начнёт резать имя",
+        )
+    }
+
+    /**
+     * Номер стоит **в углу, а не над столбиком**, и потому не прибавляется к нему,
+     * а сравнивается с ним: прибавленный, он просил бы у плитки 81 dp там, где ей хватает 62.
+     */
+    @Test
+    fun `номер сравнивается со столбиком, а не прибавляется к нему`() {
+        val face = voteFace()
+
+        assertDp(62.34f, face.stack, "счёт, имя и подпись — они и стоят друг под другом")
+        assertDp(62.34f, face.height)
+        assertTrue(face.numberBand < face.stack, "иначе проверка ниже ничего не проверяет")
+        assertDp(48f, SeatTileContent(numberBand = 40.dp, count = 0.dp, name = 15.67.dp, note = 0.dp).floor)
+        assertDp(
+            60f,
+            SeatTileContent(numberBand = 60.dp, count = 0.dp, name = 15.67.dp, note = 0.dp).height,
+            "когда номер выше столбика, высоту задаёт он",
+        )
+    }
+
+    /**
+     * Умолчание формы — прежние 48: ночь и раздача считают свою геометрию сами и не должны
+     * сдвинуться ни на dp от того, что у голосования появился свой пол.
+     */
+    @Test
+    fun `форма без переданного пола держит цель касания`() {
+        val default = seatGridForm(seats = 16, width = 312.dp, height = 120.dp)
+        val voting = seatGridForm(seats = 16, width = 312.dp, height = 120.dp, floor = voteFace().floor)
+
+        assertDp(48f, default.tileHeight, "пол по умолчанию — цель касания")
+        assertDp(62.34f, voting.tileHeight, "переданный пол выше — плитка встаёт на него")
+    }
 }
