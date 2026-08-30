@@ -262,6 +262,36 @@ class NightPipelineTest {
         )
     }
 
+    /**
+     * **«Под конвейером» — не оборот речи, а разведённые списки.**
+     *
+     * Порядок в общем списке ещё ничего не значит: пятая по счёту стадия рисуется пятым
+     * звеном спины так же легко, как отдельным блоком, — ровно это доска и делала, пока
+     * KDoc `boardStages` обещал обратное. Различие живёт в [onPipeline] и [underPipeline],
+     * и спину доска рисует только по первому.
+     */
+    @Test
+    fun `конвейер и блок под ним разведены, а не только упорядочены`() {
+        val withLawyer = fullTable + PlayerState(SeatNo(6), "Марк", roleId = BuiltInRoles.LAWYER)
+        val stages = stagesOf(withLawyer)
+
+        assertEquals(
+            listOf("Блокировки", "Проверки", "Защита ночью", "Выстрелы"),
+            stages.onPipeline().map { it.title },
+            "на конвейере оказалась стадия, которую движок этой ночью не считает",
+        )
+        assertEquals(
+            ActionKind.PROTECT_VOTE,
+            stages.underPipeline()?.action,
+            "стадия под конвейером потерялась или стала не той",
+        )
+
+        // Стола без адвоката это касается ровно так же: под конвейером пусто, а не пустая
+        // стадия — «в этой партии такого не бывает».
+        assertEquals(4, stagesOf(fullTable).onPipeline().size)
+        assertNull(stagesOf(fullTable).underPipeline())
+    }
+
     private fun resolverSource(): File {
         var dir: File? = File(".").absoluteFile
         while (dir != null && !File(dir, RESOLVER).isFile) dir = dir.parentFile

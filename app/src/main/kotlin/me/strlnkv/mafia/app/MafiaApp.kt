@@ -544,6 +544,8 @@ fun MafiaApp(data: MafiaData) {
                             catalog = s.catalog,
                             steps = vm.steps,
                             draft = vm.draft,
+                            config = s.state.value.config,
+                            events = s.events,
                             finished = vm.finished,
                             waitingFor = vm.waitingFor,
                             onBack = { boardOpen = false },
