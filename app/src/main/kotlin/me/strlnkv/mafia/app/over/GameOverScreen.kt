@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.factionColor
+import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
@@ -83,9 +84,12 @@ fun GameOverScreen(
             modifier = Modifier.padding(top = 24.dp),
         )
 
+        // Столбец номера один на весь стол и считается по самому широкому номеру.
+        val numberColumn = rememberSeatColumn(fates.map { it.seat.value })
+
         LazyColumn(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
             items(fates, key = { it.seat.value }) { fate ->
-                FateRow(fate)
+                FateRow(fate, numberColumn)
                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
             }
         }

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.SpineItem
+import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.over.FateRow
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -44,6 +45,10 @@ fun GameCardScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Столбец номера один на весь список раскрытия и считается по самому широкому номеру
+    // стола: список, у которого он взят числом, переезжает между местами 9 и 10.
+    val numberColumn = rememberSeatColumn(card.fates.map { it.seat.value })
+
     LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         item {
             Row(
@@ -87,7 +92,7 @@ fun GameCardScreen(
         }
 
         items(card.fates, key = { it.seat.value }) { fate ->
-            FateRow(fate)
+            FateRow(fate, numberColumn)
             HorizontalDivider(color = LocalMafiaColors.current.hairline)
         }
 

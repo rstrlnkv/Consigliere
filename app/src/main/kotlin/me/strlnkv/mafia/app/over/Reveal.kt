@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -106,9 +109,16 @@ private fun deathLines(events: List<GameEvent>): Map<SeatNo, String> {
     return lines
 }
 
-/** Строка раскрытия. Одна и та же на экране конца партии и внизу карточки партии. */
+/**
+ * Строка раскрытия. Одна и та же на экране конца партии и внизу карточки партии.
+ *
+ * [numberColumn] приходит снаружи и не имеет умолчания намеренно: столбец номера **один
+ * на весь список** и считается по самому широкому номеру стола (`rememberSeatColumn`).
+ * Умолчание здесь было бы тем самым числом, верным на одной ширине и одном системном
+ * масштабе, — и вернулось бы оно молча, первым же вызовом, забывшим параметр.
+ */
 @Composable
-fun FateRow(fate: SeatFate, modifier: Modifier = Modifier) {
+fun FateRow(fate: SeatFate, numberColumn: Dp, modifier: Modifier = Modifier) {
     val nameColor = if (fate.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 10.dp),
@@ -118,8 +128,9 @@ fun FateRow(fate: SeatFate, modifier: Modifier = Modifier) {
             text = fate.seat.value.toString(),
             style = MafiaType.seatNumber,
             color = nameColor,
+            modifier = Modifier.width(numberColumn),
         )
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(start = SeatColumn.GAP)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Start) {
                 if (fate.faction != null) {
                     FactionGlyph(faction = fate.faction, modifier = Modifier.padding(end = 6.dp))
