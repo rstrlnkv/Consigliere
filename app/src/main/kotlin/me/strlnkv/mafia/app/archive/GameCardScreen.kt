@@ -132,13 +132,28 @@ private fun LazyListScope.phaseSpine(card: GameCard) {
                         color = LocalMafiaColors.current.textInert,
                         modifier = Modifier.padding(top = 8.dp),
                     )
-                    section.lines.forEach { line ->
+                    section.lines.forEachIndexed { index, line ->
                         Text(
                             text = line,
                             style = MafiaType.micro,
                             color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.padding(top = 2.dp),
                         )
+                        // Врезка разбора («Глеб — Крёстный. Проверка показала не то, что
+                        // есть.») доезжает и сюда. Оба читателя ночи собирают её одним `buildSections`,
+                        // и молча потерять её здесь было бы хуже, чем показать мельче:
+                        // карточку открывают месяц спустя, когда сверить не с чем.
+                        //
+                        // Отступом и светлотой, а не линейкой: спина карточки уже собрана
+                        // из линеек, и шестая рядом с ними перестаёт что-либо значить.
+                        section.asides[index]?.let { aside ->
+                            Text(
+                                text = aside,
+                                style = MafiaType.micro,
+                                color = LocalMafiaColors.current.textInert,
+                                modifier = Modifier.padding(start = 12.dp, top = 2.dp),
+                            )
+                        }
                     }
                 }
             }
