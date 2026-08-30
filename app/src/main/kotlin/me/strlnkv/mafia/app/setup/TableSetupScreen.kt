@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -216,7 +217,12 @@ private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Промежуток не украшение: у контурных кнопок счёт стоял вплотную к их линиям
+    // и двузначное число упиралось в «+» (§4 разносит соседние ± и по этой причине тоже).
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
+    ) {
         MafiaOutlinedButton(
             text = "−",
             onClick = { if (value > min) onChange(value - 1) },
@@ -237,6 +243,9 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
         )
     }
 }
+
+/** Промежуток между счётом и знаками счётчика. */
+private val STEP_GAP = 8.dp
 
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */
 private fun describeError(error: RosterError, state: TableSetupUiState): String = when (error) {

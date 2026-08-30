@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.roles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -411,7 +412,12 @@ private fun AbilityForm(
 private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDraft) -> Unit) {
     val (before, after) = wakeNeighbours(draft.wakeOrder, roles)
     Column(modifier = Modifier.padding(top = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Промежуток тот же, что у счётчика ролей: у контурных кнопок счёт вплотную
+        // к их линиям упирался в «+».
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 text = "Порядок пробуждения",
                 style = MafiaType.body,
