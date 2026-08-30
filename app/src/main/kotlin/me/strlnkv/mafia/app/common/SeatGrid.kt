@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
@@ -398,7 +399,7 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp, height: Dp, m
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = false)
+            SeatNameLine(name = tile.name, color = ink.name, tileWidth = width)
             if (tile.note != null) {
                 Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
             }
@@ -442,7 +443,7 @@ private fun VotingFace(
                     else -> colors.textDim
                 },
             )
-            SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = true)
+            SeatNameLine(name = tile.name, color = ink.name, tileWidth = width)
             if (tile.note != null) {
                 Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
             }
@@ -626,14 +627,17 @@ private const val TEXT_SAMPLE = "Ару"
 private const val DIGIT_SAMPLE = "8"
 
 /**
- * Имя целиком или никак ([SeatNameRule]). Ширина имени меряется, а не угадывается по числу
- * букв: «Шшш» и «Ilil» — три и четыре знака, и разница между ними больше, чем между «Ира»
- * и «Кирилл».
+ * Имя целиком или маятником ([SeatNameRule]) — и пустым место остаётся только там, где имени
+ * и правда нет. Ширина имени меряется, а не угадывается по числу букв: «Шшш» и «Ilil» — три
+ * и четыре знака, и разница между ними больше, чем между «Ира» и «Кирилл».
+ *
+ * Раннего выхода по пустому имени тут нет намеренно: пустота — исход правила
+ * ([SeatNameFit.HIDDEN]), а не отсечка перед ним. Пока она была отсечкой, `when` покрывал
+ * не все случаи плитки, а тот единственный случай, который он не покрывал, и был случаем
+ * исчезнувшего имени.
  */
 @Composable
-private fun SeatNameLine(name: String, color: Color, tileWidth: Dp, voting: Boolean) {
-    if (name.isBlank()) return
-
+private fun SeatNameLine(name: String, color: Color, tileWidth: Dp) {
     val style = SeatTileType.name(LocalGameTypeScale.current)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -641,7 +645,7 @@ private fun SeatNameLine(name: String, color: Color, tileWidth: Dp, voting: Bool
         with(density) { measurer.measure(name, style, maxLines = 1).size.width.toDp() }
     }
 
-    when (SeatNameRule.fit(measured, tileWidth, voting)) {
+    when (SeatNameRule.fit(name, measured, tileWidth)) {
         SeatNameFit.HIDDEN -> Unit
         SeatNameFit.WHOLE -> Text(text = name, style = style, color = color, maxLines = 1)
         SeatNameFit.MARQUEE -> Marquee(
@@ -655,24 +659,26 @@ private fun SeatNameLine(name: String, color: Color, tileWidth: Dp, voting: Bool
 
 /**
  * Маятник: 7 с в одну сторону, разворот, ещё 7 обратно. **Единственная петлевая анимация
- * приложения**, и живёт она только на голосовании — дневной фазе. Ночью движущийся источник
- * света в тёмной комнате не окупается ничем.
+ * приложения**, и живёт она теперь на всех экранах — ночных в том числе (§9,
+ * [SeatNameRule.fit]).
  *
  * Разворот, а не прокрутка по кругу: у бегущей строки имя разрывается на склейке, и на долю
  * секунды за столом видно «драАлексан».
+ *
+ * **При выключенных системных анимациях петля не заводится вовсе** (§9): имя стоит началом
+ * наружу, в том же окне и с той же растушёвкой обоих краёв. Это не «имя пропало» и не
+ * молчаливая обрезка — растушёванный правый край и означает «слово длиннее окна», ровно так же,
+ * как растушёванный низ сетки означает «ряды есть ниже». Ноль тут именно нулевой сдвиг,
+ * а не мгновенный перелёт в конец: начало имени различают в темноте, конец — нет.
+ *
+ * Флаг читается напрямую, а не через `motionSpec`: та дверь отдаёт `FiniteAnimationSpec`,
+ * а петля бесконечна по построению, и подсунуть ей пружину нечем. Проверяется это
+ * реестром `ReduceMotionTest` — тем же, что стережёт два других места вне композиции.
  */
 @Composable
 private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
     val travelPx = with(LocalDensity.current) { travel.toPx() }
-    val shift by rememberInfiniteTransition(label = "seat-name").animateFloat(
-        initialValue = 0f,
-        targetValue = travelPx,
-        animationSpec = infiniteRepeatable(
-            animation = tween(SeatNameRule.SWEEP_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "sweep",
-    )
+    val shift = if (LocalReduceMotion.current) 0f else sweep(travelPx)
 
     Box(
         modifier = Modifier
@@ -707,6 +713,25 @@ private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
             modifier = Modifier.graphicsLayer { translationX = -shift },
         )
     }
+}
+
+/**
+ * Сам ход маятника, отдельной функцией. Отдельной затем, что зовут её **только когда
+ * движение разрешено**: петля, заведённая и придержанная нулевой длительностью, всё равно
+ * тикала бы каждый кадр на каждой длинной плитке стола.
+ */
+@Composable
+private fun sweep(travelPx: Float): Float {
+    val shift by rememberInfiniteTransition(label = "seat-name").animateFloat(
+        initialValue = 0f,
+        targetValue = travelPx,
+        animationSpec = infiniteRepeatable(
+            animation = tween(SeatNameRule.SWEEP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "sweep",
+    )
+    return shift
 }
 
 /**
