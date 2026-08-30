@@ -17,7 +17,7 @@ import me.strlnkv.mafia.engine.RosterWarning
 import me.strlnkv.mafia.engine.TableConfig
 
 data class TableSetupUiState(
-    val playerCount: Int = TableSetupViewModel.DEFAULT_PLAYER_COUNT,
+    val playerCount: Int = SeatingViewModel.DEFAULT_PLAYER_COUNT,
     val roster: Map<RoleId, Int> = emptyMap(),
     val dealMode: DealMode = DealMode.MANUAL,
     val firstNightIsIntro: Boolean = true,
@@ -37,26 +37,35 @@ data class TableSetupUiState(
  * подсказчик предлагает состав по числу игроков, validator судит любой состав — предложенный
  * или руками правленный — по одним и тем же правилам.
  *
- * Подсказчик трогает состав только тогда, когда число игроков **действительно меняется** —
- * [setPlayerCount] с тем же значением, что уже стоит, ничего не делает. Без этой защиты
- * повторный вызов с тем же числом (например, если экран по ошибке дёрнет колбэк повторно
- * при перерисовке) тихо стёр бы состав, правленный руками, откатив его к подсказке.
- * Сама по себе перерисовка это не вызывает: `setPlayerCount` — не вычисление из состояния
- * экрана, а прямой ответ на нажатие степпера, и recomposition ничего не нажимает.
+ * **Число игроков этот экран получает, а не задаёт.** Оно приходит с рассадки готовым
+ * ([SeatingViewModel]) и здесь не меняется вовсе: ведущий сперва видит, кто пришёл, и уже
+ * на этот состав решает, сколько мафии. Прежде порядок был обратный, и число игроков он был
+ * обязан назвать до того, как их посчитал.
+ *
+ * Отсюда же и то, чего здесь больше нет: степпера «Игроков» и метода, который двигал бы
+ * число вместе с составом. Единственное, что подсказчик трогает по своей воле, — состав
+ * на **старте** экрана, и только когда запомненному верить нечему ([rememberedState]).
  */
 class TableSetupViewModel(
     val catalog: RoleCatalog,
     private val settings: SettingsRepository,
+    playerCount: Int = SeatingViewModel.DEFAULT_PLAYER_COUNT,
     remembered: HostSettings = HostSettings(),
 ) {
 
-    var state: TableSetupUiState by mutableStateOf(rememberedState(remembered))
-        private set
-
-    fun setPlayerCount(count: Int) {
-        if (count == state.playerCount) return
-        applyRoster(playerCount = count, roster = RosterSuggester.suggest(count))
+    init {
+        // Стол меньше четырёх мест — не стол, и `RosterSuggester` на нём бросает. Сюда такое
+        // число попасть не может: дверь с рассадки открыта только при [SeatingUiState.canProceed],
+        // который держит те же границы. Проверка стоит затем, что дверь однажды переставили —
+        // и если её переставят снова, упасть должно здесь, с этой строкой, а не в подсказчике
+        // ролей, который про рассадку ничего не знает.
+        require(playerCount >= SeatingViewModel.MIN_PLAYER_COUNT) {
+            "Мест за столом $playerCount, ниже четырёх рассадка пускать не должна"
+        }
     }
+
+    var state: TableSetupUiState by mutableStateOf(rememberedState(remembered, playerCount))
+        private set
 
     fun setCount(role: RoleId, count: Int) {
         val roster = state.roster.toMutableMap()
@@ -150,10 +159,18 @@ class TableSetupViewModel(
      *   строятся по каталогу, и убрать её ведущему было бы нечем. Поэтому неизвестное
      *   выбрасывается, а недобор мест экран называет обычной ошибкой состава.
      * - **Пустой сохранённый состав** — это первый запуск, а не выбор ведущего. Пустой стол
-     *   встретил бы новичка нулём ролей на десять мест и мёртвым «Дальше»; подсказка честнее.
+     *   встретил бы новичка нулём ролей на десять мест и мёртвым «Раздать роли»; подсказка честнее.
+     *
+     * А вот **несовпадение с числом мест границей не считается, и подсказка его не затирает.**
+     * С тех пор как число игроков приходит с рассадки, оно с запомненным составом совпадать
+     * не обязано: вчера играли вдесятером, сегодня пришли одиннадцать. Соблазн подставить
+     * в этом случае свежую подсказку велик, и он неверен: состав правлен руками, в нём стоят
+     * самодельные роли, и заменить его целиком значит потерять вечер работы ради одного
+     * недостающего мирного. Экран поступает как и раньше — называет недобор обычной ошибкой
+     * состава («ролей 10, а игроков 11») и оставляет рядом живую кнопку «По умолчанию»,
+     * которая ту же подстановку делает **по просьбе**, а не молча.
      */
-    private fun rememberedState(saved: HostSettings): TableSetupUiState {
-        val playerCount = saved.lastPlayerCount.coerceIn(MIN_PLAYER_COUNT, MAX_PLAYER_COUNT)
+    private fun rememberedState(saved: HostSettings, playerCount: Int): TableSetupUiState {
         val known = saved.lastRoster.filterKeys(catalog::contains).filterValues { it > 0 }
         val roster = known.ifEmpty { RosterSuggester.suggest(playerCount) }
         val report = RosterValidator.validate(roster, playerCount, catalog)
@@ -186,11 +203,8 @@ class TableSetupViewModel(
         suspend fun forNewTable(
             customRoles: CustomRoleRepository,
             settings: SettingsRepository,
+            playerCount: Int,
         ): TableSetupViewModel =
-            TableSetupViewModel(customRoles.catalog(), settings, settings.observe().first())
-
-        const val DEFAULT_PLAYER_COUNT = 10
-        const val MIN_PLAYER_COUNT = 4
-        const val MAX_PLAYER_COUNT = 24
+            TableSetupViewModel(customRoles.catalog(), settings, playerCount, settings.observe().first())
     }
 }

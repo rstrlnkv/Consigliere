@@ -132,13 +132,15 @@ fun MafiaApp(data: MafiaData) {
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
     var gameCard by remember { mutableStateOf<GameCard?>(null) }
-    // Каталог ролей не живёт в этой функции: он снимается с репозитория при «Новой партии»
-    // и дальше едет внутри `TableSetupViewModel` — в раздачу, в `Game`, в `GameSession`.
-    // Держать его тут в `remember` значило бы, что роль, заведённая редактором, доедет до
-    // стола не раньше перезапуска приложения — а самодельная роль, поправленная посреди
-    // партии, ещё и переписала бы идущую партию под себя. Заново заводимый экран не значит
-    // забытый стол: состав, число игроков и переключатели приезжают из настроек — их снимает
-    // `forNewTable` и кладёт обратно `rememberTable` в момент старта партии.
+    // Каталог ролей не живёт в этой функции: он снимается с репозитория на выходе
+    // с рассадки и дальше едет внутри `TableSetupViewModel` — в раздачу, в `Game`,
+    // в `GameSession`. Держать его тут в `remember` значило бы, что роль, заведённая
+    // редактором, доедет до стола не раньше перезапуска приложения — а самодельная роль,
+    // поправленная посреди партии, ещё и переписала бы идущую партию под себя. Заново
+    // заводимый экран не значит забытый стол: состав и переключатели приезжают из настроек —
+    // их снимает `forNewTable` и кладёт обратно `rememberTable` в момент старта партии.
+    // Число игроков приезжает не оттуда, а с рассадки: сохранённым оно только открывает
+    // её (`SeatingViewModel.forNewTable`), а решает ведущий, посчитав пришедших.
     var tableSetupViewModel by remember { mutableStateOf<TableSetupViewModel?>(null) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -308,11 +310,15 @@ fun MafiaApp(data: MafiaData) {
                                 mainViewModel.resume()?.let { openRestored(it) }
                             }
                         },
+                        // Новая партия начинается с людей: сперва рассадка — кто пришёл, —
+                        // и уже с неё состав стола (`Screen.Seating` → `Screen.TableSetup`).
+                        // Каталог ролей на этом шаге не нужен и потому не снимается: стол
+                        // собирается тем каталогом, который есть у ведущего в момент, когда
+                        // он до стола дошёл.
                         onNewGame = {
                             scope.launch {
-                                tableSetupViewModel =
-                                    TableSetupViewModel.forNewTable(data.customRoles, data.settings)
-                                appState = appState.go(Screen.TableSetup)
+                                seatingViewModel = SeatingViewModel.forNewTable(data.settings)
+                                appState = appState.go(Screen.Seating)
                             }
                         },
                         onClub = { appState = appState.go(Screen.Club) },
@@ -453,34 +459,10 @@ fun MafiaApp(data: MafiaData) {
                     }
                 }
 
-                Screen.TableSetup -> {
-                    val setupVm = checkNotNull(tableSetupViewModel) {
-                        "Настройка стола открыта без каталога ролей: он снимается на «Новой партии»"
-                    }
-                    TableSetupScreen(
-                        state = setupVm.state,
-                        catalog = setupVm.catalog,
-                        onPlayerCountChange = setupVm::setPlayerCount,
-                        onCountChange = setupVm::setCount,
-                        onResetToSuggestion = setupVm::resetToSuggestion,
-                        onDealModeChange = setupVm::setDealMode,
-                        onFirstNightIsIntroChange = setupVm::setFirstNightIsIntro,
-                        onFirstDayNoVoteChange = setupVm::setFirstDayNoVote,
-                        onRaiseAllOnTieChange = setupVm::setRaiseAllOnTie,
-                        onSkipVoteOnMajorityChange = setupVm::setSkipVoteOnMajority,
-                        onFactionMayShootItsOwnChange = setupVm::setFactionMayShootItsOwn,
-                        onNext = {
-                            seatingViewModel = SeatingViewModel(setupVm.state.playerCount)
-                            appState = appState.go(Screen.Seating)
-                        },
-                    )
-                }
-
                 Screen.Seating -> {
                     val seatingVm = checkNotNull(seatingViewModel) {
-                        "Рассадка открыта без прохода через настройку стола"
+                        "Рассадка открыта без прохода через «Новую партию»"
                     }
-                    val setupVm = checkNotNull(tableSetupViewModel)
                     SeatingScreen(
                         state = seatingVm.state,
                         clubPlayers = activeClubPlayers,
@@ -492,6 +474,44 @@ fun MafiaApp(data: MafiaData) {
                         onSwap = seatingVm::swap,
                         onViewChange = seatingVm::setView,
                         onShapeChange = seatingVm::setShape,
+                        onAddSeat = seatingVm::addSeat,
+                        onRemoveSeat = seatingVm::removeSeat,
+                        // Каталог ролей снимается здесь — на выходе с рассадки, когда стало
+                        // известно, на скольких человек собирать стол. Число игроков едет
+                        // с рассадки в настройку стола и дальше в `RosterSuggester`
+                        // и `RosterValidator`: состав ролей теперь считается на пришедших,
+                        // а не пришедшие подгоняются под заранее названное число.
+                        onNext = {
+                            scope.launch {
+                                tableSetupViewModel = TableSetupViewModel.forNewTable(
+                                    data.customRoles,
+                                    data.settings,
+                                    playerCount = seatingVm.state.slots.size,
+                                )
+                                appState = appState.go(Screen.TableSetup)
+                            }
+                        },
+                    )
+                }
+
+                Screen.TableSetup -> {
+                    val setupVm = checkNotNull(tableSetupViewModel) {
+                        "Настройка стола открыта без каталога ролей: он снимается на выходе с рассадки"
+                    }
+                    val seatingVm = checkNotNull(seatingViewModel) {
+                        "Настройка стола открыта без рассадки: число игроков приходит оттуда"
+                    }
+                    TableSetupScreen(
+                        state = setupVm.state,
+                        catalog = setupVm.catalog,
+                        onCountChange = setupVm::setCount,
+                        onResetToSuggestion = setupVm::resetToSuggestion,
+                        onDealModeChange = setupVm::setDealMode,
+                        onFirstNightIsIntroChange = setupVm::setFirstNightIsIntro,
+                        onFirstDayNoVoteChange = setupVm::setFirstDayNoVote,
+                        onRaiseAllOnTieChange = setupVm::setRaiseAllOnTie,
+                        onSkipVoteOnMajorityChange = setupVm::setSkipVoteOnMajority,
+                        onFactionMayShootItsOwnChange = setupVm::setFactionMayShootItsOwn,
                         onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
@@ -507,7 +527,7 @@ fun MafiaApp(data: MafiaData) {
 
                 Screen.Dealing -> {
                     val dealVm = checkNotNull(dealViewModel) {
-                        "Раздача открыта без прохода через рассадку"
+                        "Раздача открыта без прохода через состав стола"
                     }
                     val seatingVm = checkNotNull(seatingViewModel)
                     // Тот же каталог, которым собран стол: роли уже разложены по местам,
@@ -764,11 +784,10 @@ fun MafiaApp(data: MafiaData) {
                             // в ней уже собран прошлой партией (`rememberTable`).
                             onNewGame = {
                                 scope.launch {
-                                    tableSetupViewModel =
-                                        TableSetupViewModel.forNewTable(data.customRoles, data.settings)
+                                    seatingViewModel = SeatingViewModel.forNewTable(data.settings)
                                     session = null
                                     appState = AppState(
-                                        screen = Screen.TableSetup,
+                                        screen = Screen.Seating,
                                         backStack = listOf(Screen.Main),
                                     )
                                 }

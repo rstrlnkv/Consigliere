@@ -21,6 +21,7 @@ import me.strlnkv.mafia.engine.RosterWarning
 import me.strlnkv.mafia.engine.TargetRule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -28,8 +29,9 @@ class TableSetupViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
 
+    /** Число игроков приходит с рассадки — этот экран его получает и больше не меняет. */
     private fun vm(playerCount: Int = 10) =
-        TableSetupViewModel(catalog, FakeSettingsRepository()).apply { setPlayerCount(playerCount) }
+        TableSetupViewModel(catalog, FakeSettingsRepository(), playerCount)
 
     @Test
     fun `the suggested roster arrives filled in`() {
@@ -44,11 +46,36 @@ class TableSetupViewModelTest {
         )
     }
 
+    /**
+     * **Состав предлагается на то число, которое назвала рассадка.** Раньше число задавал
+     * этот же экран и подсказчик отвечал на нажатие степпера; теперь степпера нет, и весь
+     * ответ подсказчика приходится на открытие экрана.
+     */
     @Test
-    fun `changing the player count re-suggests`() {
-        val vm = vm(10)
-        vm.setPlayerCount(13)
-        assertEquals(13, vm.state.roster.values.sum())
+    fun `the roster is suggested for the count the seating handed over`() {
+        for (playerCount in intArrayOf(4, 10, 13, 24)) {
+            val vm = vm(playerCount)
+
+            assertEquals(playerCount, vm.state.playerCount)
+            assertEquals(playerCount, vm.state.roster.values.sum(), "состав собран не на $playerCount игроков")
+            assertTrue(vm.state.canStart, "предложенный состав на $playerCount обязан быть играбельным")
+        }
+    }
+
+    /**
+     * Стол меньше четырёх — не стол. Сюда такое число попасть не может (рассадка держит ту же
+     * границу), и потому падает здесь громко, а не тихо в подсказчике ролей.
+     */
+    @Test
+    fun `a table below the floor does not open at all`() {
+        val thrown = assertFailsWith<IllegalArgumentException> { vm(3) }
+
+        // Именно эта проверка, а не та, что стоит внутри `RosterSuggester`: подсказчик ролей
+        // про рассадку ничего не знает и на вопрос «кто пустил сюда стол на троих» не отвечает.
+        assertTrue(
+            "рассадка" in thrown.message.orEmpty(),
+            "упало не на границе стола, а где-то дальше: «${thrown.message}»",
+        )
     }
 
     @Test
@@ -142,10 +169,9 @@ class TableSetupViewModelTest {
         val settings = FakeSettingsRepository()
         val roles = FakeCustomRoleRepository()
 
-        val first = TableSetupViewModel.forNewTable(roles, settings)
-        first.setPlayerCount(13)
-        first.setCount(BuiltInRoles.DOCTOR, 1)
-        first.setCount(BuiltInRoles.CIVILIAN, 8)
+        val first = TableSetupViewModel.forNewTable(roles, settings, playerCount = 13)
+        first.setCount(BuiltInRoles.MANIAC, 0)
+        first.setCount(BuiltInRoles.CIVILIAN, 7)
         first.setDealMode(DealMode.APP_DEALS)
         first.setFirstNightIsIntro(false)
         first.setFirstDayNoVote(true)
@@ -154,7 +180,12 @@ class TableSetupViewModelTest {
         first.setFactionMayShootItsOwn(true)
         first.rememberTable()
 
-        val second = TableSetupViewModel.forNewTable(roles, settings)
+        // Ровно то, что делает приложение: число мест открывает рассадку, а рассадка
+        // передаёт его столу. Между партиями оно ходит только этой дорогой.
+        val seating = SeatingViewModel.forNewTable(settings)
+        assertEquals(13, seating.state.slots.size, "рассадка обязана открыться вчерашним числом мест")
+
+        val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = seating.state.slots.size)
 
         assertEquals(13, second.state.playerCount)
         assertEquals(first.state.roster, second.state.roster)
@@ -175,10 +206,16 @@ class TableSetupViewModelTest {
      */
     @Test
     fun `empty settings give the suggested table, not an empty one`() = runTest {
-        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository())
+        val settings = FakeSettingsRepository()
+        val seating = SeatingViewModel.forNewTable(settings)
+        val vm = TableSetupViewModel.forNewTable(
+            FakeCustomRoleRepository(),
+            settings,
+            playerCount = seating.state.slots.size,
+        )
 
-        assertEquals(TableSetupViewModel.DEFAULT_PLAYER_COUNT, vm.state.playerCount)
-        assertEquals(RosterSuggester.suggest(TableSetupViewModel.DEFAULT_PLAYER_COUNT), vm.state.roster)
+        assertEquals(SeatingViewModel.DEFAULT_PLAYER_COUNT, vm.state.playerCount)
+        assertEquals(RosterSuggester.suggest(SeatingViewModel.DEFAULT_PLAYER_COUNT), vm.state.roster)
         assertEquals(emptyList(), vm.state.errors)
         assertTrue(vm.state.canStart, "первый запуск обязан открываться готовым к игре столом")
     }
@@ -206,7 +243,7 @@ class TableSetupViewModelTest {
             ),
         )
 
-        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings)
+        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings, playerCount = 10)
 
         assertFalse(gone in vm.state.roster, "исчезнувшая роль не должна оставаться в составе")
         assertEquals(9, vm.state.roster.values.sum())
@@ -240,15 +277,77 @@ class TableSetupViewModelTest {
         roles.save(ghost)
         val settings = FakeSettingsRepository()
 
-        val first = TableSetupViewModel.forNewTable(roles, settings)
+        val first = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
         first.setCount(ghost.id, 1)
         first.setCount(BuiltInRoles.CIVILIAN, 5)
         first.rememberTable()
 
-        val second = TableSetupViewModel.forNewTable(roles, settings)
+        val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
 
         assertEquals(1, second.state.roster[ghost.id])
         assertEquals(first.state.roster, second.state.roster)
+    }
+
+    /**
+     * **Пришёл одиннадцатый: вчерашний состав на десятерых остаётся на экране, а недобор
+     * называется вслух.**
+     *
+     * Это цена нового порядка, и заплачена она сознательно. Число игроков теперь приходит
+     * с рассадки и с запомненным составом совпадать не обязано, так что соблазн подставить
+     * в этом случае свежую подсказку велик. Подставить её значило бы стереть состав, правленный
+     * руками, вместе с самодельными ролями — ради одного недостающего мирного. Экран вместо
+     * этого говорит «ролей 10, а игроков 11» и держит рядом живую «По умолчанию»: та же
+     * подстановка, но по просьбе.
+     */
+    @Test
+    fun `a remembered roster that does not fit today's table is kept and the gap is named`() = runTest {
+        val settings = FakeSettingsRepository()
+        val roles = FakeCustomRoleRepository()
+
+        val yesterday = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
+        yesterday.setCount(BuiltInRoles.DOCTOR, 1)
+        yesterday.setCount(BuiltInRoles.CIVILIAN, 5)
+        yesterday.rememberTable()
+
+        val today = TableSetupViewModel.forNewTable(roles, settings, playerCount = 11)
+
+        assertEquals(yesterday.state.roster, today.state.roster, "вчерашний состав обязан остаться на экране")
+        assertTrue(RosterError.CountMismatch in today.state.errors, "недобор называется вслух")
+        assertFalse(today.state.canStart, "мёртвый путь вперёд, пока состав не сошёлся")
+
+        // И одно нажатие «По умолчанию» приводит стол в порядок — уже по просьбе ведущего.
+        today.resetToSuggestion()
+        assertEquals(RosterSuggester.suggest(11), today.state.roster)
+        assertTrue(today.state.canStart)
+    }
+
+    /**
+     * И при этом **переключатели стола помнятся всегда**: они про то, как клуб играет,
+     * а не про то, сколько человек сегодня пришло. Потерять их вместе с составом значило бы
+     * наказать ведущего за то, что кто-то не пришёл.
+     */
+    @Test
+    fun `the table rules survive a change in the number of players`() = runTest {
+        val settings = FakeSettingsRepository()
+        val roles = FakeCustomRoleRepository()
+
+        val yesterday = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
+        yesterday.setDealMode(DealMode.APP_DEALS)
+        yesterday.setFirstNightIsIntro(false)
+        yesterday.setFirstDayNoVote(true)
+        yesterday.setRaiseAllOnTie(false)
+        yesterday.setSkipVoteOnMajority(true)
+        yesterday.setFactionMayShootItsOwn(true)
+        yesterday.rememberTable()
+
+        val today = TableSetupViewModel.forNewTable(roles, settings, playerCount = 11)
+
+        assertEquals(DealMode.APP_DEALS, today.state.dealMode)
+        assertFalse(today.state.firstNightIsIntro)
+        assertTrue(today.state.firstDayNoVote)
+        assertFalse(today.state.raiseAllOnTie)
+        assertTrue(today.state.skipVoteOnMajority)
+        assertTrue(today.state.factionMayShootItsOwn)
     }
 
     /** Экран пишет своё и не трогает чужого: «не гасить экран» живёт в тех же настройках. */
@@ -256,8 +355,7 @@ class TableSetupViewModelTest {
     fun `remembering the table leaves the rest of the settings alone`() = runTest {
         val settings = FakeSettingsRepository(HostSettings(keepScreenOn = false))
 
-        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings)
-        vm.setPlayerCount(12)
+        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings, playerCount = 12)
         vm.rememberTable()
 
         assertFalse(settings.observe().first().keepScreenOn)

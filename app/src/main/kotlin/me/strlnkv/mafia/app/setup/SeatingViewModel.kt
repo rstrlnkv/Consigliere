@@ -3,7 +3,9 @@ package me.strlnkv.mafia.app.setup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.SettingsRepository
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -50,15 +52,37 @@ data class SeatSlot(
 
 data class SeatingUiState(
     val slots: List<SeatSlot> = emptyList(),
-    val requiredCount: Int = 0,
     val error: String? = null,
     val view: SeatingView = SeatingView.LIST,
     val shape: TableShape = TableShape.WITH_HEADS,
 ) {
     val seatedCount: Int get() = slots.count { it.isSeated }
 
-    /** Число рассаженных должно совпасть с составом из настройки стола, иначе «дальше» закрыта. */
-    val canProceed: Boolean get() = requiredCount > 0 && seatedCount == requiredCount
+    /**
+     * Сколько мест за столом. **Считается по самим местам, а не хранится рядом с ними**:
+     * пока число приезжало из настройки стола, оно было отдельным полем и совпадало с длиной
+     * списка по договорённости. Теперь места заводят и убирают здесь ([SeatingViewModel.addSeat],
+     * [SeatingViewModel.removeSeat]), и второе число разошлось бы с первым в первом же кадре
+     * после «убрать место».
+     */
+    val requiredCount: Int get() = slots.size
+
+    val canAddSeat: Boolean get() = slots.size < SeatingViewModel.MAX_PLAYER_COUNT
+
+    val canRemoveSeat: Boolean get() = slots.size > SeatingViewModel.MIN_PLAYER_COUNT
+
+    /**
+     * Все места заняты — и мест столько, сколько бывает за столом.
+     *
+     * Границы стоят **здесь, на двери вперёд**, а не только на кнопках, которые их двигают.
+     * Пока число игроков задавала настройка стола, границу держал её степпер; теперь его нет,
+     * и оставить проверку одним лишь `enabled` у «+» и «−» значило бы, что стол на двух
+     * человек уедет в движок, если места заведены мимо кнопок — восстановлением, тестом
+     * или следующей правкой экрана.
+     */
+    val canProceed: Boolean
+        get() = slots.size in SeatingViewModel.MIN_PLAYER_COUNT..SeatingViewModel.MAX_PLAYER_COUNT &&
+            seatedCount == slots.size
 
     /**
      * Формы, которыми схема несёт **этот** стол, в порядке переключателя. Пусто — вида «Стол»
@@ -69,7 +93,7 @@ data class SeatingUiState(
      * которую ведущий будет искать (макет 04d).
      *
      * Схема 360 × 470 несёт 12 мест «с торцами», 14 «только напротив», 14 кругом и 16
-     * квадратом, а стол собирается до 24 ([TableSetupViewModel.MAX_PLAYER_COUNT]). Выше
+     * квадратом, а стол собирается до 24 ([SeatingViewModel.MAX_PLAYER_COUNT]). Выше
      * предела соседние ячейки расходятся меньше чем на ячейку, то есть имя под одной фишкой
      * наезжает на соседнюю.
      *
@@ -94,20 +118,47 @@ data class SeatingUiState(
 }
 
 /**
- * Кто сегодня за столом и на каком месте. Места — фиксированный список позиций 1..N,
- * N берётся из настройки стола: экран не решает, сколько человек играет, он их рассаживает.
+ * Кто сегодня за столом и на каком месте — **и сколько мест за столом вообще**.
+ *
+ * Число игроков живёт здесь, а не в настройке стола, и это порядок работы ведущего:
+ * сперва он видит, кто пришёл, и только потом решает, сколько мафии на этот состав.
+ * Прежде он был обязан назвать число до того, как их посчитал, — а состав ролей
+ * настройка стола теперь **читает** отсюда ([TableSetupViewModel]).
+ *
+ * Отсюда же добавление и удаление мест ([addSeat], [removeSeat]) и границы 4…24
+ * ([MIN_PLAYER_COUNT], [MAX_PLAYER_COUNT]): контрол стоит там, где кончается его власть.
+ *
+ * Место убирается **последнее**, а не выбранное: номер места — это позиция в списке,
+ * список заполняют сверху вниз, и «убрать место» с выбором означало бы дыру в нумерации,
+ * которую пришлось бы тут же зашивать сдвигом. Ушедший из-за стола человек убирается
+ * не удалением места, а пересадкой ([move]) вниз — тем же жестом, каким его туда сажали.
  *
  * Номер места — это позиция в списке ([seats] нумерует по индексу, `+1`), а не что-то,
  * что закрепляется за игроком навсегда. Поэтому перетаскивание ([move]) само по себе
  * гарантирует «без дыр»: пока список слотов не меняет длину, номера остаются 1..N.
  */
-class SeatingViewModel(requiredCount: Int) {
+class SeatingViewModel(seatCount: Int) {
 
-    var state: SeatingUiState by mutableStateOf(
-        SeatingUiState(slots = List(requiredCount) { SeatSlot() }, requiredCount = requiredCount)
-            .let { fresh -> fresh.copy(shape = fresh.tableShapes.firstOrNull() ?: fresh.shape) }
-    )
+    var state: SeatingUiState by mutableStateOf(fitted(SeatingUiState(slots = List(seatCount) { SeatSlot() })))
         private set
+
+    /**
+     * Ещё одно место в конец стола — пустое: пришёл человек, которого ещё не записали.
+     *
+     * Выше [MAX_PLAYER_COUNT] не заводит. Схема стола при этом кончается раньше границы
+     * (16 мест квадратом), и переросший её стол **не роняет экран, а показывается списком**:
+     * решает это [SeatingUiState.shownView], а форму подбирает [fitted].
+     */
+    fun addSeat() {
+        if (!state.canAddSeat) return
+        state = fitted(state.copy(slots = state.slots + SeatSlot(), error = null))
+    }
+
+    /** Последнее место долой — вместе с тем, кого на него успели записать. Ниже [MIN_PLAYER_COUNT] не убирает. */
+    fun removeSeat() {
+        if (!state.canRemoveSeat) return
+        state = fitted(state.copy(slots = state.slots.dropLast(1), error = null))
+    }
 
     /**
      * Игрок клуба несёт `playerId` в место — без него партия не попадёт в статистику.
@@ -254,5 +305,51 @@ class SeatingViewModel(requiredCount: Int) {
         val mutable = state.slots.toMutableList()
         mutable[index] = slot
         state = state.copy(slots = mutable, error = null)
+    }
+
+    companion object {
+
+        /**
+         * Стол, каким его оставила прошлая партия, — но только числом мест: **кто** за ним
+         * сидел, рассадка не помнит намеренно, за столом пересаживаются и состав меняется.
+         * Число же обычно то же самое, и заводить десять мест по одному каждый вечер —
+         * самое утомительное, что этот экран умеет требовать.
+         *
+         * Записанное число подрезается границами: настройки переживают версии приложения,
+         * и число, верное вчера, границам сегодняшним подчиняться не обязано.
+         */
+        suspend fun forNewTable(settings: SettingsRepository): SeatingViewModel =
+            SeatingViewModel(settings.observe().first().lastPlayerCount.coerceIn(MIN_PLAYER_COUNT, MAX_PLAYER_COUNT))
+
+        /**
+         * Сколько мест бывает за столом. Границы переехали сюда из настройки стола вместе
+         * с самим числом игроков и **остались теми же**: четыре — предел, ниже которого
+         * партии нет вовсе, двадцать четыре — предел, выше которого её не ведёт ни один
+         * известный формат.
+         *
+         * Схема стола кончается раньше — на 16 местах ([TableSchema.carries]), — и это
+         * не вторая граница, а свойство одной из двух картинок: стол на восемнадцать
+         * рассаживается списком.
+         */
+        const val MIN_PLAYER_COUNT = 4
+        const val MAX_PLAYER_COUNT = 24
+
+        /** Стол по умолчанию — спортивная десятка: с неё начинают, если помнить нечего. */
+        const val DEFAULT_PLAYER_COUNT = 10
+
+        /**
+         * Форма, которой схема этот стол несёт. Зовётся всюду, где меняется длина списка
+         * мест: форма, которую стол перерос, рисует схему со слипшимися именами, а не пустой
+         * экран, — то есть молча.
+         *
+         * Стол, которого не несёт ни одна форма, форму сохраняет: менять её не на что,
+         * а показан он будет списком ([SeatingUiState.shownView]). Убавят места обратно —
+         * вернётся та, которую ведущий выбирал.
+         */
+        private fun fitted(state: SeatingUiState): SeatingUiState = when {
+            state.tableShapes.isEmpty() -> state
+            state.shape in state.tableShapes -> state
+            else -> state.copy(shape = state.tableShapes.first())
+        }
     }
 }

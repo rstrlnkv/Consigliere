@@ -16,7 +16,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `seats number from one with no gaps`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignGuest(0, "Игрок А")
         vm.assignGuest(1, "Игрок Б")
         vm.assignGuest(2, "Игрок В")
@@ -26,7 +26,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `a club player picked into a seat carries their playerId`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.assignClubPlayer(0, gleb)
 
         val seat = vm.seats().single()
@@ -36,27 +36,140 @@ class SeatingViewModelTest {
 
     @Test
     fun `a hand-typed guest carries no playerId, and that is fine`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.assignGuest(0, "Гость")
 
         assertNull(vm.seats().single().playerId)
     }
 
     @Test
-    fun `next is blocked until the seated count matches table setup`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+    fun `next is blocked until every seat is taken`() {
+        val vm = SeatingViewModel(seatCount = 4)
         assertFalse(vm.state.canProceed, "ещё никто не рассажен")
 
-        vm.assignGuest(0, "Игрок А")
-        assertFalse(vm.state.canProceed, "рассажен один из двух")
+        listOf("Игрок А", "Игрок Б", "Игрок В").forEachIndexed(vm::assignGuest)
+        assertFalse(vm.state.canProceed, "рассажены трое из четырёх")
 
-        vm.assignGuest(1, "Игрок Б")
+        vm.assignGuest(3, "Игрок Г")
         assertTrue(vm.state.canProceed)
+    }
+
+    // ── Места заводят и убирают здесь ────────────────────────────────────────────
+    //
+    // Число игроков рождается на рассадке: ведущий сперва видит, кто пришёл, и только потом
+    // собирает на этих людей состав ролей. Границы 4…24 переехали сюда вместе с числом.
+
+    @Test
+    fun `a seat added lands empty at the end and numbers itself`() {
+        val vm = SeatingViewModel(seatCount = 4)
+        vm.assignGuest(0, "Аня")
+
+        vm.addSeat()
+
+        assertEquals(5, vm.state.slots.size)
+        assertEquals(5, vm.state.requiredCount, "счётчик «занято … из …» считает по самим местам")
+        assertFalse(vm.state.slots.last().isSeated, "новое место приходит пустым")
+        assertEquals("Аня", vm.state.slots.first().name, "заведённые люди от нового места не двигаются")
+    }
+
+    @Test
+    fun `the seat removed is the last one`() {
+        val vm = SeatingViewModel(seatCount = 5)
+        listOf("Аня", "Боря", "Вера", "Гоша", "Дина").forEachIndexed(vm::assignGuest)
+
+        vm.removeSeat()
+
+        assertEquals(listOf("Аня", "Боря", "Вера", "Гоша"), vm.state.slots.map { it.name })
+    }
+
+    /**
+     * **Границы держит рассадка, и держит их у самой двери вперёд**, а не только на кнопках,
+     * которые двигают число. Стол на трёх человек не бывает, стол на двадцать пять — тоже.
+     */
+    @Test
+    fun `the table holds between four and twenty four seats`() {
+        val small = SeatingViewModel(seatCount = SeatingViewModel.MIN_PLAYER_COUNT)
+        assertFalse(small.state.canRemoveSeat, "ниже четырёх убирать нечего")
+        small.removeSeat()
+        assertEquals(SeatingViewModel.MIN_PLAYER_COUNT, small.state.slots.size, "стол ушёл ниже своего пола")
+
+        val big = SeatingViewModel(seatCount = SeatingViewModel.MAX_PLAYER_COUNT)
+        assertFalse(big.state.canAddSeat, "выше двадцати четырёх добавлять некуда")
+        big.addSeat()
+        assertEquals(SeatingViewModel.MAX_PLAYER_COUNT, big.state.slots.size, "стол перерос свой потолок")
+    }
+
+    /**
+     * Мест меньше четырёх не бывает, и **дальше такой стол не пускает сама рассадка** —
+     * даже если все его места заняты. Проверка стоит на `canProceed`, а не только на кнопке
+     * «−»: собранное мимо кнопок состояние (восстановлением, тестом, следующей правкой
+     * экрана) не должно уметь увезти в движок партию на двоих.
+     */
+    @Test
+    fun `a table below the floor does not proceed even when every seat is taken`() {
+        val vm = SeatingViewModel(seatCount = 2)
+        vm.assignGuest(0, "Аня")
+        vm.assignGuest(1, "Боря")
+
+        assertFalse(vm.state.canProceed, "стол на двоих дальше рассадки не идёт")
+    }
+
+    /**
+     * **Стол, переросший схему, не роняет экран, а становится списком.** Схема несёт 16 мест
+     * квадратом, а стол собирается до 24: семнадцатое место убирает вид «Стол» целиком,
+     * и это происходит под пальцем ведущего, который жмёт «+», а не при открытии экрана.
+     */
+    @Test
+    fun `a seat past the schema limit drops the table view to the list`() {
+        val vm = SeatingViewModel(seatCount = 16)
+        vm.setView(SeatingView.TABLE)
+        assertEquals(SeatingView.TABLE, vm.state.shownView)
+        assertEquals(TableShape.SQUARE, vm.state.shape, "16 мест несёт только квадрат")
+
+        vm.addSeat()
+
+        assertFalse(vm.state.canShowTable, "17 мест не несёт ни одна форма")
+        assertEquals(SeatingView.LIST, vm.state.shownView, "экран обязан показать список, а не пустую схему")
+
+        // Место убрали обратно — вид возвращается: ведущий его выбирал, и отменять за него нечего.
+        vm.removeSeat()
+        assertEquals(SeatingView.TABLE, vm.state.shownView)
+        assertEquals(TableShape.SQUARE, vm.state.shape)
+    }
+
+    /**
+     * **Форма, которую стол перерос, меняется на несущую сразу**, а не в тот кадр, когда
+     * схема нарисует слипшиеся имена. Двенадцать мест несёт «с торцами», тринадцать — уже нет.
+     */
+    @Test
+    fun `a shape outgrown by the table gives way to one that carries it`() {
+        val vm = SeatingViewModel(seatCount = 12)
+        assertEquals(TableShape.WITH_HEADS, vm.state.shape)
+
+        vm.addSeat()
+
+        assertEquals(TableShape.FACING_ONLY, vm.state.shape, "«с торцами» тринадцать мест не несёт")
+        assertTrue(vm.state.shape in vm.state.tableShapes)
+    }
+
+    /** Порядок мест от нового места не сбивается: номер — это позиция в списке. */
+    @Test
+    fun `seats keep numbering from one after seats are added and removed`() {
+        val vm = SeatingViewModel(seatCount = 4)
+        listOf("Аня", "Боря", "Вера", "Гоша").forEachIndexed(vm::assignGuest)
+        vm.addSeat()
+        vm.assignGuest(4, "Дина")
+        vm.removeSeat()
+        vm.addSeat()
+        vm.assignGuest(4, "Егор")
+
+        assertEquals(listOf(1, 2, 3, 4, 5), vm.seats().map { it.no.value })
+        assertEquals(listOf("Аня", "Боря", "Вера", "Гоша", "Егор"), vm.seats().map { it.name })
     }
 
     @Test
     fun `the same club member cannot be seated twice`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignClubPlayer(0, gleb)
 
         vm.assignClubPlayer(1, gleb)
@@ -68,7 +181,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `reassigning a slot to the player already sitting there is not a duplicate`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.assignClubPlayer(0, gleb)
 
         vm.assignClubPlayer(0, gleb)
@@ -79,7 +192,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `moving a seated club player elsewhere frees their old seat for someone else`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignClubPlayer(0, gleb)
 
         vm.assignClubPlayer(1, gleb)
@@ -94,7 +207,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `dragging reorders seats and the order sticks`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignGuest(0, "Первый")
         vm.assignGuest(1, "Второй")
         vm.assignGuest(2, "Третий")
@@ -112,7 +225,7 @@ class SeatingViewModelTest {
      */
     @Test
     fun `swapping two seats moves exactly those two and leaves everyone else alone`() {
-        val vm = SeatingViewModel(requiredCount = 5)
+        val vm = SeatingViewModel(seatCount = 5)
         val before = listOf("Первый", "Второй", "Третий", "Четвёртый", "Пятый")
         before.forEachIndexed { index, name -> vm.assignGuest(index, name) }
 
@@ -126,7 +239,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `swapping is the same whichever of the two is taken first`() {
-        val vm = SeatingViewModel(requiredCount = 4)
+        val vm = SeatingViewModel(seatCount = 4)
         listOf("А", "Б", "В", "Г").forEachIndexed { index, name -> vm.assignGuest(index, name) }
 
         vm.swap(3, 0)
@@ -137,7 +250,7 @@ class SeatingViewModelTest {
     /** Клубный игрок, переехавший на другое место, остаётся клубным — иначе партия выпадет из его статистики. */
     @Test
     fun `a club player swapped to another seat keeps their playerId`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignClubPlayer(0, gleb)
         vm.assignGuest(1, "Гость")
         vm.assignClubPlayer(2, anna)
@@ -163,7 +276,7 @@ class SeatingViewModelTest {
      */
     @Test
     fun `the short name is the name the engine seat carries`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignClubPlayer(0, sasha)
         vm.assignGuest(1, "Гость")
 
@@ -176,7 +289,7 @@ class SeatingViewModelTest {
     /** Короткое имя за столом переезжает вместе с человеком, а не остаётся на месте. */
     @Test
     fun `the table short name travels with the player`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignClubPlayer(0, sasha)
         vm.assignGuest(1, "Гость")
 
@@ -192,7 +305,7 @@ class SeatingViewModelTest {
     /** Меняется картинка, кто где сидит, — не нумерация. */
     @Test
     fun `a swap does not renumber the seats`() {
-        val vm = SeatingViewModel(requiredCount = 4)
+        val vm = SeatingViewModel(seatCount = 4)
         listOf("А", "Б", "В", "Г").forEachIndexed { index, name -> vm.assignGuest(index, name) }
 
         vm.swap(0, 3)
@@ -203,7 +316,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `swapping a seat with itself changes nothing`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignClubPlayer(0, gleb)
         val before = vm.state.slots
 
@@ -215,7 +328,7 @@ class SeatingViewModelTest {
     /** Пустое место — тоже место: на схему пересаживают и в пустоту. */
     @Test
     fun `swapping with an empty seat leaves it empty and moves the player`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignClubPlayer(0, gleb)
 
         vm.swap(0, 1)
@@ -227,7 +340,7 @@ class SeatingViewModelTest {
     /** Завёл имена списком, перешёл на стол — все на месте. */
     @Test
     fun `switching the view keeps everything typed into the list`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignClubPlayer(0, gleb)
         vm.assignGuest(1, "Гость")
         val before = vm.state.slots
@@ -246,7 +359,7 @@ class SeatingViewModelTest {
     /** Форма — картинка стола, а не рассадка: смена формы не двигает людей. */
     @Test
     fun `changing the table shape does not move anybody`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         listOf("А", "Б", "В").forEachIndexed { index, name -> vm.assignGuest(index, name) }
         val before = vm.state.slots
 
@@ -259,7 +372,7 @@ class SeatingViewModelTest {
     /** Список умолчание: он для того, чтобы завести людей. */
     @Test
     fun `the list is the view a fresh table opens in`() {
-        assertEquals(SeatingView.LIST, SeatingViewModel(requiredCount = 10).state.view)
+        assertEquals(SeatingView.LIST, SeatingViewModel(seatCount = 10).state.view)
     }
 
     // ── «Заполнить из клуба» ─────────────────────────────────────────────────────
@@ -268,7 +381,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `filling from the club seats everyone it can, top down`() {
-        val vm = SeatingViewModel(requiredCount = 4)
+        val vm = SeatingViewModel(seatCount = 4)
 
         vm.fillFromClub(club)
 
@@ -284,7 +397,7 @@ class SeatingViewModelTest {
      */
     @Test
     fun `filling from the club never overwrites what the host typed`() {
-        val vm = SeatingViewModel(requiredCount = 4)
+        val vm = SeatingViewModel(seatCount = 4)
         vm.assignGuest(0, "Гость")
         vm.assignGuest(2, "Пётр")
 
@@ -298,7 +411,7 @@ class SeatingViewModelTest {
     /** За столом человек один: кто уже сидит, того заполнение не сажает во второй раз. */
     @Test
     fun `filling from the club skips club members already seated`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignClubPlayer(2, anna)
 
         vm.fillFromClub(club)
@@ -310,7 +423,7 @@ class SeatingViewModelTest {
     /** Клуб короче стола — сажает скольких может: «занято 3 из 6» это работа, а не отказ. */
     @Test
     fun `a club shorter than the table leaves the rest of the seats empty`() {
-        val vm = SeatingViewModel(requiredCount = 6)
+        val vm = SeatingViewModel(seatCount = 6)
 
         vm.fillFromClub(club)
 
@@ -322,7 +435,7 @@ class SeatingViewModelTest {
     /** Стол занят целиком — заполнять нечего, и трогать тоже. */
     @Test
     fun `filling a full table changes nothing`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignGuest(0, "Первый")
         vm.assignGuest(1, "Второй")
         val before = vm.state.slots
@@ -335,7 +448,7 @@ class SeatingViewModelTest {
     /** Клуб целиком за столом — второго прохода не происходит. */
     @Test
     fun `filling twice does not seat anybody twice`() {
-        val vm = SeatingViewModel(requiredCount = 6)
+        val vm = SeatingViewModel(seatCount = 6)
         vm.fillFromClub(club)
         val once = vm.state.slots
 
@@ -346,7 +459,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `filling from an empty club changes nothing`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignGuest(0, "Гость")
         val before = vm.state.slots
 
@@ -358,7 +471,7 @@ class SeatingViewModelTest {
     /** Случайно набранный пробел место не запирает: `assignGuest` его подрезает, и место пусто. */
     @Test
     fun `a seat holding only spaces counts as empty`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignGuest(0, "   ")
 
         vm.fillFromClub(club)
@@ -369,7 +482,7 @@ class SeatingViewModelTest {
     /** Заполнение — успех, а не вторая половина неудачной попытки посадить кого-то. */
     @Test
     fun `filling from the club clears a stale error`() {
-        val vm = SeatingViewModel(requiredCount = 3)
+        val vm = SeatingViewModel(seatCount = 3)
         vm.assignClubPlayer(0, gleb)
         vm.assignClubPlayer(1, gleb)
         assertNotNull(vm.state.error)
@@ -382,7 +495,7 @@ class SeatingViewModelTest {
     // --- Столы, которые схема не несёт -------------------------------------------------
     //
     // Схема 360 × 470 несёт 12 мест «с торцами», 14 «только напротив», 14 кругом и 16
-    // квадратом, а стол собирается до 24 (`TableSetupViewModel.MAX_PLAYER_COUNT`). Пока
+    // квадратом, а стол собирается до 24 (`SeatingViewModel.MAX_PLAYER_COUNT`). Пока
     // раскладка не решена, вид «Стол» на больших столах **не предлагается** — это заглушка,
     // а не правило.
     //
@@ -391,7 +504,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `стол, который несут все четыре формы, включает все четыре`() {
-        val vm = SeatingViewModel(requiredCount = 12)
+        val vm = SeatingViewModel(seatCount = 12)
 
         assertEquals(TableShape.OFFERED, vm.state.tableShapes)
         assertTrue(vm.state.canShowTable)
@@ -399,7 +512,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `форма, чей предел стол перерос, гаснет одна, а не тянет за собой остальные`() {
-        val vm = SeatingViewModel(requiredCount = 13)
+        val vm = SeatingViewModel(seatCount = 13)
 
         assertEquals(
             listOf(TableShape.FACING_ONLY, TableShape.SQUARE, TableShape.CIRCLE),
@@ -422,7 +535,7 @@ class SeatingViewModelTest {
     @Test
     fun `на столе, который несёт одна форма, остаётся она — и стол открывается в ней`() {
         for (seats in intArrayOf(15, 16)) {
-            val vm = SeatingViewModel(requiredCount = seats)
+            val vm = SeatingViewModel(seatCount = seats)
 
             assertEquals(listOf(TableShape.SQUARE), vm.state.tableShapes, "$seats мест несёт только квадрат")
             assertTrue(vm.state.canShowTable, "$seats мест квадрат несёт")
@@ -432,7 +545,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `стол, который не несёт ни одна форма, вида «Стол» не имеет`() {
-        val vm = SeatingViewModel(requiredCount = 17)
+        val vm = SeatingViewModel(seatCount = 17)
 
         assertEquals(emptyList(), vm.state.tableShapes)
         assertFalse(vm.state.canShowTable, "17 мест не несёт ни одна из четырёх форм")
@@ -440,7 +553,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `на такой стол не переключиться, даже если попросить`() {
-        val vm = SeatingViewModel(requiredCount = 17)
+        val vm = SeatingViewModel(seatCount = 17)
 
         vm.setView(SeatingView.TABLE)
 
@@ -450,7 +563,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `форму, которой на этом столе нет, поставить нельзя`() {
-        val vm = SeatingViewModel(requiredCount = 13)
+        val vm = SeatingViewModel(seatCount = 13)
 
         vm.setShape(TableShape.WITH_HEADS)
 
@@ -463,7 +576,6 @@ class SeatingViewModelTest {
         // решение «что показать» живёт в состоянии, а не в двух местах сразу.
         val state = SeatingUiState(
             slots = List(17) { SeatSlot() },
-            requiredCount = 17,
             view = SeatingView.TABLE,
         )
 
@@ -472,7 +584,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `на столе, который схема несёт, вид «Стол» работает как работал`() {
-        val vm = SeatingViewModel(requiredCount = 10)
+        val vm = SeatingViewModel(seatCount = 10)
 
         vm.setView(SeatingView.TABLE)
 
@@ -484,7 +596,7 @@ class SeatingViewModelTest {
 
     @Test
     fun `прозвище уезжает в место и вытесняет имя за столом`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.assignClubPlayer(0, sasha)
         vm.setNickname(0, "Шум")
 
@@ -502,7 +614,7 @@ class SeatingViewModelTest {
      */
     @Test
     fun `прозвище переживает набор имени и выбор из клуба`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.setNickname(0, "Шум")
 
         vm.assignGuest(0, "Ле")
@@ -517,7 +629,7 @@ class SeatingViewModelTest {
     /** Место освободили — прозвище ушло вместе с человеком: оно было взято ему, а не стулу. */
     @Test
     fun `пустое место теряет прозвище`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.assignGuest(0, "Лена")
         vm.setNickname(0, "Шум")
 
@@ -529,7 +641,7 @@ class SeatingViewModelTest {
     /** Пробелы в поле — это «прозвища не брали», а не прозвище из пробелов. */
     @Test
     fun `прозвище из пробелов остаётся пустым`() {
-        val vm = SeatingViewModel(requiredCount = 1)
+        val vm = SeatingViewModel(seatCount = 1)
         vm.assignGuest(0, "Лена")
         vm.setNickname(0, "   ")
 
@@ -539,7 +651,7 @@ class SeatingViewModelTest {
     /** Пересадка везёт слот целиком: человека переселили вместе с тем, как его сегодня зовут. */
     @Test
     fun `прозвище переезжает вместе с человеком`() {
-        val vm = SeatingViewModel(requiredCount = 2)
+        val vm = SeatingViewModel(seatCount = 2)
         vm.assignGuest(0, "Лена")
         vm.setNickname(0, "Шум")
         vm.assignGuest(1, "Глеб")

@@ -14,8 +14,14 @@ sealed interface Screen {
     data object Settings : Screen
     data object Stats : Screen
     data object GameCard : Screen
-    data object TableSetup : Screen
+
+    /**
+     * Порядок объявления — порядок партии: сперва рассадка (кто пришёл), потом состав
+     * стола (сколько мафии на этих людей), потом раздача. Сохранению он безразличен —
+     * экраны пишутся именами ([SCREEN_NAMES]), — но читается этот файл как оглавление.
+     */
     data object Seating : Screen
+    data object TableSetup : Screen
     data object Dealing : Screen
     data object Night : Screen
     data object NightSummary : Screen
@@ -41,8 +47,8 @@ internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.Settings to "settings",
     Screen.Stats to "stats",
     Screen.GameCard to "game-card",
-    Screen.TableSetup to "table-setup",
     Screen.Seating to "seating",
+    Screen.TableSetup to "table-setup",
     Screen.Dealing to "dealing",
     Screen.Night to "night",
     Screen.NightSummary to "night-summary",
