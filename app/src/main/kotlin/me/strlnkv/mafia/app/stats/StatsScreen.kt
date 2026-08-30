@@ -1,0 +1,261 @@
+package me.strlnkv.mafia.app.stats
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.ZoneId
+import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+
+/**
+ * Статистика клуба.
+ *
+ * **Экран отвечает на вопрос ведущего, а не игрока.** Винрейт — метрика того, кто играет;
+ * ведущему перед вечером нужно сначала вспомнить, **кого звать**. Поэтому сверху стоит
+ * «Давно не звали», а таблица — под ней, а не наоборот.
+ *
+ * В заголовках фракционных колонок — **знаки вместо слов**: круг у красных, ромб у чёрных,
+ * треугольник у нейтралов. Те же три знака ведущий видит на плитках весь вечер, и слова
+ * «крас» и «чёрн» здесь были бы четвёртым способом сказать то же самое.
+ *
+ * **Светлота выделяет выброс, а не значение**: две трети побед за одну сторону поднимаются
+ * до яркого не как награда, а как повод не звать человека в ту же роль. Ровный винрейт
+ * остаётся приглушённым, каким бы большим ни было число партий за ним.
+ *
+ * Экран тонкий: он ничего не считает. Всё, что здесь показано, приходит готовым из
+ * [StatsUiState] — свод по архиву делает [StatsViewModel], слова к нему подбирает
+ * `StatsText.kt`.
+ *
+ * Краска, шрифты и формы Material 3 сюда ещё не натянуты — это отдельный проход.
+ */
+@Composable
+fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+        Text(text = "Статистика", style = MafiaType.cue, color = MafiaColors.text)
+
+        // Счётчик появляется, только когда есть что считать: «в счёт: 0 партий из 0»
+        // над словами «партий пока нет» — это одно и то же, сказанное дважды.
+        if (state.total > 0) {
+            Text(
+                text = statsScope(state.counted, state.total, state.unfinished, state.unreadable),
+                style = MafiaType.label,
+                color = MafiaColors.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+
+        // Пустое состояние говорит словами, и причин у него две разных: клуба нет вовсе
+        // или клуб есть, а закрытых партий ещё не было. Второе — обычное дело: партий
+        // в архиве может быть много, и все незакрытые.
+        when {
+            !state.loaded -> Unit
+
+            state.table.isEmpty() -> EmptyNote(
+                title = "В клубе пока нет игроков",
+                hint = "Статистика считается по игрокам клуба — заведите их на экране «Игроки».",
+            )
+
+            state.counted == 0 -> EmptyNote(
+                title = "Считать пока нечего",
+                hint = "В счёт идут только доигранные партии: у незакрытой нет победителя, " +
+                    "и записать её кому-то в победу или в поражение было бы выдумкой.",
+            )
+
+            else -> LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
+                if (state.notCalled.isNotEmpty()) {
+                    item(key = "заголовок давно не звали") {
+                        SectionTitle(text = "Давно не звали", top = 16.dp)
+                    }
+
+                    items(state.notCalled, key = { "звать ${it.playerId}" }) { player ->
+                        NotCalledRow(player, state.zone, state.today)
+                    }
+                }
+
+                item(key = "шапка таблицы") { TableHeader() }
+
+                items(state.table, key = { it.playerId }) { player ->
+                    PlayerRow(player)
+                    HorizontalDivider(color = MafiaColors.hairline)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyNote(title: String, hint: String) {
+    Column(
+        modifier = Modifier.padding(top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(text = title, style = MafiaType.body, color = MafiaColors.text)
+        Text(text = hint, style = MafiaType.micro, color = MafiaColors.textDim)
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, top: Dp) {
+    Text(
+        text = text,
+        style = MafiaType.label,
+        color = MafiaColors.textDim,
+        modifier = Modifier.padding(top = top, bottom = 4.dp),
+    )
+}
+
+/**
+ * Строка «давно не звали»: имя и когда его звали в последний раз. Ни партий, ни винрейта
+ * здесь нет намеренно — секция отвечает на «кого позвать», а не «кто как играет», и числа
+ * рядом с именем сразу перетянули бы взгляд на второй вопрос.
+ */
+@Composable
+private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = player.name,
+            style = MafiaType.body,
+            color = MafiaColors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "последняя — ${lastCalledText(player.lastPlayedAt, zone, today)}",
+            style = MafiaType.micro,
+            color = MafiaColors.textDim,
+        )
+    }
+}
+
+/**
+ * Шапка таблицы. Две левые колонки названы словами, три правые — фракционными знаками:
+ * они и так узнаются с плиток, а «крас» и «чёрн» в 11 sp читаются хуже круга и ромба.
+ */
+@Composable
+private fun TableHeader() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "игрок",
+            style = MafiaType.label,
+            color = MafiaColors.textInert,
+            modifier = Modifier.weight(1f),
+        )
+        HeaderCell(text = "партий", width = COUNT_COLUMN, color = MafiaColors.textInert)
+        HeaderCell(text = "побед", width = COUNT_COLUMN, color = MafiaColors.textInert)
+        HeaderCell(text = RED_SIGN, width = RATE_COLUMN, color = MafiaColors.factionRed)
+        HeaderCell(text = BLACK_SIGN, width = RATE_COLUMN, color = MafiaColors.factionBlack)
+        HeaderCell(text = NEUTRAL_SIGN, width = RATE_COLUMN, color = MafiaColors.factionNeutral)
+    }
+}
+
+@Composable
+private fun HeaderCell(text: String, width: Dp, color: Color) {
+    Text(
+        text = text,
+        style = MafiaType.micro,
+        color = color,
+        textAlign = TextAlign.End,
+        modifier = Modifier.width(width).padding(start = 4.dp),
+    )
+}
+
+/**
+ * Строка игрока. Вторая строка под именем — частота ролей: она отвечает на «кем его обычно
+ * ставят», и это половина вопроса «кого звать сегодня чёрным».
+ */
+@Composable
+private fun PlayerRow(player: PlayerStats) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+            Text(
+                text = player.name,
+                style = MafiaType.seatName,
+                color = if (player.active) MafiaColors.text else MafiaColors.textDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (player.roles.isNotEmpty()) {
+                Text(
+                    text = rolesText(player.roles),
+                    style = MafiaType.micro,
+                    color = MafiaColors.textInert,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Figure(text = "${player.games}", width = COUNT_COLUMN, color = MafiaColors.textDim)
+        Figure(text = "${player.wins}", width = COUNT_COLUMN, color = MafiaColors.textDim)
+        RateCell(player.red)
+        RateCell(player.black)
+        RateCell(player.neutral)
+    }
+}
+
+/**
+ * Клетка винрейта. Ярче остального она становится только на выбросе — не за высокий
+ * процент, а за перекос в любую сторону. Прочерк, если за эту сторону человек не играл,
+ * тише всего: там нет не числа, там нет партий.
+ */
+@Composable
+private fun RateCell(record: FactionRecord) {
+    val color = when {
+        record.games == 0 -> MafiaColors.textInert
+        record.outlier -> MafiaColors.text
+        else -> MafiaColors.textDim
+    }
+    Figure(text = percentText(record.winRate), width = RATE_COLUMN, color = color)
+}
+
+@Composable
+private fun Figure(text: String, width: Dp, color: Color) {
+    Text(
+        text = text,
+        style = FIGURE,
+        color = color,
+        textAlign = TextAlign.End,
+        modifier = Modifier.width(width).padding(start = 4.dp),
+    )
+}
+
+/**
+ * Фракции — три примитива, и в шапке таблицы стоят они же: круг у красных, ромб у чёрных,
+ * треугольник у нейтралов. Здесь это знаки шрифта, а не нарисованные фигуры: проход
+ * Material 3 заменит их настоящими, и колонки от этого не сдвинутся.
+ */
+private const val RED_SIGN = "●"
+private const val BLACK_SIGN = "◆"
+private const val NEUTRAL_SIGN = "▲"
+
+/** Числа в колонках моноширинные: иначе столбец процентов пляшет от строки к строке. */
+private val FIGURE = MafiaType.micro.copy(fontFamily = FontFamily.Monospace)
+
+private val COUNT_COLUMN = 44.dp
+private val RATE_COLUMN = 44.dp

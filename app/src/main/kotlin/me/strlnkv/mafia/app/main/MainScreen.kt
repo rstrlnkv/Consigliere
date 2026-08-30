@@ -35,6 +35,7 @@ fun MainScreen(
     onNewGame: () -> Unit,
     onClub: () -> Unit,
     onArchive: () -> Unit,
+    onStats: () -> Unit,
     onRoles: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,8 +62,8 @@ fun MainScreen(
             MainMenuButton(title = "Новая партия", onClick = onNewGame)
             MainMenuButton(title = "Игроки", onClick = onClub)
             MainMenuButton(title = "Архив", onClick = onArchive)
+            MainMenuButton(title = "Статистика", onClick = onStats)
             MainMenuButton(title = "Роли", onClick = onRoles)
-            MainMenuButton(title = "Статистика", subtitle = "скоро", enabled = false, onClick = {})
         }
 
         state.error?.let { message ->

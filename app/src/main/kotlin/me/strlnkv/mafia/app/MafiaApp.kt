@@ -47,6 +47,8 @@ import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
+import me.strlnkv.mafia.app.stats.StatsScreen
+import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -78,6 +80,7 @@ fun MafiaApp(data: MafiaData) {
     val clubViewModel = remember { ClubViewModel(data.players) }
     val archiveViewModel = remember { ArchiveViewModel(data.archive) }
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
+    val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
     var gameCard by remember { mutableStateOf<GameCard?>(null) }
@@ -196,6 +199,7 @@ fun MafiaApp(data: MafiaData) {
                         },
                         onClub = { appState = appState.go(Screen.Club) },
                         onArchive = { appState = appState.go(Screen.Archive) },
+                        onStats = { appState = appState.go(Screen.Stats) },
                         onRoles = { appState = appState.go(Screen.Roles) },
                     )
                 }
@@ -224,6 +228,15 @@ fun MafiaApp(data: MafiaData) {
                             }
                         },
                     )
+                }
+
+                Screen.Stats -> {
+                    val statsState by statsViewModel.state.collectAsStateWithLifecycle()
+                    // Снимок на открытие, а не подписка: свод по всем партиям — работа
+                    // не на каждый кадр, и живая партия пишет в архив после каждого хода.
+                    LaunchedEffect(Unit) { statsViewModel.refresh() }
+
+                    StatsScreen(state = statsState)
                 }
 
                 Screen.GameCard -> {

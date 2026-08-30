@@ -11,6 +11,7 @@ sealed interface Screen {
      */
     data object RoleEditor : Screen
     data object Archive : Screen
+    data object Stats : Screen
     data object GameCard : Screen
     data object TableSetup : Screen
     data object Seating : Screen
