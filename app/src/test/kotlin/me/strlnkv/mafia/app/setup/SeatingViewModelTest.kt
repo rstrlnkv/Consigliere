@@ -152,6 +152,27 @@ class SeatingViewModelTest {
         assertEquals("p2", seats[2].playerId, "Анну обмен не касался")
     }
 
+    /**
+     * **Короткое имя доезжает до плитки.** Поле `shortName` было объявлено ещё в прошлой
+     * редакции и в движок не уходило: ведущий правил «Александру» на «Сашу», а на плитке
+     * по-прежнему стояла «Александра» — то есть не стояло ничего, потому что 92.3 dp в поле
+     * 60 не рисуются вовсе (§6, «имя целиком или никак»).
+     *
+     * Проверяется именно место движка: плитку строят из него, и лечится теснота данными,
+     * а не кеглем.
+     */
+    @Test
+    fun `the short name is the name the engine seat carries`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignClubPlayer(0, sasha)
+        vm.assignGuest(1, "Гость")
+
+        assertEquals("Саша", vm.seats()[0].name, "в место едет имя за столом, а не паспортное")
+        assertEquals("Александра", vm.state.slots[0].name, "в списке рассадки остаётся полное")
+        assertEquals("p3", vm.seats()[0].playerId, "полное имя не теряется — партия связана с клубом по id")
+        assertEquals("Гость", vm.seats()[1].name, "у гостя короткое имя и есть полное")
+    }
+
     /** Короткое имя за столом переезжает вместе с человеком, а не остаётся на месте. */
     @Test
     fun `the table short name travels with the player`() {
@@ -165,6 +186,7 @@ class SeatingViewModelTest {
 
         assertEquals("Саша", vm.state.slots[1].shortName)
         assertEquals("Александра", vm.state.slots[1].name, "в списке остаётся полное имя")
+        assertEquals("Саша", vm.seats()[1].name, "и в место движка едет короткое, с нового места")
     }
 
     /** Меняется картинка, кто где сидит, — не нумерация. */

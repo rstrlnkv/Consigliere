@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +44,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -60,9 +60,15 @@ import me.strlnkv.mafia.engine.SeatNo
  * Одна плитка места — данные, а не решение. Экран, который строит список `SeatTile`,
  * решает, кто мёртв, кто недоступен и что выбрано; сама плитка §6 только рисует.
  *
- * `faction`/`roleName` независимы: значок фракции виден всегда (кроме мёртвого), точная роль —
+ * `faction`/`roleName` независимы: значок фракции рисуется, когда он передан, точная роль —
  * только под долгим нажатием, и то в пилюле рядом, никогда печатью на самой плитке
  * (§5: «На плитке места знака роли нет никогда» — плитка читается через плечо соседа).
+ *
+ * **Кому его передавать, решает экран, и «всем живым» — неверный ответ.** Плитка читается
+ * через плечо соседа целиком, а не только словом: синий ромб выдаёт мафию не хуже названия
+ * роли. Мастер ночи и голосование не передают фракцию вовсе; раздача — только тому месту,
+ * которое ведущий отмечает прямо сейчас. Открытый стол живёт на доске, в разборе ночи
+ * и на конце партии.
  */
 data class SeatTile(
     val seatNo: SeatNo,
@@ -79,7 +85,7 @@ data class SeatTile(
     val actingColor: Color? = null,
     val roleName: String? = null,
     /**
-     * Режим голосования (§6): цифра места и счёт стоят одной строкой сверху, имя под ними
+     * Режим голосования (§6): счёт встаёт на место, освобождённое номером, имя под ним
      * во всю ширину. Ноль рисуется прочерком, а не «0», — тогда любая цифра означает,
      * что голоса есть, и ведущий ищет глазами свет.
      */
@@ -163,6 +169,14 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
             )
         }
 
+        // Номер стоит один на оба лица плитки: он не зависит от того, идёт ночь или день,
+        // и рисовать его дважды значило бы завести два места, где он может разойтись.
+        SeatNumberMark(
+            tile = tile,
+            ink = ink,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 7.dp),
+        )
+
         if (tile.count != null) {
             VotingFace(tile = tile, ink = ink, width = width, colors = colors)
         } else {
@@ -204,12 +218,16 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
     }
 }
 
-/** Ночь, раздача, доска: цифра по центру, имя под ней. */
+/**
+ * Ночь, раздача, доска: **имя по центру плитки**, счёта нет.
+ *
+ * Номер места здесь не рисуется вовсе — он стоит в углу, один на оба лица плитки
+ * ([SeatNumberMark]), зеркально знаку фракции.
+ */
 @Composable
 private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = tile.seatNo.value.toString(), style = MafiaType.seatNumber, color = ink.number)
             SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = false)
             if (tile.note != null) {
                 Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
@@ -219,49 +237,82 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp) {
 }
 
 /**
- * Голосование — та же геометрия: цифра 20 sp и счёт 22 sp одной строкой сверху, имя под ними
- * во всю ширину плитки. Имя получает всю ширину именно здесь, потому что здесь оно и нужно:
- * ведущий читает список голосующих вслух.
+ * Голосование — **та же геометрия**: счёт встаёт на место, освобождённое номером, имя под ним
+ * во всю ширину плитки. Номер остаётся мелким в углу, как и ночью (§6).
+ *
+ * Прежнее лицо ставило номер 20 sp и счёт 22 sp одной строкой сверху, и на 320 dp эта строка
+ * просила 50.4 dp при внутренних 50: плитка голосования не помещалась уже при масштабе 1.0,
+ * а обрезка была молчаливой. Счёт, стоящий один, шире 33 dp не бывает и на самом узком
+ * телефоне.
  */
 @Composable
 private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: MafiaColors) {
     val count = tile.count ?: 0
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = tile.seatNo.value.toString(),
-                // 20 sp вместо 28: счёту нужна правая половина строки.
-                style = MafiaType.seatNumber.copy(fontSize = 20.sp, lineHeight = 22.sp),
-                color = ink.number,
-                modifier = Modifier.weight(1f),
-            )
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 // Прочерк, а не «0»: ноль голосов — это отсутствие, и оно не должно
                 // выглядеть как число, которое можно спутать с восьмёркой в темноте.
                 text = if (count > 0) count.toString() else "—",
-                style = MafiaType.count,
+                style = SeatTileType.count,
                 color = when {
                     ink.fill == colors.text -> colors.ground
-                    count > 0 -> ink.number
+                    count > 0 -> ink.name
                     // Прочерк сообщает — значит не ниже `textDim` (§2).
                     else -> colors.textDim
                 },
             )
-        }
-
-        Column {
             SeatNameLine(name = tile.name, color = ink.name, tileWidth = width, voting = true)
             if (tile.note != null) {
                 Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
             }
         }
     }
+}
+
+/**
+ * Номер места — **мелкая служебная метка в верхнем правом углу, зеркально знаку фракции**
+ * (§6). Два маркера по краям, содержание посередине.
+ *
+ * Из речи номер не уходит — разбор ночи и лента фаз называют места, — но перестаёт быть
+ * первым, что видит глаз: сетка сообщает его позицией, потому что порядок построчный
+ * и он же порядок рассадки.
+ */
+@Composable
+private fun SeatNumberMark(tile: SeatTile, ink: SeatTileInk, modifier: Modifier = Modifier) {
+    Text(
+        text = tile.seatNo.value.toString(),
+        style = SeatTileType.number,
+        color = ink.number,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Три кегля плитки — §6. Стоят здесь, а не в шкале §3: шкала описывает ступени языка
+ * и цифр, а это **роли внутри одного компонента**, и берутся они от ступеней шкалы,
+ * а не рядом с ними.
+ */
+object SeatTileType {
+
+    /**
+     * Имя: 15 sp / 600. Ступень `note` в emphasized-начертании — тот же способ, каким M3E
+     * получает вторую половину своей шкалы (§3), а не одиннадцатая ступень.
+     *
+     * Было 13 sp / 500 подписью под цифрой. Иерархия стояла наизнанку: цифра дублировала
+     * позицию в сетке, имя не дублировало ничего.
+     */
+    val name: TextStyle = MafiaType.note.copy(fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+
+    /** Номер места в углу: 13 sp моноширинного — кегль `label`, гарнитура `count`. */
+    val number: TextStyle = MafiaType.count.copy(fontSize = 13.sp, lineHeight = 14.sp)
+
+    /**
+     * Счёт голосов: 26 sp вместо 22. Счёт встаёт на место номера **по значимости**,
+     * а не только по координате, — иначе перестановка была бы перестановкой,
+     * а не сменой иерархии.
+     */
+    val count: TextStyle = MafiaType.count.copy(fontSize = 26.sp, lineHeight = 26.sp)
 }
 
 /**
@@ -273,7 +324,7 @@ private fun VotingFace(tile: SeatTile, ink: SeatTileInk, width: Dp, colors: Mafi
 private fun SeatNameLine(name: String, color: Color, tileWidth: Dp, voting: Boolean) {
     if (name.isBlank()) return
 
-    val style = MafiaType.label
+    val style = SeatTileType.name
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val measured = remember(name, style, density) {
