@@ -27,7 +27,7 @@ body{margin:0;background:var(--ground);color:var(--bone);font-family:var(--sans)
 .page{display:grid;grid-template-columns:212px minmax(0,1fr);gap:44px;max-width:1160px;margin:0 auto;padding:0 28px 150px;}
 .rail-nav{position:sticky;top:0;align-self:start;height:100vh;padding:60px 0 40px;display:flex;flex-direction:column;gap:1px;overflow-y:auto;}
 .rail-head{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--inert);margin:0 0 14px;padding-left:14px;}
-.cue{display:block;text-decoration:none;color:var(--dim);opacity:.45;font-size:12px;font-weight:500;padding:6px 0 6px 14px;border-left:1px solid transparent;transition:opacity .12s linear,color .12s linear;}
+.cue{display:block;text-decoration:none;color:var(--inert);opacity:1;font-size:12px;font-weight:500;padding:6px 0 6px 14px;border-left:1px solid transparent;transition:opacity .12s linear,color .12s linear;}
 .cue:hover{opacity:.85;} .cue.on{opacity:1;color:var(--bone);border-left-color:var(--bone);}
 .cue .n{font-family:var(--mono);font-size:10px;color:var(--inert);margin-right:8px;} .cue.on .n{color:var(--bone);}
 .cue:focus-visible{outline:2px solid var(--bone);outline-offset:2px;opacity:1;}
@@ -57,7 +57,7 @@ tr:last-child td{border-bottom:none;}
 /* --- стенд --- */
 .stage{border:1px solid var(--hairline);border-radius:18px;padding:22px;margin:20px 0;}
 .stage .bar{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
-.play{font-family:var(--sans);font-size:14px;font-weight:600;height:36px;padding:0 18px;border-radius:18px;border:none;background:var(--bone);color:var(--ground);cursor:pointer;transition:border-radius .09s ease;}
+.play{font-family:var(--sans);font-size:14px;font-weight:600;height:36px;padding:0 18px;border-radius:18px;border:none;background:var(--bone);color:var(--ground);cursor:pointer;transition:border-radius var(--fastEffects-t) var(--fastEffects);}
 .play:active{border-radius:10px;}
 .play.o{background:transparent;color:var(--bone);border:1px solid var(--outline);font-weight:500;}
 .hint{font-size:13px;color:var(--dim);}
@@ -71,9 +71,9 @@ tr:last-child td{border-bottom:none;}
 /* плитки */
 .tiles{display:flex;gap:26px;flex-wrap:wrap;}
 .tcol{text-align:center;}
-.tile{width:72px;height:80px;border-radius:16px;border:1px solid var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;}
-.tile .sn{font-family:var(--mono);font-size:28px;line-height:28px;font-weight:500;}
-.tile .nm{font-size:13px;line-height:16px;font-weight:500;color:var(--dim);}
+.tile{position:relative;width:72px;height:80px;border-radius:16px;border:1px solid var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;}
+.tile .sn{position:absolute;top:5px;right:7px;font-family:var(--mono);font-size:13px;line-height:14px;font-weight:500;color:var(--dim);}
+.tile .nm{font-size:15px;line-height:19px;font-weight:600;color:var(--bone);}
 .tile.sel{background:var(--bone);border-color:var(--bone);} .tile.sel .sn{color:var(--ground);} .tile.sel .nm{color:var(--ground);opacity:.62;}
 .tile.slow{transition:background-color 120ms linear,border-color 120ms linear;}
 .tile.slow .sn,.tile.slow .nm{transition:color 120ms linear;}
@@ -101,7 +101,7 @@ tr:last-child td{border-bottom:none;}
 /* разбор */
 .sect{opacity:1;}
 .sect.hid{opacity:0;transform:translateY(2px);}
-.sect.hid.in{animation:secin 160ms var(--defaultEffects) forwards;}
+.sect.hid.in{animation:secin var(--defaultEffects-t) var(--defaultEffects) forwards;}
 @keyframes secin{to{opacity:1;transform:none;}}
 .slab{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:5px;}
 .sline{font-size:17px;line-height:24px;margin-bottom:16px;}
@@ -250,7 +250,7 @@ tr:last-child td{border-bottom:none;}
     <div class="tcol"><div class="vt"><div class="top"><span class="a">10</span><span class="b">—</span></div><div class="pan"><span>Александра</span></div></div><div class="tcap">7 с, маятником</div></div>
     <div class="tcol"><div class="vt"><div class="top"><span class="a">2</span><span class="b">3</span></div><div style="font-size:13px;font-weight:500;color:var(--dim)">Кирилл</div></div><div class="tcap">влезает — не едет</div></div>
   </div></div>
-  <p>Имя не влезает в 66 dp: «Александра» — 78. Обрезок читается хуже пустого места и врёт про длину, поэтому имя <strong>проезжает</strong>, не доезжая до краёв 6 dp, с растушёвкой 7.</p>
+  <p>Имя не влезает в 60 dp: «Александра» — 90. Обрезок читается хуже пустого места и врёт про длину, поэтому имя <strong>проезжает</strong>, не доезжая до краёв 6 dp, с растушёвкой 7.</p>
   <div class="callout amber">
     <div class="h">Почему петля тут можно, а больше нигде</div>
     <p><strong>Голосование — дневная фаза.</strong> Свет в комнате включён, стол говорит вслух, ведущий смотрит на людей. Запрет на петли защищает ночные экраны, где повторяющееся движение работает маяком; днём этой цены нет. На ночном экране имя в такой ситуации просто исчезает.</p>

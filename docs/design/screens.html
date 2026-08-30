@@ -22,7 +22,7 @@ body{margin:0;background:var(--ground);color:var(--bone);font-family:var(--sans)
 .rail{position:sticky;top:0;align-self:start;height:100vh;padding:60px 0 40px;display:flex;flex-direction:column;gap:1px;overflow-y:auto;}
 .rail-head{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--inert);margin:0 0 14px;padding-left:14px;}
 .rail-head.later{margin-top:22px;}
-.cue{display:block;text-decoration:none;color:var(--dim);opacity:.42;font-size:12px;font-weight:500;padding:6px 0 6px 14px;border-left:1px solid transparent;transition:opacity .12s linear,color .12s linear;}
+.cue{display:block;text-decoration:none;color:var(--inert);opacity:1;font-size:12px;font-weight:500;padding:6px 0 6px 14px;border-left:1px solid transparent;transition:opacity .12s linear,color .12s linear;}
 .cue:hover{opacity:.85;}
 .cue.on{opacity:1;color:var(--bone);border-left-color:var(--bone);}
 .cue .n{font-family:var(--mono);font-size:10px;color:var(--inert);margin-right:8px;}
@@ -69,7 +69,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .m-t{font-size:11px;line-height:14px;font-weight:500;color:var(--dim);}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
 .dimc{color:var(--dim);}
-.inertc{color:var(--dim);}
+
 .hr{height:1px;background:var(--hairline);flex:0 0 1px;}
 
 /* кнопки в макетах */
@@ -105,7 +105,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .tile.no .nm{color:var(--dim);}
 /* режим голосования */
 .tile.v{justify-content:center;gap:4px;padding:0 2px;}
-.tile.v .top{display:flex;align-items:baseline;justify-content:space-between;width:100%;padding:0 6px;}
+.tile.v .top{display:flex;align-items:baseline;justify-content:center;gap:6px;width:100%;padding:0 6px;}
 .tile.v .sn{font-size:13px;line-height:14px;}
 .tile.v .cnt{font-family:var(--mono);font-size:26px;line-height:26px;font-weight:500;font-variant-numeric:tabular-nums;}
 .tile.v .nm{width:100%;text-align:center;white-space:nowrap;overflow:hidden;font-size:15px;line-height:19px;padding:0 2px;}
@@ -134,7 +134,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .ph.on .ph-l{color:var(--bone);border-bottom-color:var(--outline);}
 .ph-r{font-size:11px;line-height:18px;font-weight:500;color:var(--dim);white-space:nowrap;}
 .ph-r.now{color:var(--bone);font-weight:600;}
-.ph-r.done{color:var(--dim);}
+.ph-r.done{color:var(--inert);}
 .ph-r.spent{color:var(--inert);text-decoration:line-through;}
 .cueslot{height:76px;flex:0 0 76px;overflow:hidden;}
 .cueslot>*{display:block;width:100%;min-width:0;}
@@ -326,7 +326,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">01 · Главная</div>
-        <div class="d">Шесть клеток два на три, по центру экрана. <b>Действия — не отдельный блок под списком, а пятая и шестая клетки той же сетки</b>: это и снимает вопрос, чем заполнить 2×3, если справочников всего четыре.<br><br><b>Белая заливка ровно одна — «Продолжить партию».</b> По ней состояние приложения читается не читая: есть свет в правом нижнем углу — партия не закончена. Нет клетки вовсе — партии нет (макет 01b).<br><br><b>Чисел на клетках нет.</b> Они там были и отвечали на «стоит ли туда идти», но платили за это дважды: шесть чисел спорили с единственным, которое важно, и превращали вход в приложение в отчёт. Вместо них глиф 20 dp: он называет клетку быстрее слова и молчит про содержимое.<br><br><b>Глиф «Ролей» — три фракционных примитива кластером.</b> Круг и ромб сверху, треугольник снизу: собственный алфавит приложения там, где он буквально уместен: роли и есть три фракции. В ряд они не встали, потому что три фигуры в строку не заполняют квадрат по высоте и читаются легче остальных пяти глифов; кластер занимает обе стороны.<br><br>Остальные пять рисованные и простые, и в закрытый список из тринадцати системных знаков они не входят: это навигация, а не действия внутри экрана.<br><br><b>Настройки — не шестерёнка, а ползунки.</b> Шестерёнка на 19 dp либо теряет зубья и превращается в круг с лучами, то есть в переключатель яркости, либо становится кашей. Два ползунка с бегунками ни с чем не путаются, остаются чёткими на этом размере и не спорят с солнцем. Заголовок по центру, ползунки прижаты к правому краю той же строки. Подписи под названием нет: «Пульт ведущего» объясняло приложение самому себе, а счётчик партий повторял то, что и так написано в клетке архива.</div>
+        <div class="d">Шесть клеток два на три, по центру экрана. <b>Действия — не отдельный блок под списком, а пятая и шестая клетки той же сетки</b>: это и снимает вопрос, чем заполнить 2×3, если справочников всего четыре.<br><br><b>Белая заливка ровно одна — «Продолжить партию».</b> По ней состояние приложения читается не читая: есть свет в правом нижнем углу — партия не закончена. Нет клетки вовсе — партии нет (макет 01b).<br><br><b>Чисел на клетках нет.</b> Они там были и отвечали на «стоит ли туда идти», но платили за это дважды: шесть чисел спорили с единственным, которое важно, и превращали вход в приложение в отчёт. Вместо них глиф 20 dp: он называет клетку быстрее слова и молчит про содержимое.<br><br><b>Глиф «Ролей» — три фракционных примитива кластером.</b> Круг и ромб сверху, треугольник снизу: собственный алфавит приложения там, где он буквально уместен: роли и есть три фракции. В ряд они не встали, потому что три фигуры в строку не заполняют квадрат по высоте и читаются легче остальных пяти глифов; кластер занимает обе стороны.<br><br>Остальные пять рисованные и простые, и системными знаками они не являются: это навигация, а не действия внутри экрана.<br><br><b>Настройки — не шестерёнка, а ползунки.</b> Шестерёнка на 19 dp либо теряет зубья и превращается в круг с лучами, то есть в переключатель яркости, либо становится кашей. Два ползунка с бегунками ни с чем не путаются, остаются чёткими на этом размере и не спорят с солнцем. Заголовок по центру, ползунки прижаты к правому краю той же строки. Подписи под названием нет: «Пульт ведущего» объясняло приложение самому себе, а счётчик партий повторял то, что и так написано в клетке архива.</div>
       </div>
     </div>
 
@@ -370,15 +370,15 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div style="height:16px"></div>
           <div class="l-t" style="letter-spacing:.14em;text-transform:uppercase;font-weight:600">14 человек</div>
           <div style="overflow:hidden;position:relative;flex:1">
-            <div class="row"><div class="grow"><div class="b-t">Аня</div><div class="sub mono">18 партий · 61 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Глеб</div><div class="sub mono">22 партии · 45 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Даша</div><div class="sub mono">9 партий · 55 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Кирилл</div><div class="sub mono">31 партия · 51 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Лена</div><div class="sub mono">7 партий · 42 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Марк</div><div class="sub mono">15 партий · 60 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Александра <span class="dimc" style="font-weight:400">· Саша</span></div><div class="sub mono">12 партий · 50 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Олег</div><div class="sub mono">26 партий · 46 %</div></div><span class="inertc">⋮</span></div>
-            <div class="row"><div class="grow"><div class="b-t">Пётр</div><div class="sub mono">4 партии · 25 %</div></div><span class="inertc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Аня</div><div class="sub mono">18 партий · 61 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Глеб</div><div class="sub mono">22 партии · 45 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Даша</div><div class="sub mono">9 партий · 55 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Кирилл</div><div class="sub mono">31 партия · 51 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Лена</div><div class="sub mono">7 партий · 42 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Марк</div><div class="sub mono">15 партий · 60 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Александра <span class="dimc" style="font-weight:400">· Саша</span></div><div class="sub mono">12 партий · 50 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Олег</div><div class="sub mono">26 партий · 46 %</div></div><span class="dimc">⋮</span></div>
+            <div class="row"><div class="grow"><div class="b-t">Пётр</div><div class="sub mono">4 партии · 25 %</div></div><span class="dimc">⋮</span></div>
             <div class="scroll-hint"></div>
           </div>
         </div>
@@ -525,7 +525,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="sechead" style="margin-bottom:2px">Правила</div>
           <div class="row" style="padding:11px 0"><div class="grow"><div class="b-t">Первая ночь — знакомство</div></div><div class="sw on"></div></div>
           <div class="row" style="padding:11px 0"><div class="grow"><div class="b-t">Поднимать всех при равенстве</div></div><div class="sw"></div></div>
-          <div class="row" style="padding:11px 0;border-bottom:none"><div class="grow"><div class="b-t">Раздача</div><div class="sub">Приложение раздаёт</div></div><span class="inertc">›</span></div>
+          <div class="row" style="padding:11px 0;border-bottom:none"><div class="grow"><div class="b-t">Раздача</div><div class="sub">Приложение раздаёт</div></div><span class="dimc">›</span></div>
           <div class="scroll-hint"></div>
           </div>
           <div style="padding:14px 0 20px;display:flex;gap:14px;align-items:flex-start">
@@ -698,11 +698,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Яркость в партии</div><div class="sub">Ниже системной на 40 %</div></div><span class="mono" style="font-size:17px">40 %</span></div>
             <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Крупный шрифт системы</div><div class="sub">Выше 130 % ночной мастер не помещается</div></div><div class="sw"></div></div>
             <div class="sechead" style="margin:16px 0 2px">Умолчания стола</div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Раздача</div><div class="sub">Приложение раздаёт</div></div><span class="inertc">›</span></div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Форма стола</div><div class="sub">Длинный, с торцами</div></div><span class="inertc">›</span></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Раздача</div><div class="sub">Приложение раздаёт</div></div><span class="dimc">›</span></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Форма стола</div><div class="sub">Длинный, с торцами</div></div><span class="dimc">›</span></div>
             <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">Звук</div><div class="sub">Телефон ведущего — подсказка столу</div></div><div class="sw"></div></div>
             <div class="sechead" style="margin:16px 0 2px">Приложение</div>
-            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">О приложении</div><div class="sub">Версия 1.0</div></div><span class="inertc">›</span></div>
+            <div class="row" style="padding:13px 0"><div class="grow"><div class="b-t">О приложении</div><div class="sub">Версия 1.0</div></div><span class="dimc">›</span></div>
             <div class="scroll-hint"></div>
           </div>
         </div>
@@ -798,7 +798,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">05b · Раздача — палец на экране</div>
-        <div class="d">У игрока две секунды и один взгляд, и за них он должен понять не только <em>кто он</em>, но и <em>что ему делать ночью</em>. Поэтому карточка несёт три строки: что ты делаешь, что умеешь сверх этого и что о тебе знают другие. Три метки слева — <b>«Ночью», «И ещё», «Знай»</b> — а не «Способность 1 / Способность 2 / Пассив»: игрок читает инструкцию, а не карточку из справочника.<br><br><b>Знак роли строится из знака фракции.</b> Ромб — чёрные; точка в центре — дон. Роль не заводит собственный силуэт, она добавляет один модификатор к фракционному: так шестнадцать знаков учатся как три плюс правило, а не как шестнадцать картинок. <b>Знаки ролей живут только здесь, на доске и в редакторе; на плитке места их нет никогда.</b><br><br><code>FLAG_SECURE</code> обязателен: иначе снимок задачи Android сохранит этот кадр в миниатюре недавних приложений. Показ и снятие — 0 мс в обе стороны.</div>
+        <div class="d">У игрока две секунды и один взгляд, и за них он должен понять не только <em>кто он</em>, но и <em>что ему делать ночью</em>. Поэтому карточка несёт три строки: что ты делаешь, что умеешь сверх этого и что о тебе знают другие. Три метки слева — <b>«Ночью», «И ещё», «Знай»</b> — а не «Способность 1 / Способность 2 / Пассив»: игрок читает инструкцию, а не карточку из справочника.<br><br><b>Знак роли строится из знака фракции.</b> Ромб — чёрные; точка выше оси — дон. Роль не заводит собственный силуэт, она добавляет один модификатор к фракционному: так шестнадцать знаков учатся как три плюс правило, а не как шестнадцать картинок. <b>Знаки ролей живут только здесь, на доске и в редакторе; на плитке места их нет никогда.</b><br><br><code>FLAG_SECURE</code> обязателен: иначе снимок задачи Android сохранит этот кадр в миниатюре недавних приложений. Показ и снятие — 0 мс в обе стороны.</div>
       </div>
     </div>
 
@@ -913,7 +913,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">06z · Первая ночь — знакомство</div>
-        <div class="d">При <code>firstNightIsIntro</code> движок отдаёт <b>пустой план</b>: <code>NightPlanner.plan()</code> возвращает <code>emptyList()</code>, и мастеру нечего показывать. Экран не должен от этого исчезать: ведущий всё равно ведёт ночь, просто не вводит заявок.<br><br>Сетка остаётся на месте и <b>вся неактивна</b>: ни значков фракций, ни выбираемых плиток. Это и есть сообщение — «сегодня отсюда ничего не вводят». Пустой экран вместо сетки был бы хуже: ведущий бы решил, что приложение не поняло состав.<br><br>Лента фаз пуста по той же причине, и ни одна колонка не подсвечена. Кнопка сразу «Закончить ночь», а не «Дальше»: шагов нет, идти некуда.<br><br><b>Подсказка про ширму живёт здесь, и только здесь.</b> Ширма вызывается смахиванием вниз — жестом, а не кнопкой, потому что её жмут не глядя, когда кто-то идёт за спиной, а по кнопке в такой момент промахиваются. Жест недискаверабелен, и цену за это платят один раз: первая ночь первой партии показывает пунктирную подсказку, дальше никогда.</div>
+        <div class="d">При <code>firstNightIsIntro</code> движок отдаёт <b>пустой план</b>: <code>NightPlanner.plan()</code> возвращает <code>emptyList()</code>, и мастеру нечего показывать. Экран не должен от этого исчезать: ведущий всё равно ведёт ночь, просто не вводит заявок.<br><br>Сетка остаётся на месте и <b>вся неактивна</b>: ни значков фракций, ни выбираемых плиток. Это и есть сообщение — «сегодня отсюда ничего не вводят». Пустой экран вместо сетки был бы хуже: ведущий бы решил, что приложение не поняло состав.<br><br>Ни одна колонка ленты не подсвечена по той же причине. Кнопка сразу «Закончить ночь», а не «Дальше»: шагов нет, идти некуда.<br><br><b>Подсказка про ширму живёт здесь, и только здесь.</b> Ширма вызывается смахиванием вниз — жестом, а не кнопкой, потому что её жмут не глядя, когда кто-то идёт за спиной, а по кнопке в такой момент промахиваются. Жест недискаверабелен, и цену за это платят один раз: первая ночь первой партии показывает пунктирную подсказку, дальше никогда.</div>
       </div>
     </div>
 
@@ -1061,7 +1061,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">08b · Тот же слот, другой исход</div>
-        <div class="d">Тот же шериф, другая цель, и <b>ни одного отличия, кроме двух слов и формы значка</b>. Та же карточка, та же высота 76 dp, тот же кегль, та же задержка, тот же тактильный отклик. Игроки читают ведущего по времени: если бы «нашёл» приходило иначе, чем «не нашёл», ведущего выдал бы экран, а не он сам.<br><br><b>Ответ написан выводом, а не цветом:</b> «Мафия» и «Мафии нет» вместо «Чёрный» и «Красный». Ведущий не переводит цвет в смысл в уме: на это уходит доля секунды при десяти смотрящих. Цвет остался значком слева, где он подкрепляет, а не сообщает.<br><br>Случай крёстного разрешается сам собой: <code>NightResolver.shownFaction</code> возвращает <code>RED</code>, экран пишет «Мафии нет» с красным кругом и <b>не дописывает «на самом деле чёрный»</b>. Врать убедительно — работа ведущего; лишняя строка была бы ещё одной вещью, на которую он среагирует.</div>
+        <div class="d">Тот же шериф, другая цель, и <b>ни одного отличия, кроме двух слов и формы значка</b>. Та же строка, та же высота 26 dp, тот же кегль, та же задержка, тот же тактильный отклик. Игроки читают ведущего по времени: если бы «нашёл» приходило иначе, чем «не нашёл», ведущего выдал бы экран, а не он сам.<br><br><b>Ответ написан выводом, а не цветом:</b> «Мафия» и «Мафии нет» вместо «Чёрный» и «Красный». Ведущий не переводит цвет в смысл в уме: на это уходит доля секунды при десяти смотрящих. Цвет остался значком слева, где он подкрепляет, а не сообщает.<br><br>Случай крёстного разрешается сам собой: <code>NightResolver.shownFaction</code> возвращает <code>RED</code>, экран пишет «Мафии нет» с красным кругом и <b>не дописывает «на самом деле чёрный»</b>. Врать убедительно — работа ведущего; лишняя строка была бы ещё одной вещью, на которую он среагирует.</div>
       </div>
     </div>
 
@@ -1098,7 +1098,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">08c · Ответ дона — тот же слот</div>
-        <div class="d">Второй тип проверки в <b>том же самом слоте</b>: та же карточка, та же высота 88 dp, тот же кегль, та же задержка. Меняются два слова, и всё.<br><br>У дона <code>Reveals.EXACT_ROLE</code>, и ответ «Не шериф» <b>знака не получает вовсе</b> — ни на успехе, ни на промахе. Показывать знак только когда шериф найден значило бы, что за столом видно разницу между «нашёл» и «не нашёл» по площади светлого пятна, через плечо, не читая слова. Знак фракции есть только у проверок на цвет, где он одинаков в обоих исходах: круг или ромб, одна фигура, одна площадь.<br><br>Отсюда же и метка сверху: она называет <b>кто спрашивает</b>, а не что получилось. «Шериф видит» и «Дон ищет шерифа» стоят на месте всё время шага, включая момент до ответа, значит по появлению текста ничего не считывается.</div>
+        <div class="d">Второй тип проверки в <b>том же самом слоте</b>: та же строка, та же высота 26 dp, тот же кегль, та же задержка. Меняются два слова, и всё.<br><br>У дона <code>Reveals.EXACT_ROLE</code>, и ответ «Не шериф» <b>знака не получает вовсе</b> — ни на успехе, ни на промахе. Показывать знак только когда шериф найден значило бы, что за столом видно разницу между «нашёл» и «не нашёл» по площади светлого пятна, через плечо, не читая слова. Знак фракции есть только у проверок на цвет, где он одинаков в обоих исходах: круг или ромб, одна фигура, одна площадь.<br><br>Отсюда же и метка сверху: она называет <b>кто спрашивает</b>, а не что получилось. «Шериф видит» и «Дон ищет шерифа» стоят на месте всё время шага, включая момент до ответа, значит по появлению текста ничего не считывается.</div>
       </div>
     </div>
 
@@ -1189,7 +1189,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">10 · Разбор ночи — одна смерть</div>
-        <div class="d">Экран переизобретён вокруг различия, которое спека повторяет весь текст: <b>правда экрана и правда вслух — разные.</b> Сверху «Вслух» — готовая фраза, которую можно прочесть не думая; ниже «Себе» — всё остальное, включая то, что столу знать нельзя.<br><br><b>Роли и причины смерти живут в «Себе», а не под заголовком.</b> В первой версии строка «место 6 · мирная · убита мафией» стояла над разделителем «Вслух» — вёрстка сама предлагала произнести её целиком. Теперь над разделителем только счёт: сколько погибло и сколько осталось.<br><br>Врезка с левой линейкой — <b>то, чего не знает даже тот, кого это касается.</b> Шериф ушёл с ответом «мафии нет» и уйдёт с ним до конца партии; экран говорит это ведущему здесь, а не на шаге проверки, где лишняя строка заставила бы его среагировать при столе.<br><br>Движение: секции въезжают с шагом 40 мс, по 160 мс, прозрачность плюс подъём 2 dp, в порядке чтения: <b>единственный экран, заслуживший настоящее движение.</b> Ведущий читает «Вслух», пока «Себе» ещё прибывает.</div>
+        <div class="d">Экран переизобретён вокруг различия, которое спека повторяет весь текст: <b>правда экрана и правда вслух — разные.</b> Сверху «Вслух» — готовая фраза, которую можно прочесть не думая; ниже «Себе» — всё остальное, включая то, что столу знать нельзя.<br><br><b>Роли и причины смерти живут в «Себе», а не под заголовком.</b> В первой версии строка «место 6 · мирная · убита мафией» стояла над разделителем «Вслух» — вёрстка сама предлагала произнести её целиком. Теперь над разделителем только счёт: сколько погибло и сколько осталось.<br><br>Врезка с левой линейкой — <b>то, чего не знает даже тот, кого это касается.</b> Шериф ушёл с ответом «мафии нет» и уйдёт с ним до конца партии; экран говорит это ведущему здесь, а не на шаге проверки, где лишняя строка заставила бы его среагировать при столе.<br><br>Движение: секции въезжают с шагом 40 мс, по <code>defaultEffects</code>, прозрачность плюс подъём 2 dp, в порядке чтения: <b>единственный экран, заслуживший настоящее движение.</b> Ведущий читает «Вслух», пока «Себе» ещё прибывает.</div>
       </div>
     </div>
 
@@ -1250,20 +1250,20 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="spacer"></div>
           <div class="grid">
             <div class="tile v"><div class="top"><span class="sn">1</span><span class="cnt">3</span></div><span class="nm">Аня</span><span class="note">2 · 5 · 9</span></div>
-            <div class="tile v"><div class="top"><span class="sn">2</span><span class="cnt inertc">—</span></div><span class="nm">Кирилл</span></div>
+            <div class="tile v"><div class="top"><span class="sn">2</span><span class="cnt dimc">—</span></div><span class="nm">Кирилл</span></div>
             <div class="tile dead v"><div class="top"><span class="sn">3</span></div><span class="nm">Даша</span></div>
-            <div class="tile v"><div class="top"><span class="sn">4</span><span class="cnt inertc">—</span></div><span class="nm">Олег</span></div>
-            <div class="tile v"><div class="top"><span class="sn">5</span><span class="cnt inertc">—</span></div><span class="nm">Настя</span></div>
+            <div class="tile v"><div class="top"><span class="sn">4</span><span class="cnt dimc">—</span></div><span class="nm">Олег</span></div>
+            <div class="tile v"><div class="top"><span class="sn">5</span><span class="cnt dimc">—</span></div><span class="nm">Настя</span></div>
             <div class="tile dead v"><div class="top"><span class="sn">6</span></div><span class="nm">Лена</span></div>
             <div class="tile v"><div class="top"><span class="sn">7</span><span class="x2">×2</span><span class="cnt">4</span></div><span class="nm">Глеб</span><span class="note">4 · 8</span></div>
             <div class="tile v"><div class="top"><span class="sn">8</span><span class="cnt">1</span></div><span class="nm">Марк</span><span class="note">1</span></div>
-            <div class="tile v"><div class="top"><span class="sn">9</span><span class="cnt inertc">—</span></div><span class="nm">Ира</span></div>
-            <div class="tile v"><div class="top"><span class="sn">10</span><span class="cnt inertc">—</span></div><span class="nm pan"><span>Александра</span></span></div>
+            <div class="tile v"><div class="top"><span class="sn">9</span><span class="cnt dimc">—</span></div><span class="nm">Ира</span></div>
+            <div class="tile v"><div class="top"><span class="sn">10</span><span class="cnt dimc">—</span></div><span class="nm pan"><span>Александра</span></span></div>
           </div>
           <div style="height:14px"></div>
           <div style="border:1px solid var(--outline);border-radius:28px;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px">
             <span class="b-t">Город отказывается голосовать</span>
-            <span class="inertc">›</span>
+            <span class="dimc">›</span>
           </div>
           <div style="height:12px"></div>
           <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1350,7 +1350,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">11c · Город отказывается голосовать</div>
-        <div class="d">Тот же лист, третий вопрос. Я предлагал здесь счётчик рук без сетки — движку личности не нужны, он принимает <code>votesFor: Int</code>. <b>Ветка <code>app</code> возразила, и возражение оказалось сильнее:</b> поимённый ввод не даёт проголосовать дважды, а на столе из двенадцати с поднятыми руками просчитаться — самая частая ошибка вечера. Плюс единая модель ввода на все три вопроса дня учится один раз, а не три.<br><br>Счётчик был проще; список — надёжнее и однороднее. Поэтому здесь список.<br><br><b>Порог — строго больше половины, по головам:</b> в движке это <code>votesFor * 2 &gt; alive</code>, сравнение через умножение, потому что половина нечётного стола не целая и любая её запись целыми требует решить, куда девать остаток. На восьмерых нужно пять; четыре — ровно половина, то есть мало. Кнопка «Готово · 4» подтверждает отметки, а не закрывает день: порог считает движок, и при четырёх он вернёт «не набралось».<br><br><b>Мэр весит один — и «×2» на его плитке здесь не рисуется вовсе.</b> В листе выбора голосующих значок стоит, потому что там вес считается; здесь он был бы прямой ложью рядом с подписью, которая говорит обратное. Подпись про это стоит на экране постоянно. <code>DOUBLE_VOTE</code> — привилегия в споре о том, <em>кого</em> увести, а не в вопросе, <em>состоится ли выбор</em>. Правило, о котором вспоминают только когда оно уже нарушено, — плохое правило.</div>
+        <div class="d">Тот же лист, третий вопрос. Я предлагал здесь счётчик рук без сетки — движку личности не нужны, он принимает <code>votesFor: Int</code>. <b>Ветка <code>app</code> возразила, и возражение оказалось сильнее:</b> поимённый ввод не даёт проголосовать дважды, а на столе из двенадцати с поднятыми руками просчитаться — самая частая ошибка вечера. Плюс единая модель ввода на все три вопроса дня учится один раз, а не три.<br><br>Счётчик был проще; список — надёжнее и однороднее. Поэтому здесь список.<br><br><b>Порог — строго больше половины, по головам:</b> в движке это <code>votesFor * 2 &gt; alive</code>, сравнение через умножение, потому что половина нечётного стола не целая и любая её запись целыми требует решить, куда девать остаток. На восьмерых нужно пять; четыре — ровно половина, то есть мало. Кнопка «Подвести · 4» подтверждает отметки, а не закрывает день: порог считает движок, и при четырёх он вернёт «не набралось».<br><br><b>Мэр весит один — и «×2» на его плитке здесь не рисуется вовсе.</b> В листе выбора голосующих значок стоит, потому что там вес считается; здесь он был бы прямой ложью рядом с подписью, которая говорит обратное. Подпись про это стоит на экране постоянно. <code>DOUBLE_VOTE</code> — привилегия в споре о том, <em>кого</em> увести, а не в вопросе, <em>состоится ли выбор</em>. Правило, о котором вспоминают только когда оно уже нарушено, — плохое правило.</div>
       </div>
     </div>
 
@@ -1361,7 +1361,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">12 · Ширма</div>
-        <div class="d">Чистый <code>#000000</code> и один светлый элемент: рамка 1 dp с отступом 24 dp на 12 % непрозрачности, чтобы ведущий отличал живое приложение от погасшего телефона. Больше ничего. <b>0 мс вниз, 90 мс вверх:</b> вниз — аварийный контрол, кто-то идёт за спиной, и ждать анимацию тут нельзя. В раскрытии срочности нет. Единственное место в приложении, где чёрный уместен.</div>
+        <div class="d">Чистый <code>#000000</code> и один светлый элемент: рамка 1 dp с отступом 24 dp на 12 % непрозрачности, чтобы ведущий отличал живое приложение от погасшего телефона. Больше ничего. <b>0 мс вниз, <code>fastEffects</code> вверх:</b> вниз — аварийный контрол, кто-то идёт за спиной, и ждать анимацию тут нельзя. В раскрытии срочности нет. Единственное место в приложении, где чёрный уместен.</div>
       </div>
     </div>
 
@@ -1397,7 +1397,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">13 · Конец партии</div>
-        <div class="d">Единственный экран, предназначенный для показа столу, — и единственный момент, когда приложению позволено быть театральным: победитель проявляется за 400 мс, <code>slowEffects</code>. Сейчас включат свет, световой бюджет кончился. Полосы «роли открыты» здесь нет именно потому, что открытость теперь и есть цель.</div>
+        <div class="d">Единственный экран, предназначенный для показа столу, — и единственный момент, когда приложению позволено быть театральным: победитель проявляется за <code>slowEffects</code>. Сейчас включат свет, световой бюджет кончился. Полосы «роли открыты» здесь нет именно потому, что открытость теперь и есть цель.</div>
       </div>
     </div>
 
