@@ -343,6 +343,13 @@ internal fun maskedCheckAside(
  *
  * [tail] — хвост, который у падежной формы стоит после имени, а у назывной после
  * существительного: «прикрыл Глеба **на завтра**» против «прикрытие **на завтра** — Глеб».
+ *
+ * **Прозвище приходит сюда третьей формой, а не четвёртой.** У места, названного прозвищем,
+ * второй формы нет вовсе (`SeatNames.accusative` возвращает `null`), и падежные ветки
+ * собрать не из чего — но собирать их и не нужно: назывная конструкция уже стоит здесь
+ * ради неизвестного рода и цель ставит в именительный. Одна и та же стена, один и тот же
+ * обход: если фраза требует данных, которых у приложения может не быть, переписывается
+ * фраза (§8).
  */
 private fun deed(
     who: String,
@@ -355,10 +362,12 @@ private fun deed(
     tail: String = "",
 ): String {
     fun words(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" ")
+    val nominal = words("$who,", noun, tail, "—", names.nominative(target))
+    val whom = names.accusative(target) ?: return nominal
     return GenderedPhrase(
-        masculine = words(who, masculine, names.accusative(target), tail),
-        feminine = words(who, feminine, names.accusative(target), tail),
-        genderless = words("$who,", noun, tail, "—", names.nominative(target)),
+        masculine = words(who, masculine, whom, tail),
+        feminine = words(who, feminine, whom, tail),
+        genderless = nominal,
     ).forGender(gender)
 }
 
@@ -447,14 +456,24 @@ private val COLLECTIVE = listOf(
  * Имена стоят в винительном падеже, между последними — союз «и», между остальными запятые.
  * Нерусское имя не склоняется вовсе, и это забота самого правила (`club/Accusative.kt`):
  * «Город потерял Eva» — нормальная фраза, а «Evea» не бывает ни в каком падеже.
+ *
+ * **Прозвище второй формы не имеет, и тогда фраза переходит на перечисление:** «Ночью город
+ * потерял: Шум и Лена.» Двоеточие здесь законно ровно потому, чем оно незаконно в определении
+ * (`maskedCheckAside`): оно обещает перечисление — а после него и стоит перечисление,
+ * и падеж в нём назывной у всех сразу.
+ *
+ * **У всех сразу — и это не мелочь.** Хватило бы одного прозвища на четверых, чтобы список
+ * поехал в двух падежах: «потерял: Лену и Шум». Список из одного вечера обязан быть в одном
+ * падеже, иначе ведущий читает его вслух и спотыкается на середине.
  */
 private fun phrase(deaths: List<SeatNo>, names: SeatNames): String {
     if (deaths.isEmpty()) return "Ночью город никого не потерял."
-    val spoken = deaths.map { names.accusative(it) }
+    val declinable = deaths.all { names.declinable(it) }
+    val spoken = deaths.map { if (declinable) checkNotNull(names.accusative(it)) else names.nominative(it) }
     val listed = if (spoken.size == 1) {
         spoken.single()
     } else {
         spoken.dropLast(1).joinToString(", ") + " и " + spoken.last()
     }
-    return "Ночью город потерял $listed."
+    return if (declinable) "Ночью город потерял $listed." else "Ночью город потерял: $listed."
 }

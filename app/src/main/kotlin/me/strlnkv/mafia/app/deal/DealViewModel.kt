@@ -184,8 +184,16 @@ class DealViewModel(
             // Кого именно уже назвали — именем: ведущий держит в голове человека, а не
             // координату, и переводить номер обратно в человека посреди раздачи ему незачем
             // (§9г). Глагол безличный («назвали», не «назван») — рода строка не знает.
+            //
+            // Второй формы у прозвища нет, и тогда строка становится назывной: «Уже назвали:
+            // Шум — Шериф». Тот же обход, что у неизвестного рода в разборе, — переписывается
+            // фраза, а не выдумывается падеж.
             held != null ->
-                state = state.copy(error = "${names.accusative(seat)} уже назвали: ${catalog.role(held).name}")
+                state = state.copy(
+                    error = names.accusative(seat)
+                        ?.let { "$it уже назвали: ${catalog.role(held).name}" }
+                        ?: "Уже назвали: ${names.nominative(seat)} — ${catalog.role(held).name}",
+                )
 
             state.markedNow.size >= question.count ->
                 state = state.copy(

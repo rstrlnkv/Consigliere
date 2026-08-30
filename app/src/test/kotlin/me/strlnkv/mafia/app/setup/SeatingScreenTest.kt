@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -152,6 +153,88 @@ class SeatingScreenTest {
         )
     }
 
+    // ── Прозвище на партию ───────────────────────────────────────────────────────
+
+    /**
+     * **Два поля в одну строку не встают, и это замер, а не опасение.**
+     *
+     * На телефоне 360 внутри полей экрана 24 строке остаётся 312; из них номер забирает
+     * свой столбец, зазор до поля — 12, стрелки ▲▼ — 32 и ещё 8 на отбивку. Полю остаётся
+     * 226.4. Разрезать их пополам с зазором значит дать каждому 77.2 dp под текст — а одна
+     * только подсказка «Имя или гость» просит 118.6 **при системном масштабе 1.0**, то есть
+     * не помещалась бы в свою же половину у ведущего, ничего не трогавшего в настройках.
+     *
+     * Меряется самая длинная строка, какую слот обязан показать, а не образец: подсказки
+     * заданы кодом и известны целиком.
+     */
+    @Test
+    fun `второе поле в ту же строку не помещается`() {
+        assertDp(226.4f, fieldSlot(), "что остаётся полю в строке рассадки на 360 dp")
+        assertDp(77.2f, sideBySide(), "текстовая часть каждого из двух полей в ряд")
+
+        assertDp(118.6f, text("Имя или гость"), "подсказка поля имени")
+        assertTrue(
+            text("Имя или гость") > sideBySide(),
+            "замер обязан показать, что подсказка имени в половину строки не влезает",
+        )
+        // И это не про длинную подсказку: половина строки не держит и обычного имени.
+        assertDp(100.6f, text("Александра"))
+        assertTrue(text("Александра") > sideBySide(), "в половину строки не влезает даже имя")
+    }
+
+    /**
+     * Раз в строку не встаёт — прозвище стоит **второй строкой**, и там оба поля получают
+     * прежние 194.4 dp под текст. Поле имени от этого не меняется вовсе: занавеска клуба
+     * меряется по его ширине, и ужать поле значило бы ужать её.
+     */
+    @Test
+    fun `второй строкой помещается и имя, и прозвище`() {
+        assertDp(194.4f, oneField(), "текстовая часть поля, стоящего в строке одно")
+
+        assertTrue(text("Имя или гость") < oneField(), "подсказка имени осталась на месте")
+        assertTrue(text("Александра") < oneField())
+        assertTrue(text("Крёстная мать") < oneField(), "прозвище в два слова помещается целиком")
+    }
+
+    /**
+     * **Подсказка прозвища — одно слово.** «Прозвище на партию» просит 177 dp и при масштабе
+     * 1.0 ещё помещается, а при 1.3 — уже 230 против 194.4, то есть обрезалась бы ровно
+     * у того ведущего, который увеличил системный шрифт. «Прозвище» держится и на удвоенном.
+     */
+    @Test
+    fun `подсказка прозвища выбрана по замеру, а не на слух`() {
+        assertDp(230.1f, text("Прозвище на партию", fontScale = 1.3f))
+        assertTrue(
+            text("Прозвище на партию", fontScale = 1.3f) > oneField(),
+            "длинная подсказка обрезалась бы на первом же шаге системного масштаба",
+        )
+
+        assertDp(172.9f, text("Прозвище", fontScale = 2f))
+        assertTrue(text("Прозвище", fontScale = 2f) < oneField(), "короткая держится и при шрифте вдвое")
+        assertTrue(
+            """placeholder = { Text("Прозвище") }""" in source,
+            "экран подписывает поле прозвища не тем словом, которое померено",
+        )
+    }
+
+    /** Ширина текста стилем поля ввода: `bodyLarge` темы — это `MafiaType.body` (§3). */
+    private fun text(value: String, fontScale: Float = 1f): Float =
+        TypeMetrics.width(value, MafiaType.body, fontScale).value
+
+    /** Что остаётся полю в строке: экран минус номер, зазоры и стрелки. */
+    private fun fieldSlot(): Float =
+        inner(360f) - numberColumn() - NUMBER_GAP - ARROWS_GAP - MOVE_SIGN
+
+    /** Текстовая часть поля, стоящего в строке одного. */
+    private fun oneField(): Float = fieldSlot() - 2 * FIELD_PAD
+
+    /** Текстовая часть каждого из двух полей, поставленных в строку рядом. */
+    private fun sideBySide(): Float = (fieldSlot() - FIELD_GAP) / 2 - 2 * FIELD_PAD
+
+    /** Столбец номера считается замером, а не числом, — как и на самом экране. */
+    private fun numberColumn(): Float =
+        SeatColumn.width(TypeMetrics.width("16", MafiaType.seatNumber)).value
+
     /** Ширина пилюли: подпись стилем `label` плюс поля по 12 dp с каждой стороны. */
     private fun pill(text: String, fontScale: Float = 1f): Float =
         TypeMetrics.width(text, MafiaType.label, fontScale).value + 2 * PILL_PAD
@@ -175,5 +258,21 @@ class SeatingScreenTest {
 
         /** Поля экрана — 24 dp, и переключатель формы стоит внутри них. */
         const val SCREEN_PAD = 24f
+
+        /** `SeatColumn.GAP` — от номера до поля. */
+        const val NUMBER_GAP = 12f
+
+        /** Отбивка поля от колонки стрелок и ширина самой стрелки (`MOVE_SIGN`). */
+        const val ARROWS_GAP = 8f
+        const val MOVE_SIGN = 32f
+
+        /**
+         * Поля `OutlinedTextField` по горизонтали — 16 dp с каждой стороны
+         * (`OutlinedTextFieldDefaults.contentPadding`). Текст живёт между ними.
+         */
+        const val FIELD_PAD = 16f
+
+        /** Зазор, который пришлось бы отдать между двумя полями, поставленными в ряд. */
+        const val FIELD_GAP = 8f
     }
 }

@@ -1,0 +1,311 @@
+package me.strlnkv.mafia.app
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.archive.voteDayPhase
+import me.strlnkv.mafia.app.club.accusativeOf
+import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.night.buildSections
+import me.strlnkv.mafia.app.night.claimText
+import me.strlnkv.mafia.app.night.nightAloud
+import me.strlnkv.mafia.app.vote.VoteOutcome
+import me.strlnkv.mafia.app.vote.outcomeTitle
+import me.strlnkv.mafia.app.vote.pickerTitle
+import me.strlnkv.mafia.app.vote.raiseAllQuestionText
+import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.Gender
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.CheckResult
+import me.strlnkv.mafia.engine.Death
+import me.strlnkv.mafia.engine.DeathCause
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.GameEvent
+import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.NightOutcome
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.RevealedInfo
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.VoteEnd
+import me.strlnkv.mafia.engine.VoteStep
+
+/**
+ * Прозвище на партию — и **вторая форма имени, которой у него нет**.
+ *
+ * Прозвище берут на рассадке, живёт оно в месте (`Seat.nickname`) и уезжает в архив вместе
+ * с ним. За столом человека зовут прозвищем, значит именительный падеж по всему приложению
+ * обязан стать прозвищем: плитка, мастер ночи, доска, голосование, разбор, карточка партии.
+ *
+ * Дальше начинается то, ради чего этот тест написан. **Второй формы у прозвища нет и не
+ * будет.** Имя игрока клуба её имеет — поле карточки, которое ведущий правит руками один раз
+ * за жизнь игрока; у прозвища такой карточки не существует, а вывести форму правилом — это
+ * ровно тот промах, который однажды сделал из семи записей клуба «Annaа». Поэтому
+ * `SeatNames.accusative` у такого места возвращает `null`, а фразы, которым винительный был
+ * нужен, переписаны в назывные — тем же приёмом, которым разбор уже обходит неизвестный род.
+ *
+ * Проверка двусторонняя, и это не педантизм. Правило «прозвище вытесняет имя», проверенное
+ * только с одной стороны, ловится обнулением: строка, в которой прозвища нет вовсе, прошла бы
+ * половину теста, а за живым столом назвала бы человека тем именем, которого стол сегодня
+ * не слышал. Поэтому:
+ *
+ * - прозвище взято → во всех строках стоит прозвище и **нет** имени из клуба;
+ * - прозвища нет → всё остаётся ровно таким, каким было до этой работы.
+ */
+class NicknameTest {
+
+    private val catalog = RoleCatalog.builtIn()
+
+    private val players = listOf(
+        PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF),
+        PlayerState(SeatNo(2), "Боря", roleId = BuiltInRoles.DOCTOR),
+        PlayerState(SeatNo(3), "Вова", roleId = BuiltInRoles.MAFIA),
+        PlayerState(SeatNo(4), "Лена", roleId = BuiltInRoles.CIVILIAN),
+        PlayerState(SeatNo(5), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+    )
+
+    /** Стол, где прозвище взяли **всем**: так проверяется вытеснение, а не соседство. */
+    private val nicknamed = SeatNames.of(
+        listOf(
+            Seat(SeatNo(1), "Аня", nickname = "Тень"),
+            Seat(SeatNo(2), "Боря", nickname = "Док"),
+            Seat(SeatNo(3), "Вова", nickname = "Крот"),
+            Seat(SeatNo(4), "Лена", nickname = "Шум"),
+            Seat(SeatNo(5), "Глеб", nickname = "Рысь"),
+        ),
+    )
+
+    /** Тот же стол именами — контроль: без прозвищ ни одна строка не имеет права поменяться. */
+    private val plain = SeatNames.of(players.map { Seat(it.seat, it.name) })
+
+    /**
+     * Род всего стола — чтобы падежные ветки фраз были включены. Именно на включённых ветках
+     * и видно, что прозвище их разворачивает: на столе без рода фразы и так назывные,
+     * и проверка прошла бы по чужой причине.
+     */
+    private val genders = mapOf(
+        SeatNo(1) to Gender.FEMALE,
+        SeatNo(2) to Gender.MALE,
+        SeatNo(3) to Gender.MALE,
+        SeatNo(4) to Gender.FEMALE,
+        SeatNo(5) to Gender.MALE,
+    )
+
+    private val outcome = NightOutcome(
+        deaths = listOf(Death(SeatNo(4), DeathCause.NIGHT_ATTACK)),
+        checks = listOf(CheckResult(SeatNo(1), SeatNo(3), RevealedInfo.OfFaction(Faction.BLACK))),
+        blocked = setOf(SeatNo(5)),
+        absorbed = emptyList(),
+        immortalitySpent = emptySet(),
+        voteProtected = setOf(SeatNo(3)),
+    )
+
+    private val actions = listOf(
+        NightAction(SeatNo(3), BuiltInRoles.MAFIA, abilityIndex = 0, target = SeatNo(4)),
+        NightAction(SeatNo(1), BuiltInRoles.SHERIFF, abilityIndex = 0, target = SeatNo(3)),
+        NightAction(SeatNo(2), BuiltInRoles.DOCTOR, abilityIndex = 0, target = SeatNo(5)),
+    )
+
+    private val nicknames = listOf("Тень", "Док", "Крот", "Шум", "Рысь")
+
+    private fun claims(names: SeatNames): List<String> =
+        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
+
+    private fun breakdown(names: SeatNames): List<String> =
+        buildSections(outcome, actions, players, catalog, names, genders).flatMap { it.lines }
+
+    private fun aloud(names: SeatNames): List<String> =
+        nightAloud(outcome, players, names, genders).let { listOf(it.headline, it.phrase) }
+
+    private fun voteLines(names: SeatNames): List<String> = listOf(
+        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names),
+        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(emptyList(), VoteEnd.PROTECTED)), listOf(SeatNo(3)), names),
+        pickerTitle(SeatNo(4), names),
+        raiseAllQuestionText(listOf(SeatNo(3), SeatNo(4)), names),
+    )
+
+    private fun cardLines(names: SeatNames): List<String> {
+        val event = GameEvent.VoteResolved(day = 2, rounds = emptyList(), eliminated = listOf(SeatNo(4)))
+        val phase = voteDayPhase(event, TableConfig(roster = emptyMap()), names)
+        return phase!!.sections.flatMap { it.lines }
+    }
+
+    private fun everything(names: SeatNames): List<String> =
+        claims(names) + breakdown(names) + aloud(names) + voteLines(names) + cardLines(names)
+
+    // ── Само правило ─────────────────────────────────────────────────────────────
+
+    @Test
+    fun `прозвище становится первой формой, а второй у него нет вовсе`() {
+        assertEquals("Шум", nicknamed.nominative(SeatNo(4)))
+        assertNull(nicknamed.accusative(SeatNo(4)), "второй формы у прозвища не бывает")
+        assertFalse(nicknamed.declinable(SeatNo(4)))
+
+        // Контроль: без прозвища всё как было — иначе тест прошёл бы на сломанном `accusative`.
+        assertEquals("Лена", plain.nominative(SeatNo(4)))
+        assertEquals("Лену", plain.accusative(SeatNo(4)))
+        assertTrue(plain.declinable(SeatNo(4)))
+    }
+
+    /**
+     * **Правленая руками вторая форма имени в прозвище не переезжает.** Ведущий поправил
+     * «Пётра» на «Петра» один раз за жизнь игрока в клубе — это форма **имени**, и к слову,
+     * которое ведущий придумал на сегодняшний вечер, она отношения не имеет.
+     */
+    @Test
+    fun `карточка клуба не одалживает прозвищу свою вторую форму`() {
+        val seats = listOf(Seat(SeatNo(1), "Пётр", playerId = "p", nickname = "Крот"))
+        val club = listOf(ClubPlayer(id = "p", name = "Пётр", accusative = "Петра", active = true))
+
+        val names = SeatNames.of(seats, club)
+
+        assertEquals("Крот", names.nominative(SeatNo(1)))
+        assertNull(names.accusative(SeatNo(1)), "«Петра» — форма имени, а место названо прозвищем")
+    }
+
+    /**
+     * Пустое прозвище — это «не брали», а не «взяли пустое»: место остаётся при имени
+     * со всеми его формами. Пробелы в поле пустым прозвищем и остаются.
+     */
+    @Test
+    fun `место без прозвища живёт ровно как раньше`() {
+        val names = SeatNames.of(listOf(Seat(SeatNo(1), "Лена", nickname = "   ")))
+
+        assertEquals("Лена", names.nominative(SeatNo(1)))
+        assertEquals("Лену", names.accusative(SeatNo(1)))
+    }
+
+    // ── Вытеснение по всем экранам ───────────────────────────────────────────────
+
+    @Test
+    fun `где прозвище взято, во всех строках стоит оно, а имени из клуба нет`() {
+        val lines = everything(nicknamed)
+
+        assertTrue(lines.size >= 12, "строк набралось всего ${lines.size} — тест смотрит не туда")
+        assertEquals(
+            emptyList(),
+            lines.filter { line -> players.any { it.name in line } },
+            "имя из клуба доехало до строки, которую ведущий читает вслух: $lines",
+        )
+        assertEquals(
+            emptyList(),
+            lines.filter { "мест" in it.lowercase() },
+            "прозвище известно — координате в строке места нет (§9г): $lines",
+        )
+    }
+
+    /**
+     * **Ни одна строка не выдумывает прозвищу падеж.** Это и есть та ошибка, ради которой
+     * `accusative` стал `String?`: «Шум» → «Шума», «Тень» → «Теньа», «Рысь» → «Рысьа».
+     * Первое даже верно, второе и третье не бывают ни в каком падеже — и различить их
+     * приложению нечем: правило смотрит на последнюю букву и больше ни на что.
+     */
+    @Test
+    fun `правило падежа к прозвищу не применяется ни в одной строке`() {
+        val invented = nicknames.map(::accusativeOf).filterNot { it in nicknames }
+        assertEquals(
+            listOf("Теньа", "Дока", "Крота", "Шума", "Рысьа"),
+            invented,
+            "проверка обязана знать, что именно она запрещает",
+        )
+
+        val lines = everything(nicknamed)
+        assertEquals(
+            emptyList(),
+            lines.filter { line -> invented.any { it in line } },
+            "приложению досочинили вторую форму прозвища: $lines",
+        )
+    }
+
+    /** Ровно те строки, которые переписаны, — словами, а не «не содержит». */
+    @Test
+    fun `фразы с прозвищем стали назывными`() {
+        assertEquals(
+            listOf(
+                "Мафия стреляет, цель: Шум",
+                "Шериф проверяет, цель: Крот",
+                "Доктор защищает, цель: Рысь",
+            ),
+            claims(nicknamed),
+        )
+        assertEquals(
+            listOf(
+                "Шум · Мирная · выстрел: Мафия",
+                "Шериф, проверка — Крот: Мафия",
+                "Кто-то, блокировка — Рысь",
+                "Кто-то, прикрытие на завтра — Крот",
+            ),
+            breakdown(nicknamed),
+        )
+        assertEquals(listOf("Погибла Шум", "Ночью город потерял: Шум."), aloud(nicknamed))
+        assertEquals(
+            listOf(
+                "Уходит Шум",
+                "Под защитой: Крот",
+                "Кто голосует, кандидат — Шум",
+                "Город поднимает всех: Крот и Шум?",
+            ),
+            voteLines(nicknamed),
+        )
+        assertEquals(listOf("Увели: Шум"), cardLines(nicknamed))
+    }
+
+    /**
+     * **Контроль на обнуление.** Те же фразы на столе без прозвищ обязаны остаться падежными:
+     * иначе «назывная конструкция» тихо стала бы единственной, и приложение перестало бы
+     * склонять имена вовсе.
+     */
+    @Test
+    fun `без прозвищ те же фразы остались падежными`() {
+        assertEquals(
+            listOf(
+                "Мафия стреляет в Лену",
+                "Шериф проверяет Вову",
+                "Доктор защищает Глеба",
+            ),
+            claims(plain),
+        )
+        assertEquals(listOf("Погибла Лена", "Ночью город потерял Лену."), aloud(plain))
+        assertEquals(
+            listOf(
+                "Уходит Лена",
+                "Под защитой: Вова",
+                "Кто голосует за Лену",
+                "Город поднимает всех: Вову и Лену?",
+            ),
+            voteLines(plain),
+        )
+        assertEquals(listOf("Увели Лену"), cardLines(plain))
+    }
+
+    /**
+     * **Смешанный стол — один падеж на список.** Хватает одного прозвища среди погибших,
+     * чтобы «потерял Лену и Шум» стало фразой в двух падежах: ведущий читает её вслух
+     * и спотыкается ровно на середине. Поэтому список целиком уходит в именительный.
+     */
+    @Test
+    fun `список в двух падежах не собирается`() {
+        val mixed = SeatNames.of(
+            listOf(
+                Seat(SeatNo(3), "Вова"),
+                Seat(SeatNo(4), "Лена", nickname = "Шум"),
+            ),
+        )
+        val twoDeaths = outcome.copy(
+            deaths = listOf(Death(SeatNo(3), DeathCause.NIGHT_ATTACK), Death(SeatNo(4), DeathCause.NIGHT_ATTACK)),
+        )
+
+        assertEquals(
+            "Ночью город потерял: Вова и Шум.",
+            nightAloud(twoDeaths, players, mixed, genders).phrase,
+        )
+        assertEquals(
+            "Город поднимает всех: Вова и Шум?",
+            raiseAllQuestionText(listOf(SeatNo(3), SeatNo(4)), mixed),
+        )
+    }
+}

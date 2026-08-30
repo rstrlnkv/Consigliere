@@ -32,19 +32,52 @@ import me.strlnkv.mafia.engine.SeatNo
  * Короткого имени тут нет намеренно. Оно живёт под фишкой на виде «Стол», где на колонку
  * отведено 52 dp; строки ночи и голосования ведущий произносит вслух, и сокращать имя
  * в них значит просить его самого догадаться, кого он назвал.
+ *
+ * **Прозвище на партию — это первая форма и только она.** Взятое на рассадке
+ * (`Seat.nickname`), оно вытесняет имя везде, где приложение говорит именительным: за столом
+ * человека зовут «Шум», и плитка места, мастер ночи, доска, голосование, разбор и карточка
+ * партии обязаны звать его так же. Второй формы у прозвища нет вовсе — карточки, в которой
+ * её правят руками, у прозвища не существует, а вывести её правилом значит повторить «Annaа»
+ * на слове, которое ведущий придумал сам.
+ *
+ * Поэтому [accusative] возвращает **`String?`**, а не строку. `null` — это не сбой и не
+ * «имени нет»: это «второй формы у этого имени не бывает, перепиши фразу». Тип выбран
+ * так, чтобы забыть про это было **нельзя**: пропущенная ветка не компилируется, а не
+ * всплывает потом вслух за столом — ровно тот же довод, по которому у `GenderedPhrase`
+ * три поля, а не два. Как именно фраза переписывается, знает сама фраза: приём один
+ * и тот же — глагол уступает место назывной конструкции (`club/Gendered.kt`,
+ * `night/NightBreakdown.kt`).
  */
 class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
 
-    private data class Forms(val nominative: String, val accusative: String)
+    private data class Forms(val nominative: String, val accusative: String?)
 
     /** Известно ли имя за этим местом. Пустой стул и место вне стола — `false`. */
     fun named(seat: SeatNo): Boolean = seat in forms
 
-    /** «Глеб» — или «место 7», если имени нет. */
+    /** «Глеб», «Шум» — или «место 7», если звать место нечем. */
     fun nominative(seat: SeatNo): String = forms[seat]?.nominative ?: unnamed(seat)
 
-    /** «Глеба» — или «место 7», если имени нет: у «места» винительный совпадает с именительным. */
-    fun accusative(seat: SeatNo): String = forms[seat]?.accusative ?: unnamed(seat)
+    /**
+     * «Глеба» — или `null`, если второй формы у этого имени не бывает: место названо
+     * прозвищем, а прозвище приложение спрашивало один раз и в одной форме.
+     *
+     * Безымянное место второй формой владеет: «место 7» в винительном совпадает
+     * с именительным, и переписывать фразу ради него не нужно.
+     */
+    fun accusative(seat: SeatNo): String? {
+        // `?:` тут было бы ошибкой: у известного места вторая форма бывает пустой по делу,
+        // и элвис вернул бы на неё «место 7» — номер вместо человека, которого зовут «Шум».
+        val known = forms[seat] ?: return unnamed(seat)
+        return known.accusative
+    }
+
+    /**
+     * Есть ли у имени этого места вторая форма. То же самое, что `accusative(seat) != null`,
+     * — но словом: фраза, которая выбирает конструкцию заранее, спрашивает не строку,
+     * а признак.
+     */
+    fun declinable(seat: SeatNo): Boolean = accusative(seat) != null
 
     private fun unnamed(seat: SeatNo) = "место ${seat.value}"
 
@@ -65,10 +98,16 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
             val cards = club.associateBy { it.id }
             return SeatNames(
                 seats
-                    .filter { it.name.isNotBlank() }
+                    .filter { it.spokenName.isNotBlank() }
                     .associate { seat ->
                         val card = seat.playerId?.let(cards::get)
-                        seat.no to Forms(nominative = seat.name, accusative = accusativeFor(seat, card))
+                        seat.no to Forms(
+                            nominative = seat.spokenName,
+                            // Прозвище склонять нечем, и подставить сюда имя тоже нельзя:
+                            // заголовок сказал бы «Погиб Шум», а фраза под ним — «город
+                            // потерял Лену», и стол услышал бы про двоих.
+                            accusative = if (seat.nickname.isNotBlank()) null else accusativeFor(seat, card),
+                        )
                     },
             )
         }

@@ -447,6 +447,7 @@ fun MafiaApp(data: MafiaData) {
                         clubPlayers = activeClubPlayers,
                         onAssignClubPlayer = seatingVm::assignClubPlayer,
                         onAssignGuest = seatingVm::assignGuest,
+                        onAssignNickname = seatingVm::setNickname,
                         onFillFromClub = { seatingVm.fillFromClub(activeClubPlayers) },
                         onMove = seatingVm::move,
                         onSwap = seatingVm::swap,
