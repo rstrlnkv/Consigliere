@@ -163,8 +163,8 @@ class SeatGridTest {
     @Test
     fun `диагональ толще волосяной линии`() {
         assertTrue(
-            SeatGridMetrics.DEAD_DIAGONAL >= 1.5.dp,
-            "диагональ ${SeatGridMetrics.DEAD_DIAGONAL} — на mdpi она пропадёт",
+            SeatGridMetrics.DEAD_DIAGONAL >= 2.dp,
+            "диагональ ${SeatGridMetrics.DEAD_DIAGONAL} — под 45° полный пиксель гарантирован только от 2 dp",
         )
     }
 
