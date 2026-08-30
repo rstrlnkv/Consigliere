@@ -170,6 +170,50 @@ class Game(private val catalog: RoleCatalog) {
 
     fun winState(): WinState = WinChecker.check(state, catalog)
 
+    /**
+     * Чем и когда кончилась партия, или null — если она ещё идёт.
+     *
+     * Итог не заводит своих правил: причина — это сработавшее правило `WinChecker`,
+     * и других причин движок не знает. Ищется он переигрыванием собственных событий,
+     * потому что фазу конца из текущего состояния не достать: ночь, сведясь, уже
+     * перевела часы на день, а `finish()` — на `Finished`. Отсюда `at` — фаза
+     * **перед** решившим событием, то есть та, в которой сделан решивший ход.
+     *
+     * Пока роли не розданы, итога нет, даже если `WinChecker` уже что-то отвечает:
+     * место без роли он считает «прочим», и нерозданный стол читается как «чёрных
+     * ноль, нейтралов ноль» — победа красных. Это его терпимость к недораздаче,
+     * а не итог партии, которая не начиналась.
+     */
+    fun ending(): GameEnding? {
+        var state = GameReducer.fold(emptyList(), catalog)
+        var dealt = false
+        for (event in log) {
+            val before = state
+            state = GameReducer.reduce(state, event, catalog)
+            dealt = dealt || event is GameEvent.RolesAssigned
+            if (!dealt) continue
+            val win = WinChecker.check(state, catalog)
+            val cause = causeOf(win) ?: continue
+            return GameEnding((win as? WinState.Won)?.faction, cause, before.phase)
+        }
+        return null
+    }
+
+    /**
+     * Причина — имя сработавшего правила, а не отдельное суждение о партии:
+     * порядок проверки живёт в `WinChecker`, и второго его экземпляра здесь нет.
+     * null — правило не сработало, на этом событии партия продолжалась.
+     */
+    private fun causeOf(win: WinState): EndingCause? = when (win) {
+        WinState.Continue -> null
+        WinState.Draw -> EndingCause.NO_ONE_ALIVE
+        is WinState.Won -> when (win.faction) {
+            Faction.BLACK -> EndingCause.PARITY
+            Faction.RED -> EndingCause.TABLE_CLEARED
+            Faction.NEUTRAL -> EndingCause.LAST_NEUTRAL
+        }
+    }
+
     companion object {
         /**
          * Партия восстанавливается из собственных событий. Каталог берётся из `TableSet`,
