@@ -253,11 +253,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 
 <header class="top">
   <h1>Восемнадцать экранов</h1>
-  <p class="standfirst">Восемнадцать экранов в тридцати двух состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
+  <p class="standfirst">Восемнадцать экранов в тридцати трёх состояниях: там, где различие принципиально, нарисованы оба. Всё на фундаменте — приглушённый Material 3 Expressive, костяной свет как единственный акцент, плоские поверхности. Масштаб 1&nbsp;px&nbsp;=&nbsp;1&nbsp;dp при ширине 360, так как это увидит ведущий.</p>
   <div class="meta">
     <span>Макеты · 30.08.2026</span>
     <span>360 × 780 dp · поля 24</span>
-    <span>32 состояния · данные настоящие: стол на 10, ночь 2</span>
+    <span>33 состояния · данные настоящие: стол на 10, ночь 2</span>
   </div>
 </header>
 
@@ -1409,7 +1409,36 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
     </div>
 
-    <!-- 15 Статистика -->
+        <!-- 14b Архив — нечитаемая партия -->
+    <div class="plate" id="broken">
+      <div class="phone">
+        <div class="status"><span>23:03</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600">Архив партий</span>
+          </div>
+          <div class="l-t" style="margin-top:7px"><span class="mono">31</span> партия · одна не читается</div>
+          <div style="height:16px"></div>
+          <div style="overflow:hidden;position:relative;flex:1">
+            <div class="sechead" style="margin-bottom:2px">Сегодня · 3 партии</div>
+            <div class="row" style="padding:11px 0"><span style="width:16px"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><div class="grow"><div class="b-t">Чёрные</div><div class="sub">паритет на четвёртой ночи</div></div><span class="l-t mono">10</span><span class="dimc" style="margin-left:10px">›</span></div>
+            <div class="row" style="padding:11px 0;align-items:flex-start"><span style="width:16px;color:var(--amber);font-size:13px;line-height:20px">△</span><div class="grow"><div class="b-t" style="color:var(--amber)">Партия не читается</div><div class="sub">Записана более новой версией приложения. Обнови — она откроется.</div><div style="height:9px"></div><div style="display:flex;gap:8px"><span class="b o b-xs" style="display:inline-flex">Выгрузить в файл</span><span class="b o b-xs" style="display:inline-flex">Удалить</span></div></div></div>
+            <div class="row" style="padding:11px 0"><span style="width:16px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow"><div class="b-t">Красные</div><div class="sub">вычислили дона</div></div><span class="l-t mono">10</span><span class="dimc" style="margin-left:10px">›</span></div>
+            <div class="sechead" style="margin:16px 0 2px">27 августа · 4 партии</div>
+            <div class="row" style="padding:11px 0"><span style="width:16px"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 .4 7.8 7.2H.2Z" fill="#F2D98C"/></svg></span><div class="grow"><div class="b-t">Маньяк</div><div class="sub">остался последним</div></div><span class="l-t mono">13</span><span class="dimc" style="margin-left:10px">›</span></div>
+            <div class="scroll-hint"></div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">14b · Партия, которую не удалось прочитать</div>
+        <div class="d">Ветка <code>:data</code> уже решила, что нечитаемая строка не убивает экран. Дизайна у этого решения не было, а вариантов ровно три, и два из них плохие: <b>уронить экран</b> (тогда весь архив недоступен из-за одной партии) или <b>тихо пропустить строку</b> (тогда счётчик говорит 31, а видно 30, и никто никогда не узнает, куда делась партия).<br><br>Третий: <b>строка остаётся на своём месте и говорит, что с ней не так.</b> Она держит порядок вечеров, попадает в счётчик наверху и предлагает два выхода — выгрузить сырой лог в файл и удалить. Удаление здесь единственное разрушающее действие во всём приложении, поэтому оно стоит <b>рядом с выгрузкой</b>, а не вместо неё.<br><br>Причина названа человеческим языком и без номеров версий схемы: «записана более новой версией приложения» — это то, что ведущий может исправить. Ошибки формата, которые он исправить не может, говорят просто «файл повреждён» и предлагают те же две кнопки.<br><br>Янтарь здесь тот же, что на настройке стола: <b>предупреждение, а не ошибка</b>. Партия не потеряна, доступ к ней отложен. Красный остаётся за фракцией и в архиве не появляется никогда.</div>
+      </div>
+    </div>
+
+<!-- 15 Статистика -->
     <div class="plate" id="stat">
       <div class="phone">
         <div class="status"><span>23:04</span><span>Мафия</span></div>
