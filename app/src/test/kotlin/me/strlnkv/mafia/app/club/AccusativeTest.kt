@@ -41,4 +41,28 @@ class AccusativeTest {
     fun `a name with no letters gives nothing to guess from`() {
         assertEquals("", accusativeOf("   "))
     }
+
+    /**
+     * У имени, написанного другим алфавитом, русских падежей нет: винительный совпадает
+     * с именительным. Правило когда-то этого не знало и приписывало «а» и латинскому слову —
+     * «Anna» превращалась в «Annaа», русская буква в конце. Так это и читалось вслух
+     * на приёмке; записи, испорченные тогда, чинит `MIGRATION_2_3` в `:data`.
+     */
+    @Test
+    fun `a name written in another alphabet is not declined`() {
+        assertEquals("Anna", accusativeOf("Anna"))
+        assertEquals("Eve", accusativeOf("Eve"))
+        assertEquals("Gleb", accusativeOf("Gleb"))
+    }
+
+    /**
+     * Смешанное имя достаётся кириллице: одной русской буквы хватает, чтобы имя склонялось
+     * как русское. Ошибка в эту сторону — лишняя правка руками, в другую — молчащий падеж
+     * у человека, которого зовут по-русски.
+     */
+    @Test
+    fun `a mixed name is declined as a russian one`() {
+        assertEquals("Anna Петрову", accusativeOf("Anna Петрова"))
+        assertEquals("Лена-Annaа", accusativeOf("Лена-Anna"), "правило по-прежнему грубое, и это его известная цена")
+    }
 }
