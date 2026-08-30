@@ -305,7 +305,7 @@ tr:last-child td{border-bottom:none;}
 .tile.dead .sn,.tile.dead .nm{color:var(--inert);}
 .tile.dead::after{
   content:"";position:absolute;inset:0;
-  background:linear-gradient(to bottom right,transparent calc(50% - .5px),rgba(94,88,82,.4) calc(50% - .5px),rgba(94,88,82,.4) calc(50% + .5px),transparent calc(50% + .5px));
+  background:linear-gradient(to bottom right,transparent calc(50% - 1px),rgba(94,88,82,.4) calc(50% - 1px),rgba(94,88,82,.4) calc(50% + 1px),transparent calc(50% + 1px));
 }
 .tile .actor{position:absolute;left:0;right:0;bottom:0;height:2px;}
 .tilecap{font-family:var(--mono);font-size:10px;color:var(--inert);line-height:1.5;letter-spacing:.03em;}
@@ -482,7 +482,7 @@ ul.plain li::marker{color:var(--inert);}
 <!-- 04 ───────────────────────────────────────────────── -->
 <section id="shrift">
   <div class="sec-head"><span class="sec-num">04</span><h2>Шрифт</h2></div>
-  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Девять ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
+  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Десять ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
 
   <div class="spec"><div class="tag"><b>cue</b>34 / 38<br>Golos 600</div><div class="t-cue">Чёрные стреляют</div></div>
   <div class="spec"><div class="tag"><b>result</b>44 / 46<br>Golos 600</div><div class="t-result">Погибла Лена</div></div>
@@ -615,95 +615,149 @@ ul.plain li::marker{color:var(--inert);}
 <!-- 07 ───────────────────────────────────────────────── -->
 <section id="znaki">
   <div class="sec-head"><span class="sec-num">07</span><h2>Знаки и иконки</h2></div>
-  <p class="lede">Три фракционных примитива — свои, рисуются кодом. Шестнадцать знаков ролей — те же примитивы с одним модификатором. Всё системное — Material Symbols Rounded, вес 300.</p>
+  <p class="lede">Три фракционных примитива — свои, рисуются кодом. Шестнадцать знаков ролей — те же примитивы с одним модификатором из закрытого словаря. Системных иконок в приложении нет вовсе.</p>
 
   <h3>Фракции</h3>
   <div class="marks">
     <div class="mark">
       <div class="row">
-        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg>
-        <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg>
-        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
+        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
+        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
       </div>
-      <div><div class="nm">Красные</div><div class="desc">круг · 8 / 16 / 28 dp</div></div>
+      <div><div class="nm">Красные</div><div class="desc">круг d 7.6 · рамка 10</div></div>
     </div>
     <div class="mark">
       <div class="row">
-        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
-        <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
-        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>
+        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>
+        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>
       </div>
-      <div><div class="nm">Чёрные</div><div class="desc">ромб · острые углы</div></div>
+      <div><div class="nm">Чёрные</div><div class="desc">ромб по диагонали 9.8</div></div>
     </div>
     <div class="mark">
       <div class="row">
-        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0.4 7.8 7.2H0.2Z" fill="#F2D98C"/></svg>
-        <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0.4 7.8 7.2H0.2Z" fill="#F2D98C"/></svg>
-        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0.4 7.8 7.2H0.2Z" fill="#F2D98C"/></svg>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg>
+        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg>
+        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg>
       </div>
-      <div><div class="nm">Нейтралы</div><div class="desc">треугольник · ярче обоих</div></div>
+      <div><div class="nm">Нейтралы</div><div class="desc">треугольник 7.2 · по центроиду</div></div>
     </div>
   </div>
-  <p class="note"><strong>Ромб задаётся диагоналями, а не поворотом квадрата.</strong> Повёрнутый на 45° квадрат
-  той же стороны вылезает за свою рамку на 41 %, и чёрные оказываются заметно крупнее красных на всех экранах
-  сразу. Путь один: <code>M4 0 8 4 4 8 0 4Z</code> в рамке 8 × 8 — вписан ровно, как окружность рядом.<br><br>
-  Круг, ромб и треугольник — максимально различимый набор примитивов на малом размере. Приложение переживёт и то, что ведущий сам окажется тем одним из двенадцати, и плохую матрицу под углом. На 8 dp знак рисуется без обводки и без сглаживания краёв сверх системного.</p>
+  <p class="note"><strong>Ромб чинили дважды и с разных сторон, и обе ошибки настоящие.</strong><br><br>
+  <em>Первая.</em> Он строился повёрнутым на 45° квадратом в полный размер и вылезал за свои границы
+  на 41 % (√2 − 1): чёрные были <strong>крупнее</strong> красных на всех экранах сразу. Починено
+  заданием по диагоналям.<br><br>
+  <em>Вторая.</em> После починки он честно вписался в рамку 8 × 8 — и оказался <strong>64 % площади
+  круга</strong>: диагонали 8 дают 32 квадратные единицы против 50.3 у окружности диаметром 8.
+  Чёрные стали <strong>тусклее</strong> красных.<br><br>
+  Отсюда две вещи, которые стоит держать вместе. Первая: <strong>вписанность в общую рамку не равна
+  равенству веса.</strong> Круг занимает π/4 своего квадрата, ромб — ровно половину, треугольник —
+  меньше; одинаковый габарит даёт разную площадь, а глаз в тёмной комнате читает площадь, а не габарит.
+  Вторая: <strong>уравнивать надо излучаемый свет, а не геометрию</strong>, потому что жёлтый вдвое
+  светлее и синего, и красного. Равные площади сделали бы нейтралов самым ярким пятном экрана.<br><br>
+  Ромб упирается в рамку первым, поэтому уровень задаёт он, а круг и треугольник спускаются к нему:</p>
+  <div class="tw"><table>
+    <thead><tr><th>Знак</th><th>Размер</th><th>Площадь</th><th>Свет</th></tr></thead>
+    <tbody>
+      <tr><td class="k">круг</td><td>d 7.56</td><td>44.9</td><td>16.16</td></tr>
+      <tr><td class="k">ромб</td><td>диагональ 9.8</td><td>48.0</td><td>16.16</td></tr>
+      <tr><td class="k">треугольник</td><td>ширина 7.16</td><td>23.0</td><td>16.16</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Рамка 10 × 10 — контейнер, а не мера. Треугольник вдобавок посажен <strong>по центроиду,
+  а не по рамке</strong>: центр тяжести лежит на 12 % ниже центра рамки, и в строке списка он сидел
+  ниже соседей.<br><br>
+  Круг, ромб и треугольник — максимально различимый набор примитивов на малом размере. Приложение
+  переживёт и то, что ведущий сам окажется тем одним из двенадцати, и плохую матрицу под углом.
+  На 8 dp знак рисуется без обводки и без сглаживания краёв сверх системного.</p>
 
   <h3>Роли: примитив плюс один модификатор</h3>
   <p>Шестнадцать самостоятельных силуэтов — шестнадцать вещей для заучивания и шестнадцать способов перепутаться в темноте. Поэтому знака роли как отдельной картинки нет: <strong>есть знак фракции и одна добавка к нему.</strong> Учится как три плюс правило. И работает в обе стороны: увидев незнакомый ромб с чертой, ведущий уже знает, что это кто-то чёрный, ещё не вспомнив, кто именно.</p>
   <div class="glyphs">
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#FF7A5C"/></svg><div class="gn">Мирный</div><div class="gw">круг залит — база, без модификатора</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="12" r="3.3" fill="#FF7A5C"/></svg><div class="gn">Шериф</div><div class="gw">точка в центре — смотрит</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M9.4 6.6L9.4 13.4" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M6 10L12.8 10" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Доктор</div><div class="gw">крест, сдвинут из центра</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M7.2 15.4 12 10.6 16.8 15.4" fill="none" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="gn">Телохранитель</div><div class="gw">шеврон вверх — закрывает собой</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M6.6 13.4A5.4 5.4 0 0 1 17.4 13.4" fill="none" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Заступник</div><div class="gw">дуга сверху — щит днём</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="none" stroke="#FF7A5C" stroke-width="1.5"/></svg><div class="gn">Бессмертный</div><div class="gw">второй контур — второй слой</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="7.8" r="1.7" fill="#FF7A5C"/><circle cx="8.4" cy="14" r="1.7" fill="#FF7A5C"/><circle cx="15.6" cy="14" r="1.7" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">три точки треугольником — видит больше</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12 6.5L12 17.5" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Стрелок</div><div class="gw">черта — один выстрел</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="9.2" cy="14.2" r="2.1" fill="#FF7A5C"/><circle cx="14.8" cy="14.2" r="2.1" fill="#FF7A5C"/></svg><div class="gn">Мэр</div><div class="gw">две точки — два голоса</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="#3FA9C9"/></svg><div class="gn">Мафия</div><div class="gw">ромб залит — база</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><circle cx="12" cy="12" r="3.3" fill="#3FA9C9"/></svg><div class="gn">Дон</div><div class="gw">точка — тоже смотрит</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M5.2 18.8L18.8 5.2" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Путана</div><div class="gw">перечёркнуто — снимает заявку</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M6.5 12L17.5 12" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Адвокат</div><div class="gw">черта — щит днём</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12 5.4 18.6 12 12 18.6 5.4 12Z" fill="#3FA9C9"/></svg><div class="gn">Крёстный</div><div class="gw">ромб внутри круга — чёрный в красной обёртке</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5" stroke-dasharray="3.2 2.6"/></svg><div class="gn">Тихушник</div><div class="gw">пунктир — блок его не берёт</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 22.3 20.4H1.7Z" fill="#F2D98C"/></svg><div class="gn">Маньяк</div><div class="gw">треугольник залит — единственный нейтрал</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="#FF7A5C"/></svg><div class="gn">Мирный</div><div class="gw">круг залит — база, модификатора нет</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/></svg><div class="gn">Шериф</div><div class="gw">точка выше оси — смотрит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/><circle cx="15.6" cy="14.4" r="1.7" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">точка шерифа и вторая, меньше и вбок — смотрит глубже</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M8.97 6.14V12.19" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M5.95 9.16H12" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Доктор</div><div class="gw">крест вверху слева — лечит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.99 15.4A8.7 8.7 0 0 0 20.01 15.4Z" fill="#FF7A5C"/></svg><div class="gn">Телохранитель</div><div class="gw">сегмент внизу — закрывает ночью</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.99 8.6A8.7 8.7 0 0 1 20.01 8.6Z" fill="#FF7A5C"/></svg><div class="gn">Заступник</div><div class="gw">сегмент вверху — закрывает днём</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="3.5"/></svg><div class="gn">Бессмертный</div><div class="gw">контур толще — выстрел не берёт</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12.76 11.24 17.3 6.7" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Стрелок</div><div class="gw">штрих в правом верхнем секторе — стреляет</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="8.9" cy="14.9" r="1.85" fill="#FF7A5C"/><circle cx="15.1" cy="14.9" r="1.85" fill="#FF7A5C"/></svg><div class="gn">Мэр</div><div class="gw">пара точек под осью — вес в голосовании</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="#3FA9C9"/></svg><div class="gn">Мафия</div><div class="gw">ромб залит — база, модификатора нет</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#3FA9C9"/></svg><div class="gn">Дон</div><div class="gw">точка выше оси — тоже смотрит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M8.6 1.2 15.4 22.8" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Путана</div><div class="gw">черта наискось насквозь — отменяет</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M12 .73 20.09 8.82H3.91Z" fill="#3FA9C9"/></svg><div class="gn">Адвокат</div><div class="gw">сегмент вверху — закрывает днём</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.58 15.69 23.27 12 12 .73 .73 12 12 23.27 15.69 19.58" fill="none" stroke="#3FA9C9" stroke-width="1.5" stroke-linejoin="round"/></svg><div class="gn">Тихушник</div><div class="gw">разрыв контура — блок его не берёт</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M14.2 9.4 19 14.2 14.2 19 9.4 14.2Z" fill="#3FA9C9"/></svg><div class="gn">Крёстный</div><div class="gw">ромб внутри круга, сдвинут — чёрный в красной обёртке</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.17 20.24 16.91H3.76Z" fill="#F2D98C"/></svg><div class="gn">Маньяк</div><div class="gw">треугольник залит — единственный нейтрал</div></div>
   </div>
   <div class="callout">
-    <div class="h">Модификатор не стоит в центре и не симметричен</div>
-    <p><strong>Центрированная симметричная метка внутри круга — это всегда какой-нибудь системный контрол.</strong>
-    Крест по центру — «добавить», две вертикальные черты — «пауза», шеврон вниз — «развернуть», точка — выбранная
-    радиокнопка. Проверка на шестнадцати знаках, отрисованных в 20 dp, нашла четыре таких совпадения: упрощая
-    фигуру под малый размер, легко упростить её до чужого знака.<br><br>Отсюда правило: <strong>модификатор
-    смещён от центра либо асимметричен.</strong> У доктора крест ушёл вверх-влево и уменьшился, у мэра две
-    вертикальные черты стали двумя точками ниже оси, у телохранителя шеврон развёрнут вверх, а у ясновидящего
-    три точки в ряд — это <code>more_horiz</code>, универсальное «ещё» — стали треугольником. Точка шерифа
-    осталась в центре сознательно: её же носит дон, менять пришлось бы два знака, а совпадение с радиокнопкой
-    снимается цветом — фракционные знаки всегда цветные, а системные в этом приложении вообще не рисуются.<br><br>
-    Только на трёх поверхностях: <strong>карточка показа роли</strong> при раздаче, <strong>доска</strong> и <strong>редактор ролей</strong>. Все три — либо в руках одного человека, либо после конца партии. <strong>На плитке места знака роли нет никогда,</strong> и это не забывчивость: плитка 72 dp читается через плечо соседа, а роль — ровно то содержимое, которое читать через плечо нельзя. Там знак остаётся фракционным, 8 dp, и точная роль достаётся долгим нажатием.</p>
+    <div class="h">Словарь модификаторов: одна форма — один смысл</div>
+    <p>Знак роли не рисуется под роль. Берётся примитив фракции и <strong>одна добавка из закрытого списка</strong>,
+    и каждая добавка означает во всём наборе одно и то же.<br><br>
+    <strong>Точки — роль что-то знает.</strong> Одна выше оси — шериф и дон. Та же точка плюс вторая, меньше
+    и сдвинутая вбок, — ясновидящий: он видит то же, но глубже. Вбок, а не под неё: пара точек на одной
+    вертикали симметрична, а правило требует смещения <em>или</em> асимметрии, и вторая точка под первой
+    не давала ни того, ни другого — центроид уходил от центра всего на 1.2 dp при пороге 2. Пара под осью — мэр. Различает роли <em>расположение
+    и размер</em>, а не количество: первая редакция подписывала «две точки — два голоса», и это была ловушка —
+    научившись считать, ведущий прочтёт точку шерифа как «один раз».<br><br>
+    <strong>Залитый сегмент — роль закрывает.</strong> Внизу — ночью (телохранитель), вверху — днём (заступник
+    в круге, адвокат в ромбе). Единственная добавка, работающая через фракции: один смысл — одна форма по обе стороны.<br><br>
+    <strong>Штрих — роль действует силой.</strong> Короткий в правом верхнем секторе — стреляет (стрелок);
+    сквозной наискось — отменяет (путана). Угол выбран не на глаз: диагональ 45° <strong>параллельна граням
+    ромба</strong> и даёт три параллельные полоски вместо перечёркивания, а вертикаль <strong>делит ромб
+    пополам</strong> и читается как «два», а не как «отменено». Работает только крутой наклон, не совпадающий
+    ни с гранью, ни с осью.<br><br>
+    <strong>Контур — роль не берётся.</strong> Утолщён целиком — выстрел не проходит (бессмертный); разорван —
+    не берёт блок (тихушник). Разрыв пришёл на место пунктира: на 20 dp штрих 2.7 dp через промежуток 2.2 dp
+    даёт <strong>2.5 периода на грань</strong>, у каждого угла своя фаза, и угол — ровно то, чем ромб отличается
+    от круга, — выпадает в пустоту.<br><br>
+    <strong>Крест — лечит</strong> (доктор): единственная пиктограмма набора и единственная, которую можно себе
+    позволить. <strong>Вложенный чужой примитив — двойная принадлежность</strong> (крёстный).</p>
+  </div>
+  <div class="callout">
+    <div class="h">Модификатор смещён от центра либо асимметричен</div>
+    <p><strong>Замкнутая метка по центру примитива — это всегда какой-нибудь системный контрол.</strong>
+    Крест по центру — «добавить», две вертикальные черты — «пауза», шеврон — «развернуть», точка — выбранная
+    радиокнопка, кольцо в кольце — <code>trip_origin</code>, три точки в ряд — <code>more_horiz</code>.<br><br>
+    Правило стояло в первой редакции, но <strong>по набору его никто не прогонял</strong>. Механическая проверка —
+    посчитать центроид метки и её оси симметрии — нашла <strong>восемь</strong> нарушений вместо четырёх: шериф
+    и дон были радиокнопкой, бессмертный — <code>trip_origin</code>, ясновидящий — <code>more_horiz</code>,
+    телохранитель и заступник — симметричными шапками, стрелок — чертой ровно через центр, а <strong>крёстный
+    носил знак самого приложения</strong>: ромб внутри круга — это лаунчер, а не роль.<br><br>
+    Отсюда две правки в самом правиле. Первая: <strong>оно проверяется счётом, а не глазом</strong> — центроид
+    метки отстоит от центра примитива не меньше чем на 2 dp в отрисовке 20 dp, либо у метки нет оси симметрии.
+    Вторая: правило говорит о <strong>замкнутой метке внутри</strong>. Вертикаль путаны выходит за оба острия
+    ромба и потому не метка, а перечёркивание; утолщённый контур бессмертного — не метка внутри, а сам примитив.<br><br>
+    Ещё две пары развела не геометрия, а вопрос «чем они отличаются на 20 dp». Телохранитель и заступник были
+    двумя симметричными шапками в верхней половине круга с разницей «острая вершина или круглая» — при обводке
+    1.25 dp со скруглением стыков вершина шеврона и так скруглена отрисовкой. Теперь они различаются
+    <strong>положением массы</strong>: залито внизу или залито вверху. Ясновидящий и мэр были двумя наборами
+    точек в нижней части круга, где нижние точки расходились на <strong>0.33 dp</strong>; теперь низ круга —
+    примета одного мэра.<br><br>
+    Ясновидящий по дороге сменил знак дважды, и второй раз — уже после правила. Столбик из трёх точек, которым
+    он стал вместо треугольника, <strong>смещён от центра и потому правило проходит — но это <code>more_vert</code></strong>,
+    меню переполнения. Поймалось только отрисовкой в 88 px: на 34 px столбик читается как «три точки», на 88 —
+    как кнопка меню. <strong>Проверка на системный контрол не отменяется проверкой на смещение</strong>, это
+    два разных вопроса, и второй решается увеличением, а не расчётом.<br><br>
+    Знаки ролей появляются только на трёх поверхностях: <strong>карточка показа роли</strong> при раздаче,
+    <strong>доска</strong> и <strong>редактор ролей</strong> — все три либо в руках одного человека, либо после
+    конца партии. Ответ по долгому нажатию на мастере ночи показывает <strong>слово и примитив фракции,
+    но не знак роли</strong>, и четвёртой поверхностью не становится. <strong>На плитке места знака роли нет никогда:</strong> плитка 72 dp
+    читается через плечо соседа, а роль — ровно то содержимое, которое читать через плечо нельзя.</p>
   </div>
 
-  <h3>Системные</h3>
-  <p>Material Symbols Rounded, <code>wght 300</code>, <code>opsz 24</code>, <code>FILL 0</code>. Rounded — потому что M3E округлён по всей системе; вес 300 вместо 400 — потому что каждый штрих это свет. Тринадцать штук, и список закрыт:</p>
-  <div class="tw">
-  <table>
-    <thead><tr><th>Символ</th><th>Где</th></tr></thead>
-    <tbody>
-      <tr><td class="k">arrow_back</td><td>Возврат на всех экранах вне партии</td></tr>
-      <tr><td class="k">settings</td><td>Главный экран</td></tr>
-      <tr><td class="k">close</td><td>Диалоги, снятие показа роли</td></tr>
-      <tr><td class="k">add / remove</td><td>Счётчики ролей, добавление игрока</td></tr>
-      <tr><td class="k">drag_handle</td><td>Рассадка</td></tr>
-      <tr><td class="k">visibility_off</td><td>Вызов ширмы</td></tr>
-      <tr><td class="k">undo</td><td>Отмена последнего голоса, откат сведения ночи</td></tr>
-      <tr><td class="k">check</td><td>Переключатели, подтверждение в клубе</td></tr>
-      <tr><td class="k">chevron_right</td><td>Строки, ведущие вглубь</td></tr>
-      <tr><td class="k">more_vert</td><td>Меню игрока в клубе</td></tr>
-      <tr><td class="k">delete</td><td>Удаление игрока и своей роли</td></tr>
-      <tr><td class="k">warning</td><td>Только настройка стола, только янтарём</td></tr>
-    </tbody>
-  </table>
-  </div>
+  <h3>Системных иконок нет</h3>
+  <p>Первая редакция требовала <strong>тринадцать Material Symbols Rounded</strong> и перечисляла их поимённо.
+  Реализация показала, что не нужен ни один: «Назад», «Править», «−/+», «Отменить» работают словом, а слово
+  в этом приложении выигрывает у силуэта, который надо заучивать. Зависимости на Material Symbols в проекте нет,
+  и заводить её не за чем. <strong>Этот раздел раньше противоречил спеке</strong>, где системных иконок нет
+  с прошлой редакции, — таблица из тринадцати символов пережила решение, которое её отменило.</p>
+  <p class="note">Рисованных глифов в приложении ровно семь: шесть на клетках главного экрана и ползунки настроек —
+  <strong>не шестерёнка</strong>: на 19 dp она теряет зубья и превращается в солнце, то есть в переключатель яркости.
+  Это та же поломка, что превращает знак роли в системный контрол, и ловится она тем же способом — отрисовкой
+  в целевом размере, а не в редакторе.</p>
   <p class="note">В строках разбора ночи иконок нет вовсе — там работают предложения. Знак роли и её название никогда не заменяют друг друга: знак опознаёт фракцию издалека, слово называет роль точно. Русские названия ролей коротки, и там, где помещается слово, ставится слово.</p>
 </section>
 
@@ -714,7 +768,7 @@ ul.plain li::marker{color:var(--inert);}
 
   <div class="tiles">
     <div class="tilebox">
-      <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">7</span><span class="nm">Глеб</span></div>
+      <div class="tile"><span class="fm"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg></span><span class="sn">7</span><span class="nm">Глеб</span></div>
       <div class="tilecap"><b>Живое</b>контур outline · цифра text</div>
     </div>
     <div class="tilebox">
@@ -726,7 +780,7 @@ ul.plain li::marker{color:var(--inert);}
       <div class="tilecap"><b>Мёртвое</b>дыра в сетке · не фокусируется</div>
     </div>
     <div class="tilebox">
-      <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">3</span><span class="nm">Аня</span><span class="actor" style="background:#FF7A5C"></span></div>
+      <div class="tile"><span class="fm"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg></span><span class="sn">3</span><span class="nm">Аня</span><span class="actor" style="background:#FF7A5C"></span></div>
       <div class="tilecap"><b>Действует</b>линейка 2 dp по нижнему краю</div>
     </div>
     <div class="tilebox">
@@ -757,7 +811,7 @@ ul.plain li::marker{color:var(--inert);}
   </div>
 
   <h3>Сетка</h3>
-  <p class="note">4 колонки при N&nbsp;≤&nbsp;16 — плитка 72&nbsp;×&nbsp;80 dp с промежутком 8 dp, пятнадцать игроков в четыре ряда без прокрутки. 3 колонки при N&nbsp;≤&nbsp;9 — плитка 98&nbsp;×&nbsp;96 dp. Порядок построчный, он же порядок рассадки. Форма сетки задаётся на рассадке и <strong>замораживается до конца партии</strong>: мёртвые не прячутся, недопустимые не фильтруются, сетка не сжимается. В макете сжатие выглядит опрятно; за столом оно означает, что ведущий, сорок минут учивший, что место 9 внизу слева, на четвёртую ночь нажимает не того человека.</p>
+  <p class="note">4 колонки при N&nbsp;≤&nbsp;16 — плитка 72&nbsp;×&nbsp;80 dp с промежутком 8 dp, пятнадцать игроков в четыре ряда без прокрутки. 3 колонки при N&nbsp;≤&nbsp;9 — плитка 96&nbsp;×&nbsp;107 dp по той же формуле, и стоят они на 81 dp больше по вертикали, чем четыре колонки для тех же девяти. Порядок построчный, он же порядок рассадки. Форма сетки задаётся на рассадке и <strong>замораживается до конца партии</strong>: мёртвые не прячутся, недопустимые не фильтруются, сетка не сжимается. В макете сжатие выглядит опрятно; за столом оно означает, что ведущий, сорок минут учивший, что место 9 внизу слева, на четвёртую ночь нажимает не того человека.</p>
 
   <p><strong>Тактильная отдача:</strong> 10 мс на выбор, 25 мс двойным на переход шага. Больше нигде.</p>
 
