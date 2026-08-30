@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -128,12 +127,7 @@ internal fun claimsFor(player: PlayerState, steps: List<NightStep>, draft: Night
     steps.mapNotNull { step ->
         if (player.seat !in step.actorSeats) return@mapNotNull null
         val target = draft.choiceFor(step, player.seat) ?: return@mapNotNull null
-        val ability = catalog.role(step.roleId).abilities[step.abilityIndex]
-        if (step.actor == Actor.FACTION) {
-            val faction = catalog.role(step.roleId).faction
-            factionClaim(faction, ability.action, target)
-        } else {
-            val phrase = actionPhraseWithTargetSingular(ability.action, target)
-            catalog.role(step.roleId).name + " " + phrase
-        }
+        // Сама фраза собирается в одном месте на всё приложение (`claimText`): доска
+        // показывает заявку, пока её правят, карточка партии — ту же заявку годы спустя.
+        claimText(step.roleId, step.abilityIndex, target, catalog)
     }

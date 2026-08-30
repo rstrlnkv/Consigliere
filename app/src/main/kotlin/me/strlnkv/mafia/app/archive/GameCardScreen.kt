@@ -1,0 +1,153 @@
+package me.strlnkv.mafia.app.archive
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.SpineItem
+import me.strlnkv.mafia.app.over.FateRow
+import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+
+/**
+ * Карточка партии: весь её ход по фазам — рассадка, ночи с заявками и исходом, дни
+ * с голосованиями, конец.
+ *
+ * Спина с точками — та же, что на доске ночи: там она держала порядок разрешения внутри
+ * ночи, здесь — порядок фаз всей партии. Пустая точка у фазы значит, что она прошла
+ * без выбывших.
+ *
+ * Полосы «роли открыты» здесь нет намеренно, хотя роли внизу раскрыты все: полоса
+ * предупреждает ведущего, что телефон нельзя поворачивать к столу. Партия кончилась —
+ * скрывать больше нечего, и предупреждение о секрете, которого нет, только приучает
+ * не читать полосу там, где она настоящая.
+ *
+ * Ни одной своей формулировки про конец партии: причина приходит из `ArchiveText` тем же
+ * текстом, что стоит второй строкой в списке архива.
+ *
+ * Краска, шрифты и формы Material 3 сюда ещё не натянуты — это отдельный проход.
+ */
+@Composable
+fun GameCardScreen(
+    card: GameCard,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = card.winner ?: "Партия",
+                        style = MafiaType.cue,
+                        color = MafiaColors.text,
+                    )
+                    Text(
+                        text = card.outcome,
+                        style = MafiaType.body,
+                        color = MafiaColors.textDim,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        text = card.counters,
+                        style = MafiaType.micro,
+                        color = MafiaColors.textInert,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                TextButton(onClick = onBack) {
+                    Text("Назад", style = MafiaType.label, color = MafiaColors.textDim)
+                }
+            }
+        }
+
+        phaseSpine(card)
+
+        item {
+            Text(
+                text = "все роли",
+                style = MafiaType.label,
+                color = MafiaColors.textDim,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+
+        items(card.fates, key = { it.seat.value }) { fate ->
+            FateRow(fate)
+            HorizontalDivider(color = MafiaColors.hairline)
+        }
+
+        item { Column(modifier = Modifier.padding(bottom = 24.dp)) {} }
+    }
+}
+
+/**
+ * Фазы на спине. Последняя точка — последняя фаза партии, какой бы та ни была: у незакрытой
+ * партии спина просто обрывается там, где партию оставили, и подписывает это словами.
+ * Дорисовать ей «Конец партии» значило бы дописать за ведущего конец, которого не было.
+ */
+private fun LazyListScope.phaseSpine(card: GameCard) {
+    card.phases.forEachIndexed { index, phase ->
+        item(key = "фаза $index ${phase.title}") {
+            SpineItem(
+                filled = phase.gone.isNotEmpty(),
+                first = index == 0,
+                last = index == card.phases.lastIndex && card.finished,
+                modifier = Modifier.padding(top = if (index == 0) 24.dp else 0.dp),
+            ) {
+                Text(text = phase.title, style = MafiaType.body, color = MafiaColors.text)
+
+                phase.lines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = MafiaType.micro,
+                        color = MafiaColors.textDim,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+
+                phase.sections.forEach { section ->
+                    Text(
+                        text = section.title,
+                        style = MafiaType.label,
+                        color = MafiaColors.textInert,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    section.lines.forEach { line ->
+                        Text(
+                            text = line,
+                            style = MafiaType.micro,
+                            color = MafiaColors.textDim,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (!card.finished) {
+        item {
+            Text(
+                text = "здесь партию оставили — она не доиграна",
+                style = MafiaType.micro,
+                color = MafiaColors.warn,
+                modifier = Modifier.padding(start = 32.dp, bottom = 8.dp),
+            )
+        }
+    }
+}

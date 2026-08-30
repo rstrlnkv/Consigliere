@@ -4,6 +4,7 @@ sealed interface Screen {
     data object Main : Screen
     data object Club : Screen
     data object Archive : Screen
+    data object GameCard : Screen
     data object TableSetup : Screen
     data object Seating : Screen
     data object Dealing : Screen

@@ -26,6 +26,8 @@ import java.util.UUID
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.archive.ArchiveScreen
 import me.strlnkv.mafia.app.archive.ArchiveViewModel
+import me.strlnkv.mafia.app.archive.GameCard
+import me.strlnkv.mafia.app.archive.GameCardScreen
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
 import me.strlnkv.mafia.app.common.Shield
@@ -73,6 +75,9 @@ fun MafiaApp(data: MafiaData) {
     val mainViewModel = remember { MainViewModel(data.archive) }
     val clubViewModel = remember { ClubViewModel(data.players) }
     val archiveViewModel = remember { ArchiveViewModel(data.archive) }
+    // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
+    // на каждом кадре незачем — партия в архиве уже не меняется.
+    var gameCard by remember { mutableStateOf<GameCard?>(null) }
     val catalog = remember { RoleCatalog.builtIn() }
     val tableSetupViewModel = remember { TableSetupViewModel(catalog) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
@@ -193,7 +198,26 @@ fun MafiaApp(data: MafiaData) {
                                 archiveViewModel.resume(id)?.let { openRestored(it) }
                             }
                         },
+                        // Карточка открывается и у незакрытой партии: разобрать можно и то,
+                        // что успело случиться.
+                        onOpen = { entry ->
+                            scope.launch {
+                                archiveViewModel.open(entry)?.let {
+                                    gameCard = it
+                                    appState = appState.go(Screen.GameCard)
+                                }
+                            }
+                        },
                     )
+                }
+
+                Screen.GameCard -> {
+                    val card = gameCard
+                    if (card == null) {
+                        PlaceholderScreen("Карточка партии", onTap = { appState = appState.back() })
+                    } else {
+                        GameCardScreen(card = card, onBack = { appState = appState.back() })
+                    }
                 }
 
                 Screen.Club -> {

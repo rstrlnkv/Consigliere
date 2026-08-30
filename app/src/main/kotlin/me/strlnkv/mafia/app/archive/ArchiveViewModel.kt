@@ -51,6 +51,14 @@ data class ArchiveEntry(
      * прерванная без архива недостижима вовсе.
      */
     val resumable: Boolean get() = !finished && outcome !is ArchiveOutcome.Unreadable
+
+    /**
+     * Карточка открывается и у незакрытой партии: разобрать можно и то, что успело
+     * случиться, а «открыть только доигранные» отняло бы разбор ровно у тех партий,
+     * ради которых архив и заводился. Не открывается только нечитаемая запись — там
+     * читать нечего.
+     */
+    val openable: Boolean get() = outcome !is ArchiveOutcome.Unreadable
 }
 
 /** Один вечер списка. [date] — календарный день, которому вечер принадлежит (см. [eveningOf]). */
@@ -107,6 +115,26 @@ class ArchiveViewModel(
      */
     suspend fun resume(id: String): GameSession? = try {
         GameSession.restore(id, archive)
+    } catch (broken: IllegalArgumentException) {
+        _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
+        null
+    }
+
+    /**
+     * Карточка выбранной партии — весь её ход по фазам, или null, если запись прочитать
+     * не удалось.
+     *
+     * Итог берётся из строки списка, а не считается заново: она его уже знает, и второй
+     * вывод той же причины разошёлся бы с первым ровно тогда, когда правило поправят.
+     */
+    suspend fun open(entry: ArchiveEntry): GameCard? = try {
+        val events = archive.loadEvents(entry.id)
+        if (events == null) {
+            _state.value = _state.value.copy(error = "Партия не найдена в архиве")
+            null
+        } else {
+            gameCard(events, entry.outcome)
+        }
     } catch (broken: IllegalArgumentException) {
         _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
         null

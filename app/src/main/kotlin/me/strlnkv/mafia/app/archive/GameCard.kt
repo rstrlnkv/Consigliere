@@ -1,0 +1,205 @@
+package me.strlnkv.mafia.app.archive
+
+import me.strlnkv.mafia.app.night.Section
+import me.strlnkv.mafia.app.night.buildSections
+import me.strlnkv.mafia.app.night.claimText
+import me.strlnkv.mafia.app.over.SeatFate
+import me.strlnkv.mafia.app.over.seatFates
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.RemovalReason
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.VoteRound
+
+/**
+ * Партия, развёрнутая по фазам, — то, ради чего архив хранит события, а не итог.
+ *
+ * Ничего своего карточка не выводит. Ночь ей разбирает `night/NightBreakdown.kt` — тот же
+ * разбор, который ведущий читал вслух в ту ночь; роли раскрывает `over/Reveal.kt` — то же
+ * раскрытие, что было на экране конца партии; причину конца называет [outcomeLine] — та же
+ * фраза, что стоит второй строкой в списке архива. Копия любого из трёх разошлась бы
+ * с оригиналом на первой правке, и разошлась бы молча: карточку открывают месяц спустя,
+ * и сверять её будет не с чем.
+ */
+
+/**
+ * Одна фаза партии — один пункт спины с точками.
+ *
+ * [gone] — кто выбыл со стола в этой фазе. Пусто — точка на спине пустая: фаза прошла
+ * без выбывших, и это факт, а не отсутствие данных.
+ */
+data class CardPhase(
+    val title: String,
+    val lines: List<String> = emptyList(),
+    val sections: List<Section> = emptyList(),
+    val gone: List<SeatNo> = emptyList(),
+)
+
+data class GameCard(
+    /** Кто победил — или null у незакрытой партии: победителя у неё нет и выдумывать нечего. */
+    val winner: String?,
+    /** Чем кончилась, теми же словами, что во второй строке архива. */
+    val outcome: String,
+    /** «10 мест · 4 ночи · 31 событие» — счётчики отдельной строкой, чтобы не теснить причину. */
+    val counters: String,
+    val phases: List<CardPhase>,
+    val fates: List<SeatFate>,
+    val finished: Boolean,
+)
+
+/**
+ * Карточка по событиям партии. Каталог ролей берётся из `TableSet` той же записи, а не
+ * снаружи: роли могли с тех пор поменяться, а архив читается как записан.
+ *
+ * Бросает `IllegalArgumentException` на записи, которую нельзя переиграть, — ровно тем же
+ * образом, что `Game.from`; ловит это вью-модель, для которой нечитаемая запись
+ * не исключение, а состояние строки.
+ */
+fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome): GameCard {
+    val game = Game.from(events)
+    val table = events.filterIsInstance<GameEvent.TableSet>().first()
+    val catalog = RoleCatalog.of(table.roles)
+    val players = game.state.players
+
+    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog) }
+    val ended = outcome as? ArchiveOutcome.Ended
+
+    return GameCard(
+        winner = ended?.let { winnerText(it.ending.winner) },
+        outcome = outcomeLine(outcome),
+        counters = cardCounters(
+            seats = players.size,
+            nights = events.count { it is GameEvent.NightResolved },
+            events = events.size,
+        ),
+        phases = phases,
+        fates = seatFates(players, events, catalog),
+        finished = ended != null,
+    )
+}
+
+/**
+ * Событие в фазу. `RolesAssigned` фазы не заводит: роздать роли — не ход партии, а её
+ * начало, и раскрыты они внизу карточки целиком.
+ */
+private fun phaseOf(
+    event: GameEvent,
+    config: TableConfig,
+    players: List<PlayerState>,
+    catalog: RoleCatalog,
+): CardPhase? = when (event) {
+
+    is GameEvent.TableSet -> CardPhase(
+        title = "Рассадка",
+        lines = event.seats.map { "${it.no.value} — ${it.name}" },
+    )
+
+    is GameEvent.RolesAssigned -> null
+
+    is GameEvent.NightResolved -> CardPhase(
+        // Ночь знакомства подписана: заявок в ней не бывает по определению, и пустая
+        // ночь без подписи читалась бы как потерянная запись.
+        title = if (event.night == 1 && config.firstNightIsIntro) "Ночь 1 · знакомство" else "Ночь ${event.night}",
+        sections = buildList {
+            if (event.actions.isNotEmpty()) {
+                add(
+                    Section(
+                        "Заявки",
+                        // distinct: коллективный выстрел — одна заявка, сколько бы рук
+                        // её ни подало. Три строки «Мафия стреляет в место 5» сказали бы
+                        // о трёх выстрелах, которых не было.
+                        event.actions
+                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog) }
+                            .distinct(),
+                    ),
+                )
+            }
+            addAll(buildSections(event.outcome, event.actions, players, catalog))
+        },
+        gone = event.outcome.deaths.map { it.seat },
+    )
+
+    is GameEvent.VoteResolved -> CardPhase(
+        title = "День ${event.day}",
+        sections = buildList {
+            add(
+                Section(
+                    "Голосование",
+                    roundLines(event.rounds) + raiseAllLines(event.raiseAllAnswer),
+                ),
+            )
+            add(
+                Section(
+                    "Итог дня",
+                    if (event.eliminated.isEmpty()) {
+                        listOf("Никого не увели")
+                    } else {
+                        event.eliminated.map { "Изгнан ${named(it, players)}" }
+                    },
+                ),
+            )
+        },
+        gone = event.eliminated,
+    )
+
+    /**
+     * Отказ города — не голосование с пустым исходом, и в карточке он выглядит иначе:
+     * ради этого различия и заведено отдельное событие. Круги, сыгранные до отказа,
+     * остаются на месте — они были.
+     */
+    is GameEvent.VoteSkipped -> CardPhase(
+        title = "День ${event.day}",
+        sections = buildList {
+            if (event.rounds.isNotEmpty()) add(Section("Голосование", roundLines(event.rounds)))
+            add(Section("Город отказался голосовать", listOf("за отказ — ${votesText(event.votesFor)}")))
+        },
+    )
+
+    is GameEvent.DayEnded -> CardPhase(
+        title = "День ${event.day}",
+        lines = listOf(
+            if (event.day == 1 && config.firstDayNoVote) {
+                "первый день без голосования — так собран стол"
+            } else {
+                "голосования не было"
+            },
+        ),
+    )
+
+    is GameEvent.PlayerRemoved -> CardPhase(
+        title = when (event.reason) {
+            RemovalReason.HOST_DECISION -> "Снят ведущим"
+            RemovalReason.LEFT_TABLE -> "Ушёл со стола"
+        },
+        lines = listOf(named(event.seat, players)),
+        gone = listOf(event.seat),
+    )
+
+    // Причину конца карточка не пересказывает: она стоит в шапке теми же словами,
+    // что во второй строке архива. Здесь спина просто кончается.
+    is GameEvent.GameFinished -> CardPhase(title = "Конец партии")
+}
+
+private fun named(seat: SeatNo, players: List<PlayerState>): String =
+    "${seat.value} — ${players.firstOrNull { it.seat == seat }?.name.orEmpty()}"
+
+/**
+ * Круги голосования как они шли. В первом круге `candidates` пуст — так движок записывает
+ * «выставлены все», — и порядок тогда берётся по номерам мест, за которые голосовали.
+ * Кандидат без единого голоса печатается нулём: он стоял, и это часть расклада.
+ */
+private fun roundLines(rounds: List<VoteRound>): List<String> = rounds.mapIndexed { index, round ->
+    val standing = round.candidates.ifEmpty { round.votes.keys.sortedBy { it.value } }
+    val counts = standing.joinToString(", ") { seat -> "место ${seat.value} — ${votesText(round.votes[seat] ?: 0)}" }
+    "круг ${index + 1}: " + counts.ifEmpty { "рук не подняли" }
+}
+
+/** Ответ города на «поднимать всех» — только если до вопроса дошло. */
+private fun raiseAllLines(answer: Boolean?): List<String> = when (answer) {
+    null -> emptyList()
+    true -> listOf("город поднял всех")
+    false -> listOf("город не стал поднимать всех")
+}

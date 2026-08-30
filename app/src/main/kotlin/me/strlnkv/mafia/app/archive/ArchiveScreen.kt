@@ -34,6 +34,8 @@ import me.strlnkv.mafia.app.theme.MafiaType
 fun ArchiveScreen(
     state: ArchiveUiState,
     onResume: (String) -> Unit,
+    /** Карточка партии. Записью, а не идентификатором: итог строка уже знает. */
+    onOpen: (ArchiveEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
@@ -90,6 +92,7 @@ fun ArchiveScreen(
                         entry = entry,
                         zone = state.zone,
                         onResume = { onResume(entry.id) },
+                        onOpen = { onOpen(entry) },
                     )
                     HorizontalDivider(color = MafiaColors.hairline)
                 }
@@ -105,7 +108,7 @@ fun ArchiveScreen(
  * партия не потеряна, доступ к ней отложен.
  */
 @Composable
-private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Unit) {
+private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Unit, onOpen: () -> Unit) {
     val unreadable = entry.outcome as? ArchiveOutcome.Unreadable
 
     Row(
@@ -125,6 +128,18 @@ private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Un
             )
             unreadable?.let {
                 Text(text = unreadableHint(it), style = MafiaType.micro, color = MafiaColors.textDim)
+            }
+        }
+
+        // Незакрытая партия несёт обе двери: её можно доиграть и можно разобрать. Разбор
+        // тише — «Продолжить» здесь главное действие, а карточка никуда не денется.
+        if (entry.openable) {
+            TextButton(onClick = onOpen) {
+                Text(
+                    text = "Карточка",
+                    style = if (entry.resumable) MafiaType.label else MafiaType.body,
+                    color = if (entry.resumable) MafiaColors.textDim else MafiaColors.text,
+                )
             }
         }
 

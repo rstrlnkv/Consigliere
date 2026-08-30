@@ -82,6 +82,22 @@ fun archiveCount(total: Int, unreadable: Int): String {
     }
 }
 
+/**
+ * Счётчики карточки партии — отдельной строкой, а не в одной с причиной конца.
+ *
+ * Причина и числа отвечают на разные вопросы, и склеенные в одну строку числа теснят
+ * именно причину: дизайн-сессия уже поймала карточку, где «ночь 4» вытеснила «паритет
+ * на четвёртой ночи».
+ */
+fun cardCounters(seats: Int, nights: Int, events: Int): String = listOf(
+    "$seats ${plural(seats, "место", "места", "мест")}",
+    "$nights ${plural(nights, "ночь", "ночи", "ночей")}",
+    "$events ${plural(events, "событие", "события", "событий")}",
+).joinToString(" · ")
+
+/** «3 голоса» — в круге голосования и в отказе города голосовать. */
+fun votesText(count: Int): String = "$count ${plural(count, "голос", "голоса", "голосов")}"
+
 /** Заголовок вечера. [today] — вечер, идущий прямо сейчас, а не календарное «сегодня». */
 fun eveningTitle(date: LocalDate, today: LocalDate): String = when (date) {
     today -> "Сегодня"

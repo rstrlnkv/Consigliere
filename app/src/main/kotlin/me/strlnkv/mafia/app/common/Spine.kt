@@ -1,0 +1,64 @@
+package me.strlnkv.mafia.app.common
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.MafiaColors
+
+/**
+ * Спина с точками — вертикальная нитка, вдоль которой стоят шаги.
+ *
+ * Один и тот же приём на двух экранах, и второй объясняет первый: на доске ночи она
+ * показывает порядок разрешения внутри ночи, в карточке партии — порядок фаз всей партии.
+ * Ведущий, увидевший её в архиве, узнаёт конвейер, по которому сводилась ночь.
+ *
+ * [filled] — в этом шаге кто-то выбыл со стола. Пустая точка значит «фаза прошла, и никто
+ * не ушёл», а не «данных нет»: разница здесь и есть содержание спины.
+ */
+@Composable
+fun SpineItem(
+    filled: Boolean,
+    first: Boolean,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Canvas(modifier = Modifier.width(SPINE_WIDTH).fillMaxHeight()) {
+            val x = SPINE_WIDTH.toPx() / 2
+            val y = DOT_CENTER.toPx()
+            val radius = DOT_RADIUS.toPx()
+
+            // Нитка не выходит за первый и последний шаг: спина — это партия, и торчащий
+            // за её край хвост обещал бы фазу, которой нет.
+            if (!first) drawLine(MafiaColors.hairline, Offset(x, 0f), Offset(x, y - radius), strokeWidth = LINE.toPx())
+            if (!last) drawLine(MafiaColors.hairline, Offset(x, y + radius), Offset(x, size.height), strokeWidth = LINE.toPx())
+
+            if (filled) {
+                drawCircle(MafiaColors.textDim, radius = radius, center = Offset(x, y))
+            } else {
+                drawCircle(MafiaColors.border, radius = radius, center = Offset(x, y), style = Stroke(width = LINE.toPx()))
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp, bottom = 20.dp), content = content)
+    }
+}
+
+/** Точка стоит на высоте первой строки заголовка, а не по центру шага: шаги разной высоты. */
+private val DOT_CENTER = 9.dp
+private val DOT_RADIUS = 4.dp
+private val SPINE_WIDTH = 20.dp
+private val LINE = 1.5.dp
