@@ -51,6 +51,14 @@ class ListRowTest {
             singleLine = true,
         ),
         Listed(
+            path = "club/ClubScreen.kt",
+            row = "GuestRow",
+            // Открывать нечего: карточки у гостя нет, в приложении о нём известно одно имя.
+            // Действие в строке одно, и оно уже знак.
+            opensByTap = false,
+            singleLine = true,
+        ),
+        Listed(
             path = "roles/RoleListScreen.kt",
             row = "RoleRow",
             opensByTap = true,

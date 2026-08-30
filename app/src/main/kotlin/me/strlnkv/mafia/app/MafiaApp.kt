@@ -87,7 +87,9 @@ fun MafiaApp(data: MafiaData) {
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
-    val clubViewModel = remember { ClubViewModel(data.players) }
+    // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
+    // и другого места, где их имена вообще записаны, нет.
+    val clubViewModel = remember { ClubViewModel(data.players, data.archive) }
     val archiveViewModel = remember { ArchiveViewModel(data.archive, data.players) }
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
@@ -314,6 +316,7 @@ fun MafiaApp(data: MafiaData) {
                         onEdit = { id, draft -> scope.launch { clubViewModel.edit(id, draft) } },
                         onRetire = { id -> scope.launch { clubViewModel.retire(id) } },
                         onUnretire = { id -> scope.launch { clubViewModel.unretire(id) } },
+                        onAdmit = { name -> scope.launch { clubViewModel.admit(name) } },
                     )
                 }
 

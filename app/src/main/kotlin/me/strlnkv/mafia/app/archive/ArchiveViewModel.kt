@@ -1,12 +1,12 @@
 package me.strlnkv.mafia.app.archive
 
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.app.common.Evening
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
@@ -167,18 +167,11 @@ class ArchiveViewModel(
     }
 
     /**
-     * Вечер, которому принадлежит партия, а не календарные сутки, на которые пришлось её
-     * начало. Мафию заканчивают за полночь регулярно: партия, начатая в 02:28, сыграна
-     * тем же вечером, что и шедшая перед ней в 23:40, и разрез по полуночи показал бы
-     * ведущему два вечера там, где он играл один.
-     *
-     * Граница — 06:00: после неё вечер точно кончился (в шесть утра за столом уже не сидят),
-     * до неё — точно продолжается. Вечер `N` идёт с 06:00 дня `N` до 06:00 дня `N + 1`.
+     * Вечер, которому принадлежит партия. Правило и его обоснование живут в [Evening]:
+     * то же «сегодня» спрашивает у него секция гостей в клубе, а две границы вечера
+     * разошлись бы молча.
      */
-    private fun eveningOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis)
-        .atZone(zone)
-        .minusHours(EVENING_STARTS_AT_HOUR)
-        .toLocalDate()
+    private fun eveningOf(millis: Long): LocalDate = Evening.of(millis, zone)
 
     private suspend fun entryFor(game: ArchivedGame) = ArchiveEntry(
         id = game.id,
@@ -219,9 +212,5 @@ class ArchiveViewModel(
             // Сюда же приходит SerializationException — она наследует IllegalArgumentException.
             ArchiveOutcome.Unreadable(recordedByNewerBuild = false)
         }
-    }
-
-    private companion object {
-        const val EVENING_STARTS_AT_HOUR = 6L
     }
 }

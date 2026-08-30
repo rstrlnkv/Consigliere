@@ -27,7 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.archive.plural
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
@@ -52,6 +54,12 @@ import me.strlnkv.mafia.data.Gender
  *
  * Пустой клуб отвечает словами, а не пустотой: это первый экран нового ведущего,
  * и молчащая белая полоса на нём читается как поломка приложения.
+ *
+ * **Секция «Играли гостями сегодня» стоит первой и живёт один вечер.** Гость, пришедший
+ * второй раз, — тот же человек, но приложение об этом не знает, и ведущий вбивает имя
+ * заново; путь «завести в клуб» нужен, и в строке рассадки ему не место. Он здесь, потому
+ * что список гостей вечера — один проход по событиям партии, а завести человека в клуб
+ * можно только в клубе.
  */
 @Composable
 fun ClubScreen(
@@ -60,6 +68,8 @@ fun ClubScreen(
     onEdit: (String, PlayerDraft) -> Unit,
     onRetire: (String) -> Unit,
     onUnretire: (String) -> Unit,
+    /** Гость становится игроком клуба — с сегодняшнего дня, а не задним числом. */
+    onAdmit: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var adding by remember { mutableStateOf(false) }
@@ -103,40 +113,52 @@ fun ClubScreen(
             )
         }
 
-        // Пустой клуб — первое, что видит новый ведущий, и молчащая пустота на этом месте
-        // читается как поломка. Слов два, и вторые важнее первых: «Пока никого» само по себе
-        // оставляет человека гадать, обязателен ли клуб вообще. Он не обязателен —
-        // игрока можно завести прямо на рассадке, — но заполненный он окупается каждый вечер.
-        //
         // Пока клуб не прочитан, здесь молчание: список, ещё не пришедший из базы,
         // ничем не отличается от пустого, а ответ на него нужен другой — никакого.
-        when {
-            !state.loaded -> Unit
+        if (state.loaded) {
+            LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
+                // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
+                // на этом экране никуда не денется.
+                if (state.guests.isNotEmpty()) {
+                    item(key = "гости") { GuestsHeader() }
 
-            state.players.isEmpty() -> Column(
-                modifier = Modifier.padding(top = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(text = "Пока никого", style = MafiaType.question, color = LocalMafiaColors.current.text)
-                Text(
-                    text = "Заведи тех, кто играет у тебя за столом. Один раз. Дальше они " +
-                        "будут в каждой партии: рассадка предложит их по именам, а статистика " +
-                        "начнёт считать, кого давно не звали.",
-                    style = MafiaType.body,
-                    color = LocalMafiaColors.current.textDim,
-                )
-            }
+                    items(state.guests, key = { "гость $it" }) { name ->
+                        GuestRow(
+                            name = name,
+                            sign = guestRowSign(clubEditing = editing),
+                            onAdmit = { onAdmit(name) },
+                        )
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    }
+                }
 
-            else -> LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
-                items(state.players, key = { it.id }) { player ->
-                    ClubPlayerRow(
-                        player = player,
-                        sign = clubRowSign(player, editing),
-                        onOpen = { card = player },
-                        onRetire = { onRetire(player.id) },
-                        onUnretire = { onUnretire(player.id) },
-                    )
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                if (state.players.isEmpty()) {
+                    item(key = "пусто") { EmptyClubNote() }
+                } else {
+                    // Заголовок у клубной части появляется только тогда, когда над ней
+                    // стоит чужая секция: подпись существует, чтобы отделять, и над
+                    // единственным списком экрана она называла бы то, что уже названо
+                    // в шапке.
+                    if (state.guests.isNotEmpty()) {
+                        item(key = "в клубе") {
+                            SectionTitle(
+                                text = "В клубе · ${state.players.size} " +
+                                    plural(state.players.size, "человек", "человека", "человек"),
+                                top = 24.dp,
+                            )
+                        }
+                    }
+
+                    items(state.players, key = { it.id }) { player ->
+                        ClubPlayerRow(
+                            player = player,
+                            sign = clubRowSign(player, editing),
+                            onOpen = { card = player },
+                            onRetire = { onRetire(player.id) },
+                            onUnretire = { onUnretire(player.id) },
+                        )
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    }
                 }
             }
         }
@@ -166,6 +188,110 @@ fun ClubScreen(
             },
             onDismiss = { card = null },
         )
+    }
+}
+
+/**
+ * Пустой клуб — первое, что видит новый ведущий, и молчащая пустота на этом месте читается
+ * как поломка. Слов два, и вторые важнее первых: «Пока никого» само по себе оставляет
+ * человека гадать, обязателен ли клуб вообще. Он не обязателен — игрока можно завести прямо
+ * на рассадке, — но заполненный он окупается каждый вечер.
+ *
+ * Стоит эта заметка **под** секцией гостей, а не вместо неё: клуб пуст, а люди за столом
+ * сегодня были, и «+» над этими словами — самый короткий способ им ответить.
+ */
+@Composable
+private fun EmptyClubNote() {
+    Column(
+        modifier = Modifier.padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(text = "Пока никого", style = MafiaType.question, color = LocalMafiaColors.current.text)
+        Text(
+            text = "Заведи тех, кто играет у тебя за столом. Один раз. Дальше они " +
+                "будут в каждой партии: рассадка предложит их по именам, а статистика " +
+                "начнёт считать, кого давно не звали.",
+            style = MafiaType.body,
+            color = LocalMafiaColors.current.textDim,
+        )
+    }
+}
+
+/** Подпись секции списка. Тот же кегль и тот же цвет, что у заголовка вечера в архиве. */
+@Composable
+private fun SectionTitle(text: String, top: Dp) {
+    Text(
+        text = text,
+        style = MafiaType.label,
+        color = LocalMafiaColors.current.textDim,
+        modifier = Modifier.padding(top = top, bottom = 4.dp),
+    )
+}
+
+/**
+ * Шапка секции гостей, и вторая её строка важнее первой.
+ *
+ * **Подпись обязана быть честной.** «В клуб» означает «с сегодняшнего дня он в клубе»,
+ * а не «он всегда был в клубе»: у мест в сыгранных партиях `playerId` остался пустым,
+ * и переписывать историю ради статистики нельзя. Поэтому сказано прямо — считать начнём
+ * с новых партий — и сказано почему. Формулировка вроде «привяжем прошлые партии» была бы
+ * обещанием, которого приложение не выполнит.
+ */
+@Composable
+private fun GuestsHeader() {
+    Column {
+        SectionTitle(text = "Играли гостями сегодня", top = 0.dp)
+        Text(
+            text = "Считать начнём с новых партий: в сыгранных приложение не знало, что это он",
+            style = MafiaType.micro,
+            color = LocalMafiaColors.current.textDim,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+}
+
+/**
+ * Знак в строке гостя — всегда, без «Править» в шапке.
+ *
+ * Правило §5 («строка списка не носит управления, пока его не позвали») выведено на списках,
+ * **которые читают чаще, чем правят**: клуб на сорок человек открывают, чтобы посмотреть,
+ * и знак в каждой строке там — текстура. Секция гостей — другой случай во всём, чем это
+ * правило меряется: строк две-три, живёт она один вечер, и **показывают её ровно затем,
+ * чтобы по ней нажать**. Спрятать её единственное действие за режим значило бы завести
+ * секцию, чьё назначение по умолчанию невидимо, — и ведущий, ради которого она появилась,
+ * увидел бы два имени без единого способа что-то с ними сделать.
+ *
+ * Высоту строки это не двигает: знак у гостя стоит в обоих видах списка, и «Править»
+ * над клубом ничего в этой секции не меняет.
+ */
+internal fun guestRowSign(clubEditing: Boolean): RowSign = RowSign.ADD
+
+/**
+ * Строка гостя: имя и «+».
+ *
+ * Тапом по строке не открывается ничего, и это не пропуск: у гостя нет карточки, которую
+ * можно было бы открыть, — в приложении о нём известно ровно одно имя. Действие в строке
+ * одно, оно повторяется в каждой, и потому это знак, а не слово (§5): «+ в клуб» текстом —
+ * восемьдесят dp, «+» говорит не меньше на тридцати двух. Словами действие называет подпись
+ * для TalkBack: знак экономит место на экране, а не смысл.
+ */
+@Composable
+private fun GuestRow(name: String, sign: RowSign, onAdmit: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ListRow.FLOOR),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = MafiaType.body,
+            color = LocalMafiaColors.current.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        RowSignButton(sign = sign, label = "В клуб: $name", onClick = onAdmit)
     }
 }
 
