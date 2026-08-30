@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.cadenceLabel
+import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
@@ -125,11 +126,10 @@ fun RoleEditorScreen(
 
         Choices(
             label = "Фракция",
-            options = listOf(
-                Faction.RED to "Красная",
-                Faction.BLACK to "Чёрная",
-                Faction.NEUTRAL to "Нейтрал",
-            ),
+            // Слова — из общего словаря, и порядок тоже из него: `Faction.entries` идёт
+            // красные, чёрные, нейтралы. Выписанный рядом список был бы третьей копией —
+            // на этот раз копией порядка.
+            options = Faction.entries.map { it to factionLabel(it) },
             selected = draft.faction,
             onSelect = { onChange(draft.withFaction(it)) },
         )
