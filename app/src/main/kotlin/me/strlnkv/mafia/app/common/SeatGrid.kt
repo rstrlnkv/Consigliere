@@ -125,6 +125,7 @@ fun SeatGrid(
     modifier: Modifier = Modifier,
     form: SeatGridForm? = null,
 ) {
+    val colors = LocalMafiaColors.current
     BoxWithConstraints(modifier = modifier) {
         val plan = form ?: seatGridForm(tiles.size, maxWidth, maxHeight)
 
@@ -144,8 +145,32 @@ fun SeatGrid(
                 }
             }
         }
+
+        // **Ряд, уехавший вниз, обязан сказать, что он там есть.** Сетка выше отданной ей
+        // рамки прокручивается (четвёртая уступка §7а), а обрыв без растушёвки читается как
+        // конец стола — ровно то, за что §7а растушевал правый край ленты и боковой прокрутки.
+        // Разница дороже, чем кажется: «мест больше нет» и «мест не видно» — это разные
+        // ответы на один взгляд, и ведущий в темноте различает их только по этой полоске.
+        if (plan.height > maxHeight) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(BOTTOM_FEATHER)
+                    .drawBehind {
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.ground)))
+                    },
+            )
+        }
     }
 }
+
+/**
+ * Растушёвка нижнего края — 12 dp, как у правого края ленты фаз (§7а), а не 40, как
+ * у боковой прокрутки: снизу её кладут на рамку, которой и так не хватило высоты, и
+ * сорок съели бы видимый ряд целиком.
+ */
+private val BOTTOM_FEATHER = 12.dp
 
 /**
  * Две строки с боковой прокруткой — третья уступка §7а.
