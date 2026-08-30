@@ -55,7 +55,7 @@ class FactionWordTest {
             chosen = SeatNo(2),
             checkResult = revealed,
         )
-        val copy = nightCopy(prompt, catalog, names)
+        val copy = nightCopy(prompt, catalog)
         return checkNotNull(checkAnswer(prompt, copy, catalog)) { "на шаге проверки ответу быть" }.text
     }
 
