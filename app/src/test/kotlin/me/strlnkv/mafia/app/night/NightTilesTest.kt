@@ -8,13 +8,16 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.NightPlanner
+import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 
@@ -85,6 +88,24 @@ class NightTilesTest {
         )
     }
 
+    /**
+     * Одиночный шаг любой роли: место действует одно. Шаг собирается прямо, без планировщика, —
+     * проверяется правило про **размер группы**, и подгонять под него состав стола значило бы
+     * проверять заодно и планировщик.
+     */
+    private fun solo(roleId: RoleId, actorSeat: SeatNo) = NightPrompt.Individual(
+        step = NightStep(roleId = roleId, abilityIndex = 0, actor = Actor.SOLO, actorSeats = listOf(actorSeat)),
+        roleName = catalog.role(roleId).name,
+        actorSeat = actorSeat,
+        position = 1,
+        total = 1,
+        // Себя не защищают и себя не проверяют — та самая недопустимая цель, с которой
+        // линейка и столкнулась на сборке.
+        allowedTargets = players.filter { it.alive && it.seat != actorSeat }.map { it.seat },
+        chosen = null,
+        checkResult = null,
+    )
+
     private fun tiles(prompt: NightPrompt) = tilesFor(prompt, players, catalog, colors)
 
     /**
@@ -122,6 +143,50 @@ class NightTilesTest {
             "линейка красится фракцией шага",
         )
         assertTrue(acting.all { it.faction == null }, "и при этом значка на них по-прежнему нет")
+    }
+
+    // ── Линейка достаётся группе, а не одиночке (§6) ─────────────────────────────
+
+    /**
+     * Находка со сборки: шаг телохранителя, стол на шестнадцать, и под плиткой действующего —
+     * линейка. Плитка в этот момент уже несёт **своё** состояние, «недопустимая цель»: себя
+     * не защищают. Два канала на одном месте, а §2 запрещает ровно это.
+     *
+     * Линейка проигрывает спор по существу: **действующего уже назвала реплика**, и линейка
+     * сообщает тот же факт третий раз. У состояния плитки второго канала нет.
+     */
+    @Test
+    fun `на одиночном шаге линейки нет ни у одной плитки`() {
+        val steps = mapOf(
+            BuiltInRoles.BODYGUARD to SeatNo(5),
+            BuiltInRoles.SHERIFF to SeatNo(3),
+            BuiltInRoles.DOCTOR to SeatNo(4),
+        )
+
+        for ((roleId, seat) in steps) {
+            val lined = tiles(solo(roleId, seat)).filter { it.actingColor != null }.map { it.seatNo.value }
+            assertEquals(
+                emptyList(),
+                lined,
+                "на шаге ${catalog.role(roleId).name} линейку получили места $lined — а действующий один",
+            )
+        }
+    }
+
+    /**
+     * Правило про размер группы, а не про вид шага. Коллективный шаг, на котором до утра
+     * дожил один мафиози, — это тоже одиночка: реплика назовёт «Мафия», сетка подсветит
+     * одно место, и линейка снова заспорит с его состоянием.
+     */
+    @Test
+    fun `коллективный шаг с одним уцелевшим тоже остаётся без линейки`() {
+        val alone = collective().copy(wakingSeats = listOf(SeatNo(2)))
+
+        assertEquals(
+            emptyList(),
+            tiles(alone).filter { it.actingColor != null }.map { it.seatNo.value },
+            "линейка заводилась для группы, и группа из одного — не группа",
+        )
     }
 
     /**

@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.common
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -178,6 +179,124 @@ class SeatGridTest {
     @Test
     fun `недопустимое бьёт выбранное`() {
         assertEquals(SeatState.INELIGIBLE, seatState(tile(eligible = false, selected = true)))
+    }
+
+    /**
+     * **Линейка уступает всем четырём состояниям** (§6): выбрано → мёртвое → недопустимая
+     * цель → действует на шаге. Довод не про силу цвета, а про содержание: на вопрос
+     * «кто действует» отвечает реплика над сеткой, а у состояния плитки другого ответа нет.
+     *
+     * Проверяется мутацией: поставить `ruler = true` любому состоянию, кроме `LIVE`,
+     * обязано уронить именно этот тест.
+     */
+    @Test
+    fun `линейка уступает каждому из четырёх состояний`() {
+        for (state in SeatState.entries) {
+            assertEquals(
+                state == SeatState.LIVE,
+                seatTileInk(state, colors).ruler,
+                "$state и линейка — два канала на одной плитке",
+            )
+        }
+    }
+
+    @Test
+    fun `у недопустимой цели, мёртвого и выбранного линейки нет`() {
+        assertFalse(ink(eligible = false).ruler, "телохранитель на своём шаге: себя не защищают")
+        assertFalse(ink(dead = true).ruler)
+        assertFalse(ink(selected = true).ruler)
+        assertTrue(ink().ruler, "иначе запрет исполнился бы, убрав линейку вовсе")
+    }
+
+    /**
+     * Половина правила, которую нельзя выразить одной плиткой: линейка заводилась для
+     * коллективного шага, где «кто сейчас не спит» — несколько человек, и одним словом
+     * такая группа не называется.
+     */
+    @Test
+    fun `линейку получает группа из двоих и больше`() {
+        assertFalse(actingRulerShown(0))
+        assertFalse(actingRulerShown(1), "одиночку называет речь, а не подсветка")
+        assertTrue(actingRulerShown(2))
+        assertTrue(actingRulerShown(3))
+    }
+
+    /**
+     * **Линейка рисуется внутри плитки и обрезается её радиусом.** Нарисованная
+     * прямоугольником во всю ширину, она выезжает из-под скругления 16 dp двумя углами
+     * и читается подчёркиванием под карточкой — случайной полосой, а не состоянием.
+     *
+     * Проверяется исходный текст, потому что проверять нечего больше: разница между
+     * обрезанной и необрезанной линейкой живёт в двух углах по 16 dp и на скриншоте
+     * теста не отличается ни от чего.
+     */
+    @Test
+    fun `линейка обрезается формой плитки`() {
+        val body = composableBody("ActingRuler")
+
+        assertTrue("clip(TILE_SHAPE)" in body, "линейка обязана обрезаться формой плитки: $body")
+        assertTrue("Alignment.BottomCenter" in body, "и стоять по нижнему краю внутри неё")
+        assertTrue(
+            "SeatGridMetrics.ACTING_RULER" in body,
+            "толщина берётся из метрик, а не пишется числом в вёрстке",
+        )
+        assertTrue(
+            SeatGridMetrics.ACTING_RULER >= 2.dp,
+            "линейка ${SeatGridMetrics.ACTING_RULER} — полный пиксель гарантирован от 2 dp",
+        )
+    }
+
+    /** Вторая половина: кому линейка достаётся, вёрстка не решает — она спрашивает `ink`. */
+    @Test
+    fun `вёрстка спрашивает про линейку у ink, а не у полей плитки`() {
+        val body = composableBody("SeatTileView")
+
+        assertTrue(
+            "ink.ruler" in body,
+            "приоритет разбирается в seatTileInk; условие в вёрстке — второе место правды",
+        )
+        assertFalse(
+            "actingColor != null && !tile.dead" in body,
+            "прежнее условие знало только про смерть и пропускало недопустимую цель",
+        )
+    }
+
+    /**
+     * Тело composable по балансу фигурных скобок: аргумент или ветка, переехавшая
+     * на другую строку, обязана остаться в той же функции.
+     */
+    private fun composableBody(name: String): String {
+        val text = seatGridSource.readText()
+        // Приёмник у функции может быть (`BoxScope.ActingRuler`), а может не быть.
+        val at = Regex("""fun\s+(?:\w+\.)?$name\(""").find(text)?.range?.first ?: -1
+        assertTrue(at >= 0, "в SeatGrid.kt нет $name — проверка смотрит в пустоту")
+        var i = text.indexOf('{', at)
+        var depth = 0
+        val start = i
+        while (i < text.length) {
+            if (text[i] == '{') depth++
+            if (text[i] == '}') {
+                depth--
+                if (depth == 0) break
+            }
+            i++
+        }
+        return text.substring(start, i)
+    }
+
+    private val seatGridSource: File = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        val path = "app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt"
+        while (dir != null && !File(dir, path).isFile) {
+            dir = dir.parentFile
+        }
+        File(dir ?: File("."), path)
+    }
+
+    /** Тест, не нашедший исходника, зелен по той же причине, по какой зелен тест без утверждений. */
+    @Test
+    fun `проверка правда видит SeatGrid`() {
+        assertTrue(seatGridSource.isFile, "не найден SeatGrid.kt из ${System.getProperty("user.dir")}")
     }
 
     // ── Диагональ ────────────────────────────────────────────────────────────────
