@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -258,14 +260,8 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
             }
         }
 
-        if (tile.actingColor != null && !tile.dead) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(tile.actingColor),
-            )
+        if (tile.actingColor != null && ink.ruler) {
+            ActingRuler(color = tile.actingColor)
         }
 
         if (revealing && tile.roleName != null) {
@@ -279,6 +275,30 @@ private fun SeatTileView(tile: SeatTile, width: Dp, height: Dp, onTap: (SeatNo) 
                 Text(text = tile.roleName, style = MafiaType.micro, color = colors.text)
             }
         }
+    }
+}
+
+/**
+ * Линейка «действует на шаге»: 2 dp по нижнему краю, цветом фракции, **внутри плитки**.
+ *
+ * Обрезка по [TILE_SHAPE] — не украшение. Нарисованная во всю ширину прямоугольником,
+ * линейка выезжает из-под скругления 16 dp двумя углами и перестаёт быть частью плитки:
+ * на сборке она читалась подчёркиванием под карточкой, то есть случайной полосой,
+ * а не состоянием места. Собственный контейнер, а не `clip` на всей плитке: плитка носит
+ * ещё и пилюлю роли под долгим нажатием, и она вправе вылезать за край.
+ *
+ * Кому линейка достаётся, здесь не решается — это `SeatTileInk.ruler` и `actingRulerShown`.
+ */
+@Composable
+private fun BoxScope.ActingRuler(color: Color) {
+    Box(modifier = Modifier.matchParentSize().clip(TILE_SHAPE)) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(SeatGridMetrics.ACTING_RULER)
+                .background(color),
+        )
     }
 }
 

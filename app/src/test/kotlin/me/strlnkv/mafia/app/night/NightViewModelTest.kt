@@ -3,12 +3,15 @@ package me.strlnkv.mafia.app.night
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
@@ -464,8 +467,8 @@ class NightViewModelTest {
         while (!played.finished) played.next()
         assertEquals(NightPrompt.Done, played.prompt, "мастер пройден — ночь полна заявок")
 
-        val empty = nightCopy(NightPrompt.Empty, catalog, me.strlnkv.mafia.app.common.SeatNames.NONE)
-        val done = nightCopy(NightPrompt.Done, catalog, me.strlnkv.mafia.app.common.SeatNames.NONE)
+        val empty = nightCopy(NightPrompt.Empty, catalog)
+        val done = nightCopy(NightPrompt.Done, catalog)
 
         assertEquals("Действий этой ночью нет", empty.who, "пустая ночь названа своим именем")
         assertNotEquals(empty.who, done.who, "пройденный мастер не отрицает собранные заявки")
@@ -474,6 +477,69 @@ class NightViewModelTest {
             "доску" in done.question && "ночь" in done.question,
             "пройденный мастер посылает на доску и к «Закончить ночь», а получилось: ${done.question}",
         )
+    }
+
+    // ── Подпись действия (§7) ────────────────────────────────────────────────────
+
+    private fun solo(roleId: RoleId, position: Int = 1, total: Int = 1) = NightPrompt.Individual(
+        step = NightStep(roleId = roleId, abilityIndex = 0, actor = Actor.SOLO, actorSeats = listOf(SeatNo(4))),
+        roleName = catalog.role(roleId).name,
+        actorSeat = SeatNo(4),
+        position = position,
+        total = total,
+        allowedTargets = listOf(SeatNo(1)),
+        chosen = null,
+        checkResult = null,
+    )
+
+    /**
+     * **Подпись называет частоту, а не имя.** Имя стояло здесь третьим повтором: реплика
+     * над подписью уже назвала действующего, и линейка под сеткой называла его же. Частота —
+     * единственное, чего на экране нет больше нигде, и «один раз за партию» ведущий иначе
+     * держит в голове весь вечер.
+     */
+    @Test
+    fun `подпись действия называет частоту, а не имя действующего`() {
+        val nightly = nightCopy(solo(BuiltInRoles.BODYGUARD), catalog)
+        val once = nightCopy(solo(BuiltInRoles.GUNMAN), catalog)
+
+        assertEquals("Защищает", nightly.action)
+        assertEquals("каждую ночь", nightly.actionTail)
+
+        assertEquals("Стреляет", once.action)
+        assertEquals("один раз за партию", once.actionTail)
+
+        assertNotEquals(
+            nightly.actionTail,
+            once.actionTail,
+            "разовая способность и еженощная обязаны читаться по-разному — иначе подпись молчит",
+        )
+    }
+
+    /**
+     * Имени в подписи нет ни в каком виде. Проверяется мутацией: вернуть туда
+     * `names.nominative(prompt.actorSeat)` обязано уронить именно этот тест.
+     */
+    @Test
+    fun `имени действующего в подписи больше нет`() {
+        for (roleId in listOf(BuiltInRoles.BODYGUARD, BuiltInRoles.GUNMAN, BuiltInRoles.DOCTOR)) {
+            val tail = nightCopy(solo(roleId), catalog).actionTail
+            assertTrue(
+                tail == "каждую ночь" || tail == "один раз за партию",
+                "подпись ${catalog.role(roleId).name} говорит «$tail» — это не частота",
+            )
+        }
+    }
+
+    /**
+     * «Какой из двух докторов сейчас» подпись сообщать не перестала: счётчик носителей
+     * стоял вторым хвостом и вторым остаётся, за частотой.
+     */
+    @Test
+    fun `счётчик носителей роли остаётся за частотой`() {
+        val second = nightCopy(solo(BuiltInRoles.DOCTOR, position = 2, total = 2), catalog)
+
+        assertEquals("каждую ночь · 2 из 2", second.actionTail)
     }
 
 }

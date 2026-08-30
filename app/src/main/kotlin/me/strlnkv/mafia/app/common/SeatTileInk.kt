@@ -11,6 +11,11 @@ import me.strlnkv.mafia.app.theme.MafiaColors
  *
  * Порядок разбора — приоритет при столкновении (§08 макетов):
  * мёртвое бьёт всё, недопустимое бьёт выбранное.
+ *
+ * **Пятого состояния здесь нет, и это решение, а не пропуск.** «Действует на шаге» — не
+ * состояние плитки, а её самый слабый канал ([SeatTileInk.ruler]): он уступает всем четырём
+ * и живёт рядом с ними, а не среди них. Разбирается он там же, где и они, — иначе приоритет
+ * пришлось бы повторить в вёрстке, а повторённое правило расходится молча.
  */
 enum class SeatState {
     /** Живое и доступное. */
@@ -50,6 +55,19 @@ data class SeatTileInk(
     /** Значок фракции. **Гасится только смертью** — недопустимая цель его сохраняет. */
     val glyph: Boolean,
     val tappable: Boolean,
+    /**
+     * Линейка «действует на шаге» — 2 dp по нижнему краю **внутри** плитки, цветом фракции.
+     *
+     * **Самый слабый канал плитки, и он уступает всем четырём состояниям** (§6):
+     * выбрано → мёртвое → недопустимая цель → действует на шаге. Довод не про силу цвета,
+     * а про содержание: на вопрос «кто действует» у экрана уже есть другой ответ — реплика
+     * над сеткой, — а у состояния плитки другого канала нет.
+     *
+     * Собралось это на живой сборке: шаг телохранителя, и на одной плитке сошлись
+     * «недопустимая цель» (себя не защищают) и линейка. Два канала спорили на одном месте,
+     * а §2 запрещает ровно это.
+     */
+    val ruler: Boolean,
 )
 
 fun seatState(tile: SeatTile): SeatState = when {
@@ -83,6 +101,9 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         diagonal = false,
         glyph = true,
         tappable = true,
+        // Единственное состояние, у которого линейка переживает разбор: остальные три
+        // уже сказали про плитку что-то своё, и линейке сказать нечего.
+        ruler = true,
     )
 
     SeatState.SELECTED -> SeatTileInk(
@@ -96,6 +117,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         diagonal = false,
         glyph = true,
         tappable = true,
+        ruler = false,
     )
 
     SeatState.INELIGIBLE -> SeatTileInk(
@@ -110,6 +132,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         diagonal = false,
         glyph = true,
         tappable = false,
+        ruler = false,
     )
 
     SeatState.DEAD -> SeatTileInk(
@@ -120,6 +143,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         diagonal = true,
         glyph = false,
         tappable = false,
+        ruler = false,
     )
 }
 
@@ -129,3 +153,22 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
  * другой контраст, и брать его тем же токеном значило бы поменять иерархию местами.
  */
 private const val SELECTED_NUMBER_ALPHA = 0.5f
+
+/**
+ * **Линейка заводилась для коллективного шага и только там имеет смысл.** «Кто сейчас
+ * не спит» на шаге мафии — это две-три плитки, одним словом такая группа не называется,
+ * и подсветка мест остаётся единственным способом её показать.
+ *
+ * У одиночной роли этой задачи нет: действующий один, и реплика уже назвала его. Линейка
+ * там сообщает тот же факт третий раз — и при этом занимает плитку, у которой обычно есть
+ * своё состояние.
+ *
+ * Правило поэтому про размер группы, а не про вид шага: [ACTING_RULER_MIN_GROUP] мест и
+ * больше. Считать «коллективный ли шаг» отдельно значило бы завести второе определение
+ * группы — и однажды получить коллективный шаг с одним уцелевшим мафиози, где линейка
+ * снова спорит с состоянием.
+ */
+fun actingRulerShown(actingSeats: Int): Boolean = actingSeats >= ACTING_RULER_MIN_GROUP
+
+/** Двое. Один — это не группа, и называть его умеет речь. */
+const val ACTING_RULER_MIN_GROUP = 2
