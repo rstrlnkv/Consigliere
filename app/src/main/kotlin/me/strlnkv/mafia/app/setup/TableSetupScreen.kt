@@ -53,6 +53,7 @@ fun TableSetupScreen(
     onFirstDayNoVoteChange: (Boolean) -> Unit,
     onRaiseAllOnTieChange: (Boolean) -> Unit,
     onSkipVoteOnMajorityChange: (Boolean) -> Unit,
+    onFactionMayShootItsOwnChange: (Boolean) -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -134,6 +135,11 @@ fun TableSetupScreen(
                 title = "Город может отказаться голосовать",
                 checked = state.skipVoteOnMajority,
                 onChange = onSkipVoteOnMajorityChange,
+            )
+            ToggleRow(
+                title = "Команда может стрелять в своих",
+                checked = state.factionMayShootItsOwn,
+                onChange = onFactionMayShootItsOwnChange,
             )
 
             if (state.errors.isNotEmpty()) {

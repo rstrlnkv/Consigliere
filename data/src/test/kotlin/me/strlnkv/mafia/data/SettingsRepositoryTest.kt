@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.DealMode
 import java.io.File
+import kotlin.test.assertNotEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -78,6 +79,73 @@ class SettingsRepositoryTest {
         onSettings(file) { it.update { current -> current.copy(ignoreSystemFontScaleInGame = true) } }
 
         assertEquals(true, onSettings(file) { it.observe().first() }.ignoreSystemFontScaleInGame)
+    }
+
+    /**
+     * Пятый переключатель стола обязан доехать **до файла**, а не только до `HostSettings`:
+     * четвёртый туда не доехал, и ведущий включает его заново каждый вечер. Проверка нарочно
+     * идёт через новый репозиторий над тем же файлом.
+     */
+    @Test
+    fun `the own-fire rule survives a new repository`() = runTest {
+        val file = tempFile()
+        assertEquals(false, onSettings(file) { it.observe().first() }.factionMayShootItsOwn)
+
+        onSettings(file) { it.update { current -> current.copy(factionMayShootItsOwn = true) } }
+
+        assertEquals(true, onSettings(file) { it.observe().first() }.factionMayShootItsOwn)
+    }
+
+    /**
+     * **Каждое** поле обязано доехать до файла, а не только то, о котором сегодня вспомнили.
+     *
+     * Этот класс ошибки уже случался дважды: поле добавляли в [HostSettings], а ключ в хранилище
+     * заводить забывали. Тесты при этом оставались зелёными — подделка репозитория гоняет
+     * дата-класс в памяти, и отсутствие ключа ей незаметно. Ведущий обнаруживал пропажу сам,
+     * включая переключатель заново каждый вечер.
+     *
+     * Поэтому проверка идёт **отражением по всем полям**: она не знает их имён и потому
+     * не может отстать от типа. Значения ставятся заведомо не умолчательные — иначе поле
+     * без ключа вернуло бы умолчание и совпало бы с ожиданием по случайности.
+     */
+    @Test
+    fun `every field survives a new repository`() = runTest {
+        val file = tempFile()
+        val stored = HostSettings(
+            lastPlayerCount = 13,
+            dealMode = DealMode.APP_DEALS,
+            firstNightIsIntro = false,
+            firstDayNoVote = true,
+            raiseAllOnTie = false,
+            skipVoteOnMajority = true,
+            factionMayShootItsOwn = true,
+            keepScreenOn = false,
+            ignoreSystemFontScaleInGame = true,
+            lastRoster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.CIVILIAN to 5),
+        )
+        onSettings(file) { it.update(stored) }
+
+        val reopened = onSettings(file) { it.observe().first() }
+
+        // Отражение Java, а не Kotlin: `kotlin-reflect` на пути классов тестов нет, и тащить
+        // его ради одной проверки дороже, чем прочитать поля дата-класса напрямую.
+        val defaults = HostSettings()
+        val fields = HostSettings::class.java.declaredFields.filterNot { it.isSynthetic }
+        assertTrue(fields.size >= 10, "полей стало меньше десяти — проверка смотрит не туда")
+
+        for (field in fields) {
+            field.isAccessible = true
+            assertNotEquals(
+                field.get(defaults),
+                field.get(stored),
+                "поле `${field.name}` записано умолчанием: без ключа оно совпало бы по случайности",
+            )
+            assertEquals(
+                field.get(stored),
+                field.get(reopened),
+                "поле `${field.name}` не пережило перезапуск: скорее всего у него нет ключа в хранилище",
+            )
+        }
     }
 
     @Test

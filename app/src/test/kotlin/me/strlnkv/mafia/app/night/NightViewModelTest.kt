@@ -78,13 +78,26 @@ class NightViewModelTest {
         assertEquals(listOf(SeatNo(1), SeatNo(2)), prompt.wakingSeats)
     }
 
+    /**
+     * Мест 1 и 2 в списке нет: это сама мафия. Команда не стреляет в своих — правило стола,
+     * и считает его планировщик, а не экран: перепиши его здесь, и запрет разошёлся бы
+     * с тем, что позволит фасад.
+     */
     @Test
-    fun `allowed targets for the collective step come from the planner, self included`() = runTest {
+    fun `the collective step drops its own seats from the targets the planner gives`() = runTest {
         val vm = NightViewModel(session())
 
         val prompt = vm.prompt
         assertIs<NightPrompt.Collective>(prompt)
-        assertEquals((1..7).map { SeatNo(it) }, prompt.allowedTargets)
+        assertEquals((3..7).map { SeatNo(it) }, prompt.allowedTargets)
+    }
+
+    /** И тапнуть по своему тоже нельзя — модель отказывает тем же списком. */
+    @Test
+    fun `choosing an ally on the collective step is refused`() = runTest {
+        val vm = NightViewModel(session())
+
+        assertFailsWith<IllegalArgumentException> { vm.choose(SeatNo(2)) }
     }
 
     @Test

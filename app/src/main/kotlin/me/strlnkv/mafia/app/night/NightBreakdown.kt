@@ -28,6 +28,14 @@ data class Section(val title: String, val lines: List<String>)
  * Одна на доску, где заявку ещё правят, и на карточку партии, где её читают годы спустя.
  * `Actor.FACTION` называется фракцией, `SOLO` — своей ролью: у коллективного выстрела нет
  * одной руки, сколько бы мафиози ни подало заявку.
+ *
+ * **Одна заявка — одна строка, даже когда следствий два.** Ведомые способности
+ * (`Ability.sharesTargetWith`) цель не выбирают, а берут эту же, и в строке они стоят
+ * рядом: «Красотка блокирует и защищает Глеба». Две строки на одно и то же место
+ * ведущий читал бы как два хода, а ход у него был один.
+ *
+ * Список собирается из данных роли, а не из имени «Красотка»: самодельная роль,
+ * собранная так же, назовётся так же.
  */
 internal fun claimText(
     roleId: RoleId,
@@ -38,10 +46,12 @@ internal fun claimText(
 ): String {
     val role = catalog.role(roleId)
     val ability = role.abilities[abilityIndex]
+    val actions = listOf(ability.action) +
+        role.abilities.filter { it.sharesTargetWith == abilityIndex }.map { it.action }
     return if (ability.actor == Actor.FACTION) {
-        factionClaim(role.faction, ability.action, target, names)
+        factionClaim(role.faction, actions, target, names)
     } else {
-        role.name + " " + actionPhraseWithTargetSingular(ability.action, target, names)
+        role.name + " " + actionPhraseWithTargetSingular(actions, target, names)
     }
 }
 

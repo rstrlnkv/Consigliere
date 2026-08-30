@@ -11,6 +11,8 @@ data class HostSettings(
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
     val skipVoteOnMajority: Boolean = false,
+    /** Команда может стрелять в своих. Как и у стола, умолчание — «нельзя». */
+    val factionMayShootItsOwn: Boolean = false,
     val keepScreenOn: Boolean = true,
     /**
      * Разрешает мастеру ночи, раздаче и голосованию игнорировать системный масштаб шрифта.

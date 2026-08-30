@@ -120,12 +120,13 @@ class RoleCatalog private constructor(
             priority = Priority.CHECK,
         )
 
-        private fun protectNight(target: TargetRule) = Ability(
+        private fun protectNight(target: TargetRule, sharesTargetWith: Int? = null) = Ability(
             action = ActionKind.PROTECT_NIGHT,
             target = target,
             cadence = Cadence.EVERY_NIGHT,
             actor = Actor.SOLO,
             priority = Priority.PROTECT,
+            sharesTargetWith = sharesTargetWith,
         )
 
         private fun protectVote(target: TargetRule = TargetRule.NOT_SELF) = Ability(
@@ -158,11 +159,17 @@ class RoleCatalog private constructor(
             listOf(
                 role(BuiltInRoles.COURTESAN, "Путана", Faction.BLACK, wakeOrder = 10, abilities = listOf(block())),
                 // Одна заявка красотки — два действия: выбранный этой ночью не ходит
-                // и не умирает. Модель держит их двумя способностями, ведущий называет
-                // одно и то же место дважды; «одна заявка, два следствия» ей не выразить.
+                // и не умирает. Способностей в модели по-прежнему две, потому что стадии
+                // разные (блок 10, защита 30), но цель у них общая: защита её не выбирает,
+                // а берёт у блокировки (`sharesTargetWith = 0`). Ведущего спрашивают один
+                // раз — так же, как за столом красотка указывает на одного.
+                //
+                // `NOT_SELF` у обеих: коробка пишет «одного игрока» без «другого», но
+                // решение о себе принято раньше и здесь не пересматривается. Правила
+                // выбора у общей цели обязаны совпадать — места предлагает ведущая.
                 role(
                     BuiltInRoles.BEAUTY, "Красотка", Faction.RED, wakeOrder = 11,
-                    abilities = listOf(block(), protectNight(TargetRule.NOT_SELF)),
+                    abilities = listOf(block(), protectNight(TargetRule.NOT_SELF, sharesTargetWith = 0)),
                 ),
                 // Механика вора — путанина, но роль мафии и зовётся иначе. Законный
                 // дубликат: разные игры называют одно и то же по-разному.

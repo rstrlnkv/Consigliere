@@ -24,6 +24,7 @@ data class TableSetupUiState(
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
     val skipVoteOnMajority: Boolean = false,
+    val factionMayShootItsOwn: Boolean = false,
     val errors: List<RosterError> = emptyList(),
     val warnings: List<RosterWarning> = emptyList(),
 ) {
@@ -88,6 +89,10 @@ class TableSetupViewModel(
         state = state.copy(skipVoteOnMajority = value)
     }
 
+    fun setFactionMayShootItsOwn(value: Boolean) {
+        state = state.copy(factionMayShootItsOwn = value)
+    }
+
     fun tableConfig(): TableConfig = state.let { s ->
         TableConfig(
             roster = s.roster,
@@ -96,6 +101,7 @@ class TableSetupViewModel(
             firstDayNoVote = s.firstDayNoVote,
             raiseAllOnTie = s.raiseAllOnTie,
             skipVoteOnMajority = s.skipVoteOnMajority,
+            factionMayShootItsOwn = s.factionMayShootItsOwn,
         )
     }
 
@@ -115,6 +121,7 @@ class TableSetupViewModel(
                 firstDayNoVote = state.firstDayNoVote,
                 raiseAllOnTie = state.raiseAllOnTie,
                 skipVoteOnMajority = state.skipVoteOnMajority,
+                factionMayShootItsOwn = state.factionMayShootItsOwn,
                 lastRoster = state.roster,
             )
         }
@@ -158,6 +165,7 @@ class TableSetupViewModel(
             firstDayNoVote = saved.firstDayNoVote,
             raiseAllOnTie = saved.raiseAllOnTie,
             skipVoteOnMajority = saved.skipVoteOnMajority,
+            factionMayShootItsOwn = saved.factionMayShootItsOwn,
             errors = report.errors,
             warnings = report.warnings,
         )

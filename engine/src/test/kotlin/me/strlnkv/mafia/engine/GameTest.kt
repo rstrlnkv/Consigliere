@@ -385,4 +385,118 @@ class GameTest {
         assertTrue(game.state.player(seat(3)).alive, "адвокат защитил место, изгнания быть не должно")
         assertEquals(emptyList(), (game.events.last() as GameEvent.VoteResolved).eliminated)
     }
+
+    // ── Коллективная атака не берёт своих ────────────────────────────────────────
+
+    /** Стол из живой партии владельца: дон, мафия и трое мирных. */
+    private fun donAndMafia(mayShootItsOwn: Boolean = false): Game {
+        val donRoster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 3)
+        val game = Game(catalog)
+        game.start(
+            config(donRoster, factionMayShootItsOwn = mayShootItsOwn),
+            (1..5).map { Seat(seat(it), "И$it") },
+            donRoster.keys.map { catalog.role(it) },
+        )
+        game.assignRoles(
+            mapOf(
+                seat(1) to BuiltInRoles.DON,
+                seat(2) to BuiltInRoles.MAFIA,
+                seat(3) to BuiltInRoles.CIVILIAN,
+                seat(4) to BuiltInRoles.CIVILIAN,
+                seat(5) to BuiltInRoles.CIVILIAN,
+            )
+        )
+        return game
+    }
+
+    /**
+     * Мафия застрелила собственного дона, и приложение не сказало ни слова. Теперь
+     * говорит фасад: `allowedTargets` только подсказывает экрану, а экран может ошибиться
+     * и черновик — устареть, поэтому дверь в историю обязана отказать сама.
+     */
+    @Test
+    fun `the facade refuses a faction attack on its own`() {
+        val game = donAndMafia()
+
+        val refusal = assertFailsWith<IllegalArgumentException> {
+            game.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+        }
+
+        assertTrue("1" in refusal.message.orEmpty(), "отказ обязан назвать место: ${refusal.message}")
+        assertEquals(2, game.events.size, "отказавший ход истории не меняет")
+        assertTrue(game.state.player(seat(1)).alive)
+    }
+
+    /**
+     * Тот же ход за столом, где ведущий правило включил. Клубы играют по-разному, и запрет
+     * поэтому переключатель, а не приговор: где-то выстрел в своего фол, где-то просто
+     * глупость, а записать случившееся ведущий обязан в обоих случаях.
+     */
+    @Test
+    fun `the facade takes the same shot at a table that allows it`() {
+        val game = donAndMafia(mayShootItsOwn = true)
+
+        game.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+
+        assertFalse(game.state.player(seat(1)).alive)
+    }
+
+    /**
+     * Правило принадлежит столу, а не сегодняшним настройкам ведущего: оно едет внутри
+     * `TableSet`, как роли, — и партия, восстановленная из собственных событий, доигрывается
+     * тем, с чем её собрали. Один и тот же ход, один и тот же каталог, два разных ответа.
+     */
+    @Test
+    fun `a game plays by the rule its own table was built with`() {
+        val allowing = Game.from(donAndMafia(mayShootItsOwn = true).events)
+        assertTrue(allowing.state.config.factionMayShootItsOwn)
+        allowing.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+        assertFalse(allowing.state.player(seat(1)).alive)
+
+        val plain = Game.from(donAndMafia().events)
+        assertFailsWith<IllegalArgumentException> {
+            plain.commitNight(listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1))))
+        }
+    }
+
+    /**
+     * Старая партия открывается. В архиве владельца уже есть ночь, где мафия убила дона:
+     * свёртка обязана её принять, иначе сегодняшний запрет стёр бы вчерашнюю партию.
+     * Терпит свёртка, отказывает фасад — это две разные двери, и правило стоит на второй.
+     */
+    @Test
+    fun `the reducer still folds an archived shot at ones own`() {
+        val game = donAndMafia()
+        val shot = listOf(NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(1)))
+
+        // `apply` — дверь воспроизведения архива: событие записывается как есть.
+        game.apply(GameEvent.NightResolved(1, shot, NightResolver.resolve(game.state, catalog, shot)))
+
+        assertFalse(game.state.player(seat(1)).alive, "дон убит — так эта ночь и была сыграна")
+        assertEquals(game.state, Game.from(game.events).state, "партия обязана открыться такой, как записана")
+    }
+
+    /**
+     * Запрет узкий нарочно. Одиночная атака своего проходит: стреляет игрок, а не фракция,
+     * и красный стрелок вправе ошибиться в красном — отвечать за это ему одному.
+     */
+    @Test
+    fun `the facade still takes a solo attack on ones own faction`() {
+        val gunRoster = mapOf(BuiltInRoles.GUNMAN to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 3)
+        val game = Game(catalog)
+        game.start(config(gunRoster), (1..5).map { Seat(seat(it), "И$it") }, gunRoster.keys.map { catalog.role(it) })
+        game.assignRoles(
+            mapOf(
+                seat(1) to BuiltInRoles.GUNMAN,
+                seat(2) to BuiltInRoles.MAFIA,
+                seat(3) to BuiltInRoles.CIVILIAN,
+                seat(4) to BuiltInRoles.CIVILIAN,
+                seat(5) to BuiltInRoles.CIVILIAN,
+            )
+        )
+
+        game.commitNight(listOf(NightAction(seat(1), BuiltInRoles.GUNMAN, 0, seat(3))))
+
+        assertFalse(game.state.player(seat(3)).alive)
+    }
 }

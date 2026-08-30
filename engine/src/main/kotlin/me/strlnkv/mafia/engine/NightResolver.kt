@@ -16,7 +16,8 @@ object NightResolver {
      */
     fun resolve(state: GameState, catalog: RoleCatalog, actions: List<NightAction>): NightOutcome {
         val aliveSeats = state.alivePlayers.map { it.seat }.toSet()
-        val live = actions.filter { it.actorSeat in aliveSeats && it.target in aliveSeats }
+        val claimed = withSharedTargets(actions, catalog)
+        val live = claimed.filter { it.actorSeat in aliveSeats && it.target in aliveSeats }
 
         // 10 — блокировка.
         //
@@ -128,6 +129,34 @@ object NightResolver {
             voteProtected = voteProtected,
         )
     }
+
+    /**
+     * Заявки, достроенные до полного хода. Способность с `sharesTargetWith` цель не
+     * выбирает — её называют один раз, на шаге ведущей, — поэтому вторую половину хода
+     * красотки резолвер собирает здесь, из данных роли, а не из второго вопроса ведущему.
+     *
+     * Достроенная заявка отличается от ведущей только номером способности: и место
+     * подающего, и цель у них общие. Дальше она идёт обычным путём — и блок её снимет
+     * вместе с ведущей, и стадию она займёт свою, по своему приоритету.
+     *
+     * `distinct` здесь не про аккуратность, а про архив: в партиях, записанных до этого
+     * правила, красотка стоит **двумя** заявками, и вторая совпадает с достроенной
+     * до последнего поля. Старая форма и новая сходятся в один и тот же список —
+     * свёртка терпима к прошлому.
+     */
+    private fun withSharedTargets(actions: List<NightAction>, catalog: RoleCatalog): List<NightAction> =
+        actions
+            .flatMap { action ->
+                val abilities = if (catalog.contains(action.roleId)) {
+                    catalog.role(action.roleId).abilities
+                } else {
+                    emptyList()
+                }
+                listOf(action) + abilities.mapIndexedNotNull { index, ability ->
+                    if (ability.sharesTargetWith == action.abilityIndex) action.copy(abilityIndex = index) else null
+                }
+            }
+            .distinct()
 
     private fun shotKey(action: NightAction, catalog: RoleCatalog): Any {
         val ability = ability(action, catalog)

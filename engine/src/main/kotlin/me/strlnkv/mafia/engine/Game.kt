@@ -89,6 +89,18 @@ class Game(private val catalog: RoleCatalog) {
             "В эту ночь никто не ходит, заявок быть не может"
         }
 
+        // Пока стол не разрешил, команда не стреляет в своих. Список целей уже сказал это
+        // экрану, но экран может ошибиться, а черновик — устареть между сборкой и «Закончить
+        // ночь»; поэтому здесь не повтор проверки, а вторая дверь. Свёртке запрет не передан
+        // нарочно и ни при каком положении переключателя: в архиве уже лежат ночи, сыгранные
+        // по старому правилу, и открываться они обязаны.
+        val ownFire = actions.filter {
+            NightPlanner.isForbiddenOwnShot(state, catalog, it.roleId, it.abilityIndex, it.target)
+        }
+        require(ownFire.isEmpty()) {
+            "Команда не стреляет в своих: ${ownFire.joinToString { it.target.value.toString() }}"
+        }
+
         val outcome = NightResolver.resolve(state, catalog, actions)
         apply(GameEvent.NightResolved(night, actions, outcome))
         return outcome
