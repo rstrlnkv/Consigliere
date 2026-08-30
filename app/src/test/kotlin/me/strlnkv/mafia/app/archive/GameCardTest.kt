@@ -60,11 +60,17 @@ class GameCardTest {
         votes = votes.entries.associate { SeatNo(it.key) to it.value },
     )
 
-    /** Партия, доигранная до конца, — с ней и сверяется всё остальное. */
-    private fun ended(game: Game) = gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())))
+    /**
+     * Партия, доигранная до конца, — с ней и сверяется всё остальное.
+     *
+     * Клуб пуст: места стола здесь без `playerId`, то есть гости, и рода у них нет.
+     * Раскрытие внизу карточки говорит о них формами без рода — см. `GameOverScreenTest`.
+     */
+    private fun ended(game: Game) =
+        gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club = emptyList())
 
     private fun interrupted(game: Game) =
-        gameCard(game.events, ArchiveOutcome.Interrupted(game.state.phase))
+        gameCard(game.events, ArchiveOutcome.Interrupted(game.state.phase), club = emptyList())
 
     private fun phase(card: GameCard, title: String): CardPhase =
         card.phases.first { it.title == title }
@@ -167,7 +173,8 @@ class GameCardTest {
             ),
             linesOf(day, "Голосование"),
         )
-        assertEquals(listOf("Изгнан 2 — Игрок 2"), linesOf(day, "Итог дня"))
+        // «Уходит», а не «Изгнан»: рядом стоит имя, и «Изгнан 3 — Лена» врёт про род.
+        assertEquals(listOf("Уходит 2 — Игрок 2"), linesOf(day, "Итог дня"))
     }
 
     /**
@@ -221,7 +228,7 @@ class GameCardTest {
         game.finish()
 
         val outcome = ArchiveOutcome.Ended(checkNotNull(game.ending()))
-        val card = gameCard(game.events, outcome)
+        val card = gameCard(game.events, outcome, club = emptyList())
 
         assertEquals(outcomeLine(outcome), card.outcome)
         assertEquals("паритет на четвёртой ночи", card.outcome)
@@ -235,10 +242,11 @@ class GameCardTest {
 
         assertEquals((1..10).toList(), card.fates.map { it.seat.value })
         assertEquals("Мафия", card.fates.first { it.seat == SeatNo(10) }.roleName)
-        assertEquals("убит в ночь 1", card.fates.first { it.seat == SeatNo(1) }.fate)
-        assertEquals("изгнан в день 1", card.fates.first { it.seat == SeatNo(2) }.fate)
-        assertEquals("изгнан в день 3", card.fates.first { it.seat == SeatNo(10) }.fate)
-        assertEquals("жив", card.fates.first { it.seat == SeatNo(9) }.fate)
+        // Стол из гостей: рода нет ни у кого, и судьба называется без рода.
+        assertEquals("выстрел, ночь 1", card.fates.first { it.seat == SeatNo(1) }.fate)
+        assertEquals("голосование, день 1", card.fates.first { it.seat == SeatNo(2) }.fate)
+        assertEquals("голосование, день 3", card.fates.first { it.seat == SeatNo(10) }.fate)
+        assertEquals("в игре", card.fates.first { it.seat == SeatNo(9) }.fate)
     }
 
     /**

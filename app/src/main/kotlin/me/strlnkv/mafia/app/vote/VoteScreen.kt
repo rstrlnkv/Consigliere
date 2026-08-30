@@ -511,10 +511,12 @@ private fun decidedTitle(result: VoteStep.Decided, leaders: List<SeatNo>, player
         }
         VoteEnd.NOBODY_VOTED -> "Рук не поднял никто"
         VoteEnd.TIE_UNRESOLVED -> "Равенство второй раз, город не поднимает"
-        VoteEnd.PROTECTED -> {
-            val who = leaders.joinToString(" и ") { seatWithName(it, players) }
-            if (leaders.size == 1) "$who прикрыт" else "$who прикрыты"
-        }
+        // Назывное «Под защитой: …», а не «$who прикрыт»: рядом стоит имя, а имена бывают
+        // женские, и «Лена прикрыт» — это то, что услышит стол. Род игрока экрану
+        // голосования неоткуда взять (в партии его нет, он лежит в клубе), да и не нужно:
+        // конструкция без рода верна для обоих и не считает числа.
+        VoteEnd.PROTECTED ->
+            "Под защитой: " + leaders.joinToString(" и ") { seatWithName(it, players) }
     }
 
 /** Правда экрана и правда вслух расходятся только у защиты — и экран об этом предупреждает. */

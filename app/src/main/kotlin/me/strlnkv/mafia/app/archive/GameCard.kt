@@ -1,10 +1,12 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.club.gendersBySeat
 import me.strlnkv.mafia.app.night.Section
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.over.SeatFate
 import me.strlnkv.mafia.app.over.seatFates
+import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.PlayerState
@@ -54,11 +56,15 @@ data class GameCard(
  * Карточка по событиям партии. Каталог ролей берётся из `TableSet` той же записи, а не
  * снаружи: роли могли с тех пор поменяться, а архив читается как записан.
  *
+ * [club] — наоборот, сегодняшний: род игрока в событиях не записан и записан быть не должен.
+ * Карточку открывают месяц спустя, и за этот месяц ведущий мог дозаполнить карточку игрока —
+ * партия от этого не меняется, а фраза про неё становится верной.
+ *
  * Бросает `IllegalArgumentException` на записи, которую нельзя переиграть, — ровно тем же
  * образом, что `Game.from`; ловит это вью-модель, для которой нечитаемая запись
  * не исключение, а состояние строки.
  */
-fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome): GameCard {
+fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPlayer>): GameCard {
     val game = Game.from(events)
     val table = events.filterIsInstance<GameEvent.TableSet>().first()
     val catalog = RoleCatalog.of(table.roles)
@@ -76,7 +82,7 @@ fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome): GameCard {
             events = events.size,
         ),
         phases = phases,
-        fates = seatFates(players, events, catalog),
+        fates = seatFates(players, events, catalog, gendersBySeat(events, club)),
         finished = ended != null,
     )
 }
@@ -137,7 +143,10 @@ private fun phaseOf(
                     if (event.eliminated.isEmpty()) {
                         listOf("Никого не увели")
                     } else {
-                        event.eliminated.map { "Изгнан ${named(it, players)}" }
+                        // «Уходит», а не «Изгнан»: рядом стоит имя, а имена бывают женские,
+                        // и «Изгнан 3 — Лена» врёт про род. Слово то же, каким исход круга
+                        // называет сам экран голосования, — и одинаково верное для обоих родов.
+                        event.eliminated.map { "Уходит ${named(it, players)}" }
                     },
                 ),
             )
