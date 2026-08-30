@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -163,6 +165,17 @@ fun NightScreen(
         val unscaled =
             slotRows(measurer, Density(density.density, fontScale = 1f), scale, maxWidth, catalog, players)
         val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
+        android.util.Log.d(
+            "NIGHTPROBE",
+            "maxW=${maxWidth} maxH=${maxHeight} avail=$available scale=$scale " +
+                "cue2=${rows.cueTwoRows} cue1=${rows.cueOneRow} act=${rows.actionSlot} q=${rows.questionSlot} " +
+                "ribbon=${rows.ribbon} head=${rows.ribbonHead} roles=${rows.ribbonRoles} " +
+                "step=${layout.fit.step} strained=${layout.strained} strainedUnscaled=$strainedUnscaled " +
+                "tileH=${layout.grid.tileHeight} tileW=${layout.grid.tileWidth} rows=${layout.grid.rows} " +
+                "cols=${layout.grid.columns} side=${layout.grid.sideScroll} gridH=${layout.grid.height} " +
+                "gridSpace=${NightRhythm.gridSpace(available, layout.fit)} " +
+                "headerNeed=${NightRhythm.headerAndControls(layout.fit.gapAroundGroup, layout.fit.cueSlot, layout.fit.ribbon, layout.fit.actionSlot, layout.fit.questionSlot)}",
+        )
         if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",
@@ -183,6 +196,7 @@ fun NightScreen(
                 Header(
                     columns = columns,
                     fit = layout.fit,
+                    cramped = layout.headerCramped,
                     ribbonRoles = rows.ribbonRoles,
                     copy = copy,
                     answer = checkAnswer(prompt, copy, catalog),
@@ -198,7 +212,11 @@ fun NightScreen(
                     modifier = Modifier
                         .padding(horizontal = NightRhythm.SIDE_PAD)
                         .fillMaxWidth()
-                        .height(layout.grid.height),
+                        // Рамка, а не рост: рост сетки поднят полом касания и бывает больше
+                        // того, что ей оставила шапка. Разницу забирал бы `Column` у шапки,
+                        // стоящей в `weight(1f)`, — и отрезал бы её с конца, то есть у слота
+                        // вопроса. Внутри рамки сетка прокручивается (§7а).
+                        .height(layout.gridBox),
                     form = layout.grid,
                 )
 
@@ -318,7 +336,9 @@ private fun measuredLines(
         val lead = if (answer?.faction != null) ANSWER_GLYPH + ANSWER_GLYPH_GAP else 0.dp
         val questionStyle = scale.question.copy(fontWeight = questionInk(answer, colors).weight).pinnedToSlot()
         val text = answer?.text ?: copy.question
-        question = maxOf(question, measuredTextHeight(measurer, density, questionStyle, text, room - lead))
+        val qh = measuredTextHeight(measurer, density, questionStyle, text, room - lead)
+
+        question = maxOf(question, qh)
     }
 
     return MeasuredLines(cue = cue, cueNoVerb = cueNoVerb, action = action, question = question)
@@ -346,6 +366,8 @@ private fun measuredLines(
 private fun Header(
     columns: List<PhaseColumn>,
     fit: NightRhythm.NightFit,
+    /** Сумма слотов больше экрана — шапка прокручивается, а не теряет последний слот. */
+    cramped: Boolean,
     ribbonRoles: Dp,
     copy: NightCopy,
     answer: CheckAnswer?,
@@ -357,6 +379,16 @@ private fun Header(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // **Прокрутка вместо потерянного слота.** Шапка стоит в `weight(1f)`, то есть
+            // получает ровно то, что осталось от экрана, — и когда сумма её слотов больше,
+            // `Column` отрезает лишнее с конца, у вопроса. Это и есть та молчаливая обрезка,
+            // против которой написан §7, и `heightIn(min =)` её не ловит по построению.
+            //
+            // Прокрутка включается только там, где иначе что-то пропало бы: на всех экранах
+            // таблицы §7а её нет, и жест поднятия ширмы работает как обычно. Там, где она
+            // есть, жест уступает ей — ширму поднимает ещё и кнопка, а срезанный вопрос
+            // не поднимает ничто.
+            .then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, dragAmount -> if (dragAmount > 0f) onRaiseShield() }
             },

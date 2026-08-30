@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -166,22 +167,31 @@ private fun SideScrollGrid(tiles: List<SeatTile>, form: SeatGridForm, onTap: (Se
     val colors = LocalMafiaColors.current
 
     Box(modifier = Modifier.fillMaxWidth().clipToBounds()) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
-        ) {
-            for (column in 0 until form.columns) {
-                Column(verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP)) {
-                    for (row in 0 until form.rows) {
-                        val index = row * form.columns + column
-                        if (index >= tiles.size) continue
-                        Box(modifier = Modifier.width(form.tileWidth)) {
-                            SeatTileView(
-                                tile = tiles[index],
-                                width = form.tileWidth,
-                                height = form.tileHeight,
-                                onTap = onTap,
-                            )
+        // **Вертикальная прокрутка — не второй вид сетки, а обещание четвёртой уступки**
+        // (§7а): плитка зажата полом касания, ряды в отданную рамку не помещаются, и §7
+        // разрешает этому стоить «все шестнадцать разом», но не разрешает срезать молча.
+        // Без неё ряд, не влезший в рамку, просто исчезал за её краем.
+        //
+        // Модификатор прокрутки, а не ленивый список: ленивый сочиняет строки, пока
+        // не заполнит видимую часть, и на нулевой высоте не заполняет ничего.
+        Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
+            ) {
+                for (column in 0 until form.columns) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP)) {
+                        for (row in 0 until form.rows) {
+                            val index = row * form.columns + column
+                            if (index >= tiles.size) continue
+                            Box(modifier = Modifier.width(form.tileWidth)) {
+                                SeatTileView(
+                                    tile = tiles[index],
+                                    width = form.tileWidth,
+                                    height = form.tileHeight,
+                                    onTap = onTap,
+                                )
+                            }
                         }
                     }
                 }
