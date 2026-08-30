@@ -5,8 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +50,13 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * у круглого стола выбор «с торцами / только напротив» бессмыслен, и если его прятать,
  * ведущий, вернувшийся к длинному столу, не найдёт, куда делись опции. Поэтому [enabled]
  * гасит текст до `textInert` и снимает нажатие, а места в раскладке не отдаёт.
+ *
+ * **[leading] — знак перед подписью, и слот нужен ровно затем, чтобы пилюля осталась одна.**
+ * Макет 16 просит выбирать фракцию пилюлями со знаком: примитив стоит слева, слово рядом.
+ * Вторая пилюля «как эта, но с фигурой» разошлась бы с первой молча и по одной правке
+ * радиуса за раз, а рисовать примитив своим кодом запрещает §5 — фигура в приложении одна
+ * (`RoleGlyph.kt`), и зовут её через `FactionGlyph`. Пилюли без знака слот не касается:
+ * `null` даёт ту же раскладку, что была.
  */
 @Composable
 fun ChoicePill(
@@ -55,6 +65,7 @@ fun ChoicePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -86,15 +97,21 @@ fun ChoicePill(
             .padding(horizontal = PAD),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            style = MafiaType.label,
-            color = when {
-                !enabled -> colors.textInert
-                selected -> colors.text
-                else -> colors.textDim
-            },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            leading?.let {
+                it()
+                Spacer(Modifier.width(GLYPH_GAP))
+            }
+            Text(
+                text = text,
+                style = MafiaType.label,
+                color = when {
+                    !enabled -> colors.textInert
+                    selected -> colors.text
+                    else -> colors.textDim
+                },
+            )
+        }
     }
 }
 
@@ -108,3 +125,6 @@ private val TOUCH: Dp = 48.dp
 private val PRESSED_RADIUS: Dp = 12.dp
 
 private val PAD: Dp = 12.dp
+
+/** Промежуток между знаком и подписью — 7 dp по `.pill` макетов (`gap:7px`). */
+private val GLYPH_GAP: Dp = 7.dp
