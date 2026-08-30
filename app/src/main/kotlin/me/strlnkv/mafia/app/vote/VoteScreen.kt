@@ -49,6 +49,10 @@ import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.night.PhaseColumn
+import me.strlnkv.mafia.app.night.PhaseRibbon
+import me.strlnkv.mafia.app.night.RIBBON_SAMPLE
+import me.strlnkv.mafia.app.night.RibbonTitleStyle
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
@@ -134,18 +138,41 @@ fun VoteScreen(
                         )
                     }
 
+                    // Лента кругов — один и тот же индикатор на все три состояния дня, как
+                    // лента фаз на все шаги ночи (макет 11). Круг остаётся текущим и на экране
+                    // исхода: ведущий смотрит на результат этого круга, а не на пустоту после.
+                    val circles = VoteRhythm.circles(
+                        runoff = ui.runoff,
+                        raiseAllReached = ui.raiseAllAsked,
+                        finished = ui.finished,
+                    )
+                    val ribbon = ribbonSlot(
+                        rememberTextMeasurer(),
+                        LocalDensity.current,
+                        screenWidth - VoteRhythm.SCREEN_PAD * 2,
+                    )
+
                     when {
-                        ui.finished -> Outcome(
-                            ui = ui,
-                            names = names,
-                            onCancel = onCancel,
-                            onContinue = onContinue,
-                        )
-                        ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
+                        ui.finished -> {
+                            VoteRibbon(columns = circles, height = ribbon)
+                            Outcome(
+                                ui = ui,
+                                names = names,
+                                onCancel = onCancel,
+                                onContinue = onContinue,
+                            )
+                        }
+                        ui.awaitingRaiseAll -> {
+                            VoteRibbon(columns = circles, height = ribbon)
+                            RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
+                        }
+                        // Круг ленту рисует сам: только у него есть сетка, у которой лента
+                        // забирает высоту, и только он умеет её отдать (`showRibbon`).
                         else -> Round(
                             day = day,
                             ui = ui,
                             players = players,
+                            circles = circles,
                             available = available,
                             screenWidth = screenWidth,
                             onPick = { picking = it },
@@ -203,6 +230,7 @@ private fun ColumnScope.Round(
     day: Int,
     ui: VoteUiState,
     players: List<PlayerState>,
+    circles: List<PhaseColumn>,
     /** Высота **всего экрана**, а не остатка: ею же живёт лестница мастера ночи (§7а). */
     available: Dp,
     screenWidth: Dp,
@@ -271,6 +299,7 @@ private fun ColumnScope.Round(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (fit.showRibbon) VoteRibbon(columns = circles, height = slots.ribbon)
         // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
         // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
         // а если замер промахнулся, текст выйдет за него целым и видимым.
@@ -356,6 +385,31 @@ private fun ColumnScope.Round(
         skipOffered = ui.skipOffered,
         onFinishRound = onFinishRound,
         onAskSkip = onAskSkip,
+    )
+}
+
+/**
+ * Лента кругов дня — тот же `PhaseRibbon`, что держит шаги ночи.
+ *
+ * Поля она рисует себе сама, и здесь их ноль: колонка экрана уже отступила на 24 dp,
+ * а отступ от отступа сдвинул бы ленту относительно заголовка под ней.
+ *
+ * `headsOnly` тут не выбор раскладки, а факт: у круга голосования нет ролей, которые можно
+ * было бы показать под заголовком, — и полоса ролей поэтому нулевая. Ступень ленты «только
+ * заголовки», которой ночь платит на низком экране, дню отдавать нечего: он на ней стоит
+ * с самого начала.
+ */
+@Composable
+private fun VoteRibbon(columns: List<PhaseColumn>, height: Dp) {
+    PhaseRibbon(
+        columns = columns,
+        headsOnly = true,
+        rolesHeight = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = VoteRhythm.GAP_ABOVE_RIBBON)
+            .height(height),
+        sidePad = 0.dp,
     )
 }
 
@@ -451,6 +505,16 @@ private fun buttonLabel(measurer: TextMeasurer, density: Density, width: Dp): Dp
 }
 
 /**
+ * Полоса ленты кругов по замеру её заголовка.
+ *
+ * Меряется **тем же стилем и тем же образцом, что и лента ночи** (`RibbonTitleStyle`,
+ * `RIBBON_SAMPLE`), а складывается тем же кодом (`VoteRhythm.ribbonSlot`). Лента одна
+ * на день и ночь, и второй способ посчитать её высоту разошёлся бы с первым молча.
+ */
+private fun ribbonSlot(measurer: TextMeasurer, density: Density, width: Dp): Dp =
+    VoteRhythm.ribbonSlot(measuredTextHeight(measurer, density, RibbonTitleStyle, RIBBON_SAMPLE, width))
+
+/**
  * Замеры шапки круга — все разом и по одному месту.
  *
  * Отдельной функцией потому, что считается дважды: раз при этом системном масштабе и раз
@@ -482,6 +546,7 @@ private fun roundSlots(
                 width,
             ),
         ),
+        ribbon = ribbonSlot(measurer, density, width),
         title = VoteRhythm.titleSlot(title, seats) { text ->
             measuredTextHeight(measurer, density, scale.cue, text, width)
         },

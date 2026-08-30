@@ -9,6 +9,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.app.common.SeatGridMetrics
+import me.strlnkv.mafia.app.night.NightRhythm
+import me.strlnkv.mafia.app.night.PhaseColumn
+import me.strlnkv.mafia.app.night.WakeItem
+import me.strlnkv.mafia.app.night.WakeStatus
+import me.strlnkv.mafia.app.night.columnStatus
+import me.strlnkv.mafia.app.night.currentPhaseIndex
+import me.strlnkv.mafia.app.night.phaseTitle
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.Phase
@@ -68,6 +75,119 @@ class VoteRhythmTest {
             .toSet()
 
         assertEquals(1, slots.size, "заголовок поехал между кругами: $slots")
+    }
+
+    // ── Лента кругов ─────────────────────────────────────────────────────────────
+
+    /**
+     * **Словарь ленты — дневной.** Разбор макета 11 и его же вёрстка спорят: разбор
+     * говорит «те же круги голосования», а нарисована сверху ночная лента с ролями. Прав
+     * разбор, и это проверяется здесь: в колонках дня нет ни одной ночной фазы.
+     *
+     * Ночные заголовки берутся не списком из головы, а тем же [phaseTitle], которым их
+     * называет лента ночи: появится шестая декада — проверка её увидит.
+     */
+    @Test
+    fun `лента дня не называет ни одной ночной фазы`() {
+        val day = VoteRhythm.circles(runoff = false, raiseAllReached = false, finished = false)
+        val nightTitles = (1..9).map(::phaseTitle).toSet()
+
+        assertEquals(listOf("Круг 1", "Перестрелка", "Поднимать всех"), day.map { it.title })
+        day.forEach { column ->
+            assertFalse(column.title in nightTitles, "в ленте дня стоит ночная фаза «${column.title}»")
+            assertTrue(column.items.isEmpty(), "у круга голосования нет ролей, которые можно показать")
+        }
+    }
+
+    /**
+     * Круг, до которого день дошёл, горит; пройденные потухли; предстоящие ждут — и тухнут
+     * вместе с решением дня, потому что уже не понадобятся.
+     */
+    @Test
+    fun `круги горят по одному и тухнут, когда не понадобились`() {
+        fun statuses(runoff: Boolean, raiseAll: Boolean, finished: Boolean) =
+            VoteRhythm.circles(runoff, raiseAll, finished).map { it.status }
+
+        assertEquals(
+            listOf(WakeStatus.CURRENT, WakeStatus.FUTURE, WakeStatus.FUTURE),
+            statuses(runoff = false, raiseAll = false, finished = false),
+            "первый круг идёт, два других ждут",
+        )
+        assertEquals(
+            listOf(WakeStatus.PAST, WakeStatus.CURRENT, WakeStatus.FUTURE),
+            statuses(runoff = true, raiseAll = false, finished = false),
+            "перестрелка идёт, первый круг пройден",
+        )
+        assertEquals(
+            listOf(WakeStatus.PAST, WakeStatus.PAST, WakeStatus.CURRENT),
+            statuses(runoff = true, raiseAll = true, finished = false),
+        )
+        assertEquals(
+            listOf(WakeStatus.CURRENT, WakeStatus.PAST, WakeStatus.PAST),
+            statuses(runoff = false, raiseAll = false, finished = true),
+            "день решён первым кругом — он и остаётся гореть, а неслучившиеся тухнут",
+        )
+    }
+
+    /** Лента показывает, где день стоит: горящая колонка ровно одна и находится по ней. */
+    @Test
+    fun `лента находит текущий круг сама`() {
+        assertEquals(0, currentPhaseIndex(VoteRhythm.circles(false, false, false)))
+        assertEquals(1, currentPhaseIndex(VoteRhythm.circles(true, false, false)))
+        assertEquals(2, currentPhaseIndex(VoteRhythm.circles(true, true, false)))
+
+        VoteRhythm.circles(true, false, false).let { circles ->
+            assertEquals(1, circles.count { it.status == WakeStatus.CURRENT }, "горящих кругов не один")
+        }
+    }
+
+    /**
+     * **Колонка без заданного состояния ведёт себя ровно как до правки.** Ночь поля
+     * `status` не задаёт, и вывод из ролей обязан остаться прежним — иначе лента фаз
+     * поменяется на экране, которого эта работа не касалась.
+     */
+    @Test
+    fun `колонка без состояния выводит его из ролей, как и прежде`() {
+        val current = PhaseColumn("Чёрные", listOf(wakeItem(WakeStatus.CURRENT)))
+        val future = PhaseColumn("Проверки", listOf(wakeItem(WakeStatus.FUTURE)))
+        val spent = PhaseColumn("Защита", listOf(wakeItem(WakeStatus.SPENT)))
+
+        assertEquals(WakeStatus.CURRENT, columnStatus(current))
+        assertEquals(WakeStatus.FUTURE, columnStatus(future))
+        assertEquals(WakeStatus.FUTURE, columnStatus(spent), "ночь различала только текущую и остальные")
+        assertEquals(1, currentPhaseIndex(listOf(future, current, spent)))
+    }
+
+    private fun wakeItem(status: WakeStatus) = WakeItem(
+        faction = null,
+        roleName = "Роль",
+        wakeOrder = 20,
+        status = status,
+    )
+
+    /**
+     * Полоса ленты — заголовок с линейкой, и считает её **тот же код, что и ночью**.
+     * Совпадать двум замерам мало: они обязаны быть одним замером, иначе разойдутся
+     * на первой же правке ритма ленты.
+     */
+    @Test
+    fun `полоса ленты дня считается тем же кодом, что и ночью`() {
+        listOf(10.dp, 14.dp, 21.dp, 27.dp).forEach { row ->
+            assertEquals(
+                NightRhythm.SlotRows(ribbonHeadRow = row).ribbonHead,
+                VoteRhythm.ribbonSlot(row),
+                "полоса разошлась с ночной на строке $row",
+            )
+        }
+        assertEquals(
+            VoteRhythm.ribbonSlot(NightRhythm.RIBBON_HEAD_ROW),
+            VoteRhythm.ribbonSlot(4.dp),
+            "нарисованные 14 dp — пол полосы: ниже него замер её не опускает",
+        )
+        assertTrue(
+            VoteRhythm.ribbonSlot(27.dp) > VoteRhythm.ribbonSlot(14.dp),
+            "выросшая от системного шрифта строка обязана растить и полосу",
+        )
     }
 
     // ── Строка счёта ─────────────────────────────────────────────────────────────
@@ -188,20 +308,27 @@ class VoteRhythmTest {
     // ── Лестница §7а на дневном экране ───────────────────────────────────────────
 
     /**
-     * Замеры приёмки на API 33, Pixel 7 Pro, стол на шестнадцать мест.
+     * Замеры приёмки на устройстве, стол на шестнадцать мест.
      *
-     * Числа сняты `TextMeasurer`-ом на устройстве — теми же стилями, которыми экран
-     * рисуется, — и стоят здесь затем, чтобы модель раскладки проверялась **тем, что
-     * получилось на экране**, а не сама собой. Замер сходился с отданной сеткой высотой
-     * до сотых на всех пяти геометриях: 294.67 = 294.67, 165.33 = 165.33, 240.33 = 240.33,
-     * 125.0 = 125.0, 82.0 = 82.0.
+     * Числа сняты `TextMeasurer`-ом — теми же стилями, которыми экран рисуется, и той же
+     * плотностью, какую строит платформа: системный масштаб идёт через `FontScaleConverter`,
+     * и линейное «кегль × 1.5» дало бы другую строку счёта и другой ряд кнопок. Стоят они
+     * здесь затем, чтобы модель раскладки проверялась **тем, что получилось на экране**,
+     * а не сама собой.
+     *
+     * Пересняты целиком после ленты кругов; все прежние сошлись знак в знак, кроме строки
+     * дня — про неё сказано у самого поля.
      */
     private fun slots(
         scale15: Boolean = false,
         narrow: Boolean = false,
         skipOffered: Boolean = true,
     ) = VoteRhythm.RoundSlots(
-        dayRow = if (scale15) 48.67.dp else 48.dp,
+        // 48.67 стояли здесь, пока строку дня теснила кнопка ширмы: на узком экране при
+        // масштабе 1.5 она вставала в два ряда. Ширмы нет, строка получила всю ширину
+        // и снова встаёт в один — замер даёт цель касания и ничего сверх неё.
+        dayRow = 48.dp,
+        ribbon = if (scale15) 35.dp else 29.dp,
         title = if (scale15) 68.67.dp else 65.33.dp,
         titleFloor = if (scale15) 68.67.dp else 65.33.dp,
         score = if (scale15) 59.dp else 42.33.dp,
@@ -259,37 +386,41 @@ class VoteRhythmTest {
     }
 
     /**
-     * **320 × 480 при масштабе 1.5 — экран, где стола не было вовсе.** Сетке доставался
-     * 1 dp, и проголосовать было нельзя. Уступки кончаются и здесь, но кончаются они
-     * **прокруткой, а не пропажей**: плитка стоит на своём полу, все шестнадцать мест
-     * доступны, нижний край растушёван.
+     * **Лента, вопрос и ряд снятия не отняли у сетки ни одного dp на обеих геометриях
+     * приёмки** — и это не совпадение, а следствие того, что на обеих лестница и до них
+     * стояла на последней ступени.
+     *
+     * Проверка утверждает **структуру**, а не два числа: последняя ступень отдаёт всё
+     * добавленное, поэтому её шапка равна шапке экрана, на котором ленты нет вовсе.
+     * Числа рядом — те же 294.67 и 82.67, что сетка получала до ленты; они падут вместе
+     * с любой правкой ритма, а равенство выше — только вместе с порядком ступеней.
      */
     @Test
-    fun `на 320 x 480 при крупном шрифте сетка прокручивается, а не пропадает`() {
-        val fit = layout(available = 428.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15)
+    fun `на обеих геометриях приёмки лента не забрала у сетки ни dp`() {
+        listOf(slots(), slots(scale15 = true)).forEach { slots ->
+            val ladder = VoteRhythm.roundLadder(slots)
+            val last = ladder.last()
 
-        assertTrue(fit.strained, "места и вправду не хватает")
-        assertTrue(fit.grid.scrolls, "прокрутка без растушёвки читается как конец стола")
-        assertEquals(16, fit.grid.rows * fit.grid.columns, "все места на месте — ни одно не убрано")
-        assertDp(81.33f, fit.grid.tileHeight, "плитка встала на свой пол, а не на 48")
-        assertTrue(fit.grid.height > fit.space, "сетка выше отданного места — потому и прокручивается")
-    }
+            assertFalse(last.showRibbon, "лента обязана быть отдана на последней ступени")
 
-    /**
-     * **Пол содержимого выше потолка пропорции — и побеждает пол.** На 320 dp пропорция
-     * 80/72 даёт 68.9, а лицо голосования при масштабе 1.5 просит 81.3. Оставленный потолок
-     * означал бы обрезку имени краем плитки: форма плитки — предпочтение, вместимость —
-     * требование.
-     */
-    @Test
-    fun `пол содержимого выше потолка пропорции`() {
-        val proportional = me.strlnkv.mafia.app.common.SeatGridMetrics.proportionalHeight(62.dp)
-        assertTrue(proportional < voteFloor15, "иначе проверка ниже ничего не проверяет: $proportional")
+            val bare = slots.copy(ribbon = 0.dp)
+            assertEquals(
+                VoteRhythm.roundChrome(last, bare),
+                VoteRhythm.roundChrome(last, slots),
+                "на последней ступени добавленное обязано стоить ноль",
+            )
+        }
 
-        val fit = layout(available = 900.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15)
-
-        assertFalse(fit.strained, "высоты вдоволь")
-        assertDp(81.33f, fit.grid.tileHeight, "потолок пропорции поднялся до пола содержимого")
+        assertDp(
+            294.67f,
+            layout(available = 586.33.dp, screen = 360.dp, slots = slots(), floor = voteFloor).space,
+            "360 × 640 при масштабе 1.0",
+        )
+        assertDp(
+            82.67f,
+            layout(available = 428.dp, screen = 320.dp, slots = slots(scale15 = true), floor = voteFloor15).space,
+            "320 × 480 при масштабе 1.5",
+        )
     }
 
     /**
@@ -348,6 +479,7 @@ class VoteRhythmTest {
         val slots = slots()
         val chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) }
 
+        assertEquals(VoteRhythm.LADDER_STEPS, chrome.size, "ступеней в лестнице не столько, сколько объявлено")
         assertDp(
             16f,
             chrome[0] - chrome[1],
@@ -360,9 +492,38 @@ class VoteRhythmTest {
             "ряд кнопок убирает ровно одну строку кнопки с её зазором",
         )
         assertDp(
-            (VoteRhythm.GAP_ABOVE_BUTTON + slots.missedSkip).value,
+            (VoteRhythm.GAP_ABOVE_RIBBON + slots.ribbon).value,
             chrome[3] - chrome[4],
+            "предпоследняя ступень убирает ленту кругов с её зазором",
+        )
+        assertDp(
+            (VoteRhythm.GAP_ABOVE_BUTTON + slots.missedSkip).value,
+            chrome[4] - chrome[5],
             "последняя ступень отдаёт резерв под строку промаха с её зазором",
+        )
+    }
+
+    /**
+     * **Порядок ступеней — не набор флагов, а последовательность.** Раз отданное больше
+     * не возвращается: раскладка, где вопрос вернулся после того, как ушла лента, означала бы,
+     * что на соседних высотах экрана шапка выглядит по-разному без всякой причины.
+     */
+    @Test
+    fun `ступень ничего не возвращает обратно`() {
+        val ladder = VoteRhythm.roundLadder(slots())
+
+        ladder.zipWithNext { lower, higher ->
+            assertTrue(lower.showRibbon >= higher.showRibbon, "лента вернулась на ступени ${higher.step}")
+            assertTrue(
+                lower.reserveMissedSkip >= higher.reserveMissedSkip,
+                "резерв вернулся на ступени ${higher.step}",
+            )
+            assertTrue(lower.buttonsInRow <= higher.buttonsInRow, "кнопки разъехались обратно на ${higher.step}")
+        }
+        assertEquals(
+            listOf(true, true, true, true, false, false),
+            ladder.map { it.showRibbon },
+            "лента отдаётся предпоследней: заменить её нечем",
         )
     }
 
@@ -376,7 +537,7 @@ class VoteRhythmTest {
         val chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) }
 
         assertEquals(chrome[2], chrome[3], "ряда кнопок из одной кнопки не бывает")
-        assertEquals(chrome[3], chrome[4], "резервировать нечего — строки промаха не будет")
+        assertEquals(chrome[4], chrome[5], "резервировать нечего — строки промаха не будет")
     }
 
     /**

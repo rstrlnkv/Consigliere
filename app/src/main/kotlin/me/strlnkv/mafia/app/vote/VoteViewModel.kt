@@ -40,6 +40,14 @@ data class VoteUiState(
     val skipNeeded: Int,
     /** Чем кончилось: решение резолвера, отказ города или `null`, пока круг идёт. */
     val outcome: VoteOutcome?,
+    /**
+     * Город спрошен «поднимать всех» — сейчас или уже отвечено.
+     *
+     * Отдельно от [raiseAllCandidates], который пустеет вместе с ответом: лента кругов
+     * обязана показать «Поднимать всех» пройденным и на экране исхода, а по опустевшему
+     * списку кандидатов «спрашивали и ответили» неотличимо от «не спрашивали вовсе».
+     */
+    val raiseAllAsked: Boolean = false,
 ) {
     val finished: Boolean get() = outcome != null
 
@@ -50,6 +58,7 @@ data class VoteUiState(
 
     fun votersFor(candidate: SeatNo): List<SeatNo> =
         ballots.filterValues { it == candidate }.keys.sorted()
+
 }
 
 /**
@@ -186,5 +195,6 @@ class VoteViewModel(private val session: GameSession) {
         skipOffered = controller.skipOffered,
         skipNeeded = controller.skipNeeded,
         outcome = controller.outcome,
+        raiseAllAsked = controller.awaitingRaiseAll || controller.raiseAllAnswer != null,
     )
 }

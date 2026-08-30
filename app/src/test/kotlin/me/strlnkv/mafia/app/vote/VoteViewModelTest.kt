@@ -363,4 +363,32 @@ class VoteViewModelTest {
         assertEquals(Phase.Day(1), s.state.value.phase)
         assertTrue(s.events.none { it is GameEvent.VoteSkipped })
     }
+    /**
+     * **Лента кругов обязана помнить, что город уже спрашивали.** Список кандидатов
+     * пустеет вместе с ответом, и по нему «спросили и ответили» неотличимо от «не спрашивали»;
+     * колонка «Поднимать всех» на экране исхода стояла бы тогда ждущей после того,
+     * как её прошли.
+     */
+    @Test
+    fun `the state remembers the city was asked to raise all`() = runTest {
+        val vm = VoteViewModel(session())
+
+        assertFalse(vm.ui.raiseAllAsked, "никого ещё не спрашивали")
+
+        vm.setVoters(SeatNo(3), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(4), setOf(SeatNo(2)))
+        vm.finishRound()
+        vm.setVoters(SeatNo(3), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(4), setOf(SeatNo(2)))
+        vm.finishRound()
+
+        assertTrue(vm.ui.awaitingRaiseAll, "равенство второй раз — город спрашивают")
+        assertTrue(vm.ui.raiseAllAsked)
+
+        vm.answerRaiseAll(false)
+
+        assertFalse(vm.ui.awaitingRaiseAll, "вопрос закрыт")
+        assertTrue(vm.ui.raiseAllAsked, "а то, что его задавали, забывать нельзя")
+        assertTrue(vm.ui.finished)
+    }
 }
