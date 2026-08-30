@@ -251,8 +251,11 @@ fun SeatingScreen(
             )
         }
 
+        // Подпись называет, куда ведёт: за рассадкой стоит состав стола — сколько мафии
+        // на этих людей и по каким правилам играют. «Дальше» верно на любом экране
+        // и потому не говорит ничего.
         MafiaButton(
-            text = "Раздать роли",
+            text = "Состав стола",
             onClick = onNext,
             enabled = state.canProceed,
             modifier = Modifier.fillMaxWidth().padding(24.dp),

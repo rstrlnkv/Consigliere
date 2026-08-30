@@ -173,8 +173,10 @@ fun TableSetupScreen(
                 }
             }
 
+            // Подпись называет, куда ведёт: за составом стола стоит раздача ролей.
+            // «Дальше» верно на любом экране и потому не говорит ничего.
             MafiaButton(
-                text = "Дальше",
+                text = "Раздать роли",
                 onClick = onNext,
                 enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
