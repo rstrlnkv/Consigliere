@@ -5,6 +5,7 @@ import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.night.NightPrompt
 import me.strlnkv.mafia.app.night.NightViewModel
+import me.strlnkv.mafia.app.setup.FakeSettingsRepository
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.vote.VoteViewModel
@@ -60,7 +61,7 @@ class FullGameTest {
      * и только потом `Game`. Копия `MafiaApp.onFinish`, ужатая до того, что делает модель.
      */
     private suspend fun assemble(archive: FakeArchive, id: String): GameSession {
-        val setup = TableSetupViewModel(catalog)
+        val setup = TableSetupViewModel(catalog, FakeSettingsRepository())
         // Ночь знакомства выключена: тесту нужны три настоящие ночи, а не две и пролог.
         setup.setFirstNightIsIntro(false)
         setup.setDealMode(DealMode.APP_DEALS)

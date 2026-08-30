@@ -88,9 +88,9 @@ fun MafiaApp(data: MafiaData) {
     // и дальше едет внутри `TableSetupViewModel` — в раздачу, в `Game`, в `GameSession`.
     // Держать его тут в `remember` значило бы, что роль, заведённая редактором, доедет до
     // стола не раньше перезапуска приложения — а самодельная роль, поправленная посреди
-    // партии, ещё и переписала бы идущую партию под себя. Побочно: каждая «Новая партия»
-    // заводит настройку стола заново, с подсказанного состава, а не с того, что осталось
-    // от прошлого раза.
+    // партии, ещё и переписала бы идущую партию под себя. Заново заводимый экран не значит
+    // забытый стол: состав, число игроков и переключатели приезжают из настроек — их снимает
+    // `forNewTable` и кладёт обратно `rememberTable` в момент старта партии.
     var tableSetupViewModel by remember { mutableStateOf<TableSetupViewModel?>(null) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -193,7 +193,8 @@ fun MafiaApp(data: MafiaData) {
                         },
                         onNewGame = {
                             scope.launch {
-                                tableSetupViewModel = TableSetupViewModel.forNewTable(data.customRoles)
+                                tableSetupViewModel =
+                                    TableSetupViewModel.forNewTable(data.customRoles, data.settings)
                                 appState = appState.go(Screen.TableSetup)
                             }
                         },
@@ -393,6 +394,11 @@ fun MafiaApp(data: MafiaData) {
                                 // ночи: иначе «продолжить партию» после убитого приложения посреди
                                 // раздачи вернуло бы ведущего в пустую настройку, а не туда, где он был.
                                 data.archive.save(id, game, finishedAt = null)
+                                // Стол запоминается ровно здесь — партия уже началась и уже
+                                // записана. Раньше, на «Дальше» из настройки, запоминался бы и
+                                // стол, брошенный на рассадке; позже — не запомнился бы вовсе
+                                // тот, за которым ведущий закрыл приложение посреди первой ночи.
+                                setupVm.rememberTable()
                                 val newSession = GameSession(id, game, setupVm.catalog, data.archive)
                                 session = newSession
                                 boardOpen = false

@@ -35,7 +35,7 @@ class TableCatalogTest {
         val roles = FakeCustomRoleRepository()
         roles.save(guard)
 
-        val setup = TableSetupViewModel.forNewTable(roles)
+        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository())
 
         assertTrue(setup.catalog.contains(guard.id), "самодельная роль обязана доехать до стола")
         assertEquals("Сторож", setup.catalog.role(guard.id).name)
@@ -43,7 +43,7 @@ class TableCatalogTest {
 
     @Test
     fun `the built-in roles are still there`() = runTest {
-        val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository())
+        val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository())
 
         assertEquals(16, setup.catalog.all.size)
     }
@@ -55,7 +55,7 @@ class TableCatalogTest {
         // перестаёт быть самодостаточной (см. KDoc `GameEvent.TableSet`).
         val roles = FakeCustomRoleRepository()
         roles.save(guard)
-        val setup = TableSetupViewModel.forNewTable(roles)
+        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository())
 
         roles.save(guard.copy(name = "Ночной сторож"))
 
