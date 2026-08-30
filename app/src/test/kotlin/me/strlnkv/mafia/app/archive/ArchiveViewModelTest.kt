@@ -1,0 +1,272 @@
+package me.strlnkv.mafia.app.archive
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.FakeArchive
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.EndingCause
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEnding
+import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Архив заводился ради одной дыры: «продолжить партию» на главном показывает только самую
+ * свежую незакрытую, и вторая прерванная делает первую недостижимой с экранов. Поэтому
+ * центральная проверка здесь — две незакрытые партии, обе продолжаемые.
+ *
+ * Время в тестах фиксировано вместе с часовым поясом: граница вечера — местные 06:00,
+ * и тест, читающий часовой пояс машины, проверял бы её настройку, а не разрез по вечерам.
+ */
+class ArchiveViewModelTest {
+
+    private val catalog = RoleCatalog.builtIn()
+    private val zone = ZoneId.of("Europe/Moscow")
+
+    /** Вечер 30 августа 2026 идёт уже вторые сутки — «сегодня» для всех тестов ниже. */
+    private val now = at(day = 31, hour = 1, minute = 15)
+
+    private fun at(day: Int, hour: Int, minute: Int = 0): Long =
+        LocalDateTime.of(2026, 8, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
+
+    private fun viewModel(archive: FakeArchive) =
+        ArchiveViewModel(archive, zone = zone, now = { now })
+
+    private fun game(roles: List<RoleId>): Game {
+        val roster = roles.groupingBy { it }.eachCount()
+        val game = Game(catalog)
+        game.start(
+            TableConfig(roster),
+            roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "Игрок ${i + 1}") },
+            roster.keys.map(catalog::role),
+        )
+        game.assignRoles(roles.mapIndexed { i, role -> SeatNo(i + 1) to role }.toMap())
+        return game
+    }
+
+    private fun shot(actor: Int, target: Int) =
+        NightAction(SeatNo(actor), BuiltInRoles.MAFIA, abilityIndex = 0, target = SeatNo(target))
+
+    /** Мафия и три мирных: партия остановлена на второй ночи, никто ещё не выбыл спорно. */
+    private fun stoppedOnNightTwo(): Game {
+        val game = game(listOf(BuiltInRoles.MAFIA) + List(3) { BuiltInRoles.CIVILIAN })
+        game.commitNight(listOf(shot(actor = 1, target = 4)))
+        game.endDay()
+        return game
+    }
+
+    /** Мафия и пять мирных: каждую ночь уводят одного, паритет приходит на четвёртой ночи. */
+    private fun blackParityOnNightFour(): Game {
+        val game = game(List(5) { BuiltInRoles.CIVILIAN } + BuiltInRoles.MAFIA)
+        for (target in listOf(1, 2, 3)) {
+            game.commitNight(listOf(shot(actor = 6, target = target)))
+            game.endDay()
+        }
+        game.commitNight(listOf(shot(actor = 6, target = 4)))
+        game.finish()
+        return game
+    }
+
+    private suspend fun FakeArchive.put(id: String, startedAt: Long, game: Game, finishedAt: Long? = null) {
+        create(id, startedAt)
+        save(id, game, finishedAt)
+    }
+
+    @Test
+    fun `an empty archive says so instead of showing an empty screen`() = runTest {
+        val vm = viewModel(FakeArchive())
+        vm.refresh()
+
+        val state = vm.state.value
+        assertTrue(state.loaded, "экран обязан отличать «ещё не читали» от «партий нет»")
+        assertTrue(state.evenings.isEmpty())
+        assertEquals(0, state.total)
+    }
+
+    /**
+     * Партия, начатая в 02:28, принадлежит вечеру предыдущего дня: мафию заканчивают
+     * за полночь, и разрез по календарным суткам показал бы два вечера там, где был один.
+     */
+    @Test
+    fun `a game started after midnight stays in the evening it was played in`() = runTest {
+        val archive = FakeArchive()
+        archive.put("early", at(day = 29, hour = 21, minute = 4), stoppedOnNightTwo(), finishedAt = at(29, 22))
+        archive.put("late", at(day = 30, hour = 2, minute = 28), stoppedOnNightTwo(), finishedAt = at(30, 3))
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val evenings = vm.state.value.evenings
+        assertEquals(1, evenings.size, "два вечера там, где ведущий играл один: $evenings")
+        assertEquals(LocalDate.of(2026, 8, 29), evenings.single().date)
+        assertEquals(listOf("late", "early"), evenings.single().games.map { it.id })
+    }
+
+    /** Ровно 06:00 — уже новый вечер: граница принадлежит тому, что после неё. */
+    @Test
+    fun `six in the morning starts a new evening`() = runTest {
+        val archive = FakeArchive()
+        archive.put("before", at(day = 30, hour = 5, minute = 59), stoppedOnNightTwo())
+        archive.put("after", at(day = 30, hour = 6, minute = 0), stoppedOnNightTwo())
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        assertEquals(
+            listOf(LocalDate.of(2026, 8, 30), LocalDate.of(2026, 8, 29)),
+            vm.state.value.evenings.map { it.date },
+        )
+    }
+
+    @Test
+    fun `evenings run from the freshest down, and so do the games inside them`() = runTest {
+        val archive = FakeArchive()
+        archive.put("old", at(day = 28, hour = 20), stoppedOnNightTwo())
+        archive.put("newest", at(day = 30, hour = 23), stoppedOnNightTwo())
+        archive.put("newer", at(day = 30, hour = 20), stoppedOnNightTwo())
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val evenings = vm.state.value.evenings
+        assertEquals(listOf(LocalDate.of(2026, 8, 30), LocalDate.of(2026, 8, 28)), evenings.map { it.date })
+        assertEquals(listOf("newest", "newer"), evenings.first().games.map { it.id })
+    }
+
+    /**
+     * Незакрытой партии нужна фаза, которой в `ArchivedGame` нет: она выводится из событий,
+     * и денормализовать её в базу нельзя — отмена переигрывает события, а записанная фаза
+     * разошлась бы с историей молча.
+     */
+    @Test
+    fun `an unfinished game shows where it stopped`() = runTest {
+        val archive = FakeArchive()
+        archive.put("g1", at(day = 30, hour = 21), stoppedOnNightTwo())
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val entry = vm.state.value.evenings.single().games.single()
+        assertEquals(ArchiveOutcome.Interrupted(Phase.Night(2)), entry.outcome)
+        assertTrue(entry.resumable)
+        assertEquals("прервана на второй ночи", outcomeLine(entry.outcome))
+    }
+
+    /** Доигранная партия называет сработавшее правило, а слова к нему подбирает экран. */
+    @Test
+    fun `a finished game names the rule that ended it, with the night it happened on`() = runTest {
+        val archive = FakeArchive()
+        archive.put("g1", at(day = 30, hour = 21), blackParityOnNightFour(), finishedAt = at(30, 23))
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val entry = vm.state.value.evenings.single().games.single()
+        assertEquals(
+            ArchiveOutcome.Ended(GameEnding(Faction.BLACK, EndingCause.PARITY, Phase.Night(4))),
+            entry.outcome,
+        )
+        assertFalse(entry.resumable, "доигранную партию не продолжают")
+        assertEquals("паритет на четвёртой ночи", outcomeLine(entry.outcome))
+    }
+
+    /**
+     * Дыра, ради которой заведён архив: незакрытых партий может быть две, и с главного
+     * экрана видна только свежая. Из архива продолжаются обе.
+     */
+    @Test
+    fun `both unfinished games can be continued from the archive`() = runTest {
+        val archive = FakeArchive()
+        val older = stoppedOnNightTwo()
+        val newer = game(listOf(BuiltInRoles.MAFIA) + List(4) { BuiltInRoles.CIVILIAN })
+        archive.put("older", at(day = 29, hour = 21), older)
+        archive.put("newer", at(day = 30, hour = 21), newer)
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val entries = vm.state.value.evenings.flatMap { it.games }
+        assertEquals(listOf("newer", "older"), entries.map { it.id })
+        assertTrue(entries.all { it.resumable }, "обе незакрытые партии продолжаются")
+
+        val restoredOlder = assertNotNull(vm.resume("older"))
+        assertEquals(older.state.phase, restoredOlder.state.value.phase)
+        assertEquals(4, restoredOlder.state.value.players.size)
+
+        val restoredNewer = assertNotNull(vm.resume("newer"))
+        assertEquals(newer.state.phase, restoredNewer.state.value.phase)
+        assertEquals(5, restoredNewer.state.value.players.size)
+    }
+
+    /**
+     * Нечитаемая запись остаётся строкой на своём месте и попадает в счёт. Уронить экран
+     * нельзя — одна партия закрыла бы весь архив; тихо отфильтровать нельзя — счётчик
+     * сказал бы 2, а видно было бы 1.
+     */
+    @Test
+    fun `a game recorded by a newer build keeps its place and is counted`() = runTest {
+        val archive = FakeArchive()
+        archive.put("readable", at(day = 30, hour = 20), stoppedOnNightTwo())
+        archive.put("newer", at(day = 30, hour = 22), stoppedOnNightTwo())
+        archive.recordedByNewerBuild("newer")
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val state = vm.state.value
+        assertEquals(2, state.total)
+        assertEquals(1, state.unreadable)
+
+        val entry = state.evenings.single().games.first()
+        assertEquals("newer", entry.id, "нечитаемая партия держит порядок вечера")
+        assertEquals(ArchiveOutcome.Unreadable(recordedByNewerBuild = true), entry.outcome)
+        assertFalse(entry.resumable, "открывать нечего: запись не читается")
+        assertEquals("записана более новой версией приложения", outcomeLine(entry.outcome))
+    }
+
+    /** Заведённая, но ни разу не сохранённая партия — тоже строка, а не падение списка. */
+    @Test
+    fun `a row with no events at all does not take the screen down with it`() = runTest {
+        val archive = FakeArchive()
+        archive.create("empty", startedAt = at(day = 30, hour = 21))
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val entry = vm.state.value.evenings.single().games.single()
+        assertEquals(ArchiveOutcome.Unreadable(recordedByNewerBuild = false), entry.outcome)
+        assertFalse(entry.resumable)
+    }
+
+    @Test
+    fun `the count is written out in Russian, and the unreadable ones are named in it`() {
+        assertEquals("31 партия", archiveCount(total = 31, unreadable = 0))
+        assertEquals("2 партии", archiveCount(total = 2, unreadable = 0))
+        assertEquals("14 партий", archiveCount(total = 14, unreadable = 0))
+        assertEquals("31 партия · одна не читается", archiveCount(total = 31, unreadable = 1))
+        assertEquals("31 партия · 3 не читаются", archiveCount(total = 31, unreadable = 3))
+    }
+
+    @Test
+    fun `the evening headline says today and yesterday before it says a date`() {
+        val today = LocalDate.of(2026, 8, 30)
+
+        assertEquals("Сегодня", eveningTitle(today, today))
+        assertEquals("Вчера", eveningTitle(today.minusDays(1), today))
+        assertEquals("28 августа", eveningTitle(LocalDate.of(2026, 8, 28), today))
+        assertEquals("28 августа 2025", eveningTitle(LocalDate.of(2025, 8, 28), today))
+    }
+}

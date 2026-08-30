@@ -99,4 +99,28 @@ class GameSession(
         _state.value = game.state
         return result
     }
+
+    companion object {
+
+        /**
+         * Сессия по записи архива: партия восстанавливается из собственных событий, а каталог
+         * ролей берётся из `TableSet` той же записи — роли могли с тех пор поменяться, а архив
+         * читается как записан.
+         *
+         * Живёт здесь, а не на главном экране: продолжают партию с двух экранов — с главного
+         * (самую свежую) и из архива (любую), — и второй экземпляр этой сборки разошёлся бы
+         * с первым молча.
+         *
+         * null — записи с таким `id` нет. Бросает `IllegalArgumentException`, если запись есть,
+         * но прочитать её нельзя: записана более новой сборкой, испорчена или пуста.
+         */
+        suspend fun restore(id: String, archive: GameArchive): GameSession? {
+            val events = archive.loadEvents(id) ?: return null
+            // `Game.from` первым делом требует `TableSet` и внятно бросает без него —
+            // поэтому `first()` ниже уже безопасен.
+            val game = Game.from(events)
+            val roles = events.filterIsInstance<GameEvent.TableSet>().first().roles
+            return GameSession(id, game, RoleCatalog.of(roles), archive)
+        }
+    }
 }

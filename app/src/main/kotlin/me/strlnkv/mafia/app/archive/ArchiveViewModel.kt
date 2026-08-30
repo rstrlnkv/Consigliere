@@ -1,0 +1,173 @@
+package me.strlnkv.mafia.app.archive
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.data.ArchivedGame
+import me.strlnkv.mafia.data.GameArchive
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEnding
+import me.strlnkv.mafia.engine.Phase
+
+/**
+ * Чем кончилась партия — в том виде, в каком это нужно строке списка.
+ *
+ * Три состояния, а не два: партия доиграна, партия прервана, запись не читается. Третье —
+ * не ошибка экрана, а нормальное состояние строки: `readable = false` значит «записана более
+ * новой сборкой», данные при этом целы.
+ */
+sealed interface ArchiveOutcome {
+
+    /** Доиграна: причину и фазу посчитал движок, слова к ним подбирает [outcomeLine]. */
+    data class Ended(val ending: GameEnding) : ArchiveOutcome
+
+    /** Прервана на фазе [at] — победителя нет, есть только место, где партию оставили. */
+    data class Interrupted(val at: Phase) : ArchiveOutcome
+
+    /**
+     * Не читается. `recordedByNewerBuild` — единственная сегодняшняя причина: запись сделана
+     * более новой сборкой, и лечится она обновлением приложения. Всё остальное (пустая
+     * запись, испорченные события) попадает сюда же со снятым флагом: строка обязана
+     * остаться на месте в любом случае, а второй причине полагается свой текст, а не
+     * чужой, который солгал бы про обновление.
+     */
+    data class Unreadable(val recordedByNewerBuild: Boolean) : ArchiveOutcome
+}
+
+data class ArchiveEntry(
+    val id: String,
+    val startedAt: Long,
+    val playerCount: Int,
+    val finished: Boolean,
+    val outcome: ArchiveOutcome,
+) {
+    /**
+     * Продолжить можно **любую** незакрытую партию, а не только самую свежую — ради этого
+     * архив и заведён: «продолжить партию» на главном экране показывает одну, и вторая
+     * прерванная без архива недостижима вовсе.
+     */
+    val resumable: Boolean get() = !finished && outcome !is ArchiveOutcome.Unreadable
+}
+
+/** Один вечер списка. [date] — календарный день, которому вечер принадлежит (см. [eveningOf]). */
+data class ArchiveEvening(val date: LocalDate, val games: List<ArchiveEntry>)
+
+data class ArchiveUiState(
+    val evenings: List<ArchiveEvening> = emptyList(),
+    val total: Int = 0,
+    val unreadable: Int = 0,
+    val today: LocalDate = LocalDate.EPOCH,
+    /** Пояс, в котором считались вечера — им же экран печатает время начала. */
+    val zone: ZoneId = ZoneId.systemDefault(),
+    /** false — архив ещё не читали. Пустой экран и пустой архив это разные вещи. */
+    val loaded: Boolean = false,
+    val error: String? = null,
+)
+
+/**
+ * Список партий, сгруппированный по вечерам.
+ *
+ * Архив читается одним снимком на открытие экрана (`observeAll().first()`), как и клуб:
+ * список не обязан дёргаться под руками ведущего, а живая партия пишет в архив после
+ * каждого хода — подписка перестраивала бы экран весь вечер зря.
+ */
+class ArchiveViewModel(
+    private val archive: GameArchive,
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+
+    private val _state = MutableStateFlow(ArchiveUiState())
+    val state: StateFlow<ArchiveUiState> = _state
+
+    suspend fun refresh() {
+        val entries = archive.observeAll().first().map { entryFor(it) }
+        val evenings = entries
+            .groupBy { eveningOf(it.startedAt) }
+            .map { (date, games) -> ArchiveEvening(date, games.sortedByDescending { it.startedAt }) }
+            .sortedByDescending { it.date }
+
+        _state.value = ArchiveUiState(
+            evenings = evenings,
+            total = entries.size,
+            unreadable = entries.count { it.outcome is ArchiveOutcome.Unreadable },
+            today = eveningOf(now()),
+            zone = zone,
+            loaded = true,
+        )
+    }
+
+    /**
+     * Сессия по выбранной партии, или null, если продолжать нечего. Сборка сессии не пишется
+     * второй раз — она общая с главным экраном (`GameSession.restore`).
+     */
+    suspend fun resume(id: String): GameSession? = try {
+        GameSession.restore(id, archive)
+    } catch (broken: IllegalArgumentException) {
+        _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
+        null
+    }
+
+    /**
+     * Вечер, которому принадлежит партия, а не календарные сутки, на которые пришлось её
+     * начало. Мафию заканчивают за полночь регулярно: партия, начатая в 02:28, сыграна
+     * тем же вечером, что и шедшая перед ней в 23:40, и разрез по полуночи показал бы
+     * ведущему два вечера там, где он играл один.
+     *
+     * Граница — 06:00: после неё вечер точно кончился (в шесть утра за столом уже не сидят),
+     * до неё — точно продолжается. Вечер `N` идёт с 06:00 дня `N` до 06:00 дня `N + 1`.
+     */
+    private fun eveningOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis)
+        .atZone(zone)
+        .minusHours(EVENING_STARTS_AT_HOUR)
+        .toLocalDate()
+
+    private suspend fun entryFor(game: ArchivedGame) = ArchiveEntry(
+        id = game.id,
+        startedAt = game.startedAt,
+        playerCount = game.playerCount,
+        finished = game.finishedAt != null,
+        outcome = outcomeOf(game),
+    )
+
+    /**
+     * Причина конца — вывод из событий, и считает его движок: `Game.ending()` называет
+     * сработавшее правило `WinChecker` и фазу решившего хода. Ни причины, ни фазы
+     * в `ArchivedGame` нет, и денормализовать их в базу нельзя: события переигрываются
+     * отменой, а записанное в базу разошлось бы с историей молча.
+     *
+     * Поэтому свёртка. Она делается один раз на открытие экрана и **не** повторяется на
+     * каждом кадре: `refresh()` читает снимок, а не подписку, и состояние экрана готово
+     * до первой отрисовки. Когда партий станет столько, что и один такой проход будет
+     * заметен, лечится это страницами, а не полем в `GameEntity`.
+     *
+     * Ни одна партия не имеет права уронить список: строка нечитаемой остаётся на месте
+     * и попадает в счёт наверху.
+     */
+    private suspend fun outcomeOf(game: ArchivedGame): ArchiveOutcome {
+        if (!game.readable) return ArchiveOutcome.Unreadable(recordedByNewerBuild = true)
+
+        return try {
+            val events = archive.loadEvents(game.id)
+                ?: return ArchiveOutcome.Unreadable(recordedByNewerBuild = false)
+            val replayed = Game.from(events)
+            val ending = replayed.ending()
+            if (game.finishedAt != null && ending != null) {
+                ArchiveOutcome.Ended(ending)
+            } else {
+                ArchiveOutcome.Interrupted(replayed.state.phase)
+            }
+        } catch (broken: IllegalArgumentException) {
+            // Сюда же приходит SerializationException — она наследует IllegalArgumentException.
+            ArchiveOutcome.Unreadable(recordedByNewerBuild = false)
+        }
+    }
+
+    private companion object {
+        const val EVENING_STARTS_AT_HOUR = 6L
+    }
+}

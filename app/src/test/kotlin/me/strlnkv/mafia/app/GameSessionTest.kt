@@ -41,6 +41,13 @@ class FakeArchive : GameArchive {
         var playerCount: Int = 0
         var winner: Faction? = null
         var corrupt: Boolean = false
+
+        /**
+         * Запись сделана более новой сборкой: в списке она видна и помечена нечитаемой,
+         * а `loadEvents` падает — ровно как в `RoomGameArchive`, где схему проверяет
+         * `readableRow`, а `ArchivedGame.readable` считается по тому же условию.
+         */
+        var newerBuild: Boolean = false
     }
 
     var saves = 0
@@ -53,7 +60,12 @@ class FakeArchive : GameArchive {
 
     private val rows = LinkedHashMap<String, Row>()
 
-    override fun observeAll(): Flow<List<ArchivedGame>> = MutableStateFlow(emptyList())
+    /** Как `SELECT * FROM games ORDER BY startedAt DESC` — снимок на момент вызова. */
+    override fun observeAll(): Flow<List<ArchivedGame>> = MutableStateFlow(
+        rows.entries
+            .sortedByDescending { it.value.startedAt }
+            .map { (id, row) -> row.toArchivedGame(id) }
+    )
 
     override suspend fun create(id: String, startedAt: Long) {
         rows[id] = Row(startedAt)
@@ -76,6 +88,7 @@ class FakeArchive : GameArchive {
 
     override suspend fun loadEvents(id: String): List<GameEvent>? {
         val row = rows[id] ?: return null
+        if (row.newerBuild) throw IllegalArgumentException("Партия записана более новой версией приложения")
         if (row.corrupt) throw IllegalArgumentException("Партия $id испорчена")
         return row.events
     }
@@ -84,16 +97,7 @@ class FakeArchive : GameArchive {
     override suspend fun unfinished(): ArchivedGame? = rows.entries
         .filter { it.value.finishedAt == null }
         .maxByOrNull { it.value.startedAt }
-        ?.let { (id, row) ->
-            ArchivedGame(
-                id = id,
-                startedAt = row.startedAt,
-                finishedAt = row.finishedAt,
-                playerCount = row.playerCount,
-                winner = row.winner,
-                readable = true,
-            )
-        }
+        ?.let { (id, row) -> row.toArchivedGame(id) }
 
     override suspend fun delete(id: String) {
         rows.remove(id)
@@ -103,6 +107,20 @@ class FakeArchive : GameArchive {
     fun corrupt(id: String) {
         rows[id]?.corrupt = true
     }
+
+    /** Помечает запись сделанной более новой сборкой: `readable = false`, читать нечем. */
+    fun recordedByNewerBuild(id: String) {
+        rows[id]?.newerBuild = true
+    }
+
+    private fun Row.toArchivedGame(id: String) = ArchivedGame(
+        id = id,
+        startedAt = startedAt,
+        finishedAt = finishedAt,
+        playerCount = playerCount,
+        winner = winner,
+        readable = !newerBuild,
+    )
 }
 
 class GameSessionTest {

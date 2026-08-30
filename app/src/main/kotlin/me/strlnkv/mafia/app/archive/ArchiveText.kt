@@ -1,0 +1,138 @@
+package me.strlnkv.mafia.app.archive
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import me.strlnkv.mafia.engine.EndingCause
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.GameEnding
+import me.strlnkv.mafia.engine.Phase
+
+/**
+ * Русские слова к тому, что архив знает структурой. Тот же приём, что в `night/NightText.kt`
+ * и в падежах имён: движок про русский язык не знает и знать не должен — `EndingCause`
+ * называет сработавшее правило, а фразу к нему подбирает экран.
+ *
+ * Словарь второй строки — ровно пять значений, по одному на каждый исход `WinChecker`
+ * плюс «партия не кончилась». Шестого нет и не должно появиться: фраза, которой не
+ * соответствует ни одно правило, — это факт, выдуманный приложением.
+ */
+
+private val russian: Locale = Locale.Builder().setLanguage("ru").build()
+
+/** Вторая строка партии: почему она кончилась — или почему её строка не открывается. */
+fun outcomeLine(outcome: ArchiveOutcome): String = when (outcome) {
+    is ArchiveOutcome.Ended -> causeLine(outcome.ending)
+    is ArchiveOutcome.Interrupted -> "прервана ${phasePhrase(outcome.at)}"
+    is ArchiveOutcome.Unreadable ->
+        if (outcome.recordedByNewerBuild) "записана более новой версией приложения"
+        else "запись не читается"
+}
+
+/**
+ * Что делать с нечитаемой строкой — и это подсказка, а не кнопка. Удалять здесь нечего:
+ * данные целы, испорчено только чтение, и «Удалить» уничтожило бы восстановимое.
+ */
+fun unreadableHint(outcome: ArchiveOutcome.Unreadable): String =
+    if (outcome.recordedByNewerBuild) "обнови приложение — она откроется, данные целы"
+    else "данные на месте, разобрать их эта сборка не смогла"
+
+private fun causeLine(ending: GameEnding): String = when (ending.cause) {
+    EndingCause.PARITY -> "паритет ${phasePhrase(ending.at)}"
+    EndingCause.TABLE_CLEARED -> "чёрных не осталось"
+    EndingCause.LAST_NEUTRAL -> "остался последним"
+    EndingCause.NO_ONE_ALIVE -> "живых не осталось"
+}
+
+/** Первая строка: когда началась, сколько играло и чем кончилось. */
+fun gameLine(entry: ArchiveEntry, zone: ZoneId): String = buildString {
+    append(timeText(entry.startedAt, zone))
+    append(" · ")
+    append(playersText(entry.playerCount))
+    val ended = entry.outcome as? ArchiveOutcome.Ended ?: return@buildString
+    append(" · ")
+    append(winnerText(ended.ending.winner))
+}
+
+/** Незакрытая партия стоит в списке без знака победителя — ради неё архив и затевался. */
+fun winnerText(winner: Faction?): String = when (winner) {
+    Faction.RED -> "победил город"
+    Faction.BLACK -> "победила мафия"
+    Faction.NEUTRAL -> "победил нейтрал"
+    null -> "ничья"
+}
+
+fun playersText(count: Int): String = "$count ${plural(count, "игрок", "игрока", "игроков")}"
+
+fun timeText(startedAt: Long, zone: ZoneId): String =
+    TIME.format(Instant.ofEpochMilli(startedAt).atZone(zone))
+
+/**
+ * Счётчик наверху. Нечитаемые названы прямо в нём: если их тихо не считать, счётчик скажет
+ * 31, а видно будет 30, и никто не узнает, куда делась партия.
+ */
+fun archiveCount(total: Int, unreadable: Int): String {
+    val games = "$total ${plural(total, "партия", "партии", "партий")}"
+    return when {
+        unreadable == 0 -> games
+        unreadable == 1 -> "$games · одна не читается"
+        else -> "$games · $unreadable не читаются"
+    }
+}
+
+/** Заголовок вечера. [today] — вечер, идущий прямо сейчас, а не календарное «сегодня». */
+fun eveningTitle(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> "Сегодня"
+    today.minusDays(1) -> "Вчера"
+    else -> if (date.year == today.year) DAY.format(date) else DAY_WITH_YEAR.format(date)
+}
+
+/**
+ * Где партия стояла: «на четвёртой ночи», «во второй день».
+ *
+ * День и голосование называются одинаково: голосование — часть дня, и отдельная фраза
+ * про него в однострочной подписи ничего не уточнила бы.
+ */
+private fun phasePhrase(phase: Phase): String = when (phase) {
+    Phase.Setup -> "до раздачи"
+    Phase.RoleAssignment -> "на раздаче"
+    is Phase.Night -> "на ${nightOrdinal(phase.n)} ночи"
+    is Phase.Day -> dayPhrase(phase.n)
+    is Phase.Vote -> dayPhrase(phase.n)
+    Phase.Finished -> "в конце партии"
+}
+
+/** «во второй день», но «в первый»: «в» перед словом на «в» с согласной становится «во». */
+private fun dayPhrase(n: Int): String = "${if (n == 2) "во" else "в"} ${dayOrdinal(n)} день"
+
+private fun nightOrdinal(n: Int): String = FEMININE.getOrElse(n - 1) { "$n-й" }
+
+private fun dayOrdinal(n: Int): String = MASCULINE.getOrElse(n - 1) { "$n-й" }
+
+/** Порядковые женского рода в предложном: «на четвёртой ночи». */
+private val FEMININE = listOf(
+    "первой", "второй", "третьей", "четвёртой", "пятой",
+    "шестой", "седьмой", "восьмой", "девятой", "десятой",
+)
+
+/** Порядковые мужского рода в винительном: «во второй день». */
+private val MASCULINE = listOf(
+    "первый", "второй", "третий", "четвёртый", "пятый",
+    "шестой", "седьмой", "восьмой", "девятый", "десятый",
+)
+
+private val TIME = DateTimeFormatter.ofPattern("HH:mm", russian)
+private val DAY = DateTimeFormatter.ofPattern("d MMMM", russian)
+private val DAY_WITH_YEAR = DateTimeFormatter.ofPattern("d MMMM yyyy", russian)
+
+/** 1 партия, 2 партии, 5 партий — включая одиннадцать-четырнадцать, которые всегда «партий». */
+private fun plural(n: Int, one: String, few: String, many: String): String {
+    if (n % 100 in 11..14) return many
+    return when (n % 10) {
+        1 -> one
+        2, 3, 4 -> few
+        else -> many
+    }
+}

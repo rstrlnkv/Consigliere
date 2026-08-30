@@ -1,0 +1,135 @@
+package me.strlnkv.mafia.app.archive
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import java.time.ZoneId
+import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+
+/**
+ * Архив партий: ни одна сыгранная партия не теряется.
+ *
+ * Список разрезан **по вечерам**, а не одним потоком: мафию играют вечерами по три-четыре
+ * партии, и «31 партия» — не та единица, которой ведущий помнит свою историю. Вторая строка
+ * называет причину конца, а не время: через месяц партию узнают по ней.
+ *
+ * Краска, шрифты и формы Material 3 сюда ещё не натянуты — это отдельный проход. Здесь
+ * взято только устройство экрана, менять которое потом значило бы переписать его целиком.
+ */
+@Composable
+fun ArchiveScreen(
+    state: ArchiveUiState,
+    onResume: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+        Text(text = "Архив", style = MafiaType.cue, color = MafiaColors.text)
+
+        // Счётчик появляется, только когда есть что считать: «0 партий» над словами
+        // «партий пока нет» — это одно и то же, сказанное дважды.
+        if (state.total > 0) {
+            Text(
+                text = archiveCount(state.total, state.unreadable),
+                style = MafiaType.label,
+                color = MafiaColors.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+
+        state.error?.let { message ->
+            Text(
+                text = message,
+                style = MafiaType.body,
+                color = MafiaColors.warn,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+
+        // Пустой архив говорит словами: на чистой установке пустой экран читается как поломка.
+        if (state.loaded && state.evenings.isEmpty()) {
+            Column(
+                modifier = Modifier.padding(top = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(text = "Партий пока нет", style = MafiaType.body, color = MafiaColors.text)
+                Text(
+                    text = "Сыгранные партии собираются здесь по вечерам — сыграйте первую.",
+                    style = MafiaType.micro,
+                    color = MafiaColors.textDim,
+                )
+            }
+        }
+
+        LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
+            state.evenings.forEach { evening ->
+                item(key = "вечер ${evening.date}") {
+                    Text(
+                        text = eveningTitle(evening.date, state.today),
+                        style = MafiaType.label,
+                        color = MafiaColors.textDim,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                    )
+                }
+
+                items(evening.games, key = { it.id }) { entry ->
+                    ArchiveGameRow(
+                        entry = entry,
+                        zone = state.zone,
+                        onResume = { onResume(entry.id) },
+                    )
+                    HorizontalDivider(color = MafiaColors.hairline)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Строка партии. У нечитаемой нет ни одной кнопки, и это правильное состояние, а не
+ * недоделанное: единственная сегодняшняя причина — запись сделана более новой сборкой,
+ * данные при этом целы, и «Удалить» уничтожило бы восстановимое. Янтарь, а не красный:
+ * партия не потеряна, доступ к ней отложен.
+ */
+@Composable
+private fun ArchiveGameRow(entry: ArchiveEntry, zone: ZoneId, onResume: () -> Unit) {
+    val unreadable = entry.outcome as? ArchiveOutcome.Unreadable
+
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = gameLine(entry, zone),
+                style = MafiaType.body,
+                color = if (unreadable != null) MafiaColors.textDim else MafiaColors.text,
+            )
+            Text(
+                text = outcomeLine(entry.outcome),
+                style = MafiaType.micro,
+                color = if (unreadable != null) MafiaColors.warn else MafiaColors.textDim,
+            )
+            unreadable?.let {
+                Text(text = unreadableHint(it), style = MafiaType.micro, color = MafiaColors.textDim)
+            }
+        }
+
+        if (entry.resumable) {
+            TextButton(onClick = onResume) { Text(text = "Продолжить", style = MafiaType.body) }
+        }
+    }
+}

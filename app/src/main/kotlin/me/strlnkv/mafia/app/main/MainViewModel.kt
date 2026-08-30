@@ -5,9 +5,6 @@ import kotlinx.coroutines.flow.StateFlow
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.GameArchive
-import me.strlnkv.mafia.engine.Game
-import me.strlnkv.mafia.engine.GameEvent
-import me.strlnkv.mafia.engine.RoleCatalog
 
 data class MainUiState(
     val resumable: ArchivedGame? = null,
@@ -49,9 +46,7 @@ class MainViewModel(private val archive: GameArchive) {
         val id = state.value.resumable?.id ?: return null
 
         return try {
-            val events = archive.loadEvents(id) ?: return null
-            val tableSet = events.filterIsInstance<GameEvent.TableSet>().first()
-            GameSession(id, Game.from(events), RoleCatalog.of(tableSet.roles), archive)
+            GameSession.restore(id, archive)
         } catch (broken: IllegalArgumentException) {
             _state.value = MainUiState(error = "Недоигранную партию не удалось прочитать: ${broken.message}")
             null

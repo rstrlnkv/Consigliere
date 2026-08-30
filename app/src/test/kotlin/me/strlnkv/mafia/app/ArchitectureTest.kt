@@ -46,7 +46,7 @@ class ArchitectureTest {
         setOf("GameSession.kt", "VoteController.kt", "NightViewModel.kt", "DealViewModel.kt")
 
     /** Пакеты экранов: они говорят с репозиториями из `:data`, а не с базой под ними. */
-    private val screenPackages = listOf("night", "vote", "setup")
+    private val screenPackages = listOf("night", "vote", "setup", "archive")
 
     /**
      * Корень исходников ищется вверх от рабочего каталога: Gradle запускает тесты модуля

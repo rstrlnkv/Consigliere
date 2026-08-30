@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.archive.ArchiveScreen
+import me.strlnkv.mafia.app.archive.ArchiveViewModel
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
 import me.strlnkv.mafia.app.common.Shield
@@ -70,6 +72,7 @@ fun MafiaApp(data: MafiaData) {
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
     val clubViewModel = remember { ClubViewModel(data.players) }
+    val archiveViewModel = remember { ArchiveViewModel(data.archive) }
     val catalog = remember { RoleCatalog.builtIn() }
     val tableSetupViewModel = remember { TableSetupViewModel(catalog) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
@@ -121,6 +124,24 @@ fun MafiaApp(data: MafiaData) {
         }
     }
 
+    /**
+     * Партия, поднятая из архива, открывается одинаково с обоих экранов: с главного
+     * продолжают самую свежую незакрытую, из архива — любую. Разные ветки здесь означали бы
+     * два разных способа войти в одну и ту же партию, расходящиеся молча.
+     *
+     * Мастер ночи строится, только если партия правда стоит ночью; остановленная днём
+     * уходит на голосование через ту же развилку, что и после разбора ночи.
+     */
+    suspend fun openRestored(restored: GameSession) {
+        session = restored
+        val phase = restored.state.value.phase
+        nightViewModel = if (phase is Phase.Night) NightViewModel(restored) else null
+        voteViewModel = null
+        boardOpen = false
+        appState = appState.startGame()
+        if (phase is Phase.Day) openDay(restored)
+    }
+
     BackHandler {
         appState = appState.back()
     }
@@ -150,23 +171,28 @@ fun MafiaApp(data: MafiaData) {
                         state = uiState,
                         onContinue = {
                             scope.launch {
-                                val restored = mainViewModel.resume()
-                                if (restored != null) {
-                                    session = restored
-                                    // Мастер восстанавливается только если партия правда стоит
-                                    // ночью; партия, остановленная днём, уходит на голосование
-                                    // через ту же развилку, что и после разбора ночи.
-                                    val phase = restored.state.value.phase
-                                    nightViewModel = if (phase is Phase.Night) NightViewModel(restored) else null
-                                    voteViewModel = null
-                                    boardOpen = false
-                                    appState = appState.startGame()
-                                    if (phase is Phase.Day) openDay(restored)
-                                }
+                                mainViewModel.resume()?.let { openRestored(it) }
                             }
                         },
                         onNewGame = { appState = appState.go(Screen.TableSetup) },
                         onClub = { appState = appState.go(Screen.Club) },
+                        onArchive = { appState = appState.go(Screen.Archive) },
+                    )
+                }
+
+                Screen.Archive -> {
+                    val archiveState by archiveViewModel.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { archiveViewModel.refresh() }
+
+                    ArchiveScreen(
+                        state = archiveState,
+                        // Дыра закрывается здесь: продолжить можно любую незакрытую партию,
+                        // а не только ту одну, которую видит главный экран.
+                        onResume = { id ->
+                            scope.launch {
+                                archiveViewModel.resume(id)?.let { openRestored(it) }
+                            }
+                        },
                     )
                 }
 

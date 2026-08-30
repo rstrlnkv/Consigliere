@@ -23,7 +23,7 @@ import java.util.Locale
 
 /**
  * Главный экран — из §7 спеки в списке «намеренно простых»: шесть кнопок столбцом,
- * три выключены. Опознаваемость приложения живёт не здесь.
+ * две выключены. Опознаваемость приложения живёт не здесь.
  *
  * Главное на экране — не «новая партия», а «продолжить»: если приложение убили посреди
  * ночи, ведущий должен вернуться туда же, а не собирать стол заново.
@@ -34,6 +34,7 @@ fun MainScreen(
     onContinue: () -> Unit,
     onNewGame: () -> Unit,
     onClub: () -> Unit,
+    onArchive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -58,7 +59,7 @@ fun MainScreen(
 
             MainMenuButton(title = "Новая партия", onClick = onNewGame)
             MainMenuButton(title = "Игроки", onClick = onClub)
-            MainMenuButton(title = "Архив", subtitle = "скоро", enabled = false, onClick = {})
+            MainMenuButton(title = "Архив", onClick = onArchive)
             MainMenuButton(title = "Статистика", subtitle = "скоро", enabled = false, onClick = {})
             MainMenuButton(title = "Роли", subtitle = "скоро", enabled = false, onClick = {})
         }

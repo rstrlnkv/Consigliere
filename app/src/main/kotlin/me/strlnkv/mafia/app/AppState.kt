@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app
 sealed interface Screen {
     data object Main : Screen
     data object Club : Screen
+    data object Archive : Screen
     data object TableSetup : Screen
     data object Seating : Screen
     data object Dealing : Screen
@@ -15,7 +16,7 @@ sealed interface Screen {
 /**
  * Куда смотрит приложение. Чистый Kotlin: экраны решают, что показать, а не как сюда попали.
  *
- * Навигационной библиотеки нет намеренно. Поток партии линеен, экранов девять,
+ * Навигационной библиотеки нет намеренно. Поток партии линеен, экранов десять,
  * и таблица маршрутов со строковыми адресами стоила бы дороже, чем этот файл.
  */
 data class AppState(
