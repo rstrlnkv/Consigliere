@@ -1,5 +1,8 @@
 package me.strlnkv.mafia.app.common
 
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -88,7 +91,7 @@ class RoleGlyphTest {
             BuiltInRoles.IMMORTAL to RoleMark(Primitive.CIRCLE, Mark.RING),
             BuiltInRoles.SEER to RoleMark(Primitive.CIRCLE, Mark.THREE_DOTS),
             BuiltInRoles.GUNMAN to RoleMark(Primitive.CIRCLE, Mark.BAR),
-            BuiltInRoles.MAYOR to RoleMark(Primitive.CIRCLE, Mark.TWO_BARS),
+            BuiltInRoles.MAYOR to RoleMark(Primitive.CIRCLE, Mark.TWO_DOTS),
 
             BuiltInRoles.MAFIA to RoleMark(Primitive.DIAMOND, Mark.NONE),
             BuiltInRoles.DON to RoleMark(Primitive.DIAMOND, Mark.DOT),
@@ -199,6 +202,181 @@ class RoleGlyphTest {
         assertEquals(Mark.BAR, mark(BuiltInRoles.LAWYER).mark)
     }
 
+    // ── Метка не должна быть чужим значком ───────────────────────────────────────
+
+    /**
+     * **Модификатор смещён от центра либо асимметричен** (§5). Пятое столкновение нашлось не
+     * глазом, а счётом: центром метки относительно центра фигуры. Три точки в ряд стоят ровно
+     * посередине и зеркальны по обеим осям — это `more_horiz`, универсальное «ещё», и на
+     * карточке показа роли, которую держит игрок, оно обещает меню, которого нет. Так же
+     * читаются крест по центру (`add_circle` — а знак доктора стоит в списке ролей в строке
+     * рядом с «Завести роль»), две вертикальные черты («пауза») и точка (радиокнопка).
+     *
+     * Проверка **меряет чернила, а не смотрит на них**, и потому стережёт не сегодняшние
+     * шестнадцать знаков, а любой будущий, нарисованный по привычке в центре.
+     */
+    @Test
+    fun `метка стоит не в центре или несимметрична`() {
+        val controls = catalog.all
+            .map { it.name to roleMark(it) }
+            .filter { (_, mark) -> mark.mark !in centredOnPurpose && looksLikeSystemControl(markInk(mark)) }
+            .map { (name, mark) -> "$name (${mark.mark})" }
+
+        assertEquals(
+            emptyList(),
+            controls,
+            "метка стоит в центре и зеркальна по обеим осям — так выглядят системные значки: $controls",
+        )
+    }
+
+    /**
+     * Проверка, зелёная по недосмотру, зелена ровно так же, как проверка без утверждений.
+     * Поэтому здесь — те самые знаки, какими они были до правки: счёт обязан их поймать.
+     * Шеврона среди них нет намеренно: вниз он был несимметричен и меру прошёл бы — его
+     * поймал глаз, узнав `expand_circle_down`.
+     */
+    @Test
+    fun `счёт ловит знаки, какими они были до правки`() {
+        val before = mapOf(
+            "крест по центру — add_circle" to listOf(
+                MarkInk.Line(12f, 7f, 12f, 17f),
+                MarkInk.Line(7f, 12f, 17f, 12f),
+            ),
+            "две вертикальные черты — пауза" to listOf(
+                MarkInk.Line(9.6f, 7f, 9.6f, 17f),
+                MarkInk.Line(14.4f, 7f, 14.4f, 17f),
+            ),
+            "три точки в ряд — more_horiz" to listOf(
+                MarkInk.Dot(7.4f, 12f, 1.5f),
+                MarkInk.Dot(12f, 12f, 1.5f),
+                MarkInk.Dot(16.6f, 12f, 1.5f),
+            ),
+        )
+
+        for ((what, pieces) in before) {
+            assertTrue(looksLikeSystemControl(pieces), "«$what» обязан был попасться, а счёт его пропустил")
+        }
+    }
+
+    /**
+     * Пустые чернила выводят знак из-под правила, и список тех, кому это позволено, закрыт:
+     * это ровно те модификаторы, которые метки не рисуют вовсе, а меняют сам примитив —
+     * второй контур, пунктир, вложенная фигура. Иначе новый знак сможет уйти от проверки,
+     * вернув пустой список, и дифф этого не покажет.
+     */
+    @Test
+    fun `без чернил остаются только те, кто меняет сам примитив`() {
+        val blank = Mark.entries.filter { markInk(RoleMark(Primitive.CIRCLE, it)).isEmpty() }.toSet()
+        assertEquals(setOf(Mark.NONE, Mark.RING, Mark.DASHED, Mark.DISGUISE), blank)
+    }
+
+    /**
+     * Черта — единственный модификатор, которого счёт не судит: сплошной штрих через фигуру
+     * не метка внутри неё, а пометка на ней, и значком он не читается. Одно совпадение у него
+     * всё же есть — поперечная черта в круге это `remove_circle`, — и снимается оно
+     * ориентацией: у красных черта стоит вдоль, у чёрных лежит поперёк ромба.
+     */
+    @Test
+    fun `черта не ложится поперёк круга`() {
+        val red = markInk(RoleMark(Primitive.CIRCLE, Mark.BAR)).single() as MarkInk.Line
+        val black = markInk(RoleMark(Primitive.DIAMOND, Mark.BAR)).single() as MarkInk.Line
+
+        assertEquals(red.points[0], red.points[2], "черта красного обязана стоять вертикально")
+        assertEquals(black.points[1], black.points[3], "черта чёрного обязана лежать поперёк")
+    }
+
+    // ── Как меряются чернила ─────────────────────────────────────────────────────
+
+    /**
+     * Точку носят двое — шериф и дон, — и менять пришлось бы два знака ради одного совпадения
+     * с радиокнопкой. Совпадение снимается цветом: фракционные знаки всегда цветные, а
+     * системные значки в приложении `textDim`/`text` — и вообще не рисуются (§5).
+     */
+    private val centredOnPurpose = setOf(Mark.DOT)
+
+    /**
+     * Метка похожа на системный контрол, когда она **и** стоит в центре, **и** зеркальна по
+     * обеим осям. Сплошной штрих через фигуру не судится: он не метка внутри фигуры, а
+     * пометка на ней — за ним следит `черта не ложится поперёк круга`.
+     */
+    private fun looksLikeSystemControl(pieces: List<MarkInk>): Boolean {
+        if (pieces.isEmpty() || isStrokeAcross(pieces)) return false
+        val cells = inkCells(pieces)
+        return isCentred(cells) && isMirrored(cells)
+    }
+
+    /** Один прямой отрезок — это штрих, а не метка. */
+    private fun isStrokeAcross(pieces: List<MarkInk>): Boolean {
+        val only = pieces.singleOrNull() as? MarkInk.Line ?: return false
+        return only.points.size == 4
+    }
+
+    /**
+     * Растр чернил: поле 24 × 24 нарезано на [CELLS] столбцов и строк, ячейка попадает
+     * в множество, если её центр покрыт краской. Центры симметричны относительно 12,
+     * поэтому зеркало отображает ячейку в ячейку, а не в промежуток между ними.
+     */
+    private fun inkCells(pieces: List<MarkInk>): Set<Int> {
+        val cells = HashSet<Int>()
+        for (i in 0 until CELLS) {
+            for (j in 0 until CELLS) {
+                if (pieces.any { covers(it, at(i), at(j)) }) cells += i * CELLS + j
+            }
+        }
+        assertTrue(cells.isNotEmpty(), "метка без единой закрашенной ячейки — мерить нечего")
+        return cells
+    }
+
+    /** Центр краски дальше половины единицы от центра фигуры — метка уже смещена. */
+    private fun isCentred(cells: Set<Int>): Boolean {
+        val x = cells.sumOf { at(it / CELLS) } / cells.size
+        val y = cells.sumOf { at(it % CELLS) } / cells.size
+        return hypot(x - GLYPH_CENTRE, y - GLYPH_CENTRE) <= OFF_CENTRE
+    }
+
+    /**
+     * Зеркальна по обеим осям. С допуском в сотую долю краски: измеренная симметрия — это
+     * про фигуру, а не про то, легла ли крайняя ячейка растра по ту или эту сторону.
+     */
+    private fun isMirrored(cells: Set<Int>): Boolean {
+        val mirrored = listOf(
+            cells.map { (CELLS - 1 - it / CELLS) * CELLS + it % CELLS }.toSet(),
+            cells.map { (it / CELLS) * CELLS + (CELLS - 1 - it % CELLS) }.toSet(),
+        )
+        return mirrored.all { (it - cells).size + (cells - it).size <= cells.size * MIRROR_SLACK }
+    }
+
+    /** Центр ячейки растра в системе 24 × 24. */
+    private fun at(index: Int): Double = (index + 0.5) * GLYPH_FIELD / CELLS
+
+    private fun covers(piece: MarkInk, x: Double, y: Double): Boolean = when (piece) {
+        is MarkInk.Dot -> hypot(x - piece.x, y - piece.y) <= piece.radius
+
+        is MarkInk.Line -> (0 until piece.points.size - 2 step 2).any { i ->
+            distanceToSegment(
+                x, y,
+                piece.points[i].toDouble(), piece.points[i + 1].toDouble(),
+                piece.points[i + 2].toDouble(), piece.points[i + 3].toDouble(),
+            ) <= GLYPH_STROKE / 2
+        }
+
+        is MarkInk.Arc -> {
+            val away = hypot(x - piece.cx, y - piece.cy)
+            val angle = (Math.toDegrees(atan2(y - piece.cy, x - piece.cx)) + 360.0) % 360.0
+            val from = (piece.fromDegrees.toDouble() + 360.0) % 360.0
+            val turned = (angle - from + 360.0) % 360.0
+            abs(away - piece.radius) <= GLYPH_STROKE / 2 && turned <= piece.sweepDegrees
+        }
+    }
+
+    private fun distanceToSegment(x: Double, y: Double, x1: Double, y1: Double, x2: Double, y2: Double): Double {
+        val dx = x2 - x1
+        val dy = y2 - y1
+        val length = dx * dx + dy * dy
+        val t = if (length == 0.0) 0.0 else (((x - x1) * dx + (y - y1) * dy) / length).coerceIn(0.0, 1.0)
+        return hypot(x - (x1 + t * dx), y - (y1 + t * dy))
+    }
+
     // ── Где знаку роли можно появляться ──────────────────────────────────────────
 
     /**
@@ -261,5 +439,14 @@ class RoleGlyphTest {
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
+
+        /** Растр знака: 96 ячеек на 24 единицы — четверть единицы, шестая доля обводки. */
+        const val CELLS = 96
+
+        /** Насколько центр краски должен отойти от центра фигуры, чтобы это было смещение. */
+        const val OFF_CENTRE = 0.5
+
+        /** Допуск симметрии — сотая доля краски. */
+        const val MIRROR_SLACK = 0.01
     }
 }

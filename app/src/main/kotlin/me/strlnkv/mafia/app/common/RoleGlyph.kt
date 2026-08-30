@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
@@ -41,16 +42,20 @@ enum class Mark {
     /** Примитив залит — базовая роль фракции: мирный, мафия, маньяк. */
     NONE,
 
-    /** Точка в центре — смотрит. Шериф, дон. */
+    /**
+     * Точка в центре — смотрит. Шериф, дон. Единственная метка, оставленная в центре: её
+     * носят двое, и совпадение с выбранной радиокнопкой снимается цветом — фракционные знаки
+     * всегда цветные, а системных значков приложение не рисует вовсе (§5).
+     */
     DOT,
 
-    /** Три точки — видит больше: ясновидящий называет точную роль. */
+    /** Три точки треугольником — видит больше: ясновидящий называет точную роль. */
     THREE_DOTS,
 
-    /** Крест — лечит. */
+    /** Крест выше и левее центра — лечит. */
     CROSS,
 
-    /** Шеврон — закрывает собой. */
+    /** Шеврон вверх — закрывает собой. */
     CHEVRON,
 
     /** Дуга сверху — щит днём, у красных. */
@@ -62,8 +67,8 @@ enum class Mark {
     /** Черта: один выстрел у красных, щит днём у чёрных. */
     BAR,
 
-    /** Две черты — два голоса. */
-    TWO_BARS,
+    /** Две точки ниже оси — два голоса. */
+    TWO_DOTS,
 
     /** Перечёркнуто — снимает чужую заявку. */
     SLASH,
@@ -111,7 +116,7 @@ fun roleMark(role: Role): RoleMark {
         Passive.SHOWS_AS_BLACK -> RoleMark(primitive, Mark.DISGUISE, Primitive.DIAMOND)
         Passive.IMMUNE_TO_BLOCK -> RoleMark(primitive, Mark.DASHED)
         Passive.SURVIVES_FIRST_ATTACK -> RoleMark(primitive, Mark.RING)
-        Passive.DOUBLE_VOTE -> RoleMark(primitive, Mark.TWO_BARS)
+        Passive.DOUBLE_VOTE -> RoleMark(primitive, Mark.TWO_DOTS)
         Passive.NONE -> RoleMark(primitive, markOf(role))
     }
 }
@@ -176,15 +181,109 @@ fun RoleGlyph(role: Role, modifier: Modifier = Modifier, size: Dp = 20.dp) {
 }
 
 /**
+ * Чернила модификатора — данными, а не вызовами рисования. Отдельный тип, потому что
+ * положение метки **меряется**, а не осматривается: пятое столкновение с системным значком
+ * нашлось счётом центра метки относительно центра фигуры, и такой счёт возможен только над
+ * числами. Вызовы `DrawScope` посчитать нельзя, поэтому геометрия живёт здесь, а
+ * [drawRoleMark] её лишь выводит на холст.
+ *
+ * Система координат — 24 × 24, как в §07 макетов; центр фигуры — [GLYPH_CENTRE].
+ */
+internal sealed interface MarkInk {
+
+    /** Залитый кружок. */
+    data class Dot(val x: Float, val y: Float, val radius: Float) : MarkInk
+
+    /** Ломаная в обводке [GLYPH_STROKE]: x, y, x, y… */
+    data class Line(val points: List<Float>) : MarkInk {
+        constructor(vararg points: Float) : this(points.toList())
+    }
+
+    /** Дуга окружности в той же обводке; углы — как у `drawArc`, ноль справа, вниз положительно. */
+    data class Arc(
+        val cx: Float,
+        val cy: Float,
+        val radius: Float,
+        val fromDegrees: Float,
+        val sweepDegrees: Float,
+    ) : MarkInk
+}
+
+/** Сторона поля знака в системе §07. */
+internal const val GLYPH_FIELD = 24f
+
+/** Центр фигуры: и по x, и по y. */
+internal const val GLYPH_CENTRE = GLYPH_FIELD / 2f
+
+/** Толщина обводки — одна на контур примитива и на все метки. */
+internal const val GLYPH_STROKE = 1.5f
+
+/** Половина диагонали примитива в системе 24 × 24 — из §07 макетов. */
+internal const val RADIUS = 10.4f
+
+/**
+ * **Модификатор смещён от центра либо асимметричен** (§5). Центрированная симметричная метка
+ * внутри круга — это всегда какой-нибудь системный контрол: крест по центру `add_circle`,
+ * две вертикальные черты «пауза», шеврон вниз `expand_circle_down`, три точки в ряд
+ * `more_horiz`. Знак доктора стоит в списке ролей рядом с «Завести роль», и «плюс в кружке»
+ * там читается как «добавить эту роль»; знак ясновидящего живёт на карточке, которую держит
+ * игрок, и «ещё» обещает меню, которого нет.
+ *
+ * Пусто у тех модификаторов, которые метки не рисуют вовсе, а меняют сам примитив: второй
+ * контур, пунктир, вложенная фигура. Правило про центр им нечего нарушать — оно про метку
+ * внутри фигуры, а не про фигуру.
+ */
+internal fun markInk(mark: RoleMark): List<MarkInk> = when (mark.mark) {
+    Mark.NONE, Mark.RING, Mark.DASHED, Mark.DISGUISE -> emptyList()
+
+    Mark.DOT -> listOf(MarkInk.Dot(GLYPH_CENTRE, GLYPH_CENTRE, 3.3f))
+
+    // Треугольником, а не в ряд: три точки в ряд — `more_horiz`, универсальное «ещё».
+    Mark.THREE_DOTS -> listOf(
+        MarkInk.Dot(12f, 7.8f, 1.7f),
+        MarkInk.Dot(8.4f, 14f, 1.7f),
+        MarkInk.Dot(15.6f, 14f, 1.7f),
+    )
+
+    // Вверх-влево и короче: крест по центру — `add_circle`.
+    Mark.CROSS -> listOf(
+        MarkInk.Line(9.4f, 6.6f, 9.4f, 13.4f),
+        MarkInk.Line(6f, 10f, 12.8f, 10f),
+    )
+
+    // Вверх, а не вниз: шеврон вниз — `expand_circle_down`.
+    Mark.CHEVRON -> listOf(MarkInk.Line(7.2f, 15.4f, 12f, 10.6f, 16.8f, 15.4f))
+
+    Mark.ARC -> listOf(MarkInk.Arc(12f, 13.4f, 5.4f, fromDegrees = 180f, sweepDegrees = 180f))
+
+    // Две точки ниже оси, а не две вертикальные черты: те — кнопка «пауза».
+    Mark.TWO_DOTS -> listOf(
+        MarkInk.Dot(9.2f, 14.2f, 2.1f),
+        MarkInk.Dot(14.8f, 14.2f, 2.1f),
+    )
+
+    // Черта у красных стоит вертикально, у чёрных — поперёк: вертикаль в ромбе упёрлась бы
+    // в его вершины, а поперечная в круге спорила бы с дугой заступника — и была бы
+    // `remove_circle` вдобавок.
+    Mark.BAR -> if (mark.primitive == Primitive.DIAMOND) {
+        listOf(MarkInk.Line(6.5f, 12f, 17.5f, 12f))
+    } else {
+        listOf(MarkInk.Line(12f, 6.5f, 12f, 17.5f))
+    }
+
+    Mark.SLASH -> listOf(MarkInk.Line(5.2f, 18.8f, 18.8f, 5.2f))
+}
+
+/**
  * Геометрия — из §07 макетов, в системе координат 24 × 24, отмасштабированной под размер.
  * Числа не округляются «по месту»: примитивы обязаны выглядеть одинаково весомо, а вес
  * фигуры на малом размере целиком держится на этих десятых.
  */
 private fun DrawScope.drawRoleMark(mark: RoleMark, ink: Color, shell: Color?) {
-    val unit = size.minDimension / 24f
+    val unit = size.minDimension / GLYPH_FIELD
     fun u(value: Float) = value * unit
-    val center = Offset(u(12f), u(12f))
-    val stroke = Stroke(width = u(1.5f), cap = StrokeCap.Round)
+    val center = Offset(u(GLYPH_CENTRE), u(GLYPH_CENTRE))
+    val stroke = Stroke(width = u(GLYPH_STROKE), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     fun outline(primitive: Primitive, radius: Float, style: Stroke, color: Color) =
         drawPrimitive(primitive, center, u(radius), style, color)
@@ -204,74 +303,45 @@ private fun DrawScope.drawRoleMark(mark: RoleMark, ink: Color, shell: Color?) {
     }
 
     val shellStroke = if (mark.mark == Mark.DASHED) {
-        Stroke(width = u(1.5f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(u(3.2f), u(2.6f))))
+        Stroke(width = u(GLYPH_STROKE), pathEffect = PathEffect.dashPathEffect(floatArrayOf(u(3.2f), u(2.6f))))
     } else {
         stroke
     }
     outline(mark.primitive, RADIUS, shellStroke, ink)
 
-    when (mark.mark) {
-        Mark.NONE, Mark.DASHED, Mark.DISGUISE -> Unit
+    // Второй контур — не метка внутри фигуры, а сама фигура ещё раз, поэтому он и не в [markInk].
+    if (mark.mark == Mark.RING) outline(mark.primitive, 5f, stroke, ink)
 
-        Mark.DOT -> drawCircle(color = ink, radius = u(3.3f), center = center)
+    for (piece in markInk(mark)) when (piece) {
+        is MarkInk.Dot ->
+            drawCircle(color = ink, radius = u(piece.radius), center = Offset(u(piece.x), u(piece.y)))
 
-        Mark.THREE_DOTS -> for (x in listOf(7.4f, 12f, 16.6f)) {
-            drawCircle(color = ink, radius = u(1.5f), center = Offset(u(x), center.y))
-        }
-
-        Mark.CROSS -> {
-            drawLine(ink, Offset(u(12f), u(7f)), Offset(u(12f), u(17f)), stroke.width, StrokeCap.Round)
-            drawLine(ink, Offset(u(7f), u(12f)), Offset(u(17f), u(12f)), stroke.width, StrokeCap.Round)
-        }
-
-        Mark.CHEVRON -> drawPath(
+        is MarkInk.Line -> drawPath(
             path = Path().apply {
-                moveTo(u(7.2f), u(10.4f))
-                lineTo(u(12f), u(15.2f))
-                lineTo(u(16.8f), u(10.4f))
+                moveTo(u(piece.points[0]), u(piece.points[1]))
+                for (i in 2 until piece.points.size step 2) lineTo(u(piece.points[i]), u(piece.points[i + 1]))
             },
             color = ink,
             style = stroke,
         )
 
-        Mark.ARC -> drawArc(
+        is MarkInk.Arc -> drawArc(
             color = ink,
-            startAngle = 180f,
-            sweepAngle = 180f,
+            startAngle = piece.fromDegrees,
+            sweepAngle = piece.sweepDegrees,
             useCenter = false,
-            topLeft = Offset(u(6.6f), u(8f)),
-            size = Size(u(10.8f), u(10.8f)),
+            topLeft = Offset(u(piece.cx - piece.radius), u(piece.cy - piece.radius)),
+            size = Size(u(piece.radius * 2f), u(piece.radius * 2f)),
             style = stroke,
-        )
-
-        Mark.RING -> outline(mark.primitive, 5f, stroke, ink)
-
-        // Черта у красных стоит вертикально, у чёрных — поперёк: вертикаль в ромбе упёрлась
-        // бы в его вершины, а поперечная в круге спорила бы с дугой заступника.
-        Mark.BAR -> if (mark.primitive == Primitive.DIAMOND) {
-            drawLine(ink, Offset(u(6.5f), u(12f)), Offset(u(17.5f), u(12f)), stroke.width, StrokeCap.Round)
-        } else {
-            drawLine(ink, Offset(u(12f), u(6.5f)), Offset(u(12f), u(17.5f)), stroke.width, StrokeCap.Round)
-        }
-
-        Mark.TWO_BARS -> for (x in listOf(9.6f, 14.4f)) {
-            drawLine(ink, Offset(u(x), u(7f)), Offset(u(x), u(17f)), stroke.width, StrokeCap.Round)
-        }
-
-        Mark.SLASH -> drawLine(
-            ink,
-            Offset(u(5.2f), u(18.8f)),
-            Offset(u(18.8f), u(5.2f)),
-            stroke.width,
-            StrokeCap.Round,
         )
     }
 }
 
 /**
- * Один примитив, один радиус. Ромб рисуется путём, а не повёрнутым квадратом: квадрат со
- * стороной в диаметр после поворота на 45° вылезает за свои границы на 41 % и делает чёрных
- * заметно крупнее красных — то есть врёт про важность там, где силуэт и есть сообщение.
+ * Один примитив, один радиус. **Ромб задаётся диагоналями, а не поворотом квадрата** (§5):
+ * `M4 0 8 4 4 8 0 4Z` в рамке 8 × 8 — вписан ровно, как окружность рядом. Квадрат со стороной
+ * в диаметр после поворота на 45° вылезает за свои границы на 41 % (это ровно √2 − 1) и делает
+ * чёрных заметно крупнее красных — то есть врёт про важность там, где силуэт и есть сообщение.
  *
  * Отсюда же берёт свои три силуэта [FactionGlyph]: восьмидиповый значок фракции на плитке
  * и знак роли обязаны быть одной фигурой в двух размерах, а не двумя похожими.
@@ -311,6 +381,3 @@ internal fun DrawScope.drawPrimitive(
         }
     }
 }
-
-/** Половина диагонали примитива в системе 24 × 24 — из §07 макетов. */
-private const val RADIUS = 10.4f
