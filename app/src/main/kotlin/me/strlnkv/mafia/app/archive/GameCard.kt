@@ -1,10 +1,12 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.Section
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.over.SeatFate
 import me.strlnkv.mafia.app.over.seatFates
+import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.PlayerState
@@ -58,13 +60,17 @@ data class GameCard(
  * образом, что `Game.from`; ловит это вью-модель, для которой нечитаемая запись
  * не исключение, а состояние строки.
  */
-fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome): GameCard {
+fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPlayer> = emptyList()): GameCard {
     val game = Game.from(events)
     val table = events.filterIsInstance<GameEvent.TableSet>().first()
     val catalog = RoleCatalog.of(table.roles)
     val players = game.state.players
+    // Имена берутся из рассадки той же записи, а вторая форма — из карточек клуба:
+    // партия читается как записана, но человека, которого ведущий с тех пор переименовал
+    // или отправил в отставку, карточка всё равно назовёт по имени, а не номером.
+    val names = SeatNames.of(table.seats, club)
 
-    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog) }
+    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog, names) }
     val ended = outcome as? ArchiveOutcome.Ended
 
     return GameCard(
@@ -90,6 +96,7 @@ private fun phaseOf(
     config: TableConfig,
     players: List<PlayerState>,
     catalog: RoleCatalog,
+    names: SeatNames,
 ): CardPhase? = when (event) {
 
     is GameEvent.TableSet -> CardPhase(
@@ -112,12 +119,12 @@ private fun phaseOf(
                         // её ни подало. Три строки «Мафия стреляет в место 5» сказали бы
                         // о трёх выстрелах, которых не было.
                         event.actions
-                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog) }
+                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
                             .distinct(),
                     ),
                 )
             }
-            addAll(buildSections(event.outcome, event.actions, players, catalog))
+            addAll(buildSections(event.outcome, event.actions, players, catalog, names))
         },
         gone = event.outcome.deaths.map { it.seat },
     )
@@ -128,7 +135,7 @@ private fun phaseOf(
             add(
                 Section(
                     "Голосование",
-                    roundLines(event.rounds) + raiseAllLines(event.raiseAllAnswer),
+                    roundLines(event.rounds, names) + raiseAllLines(event.raiseAllAnswer),
                 ),
             )
             add(
@@ -137,7 +144,10 @@ private fun phaseOf(
                     if (event.eliminated.isEmpty()) {
                         listOf("Никого не увели")
                     } else {
-                        event.eliminated.map { "Изгнан ${named(it, players)}" }
+                        // «Увели», а не «Изгнан 6 — Лена»: имя вместо номера (§9г), и глагол
+                        // тот же, что в соседней строке «Никого не увели», — а заодно без рода,
+                        // которого строка не знает.
+                        event.eliminated.map { "Увели ${names.accusative(it)}" }
                     },
                 ),
             )
@@ -153,7 +163,7 @@ private fun phaseOf(
     is GameEvent.VoteSkipped -> CardPhase(
         title = "День ${event.day}",
         sections = buildList {
-            if (event.rounds.isNotEmpty()) add(Section("Голосование", roundLines(event.rounds)))
+            if (event.rounds.isNotEmpty()) add(Section("Голосование", roundLines(event.rounds, names)))
             add(Section("Город отказался голосовать", listOf("за отказ — ${votesText(event.votesFor)}")))
         },
     )
@@ -162,7 +172,7 @@ private fun phaseOf(
         title = "День ${event.day}",
         lines = listOf(
             if (event.day == 1 && config.firstDayNoVote) {
-                "первый день без голосования — так собран стол"
+                "первый день без голосования: так собран стол"
             } else {
                 "голосования не было"
             },
@@ -174,7 +184,7 @@ private fun phaseOf(
             RemovalReason.HOST_DECISION -> "Снят ведущим"
             RemovalReason.LEFT_TABLE -> "Ушёл со стола"
         },
-        lines = listOf(named(event.seat, players)),
+        lines = listOf(names.nominative(event.seat)),
         gone = listOf(event.seat),
     )
 
@@ -183,17 +193,14 @@ private fun phaseOf(
     is GameEvent.GameFinished -> CardPhase(title = "Конец партии")
 }
 
-private fun named(seat: SeatNo, players: List<PlayerState>): String =
-    "${seat.value} — ${players.firstOrNull { it.seat == seat }?.name.orEmpty()}"
-
 /**
  * Круги голосования как они шли. В первом круге `candidates` пуст — так движок записывает
  * «выставлены все», — и порядок тогда берётся по номерам мест, за которые голосовали.
  * Кандидат без единого голоса печатается нулём: он стоял, и это часть расклада.
  */
-private fun roundLines(rounds: List<VoteRound>): List<String> = rounds.mapIndexed { index, round ->
+private fun roundLines(rounds: List<VoteRound>, names: SeatNames): List<String> = rounds.mapIndexed { index, round ->
     val standing = round.candidates.ifEmpty { round.votes.keys.sortedBy { it.value } }
-    val counts = standing.joinToString(", ") { seat -> "место ${seat.value} — ${votesText(round.votes[seat] ?: 0)}" }
+    val counts = standing.joinToString(", ") { seat -> "${names.nominative(seat)} — ${votesText(round.votes[seat] ?: 0)}" }
     "круг ${index + 1}: " + counts.ifEmpty { "рук не подняли" }
 }
 

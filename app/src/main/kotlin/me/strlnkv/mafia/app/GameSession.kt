@@ -11,6 +11,7 @@ import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.NightPlanner
 import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.VoteRound
 import me.strlnkv.mafia.engine.VoteStep
@@ -39,6 +40,14 @@ class GameSession(
      * `RemovalReason`, который живёт только в событии, и номера ночей вместе с ним.
      */
     val events: List<GameEvent> get() = game.events
+
+    /**
+     * Рассадка, с которой партия начиналась. `PlayerState` несёт только имя, а связь места
+     * с карточкой клуба (`playerId`) живёт в событии `TableSet` — и нужна она затем, чтобы
+     * экраны называли игрока второй формой имени, правленной руками (см. `SeatNames`).
+     */
+    val seats: List<Seat>
+        get() = game.events.filterIsInstance<GameEvent.TableSet>().firstOrNull()?.seats.orEmpty()
 
     suspend fun commitNight(actions: List<NightAction>): NightOutcome =
         record { game.commitNight(actions) }

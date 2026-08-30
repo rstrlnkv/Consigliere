@@ -464,8 +464,8 @@ class NightViewModelTest {
         while (!played.finished) played.next()
         assertEquals(NightPrompt.Done, played.prompt, "мастер пройден — ночь полна заявок")
 
-        val empty = nightCopy(NightPrompt.Empty, catalog)
-        val done = nightCopy(NightPrompt.Done, catalog)
+        val empty = nightCopy(NightPrompt.Empty, catalog, me.strlnkv.mafia.app.common.SeatNames.NONE)
+        val done = nightCopy(NightPrompt.Done, catalog, me.strlnkv.mafia.app.common.SeatNames.NONE)
 
         assertEquals("Действий этой ночью нет", empty.who, "пустая ночь названа своим именем")
         assertNotEquals(empty.who, done.who, "пройденный мастер не отрицает собранные заявки")

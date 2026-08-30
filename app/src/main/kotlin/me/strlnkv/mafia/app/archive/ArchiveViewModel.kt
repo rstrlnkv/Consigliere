@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.data.ArchivedGame
+import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEnding
@@ -128,14 +129,18 @@ class ArchiveViewModel(
      *
      * Итог берётся из строки списка, а не считается заново: она его уже знает, и второй
      * вывод той же причины разошёлся бы с первым ровно тогда, когда правило поправят.
+     *
+     * [club] — весь клуб: он даёт карточке вторую форму имени, ту, что ведущий правил руками.
+     * Пустой список — карточка назовёт игроков именами из рассадки, а склонит их правилом;
+     * репозиторий модель ради этого не заводит, потому что клуб на экране архива уже читают.
      */
-    suspend fun open(entry: ArchiveEntry): GameCard? = try {
+    suspend fun open(entry: ArchiveEntry, club: List<ClubPlayer> = emptyList()): GameCard? = try {
         val events = archive.loadEvents(entry.id)
         if (events == null) {
             _state.value = _state.value.copy(error = "Партия не найдена в архиве")
             null
         } else {
-            gameCard(events, entry.outcome)
+            gameCard(events, entry.outcome, club)
         }
     } catch (broken: IllegalArgumentException) {
         _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")

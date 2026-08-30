@@ -61,7 +61,7 @@ fun RoleListScreen(
 
         LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
             if (state.custom.isNotEmpty()) {
-                item { SectionTitle("Ваши роли") }
+                item { SectionTitle("Твои роли") }
                 items(state.custom, key = { it.id.value }) { role ->
                     RoleRow(
                         role = role,
@@ -144,8 +144,8 @@ private fun RoleRow(
         // она не играет, и починка — одно поле в форме.
         if (idle) {
             ReasonLine(
-                "Служебное имя «${role.id.value}» занято встроенной ролью — за стол эта роль " +
-                    "не попадёт. Откройте её и дайте другое.",
+                "Служебное имя «${role.id.value}» занято встроенной ролью: за стол эта роль " +
+                    "не попадёт. Открой её и дай другое.",
             )
         }
     }

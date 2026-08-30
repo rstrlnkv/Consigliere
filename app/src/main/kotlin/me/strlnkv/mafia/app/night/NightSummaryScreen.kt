@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 import me.strlnkv.mafia.app.theme.MafiaSpring
@@ -51,12 +52,13 @@ fun NightSummaryScreen(
     outcome: NightOutcome,
     actions: List<NightAction>,
     players: List<PlayerState>,
+    names: SeatNames,
     catalog: RoleCatalog,
     onCancel: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sections = remember(outcome, actions, players) { buildSections(outcome, actions, players, catalog) }
+    val sections = remember(outcome, actions, players, names) { buildSections(outcome, actions, players, catalog, names) }
 
     Column(modifier = modifier.fillMaxSize()) {
         RolesOpenBand()
@@ -75,7 +77,7 @@ fun NightSummaryScreen(
 
             Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-                    Text("отменить сведение ночи $night", style = MafiaType.label)
+                    Text("отменить сведение", style = MafiaType.label)
                 }
                 Spacer(Modifier.width(12.dp))
                 Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) { Text("Дальше") }

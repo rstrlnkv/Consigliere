@@ -133,7 +133,7 @@ data class RoleDraft(
      */
     val problem: String? get() = when {
         name.isBlank() -> "Роль без названия ведущему не назвать"
-        id.isBlank() -> "Служебное имя пустое — по нему роль узнают в библиотеке"
+        id.isBlank() -> "Служебное имя пустое: по нему роль узнают в библиотеке"
         else -> RoleValidator.validate(toRole()).firstOrNull()?.let(::wordFor)
     }
 
@@ -198,11 +198,11 @@ fun priorityOf(action: ActionKind): Int = when (action) {
  * называется тем, что она значит за столом.
  */
 fun consequenceOf(action: ActionKind): String = when (action) {
-    ActionKind.BLOCK -> "Сработает первой — раньше проверок, защит и выстрелов"
+    ActionKind.BLOCK -> "Сработает первой: раньше проверок, защит и выстрелов"
     ActionKind.CHECK -> "Сработает после блокировок, до защит и выстрелов"
     ActionKind.PROTECT_NIGHT -> "Сработает после проверок, до выстрелов"
     ActionKind.PROTECT_VOTE -> "Ночью не сработает вовсе: заявку читает голосование следующего дня"
-    ActionKind.ATTACK -> "Сработает последним — после блокировок, проверок и защит"
+    ActionKind.ATTACK -> "Сработает последним: после блокировок, проверок и защит"
 }
 
 private val CYRILLIC = mapOf(

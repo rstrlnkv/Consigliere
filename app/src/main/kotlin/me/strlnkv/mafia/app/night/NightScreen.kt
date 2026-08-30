@@ -43,6 +43,7 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.PinnedSlot
 import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
@@ -84,8 +85,8 @@ import me.strlnkv.mafia.engine.SeatNo
  *
  * **Отмена голосования — здесь, и это не «отмена ночи».** Ведущий узнаёт об ошибке
  * в подсчёте через минуту после того, как ушёл в ночь, и он в этот момент стоит на первом
- * шаге мастера. Строка [undoVoteDay] называет день, а не ночь, и возвращает партию в него;
- * «отменить сведение ночи N» живёт на разборе и снимает совсем другое событие. Кнопка стоит
+ * шаге мастера. Строка стоит, только пока [undoVoteDay] есть, и возвращает партию в тот день;
+ * «отменить сведение» живёт на разборе и снимает совсем другое событие. Кнопка стоит
  * в шапке, а не в нижнем ряду: там «Дальше», и промах по ней в темноте стоил бы дня.
  *
  * Возврат на шаг назад живёт в том же нижнем ряду, что и «Дальше», и по той же причине:
@@ -99,6 +100,7 @@ fun NightScreen(
     wakeStack: List<WakeItem>,
     hasCheckStep: Boolean,
     players: List<PlayerState>,
+    names: SeatNames,
     catalog: RoleCatalog,
     canGoBack: Boolean,
     /** День, голосование которого ещё можно снять, — или `null`, когда снимать нечего. */
@@ -112,7 +114,7 @@ fun NightScreen(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = nightCopy(prompt, catalog)
+    val copy = nightCopy(prompt, catalog, names)
     val columns = phaseColumns(wakeStack)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -126,7 +128,7 @@ fun NightScreen(
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val rows = slotRows(measurer, density)
-        // Строка «отменить голосование дня N» снимается с экрана **до** расчёта, а не
+        // Строка «отменить голосование» снимается с экрана **до** расчёта, а не
         // вычитается потом у одной сетки: иначе на низком экране лестница и строка
         // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
         // на сетку молча. Внутри ночи величина не меняется — до «Закончить ночь» партия
@@ -202,7 +204,7 @@ fun NightScreen(
 
             if (reserveAnswer) {
                 if (showAnswer) {
-                    AnswerSlot(prompt = prompt as NightPrompt.Individual, catalog = catalog)
+                    AnswerSlot(prompt = prompt as NightPrompt.Individual, catalog = catalog, names = names)
                 } else {
                     Spacer(Modifier.height(NightRhythm.ANSWER_SLOT))
                 }
@@ -323,12 +325,14 @@ private fun Header(
         // «Дальше», и палец идёт туда вслепую весь мастер. Она же и не исчезает между
         // шагами — до «Закончить ночь» партия не меняется, и снять голосование можно
         // с любого шага ночи; появляющаяся и пропадающая кнопка двигала бы шапку.
-        // Размер S — тот же, что у «отменить сведение ночи» на разборе (§4), и слово
-        // «день» в ней сказано ровно затем, чтобы эти две отмены нельзя было спутать.
+        // Размер S — тот же, что у «отменить сведение» на разборе (§4). Номер дня из подписи
+        // убран по §9г — его говорит шапка экрана, — и две отмены разводит теперь имя события:
+        // здесь снимают голосование, там сведение ночи. Слова разные, экраны разные, и на
+        // каждом из них стоит ровно одна из двух.
         if (undoVoteDay != null) {
             Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
             MafiaOutlinedButton(
-                text = "отменить голосование дня $undoVoteDay",
+                text = "отменить голосование",
                 onClick = onUndoVote,
                 size = MafiaButtonSize.S,
                 modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
@@ -431,7 +435,7 @@ private fun QuestionSlot(copy: NightCopy, slot: Dp) {
  * вещь, на которую он среагирует.
  */
 @Composable
-private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog) {
+private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog, names: SeatNames) {
     val colors = LocalMafiaColors.current
     val revealed = prompt.checkResult
 
@@ -447,7 +451,9 @@ private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog) {
     ) {
         if (revealed != null && prompt.chosen != null) {
             Text(
-                text = "${prompt.roleName} проверил место ${prompt.chosen.value}".uppercase(),
+                // §9г: проверенного называют именем, а не координатой — «Шериф проверил
+                // Глеба». Номер сетка и так показывает выбранной плиткой.
+                text = "${prompt.roleName} проверил ${names.accusative(prompt.chosen)}".uppercase(),
                 style = MafiaType.micro.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.16.em),
                 color = colors.textDim,
                 maxLines = 1,
@@ -551,7 +557,7 @@ internal data class NightCopy(
  * действий правда не было, во второй ведущий только что ввёл заявки, доска их показывает,
  * и они ждут «Закончить ночь».
  */
-internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
+internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, names: SeatNames): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
         who = "Действий этой ночью нет",
@@ -589,8 +595,9 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
             who = prompt.roleName,
             action = actionLabel(action, singular = true),
             actionTail = buildString {
-                append("место ")
-                append(prompt.actorSeat.value)
+                // Кто именно из носителей роли встал сейчас — имя, а не номер (§9г):
+                // где он сидит, сетка под репликой показывает подсвеченной плиткой.
+                append(names.nominative(prompt.actorSeat))
                 if (prompt.total > 1) {
                     append(" · ")
                     append(prompt.position)

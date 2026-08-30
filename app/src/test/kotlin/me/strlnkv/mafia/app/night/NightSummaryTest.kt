@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Death
 import me.strlnkv.mafia.engine.DeathCause
@@ -8,6 +9,7 @@ import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +20,10 @@ import kotlin.test.assertTrue
  * коллективный выстрел получал имя одного из стрелявших — того, кого движок выбрал
  * тайбрейком, — и стол слышал номер места, которого никто не называл. Стрелявшего
  * теперь определяет способность из заявок: фракция названа фракцией, одиночка — ролью.
+ *
+ * По §9г из строки ушёл и номер погибшего: его называют именем, а «Погиб игрок 6 — Лена»
+ * называло человека дважды. Поэтому номеров в строке разбора теперь не бывает вовсе —
+ * ни у стрелявшего, ни у погибшего, — и проверка ловит любой из них.
  */
 class NightSummaryTest {
 
@@ -35,11 +41,15 @@ class NightSummaryTest {
         voteProtected = emptySet(),
     )
 
+    /** Имена стола по его же игрокам: карточек клуба у выдуманного стола нет. */
+    private fun namesOf(players: List<PlayerState>) =
+        SeatNames.of(players.map { Seat(it.seat, it.name) })
+
     private fun deathLine(
         outcome: NightOutcome,
         actions: List<NightAction>,
         players: List<PlayerState>,
-    ): String = buildSections(outcome, actions, players, catalog)
+    ): String = buildSections(outcome, actions, players, catalog, namesOf(players))
         .first { it.title == "Погибшие" }
         .lines
         .single()
@@ -65,10 +75,12 @@ class NightSummaryTest {
         val line = deathLine(quietOutcome(listOf(Death(SeatNo(5), DeathCause.NIGHT_ATTACK))), actions, players)
 
         assertTrue(line.contains("Мафия"), "стрелял коллективный шаг — его и надо назвать: $line")
+        assertTrue(line.startsWith("Дима"), "погибшего называют именем, а не номером (§9г): $line")
         assertEquals(
-            listOf("5"),
+            emptyList(),
             numbersIn(line),
-            "в строке допустим только номер погибшего: стрелявших было трое, называть одного нечестно — $line",
+            "номеров в строке нет вовсе: стрелявших было трое, называть одного нечестно, " +
+                "а погибшего назвали именем — $line",
         )
     }
 
@@ -85,7 +97,8 @@ class NightSummaryTest {
         val line = deathLine(quietOutcome(listOf(death)), actions, players)
 
         assertTrue(line.contains("Маньяк"), "одиночного убийцу разбор называет ролью: $line")
-        assertEquals(listOf("2"), numbersIn(line), "в строке допустим только номер погибшего: $line")
+        assertTrue(line.startsWith("Боря"), "погибшего называют именем: $line")
+        assertEquals(emptyList(), numbersIn(line), "номера места в строке разбора не бывает: $line")
     }
 
     /**
@@ -107,6 +120,7 @@ class NightSummaryTest {
         )
 
         assertTrue(line.contains("Шериф (стреляет)"), "стрелявшего надо назвать ролью: $line")
-        assertEquals(listOf("2"), numbersIn(line), "номер в строке только у погибшего: $line")
+        assertTrue(line.startsWith("Боря"), "погибшего называют именем: $line")
+        assertEquals(emptyList(), numbersIn(line), "номера места в строке разбора не бывает: $line")
     }
 }

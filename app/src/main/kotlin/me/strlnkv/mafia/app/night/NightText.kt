@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.RevealedInfo
@@ -8,7 +9,7 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Русские подписи для ночи в одном месте — доска, мастер и разбор берут отсюда,
- * чтобы «Мафия стреляет» на шаге и «Мафия стреляет в место 6» на доске не разъехались
+ * чтобы «Мафия стреляет» на шаге и «Мафия стреляет в Лену» на доске не разъехались
  * в двух независимо написанных строках.
  */
 
@@ -54,11 +55,11 @@ fun actionLabel(action: ActionKind, singular: Boolean): String {
 }
 
 /** Та же реплика с целью — строка коллективной заявки на доске. */
-fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo): String {
+fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: SeatNames): String {
     val phrase = if (factionActorIsSingular(faction)) {
-        actionPhraseWithTargetSingular(action, target)
+        actionPhraseWithTargetSingular(action, target, names)
     } else {
-        actionPhraseWithTargetPlural(action, target)
+        actionPhraseWithTargetPlural(action, target, names)
     }
     return "${factionActorNoun(faction)} $phrase"
 }
@@ -96,22 +97,43 @@ fun actionVerbSingular(action: ActionKind): String = when (action) {
     ActionKind.PROTECT_VOTE -> "прикрывает"
 }
 
-/** Строка заявки на доске, множественное число — коллективный шаг с целью. */
-fun actionPhraseWithTargetPlural(action: ActionKind, target: SeatNo): String = when (action) {
-    ActionKind.ATTACK -> "стреляют в место ${target.value}"
-    ActionKind.CHECK -> "проверяют место ${target.value}"
-    ActionKind.BLOCK -> "идут к месту ${target.value}"
-    ActionKind.PROTECT_NIGHT -> "защищают место ${target.value}"
-    ActionKind.PROTECT_VOTE -> "прикрывают место ${target.value}"
+/**
+ * Строка заявки на доске, множественное число — коллективный шаг с целью.
+ *
+ * Цель называется именем, а номер остаётся только там, где имени нет (§9г). Имя стоит
+ * в винительном падеже, потому что четыре глагола из пяти им управляют.
+ *
+ * Пятый — `BLOCK`, и он единственный, кому пришлось сменить слово. «Идёт к месту 3» с именем
+ * становится «идёт к Глебу», а это дательный падеж; третьей формы имени у игрока нет,
+ * и вывести её на месте значит выдумать. Заявка говорит «блокирует» — тем самым словом,
+ * которым приложение называет эту способность в списке ролей.
+ *
+ * Реплика шага и вопрос ведущему при этом остались в прежнем «идёт»: они произносятся вслух
+ * за столом, где «Путана идёт» — то, как эту роль зовут, и цели в себе не несут вовсе,
+ * то есть падежа не требуют. Расходятся здесь не слова про одно и то же, а разговор
+ * с игроком и запись для ведущего.
+ */
+fun actionPhraseWithTargetPlural(action: ActionKind, target: SeatNo, names: SeatNames): String {
+    val whom = names.accusative(target)
+    return when (action) {
+        ActionKind.ATTACK -> "стреляют в $whom"
+        ActionKind.CHECK -> "проверяют $whom"
+        ActionKind.BLOCK -> "блокируют $whom"
+        ActionKind.PROTECT_NIGHT -> "защищают $whom"
+        ActionKind.PROTECT_VOTE -> "прикрывают $whom"
+    }
 }
 
 /** То же самое, единственное число — шаг `SOLO` с целью. */
-fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo): String = when (action) {
-    ActionKind.ATTACK -> "стреляет в место ${target.value}"
-    ActionKind.CHECK -> "проверяет место ${target.value}"
-    ActionKind.BLOCK -> "идёт к месту ${target.value}"
-    ActionKind.PROTECT_NIGHT -> "защищает место ${target.value}"
-    ActionKind.PROTECT_VOTE -> "прикрывает место ${target.value}"
+fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: SeatNames): String {
+    val whom = names.accusative(target)
+    return when (action) {
+        ActionKind.ATTACK -> "стреляет в $whom"
+        ActionKind.CHECK -> "проверяет $whom"
+        ActionKind.BLOCK -> "блокирует $whom"
+        ActionKind.PROTECT_NIGHT -> "защищает $whom"
+        ActionKind.PROTECT_VOTE -> "прикрывает $whom"
+    }
 }
 
 /**

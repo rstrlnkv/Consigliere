@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -66,6 +67,7 @@ fun VoteScreen(
     day: Int,
     ui: VoteUiState,
     players: List<PlayerState>,
+    names: SeatNames,
     onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
     onFinishRound: () -> Unit,
     onAnswerRaiseAll: (Boolean) -> Unit,
@@ -104,13 +106,12 @@ fun VoteScreen(
 
             when {
                 ui.finished -> Outcome(
-                    day = day,
                     ui = ui,
-                    players = players,
+                    names = names,
                     onCancel = onCancel,
                     onContinue = onContinue,
                 )
-                ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, players = players, onAnswer = onAnswerRaiseAll)
+                ui.awaitingRaiseAll -> RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
                 else -> Round(
                     ui = ui,
                     players = players,
@@ -132,6 +133,7 @@ fun VoteScreen(
                 candidate = candidate,
                 ui = ui,
                 players = players,
+                names = names,
                 onCancel = { picking = null },
                 onConfirm = { voters ->
                     onSetVoters(candidate, voters)
@@ -225,7 +227,7 @@ private fun ColumnScope.Round(
             onClick = onAskSkip,
             modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
         ) {
-            Text("Город отказывается голосовать")
+            Text("Не голосовать")
         }
     }
 }
@@ -306,6 +308,7 @@ private fun VoterPicker(
     candidate: SeatNo,
     ui: VoteUiState,
     players: List<PlayerState>,
+    names: SeatNames,
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
@@ -324,7 +327,7 @@ private fun VoterPicker(
             .padding(24.dp),
     ) {
         Text(
-            text = "Кто голосует за ${seatWithName(candidate, players)}",
+            text = "Кто голосует за ${names.accusative(candidate)}",
             style = MafiaType.cue,
             color = LocalMafiaColors.current.text,
         )
@@ -372,13 +375,13 @@ private fun VoterPicker(
 @Composable
 private fun ColumnScope.RaiseAllQuestion(
     ui: VoteUiState,
-    players: List<PlayerState>,
+    names: SeatNames,
     onAnswer: (Boolean) -> Unit,
 ) {
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
         Text(text = "Равенство второй раз", style = MafiaType.cue, color = LocalMafiaColors.current.text)
         Text(
-            text = "Город поднимает всех: " + ui.raiseAllCandidates.joinToString(" и ") { seatWithName(it, players) } + "?",
+            text = "Город поднимает всех: " + ui.raiseAllCandidates.joinToString(" и ") { names.accusative(it) } + "?",
             style = MafiaType.question,
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 12.dp),
@@ -405,22 +408,21 @@ private fun ColumnScope.RaiseAllQuestion(
  */
 @Composable
 private fun ColumnScope.Outcome(
-    day: Int,
     ui: VoteUiState,
-    players: List<PlayerState>,
+    names: SeatNames,
     onCancel: () -> Unit,
     onContinue: () -> Unit,
 ) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = outcomeTitle(outcome, ui.leaders, players), style = MafiaType.result, color = LocalMafiaColors.current.text)
+        Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
         outcomeAside(outcome, ui.alive.size)?.let { aside ->
             Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
     Row(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-            Text("отменить голосование дня $day", style = MafiaType.label)
+            Text("отменить голосование", style = MafiaType.label)
         }
         Spacer(Modifier.width(12.dp))
         Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) {
@@ -436,24 +438,24 @@ private fun ColumnScope.Outcome(
  * список изгнанных, и без лидеров круга сказать было бы нечего, кроме общего
  * «никто не уходит», — а это уже другая фраза, чужая.
  */
-internal fun outcomeTitle(outcome: VoteOutcome, leaders: List<SeatNo>, players: List<PlayerState>): String =
+internal fun outcomeTitle(outcome: VoteOutcome, leaders: List<SeatNo>, names: SeatNames): String =
     when (outcome) {
         is VoteOutcome.Skipped -> "Город отказался голосовать"
-        is VoteOutcome.Decided -> decidedTitle(outcome.step, leaders, players)
+        is VoteOutcome.Decided -> decidedTitle(outcome.step, leaders, names)
     }
 
-private fun decidedTitle(result: VoteStep.Decided, leaders: List<SeatNo>, players: List<PlayerState>): String =
+private fun decidedTitle(result: VoteStep.Decided, leaders: List<SeatNo>, names: SeatNames): String =
     when (result.reason) {
         VoteEnd.ELIMINATED -> {
-            val who = result.eliminated.joinToString(" и ") { seatWithName(it, players) }
+            val who = result.eliminated.joinToString(" и ") { names.nominative(it) }
             if (result.eliminated.size == 1) "Уходит $who" else "Уходят $who"
         }
         VoteEnd.NOBODY_VOTED -> "Рук не поднял никто"
         VoteEnd.TIE_UNRESOLVED -> "Равенство второй раз, город не поднимает"
-        VoteEnd.PROTECTED -> {
-            val who = leaders.joinToString(" и ") { seatWithName(it, players) }
-            if (leaders.size == 1) "$who прикрыт" else "$who прикрыты"
-        }
+        // «Под защитой», а не «$who прикрыт»: с именем вместо номера род стал виден,
+        // и «Лена прикрыт» читалось бы ошибкой. Оборот без рода и без числа заодно
+        // избавил строку от второй ветки на двоих прикрытых.
+        VoteEnd.PROTECTED -> "Под защитой: " + leaders.joinToString(" и ") { names.nominative(it) }
     }
 
 /** Правда экрана и правда вслух расходятся только у защиты — и экран об этом предупреждает. */
@@ -467,7 +469,4 @@ internal fun outcomeAside(outcome: VoteOutcome, alive: Int): String? = when (out
     }
 }
 
-private fun seatWithName(seat: SeatNo, players: List<PlayerState>): String {
-    val name = players.firstOrNull { it.seat == seat }?.name.orEmpty()
-    return if (name.isBlank()) seat.value.toString() else "${seat.value} — $name"
-}
+

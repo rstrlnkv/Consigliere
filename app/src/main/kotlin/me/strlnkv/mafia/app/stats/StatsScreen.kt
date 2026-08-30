@@ -74,7 +74,7 @@ fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
 
             state.table.isEmpty() -> EmptyNote(
                 title = "В клубе пока нет игроков",
-                hint = "Статистика считается по игрокам клуба — заведите их на экране «Игроки».",
+                hint = "Статистика считается по игрокам клуба. Заведи их на экране «Игроки».",
             )
 
             state.counted == 0 -> EmptyNote(
