@@ -1,0 +1,862 @@
+<title>Пульт ведущего — фундамент</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --ground:#0E0D0C;
+  --raised:#161412;
+  --hairline:#2A2724;
+  --outline:#666059;
+  --bone:#E8E2D6;
+  --dim:#9A938A;
+  --inert:#5E5852;
+  --red:#FF7A5C;
+  --black:#3FA9C9;
+  --neutral:#F2D98C;
+  --amber:#D98E2B;
+
+  --sans:"Golos Text","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  --rail:224px;
+  --col:min(860px,100%);
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;} *{animation:none !important;transition:none !important;}}
+
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--bone);
+  font-family:var(--sans);
+  font-size:17px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── страница ───────────────────────────────────────── */
+.page{
+  display:grid;
+  grid-template-columns:var(--rail) minmax(0,1fr);
+  gap:48px;
+  max-width:1180px;
+  margin:0 auto;
+  padding:0 28px 160px;
+}
+
+/* ── жёлоб: стопка реплик как навигация ─────────────── */
+.rail{
+  position:sticky;
+  top:0;
+  align-self:start;
+  height:100vh;
+  padding:64px 0 40px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  overflow-y:auto;
+}
+.rail .rail-head{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--inert);
+  margin-bottom:18px;
+  padding-left:14px;
+}
+.cue{
+  display:block;
+  text-decoration:none;
+  color:var(--dim);
+  opacity:.42;
+  font-size:12px;
+  font-weight:500;
+  letter-spacing:.02em;
+  padding:7px 0 7px 14px;
+  border-left:1px solid transparent;
+  transition:opacity .12s linear,color .12s linear;
+}
+.cue:hover{opacity:.8;}
+.cue.on{
+  opacity:1;
+  color:var(--bone);
+  border-left-color:var(--bone);
+}
+.cue .n{
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--inert);
+  margin-right:9px;
+}
+.cue.on .n{color:var(--bone);}
+.cue:focus-visible{outline:2px solid var(--bone);outline-offset:2px;opacity:1;}
+
+/* ── шапка ──────────────────────────────────────────── */
+header.top{
+  padding:96px 0 0;
+  max-width:var(--col);
+}
+h1{
+  font-size:clamp(38px,5vw,56px);
+  line-height:1.04;
+  font-weight:600;
+  letter-spacing:-.02em;
+  margin:0 0 20px;
+  text-wrap:balance;
+}
+.standfirst{
+  font-size:19px;
+  line-height:1.6;
+  color:var(--dim);
+  max-width:62ch;
+  margin:0 0 28px;
+}
+.meta{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--inert);
+  display:flex;
+  flex-wrap:wrap;
+  gap:22px;
+  padding-top:22px;
+  border-top:1px solid var(--hairline);
+}
+
+/* ── секции ─────────────────────────────────────────── */
+section{
+  max-width:var(--col);
+  padding-top:104px;
+  scroll-margin-top:40px;
+}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;}
+.sec-num{
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--inert);
+  letter-spacing:.08em;
+}
+h2{
+  font-size:29px;
+  line-height:1.2;
+  font-weight:600;
+  letter-spacing:-.01em;
+  margin:0;
+}
+.lede{
+  color:var(--dim);
+  max-width:64ch;
+  margin:14px 0 34px;
+}
+h3{
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--dim);
+  margin:46px 0 16px;
+  padding-bottom:9px;
+  border-bottom:1px solid var(--hairline);
+}
+p{max-width:64ch;}
+p.note{color:var(--dim);font-size:15px;line-height:1.6;}
+strong{font-weight:600;color:var(--bone);}
+code{font-family:var(--mono);font-size:.88em;color:var(--neutral);}
+a.inline{color:var(--bone);text-decoration-color:var(--outline);text-underline-offset:3px;}
+
+/* ── таблицы ────────────────────────────────────────── */
+.tw{overflow-x:auto;margin:0 0 8px;}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px;}
+th{
+  text-align:left;
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--inert);
+  padding:0 16px 9px 0;
+  border-bottom:1px solid var(--hairline);
+  white-space:nowrap;
+}
+td{
+  padding:11px 16px 11px 0;
+  border-bottom:1px solid var(--hairline);
+  vertical-align:top;
+  color:var(--dim);
+}
+td.k{color:var(--bone);font-family:var(--mono);font-size:13px;white-space:nowrap;}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--bone);}
+tr:last-child td{border-bottom:none;}
+
+/* ── цветовые плашки ────────────────────────────────── */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-bottom:12px;}
+.sw{border:1px solid var(--hairline);padding:0;}
+.sw .chip{height:56px;}
+.sw .info{padding:10px 11px 12px;}
+.sw .nm{font-size:12px;font-weight:600;letter-spacing:.01em;}
+.sw .hex{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px;}
+.sw .ct{font-family:var(--mono);font-size:10px;color:var(--inert);margin-top:5px;letter-spacing:.04em;}
+
+/* ── типографика ────────────────────────────────────── */
+.spec{
+  display:grid;
+  grid-template-columns:104px minmax(0,1fr);
+  gap:22px;
+  align-items:baseline;
+  padding:17px 0;
+  border-bottom:1px solid var(--hairline);
+}
+.spec .tag{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--inert);
+  letter-spacing:.04em;
+  line-height:1.5;
+  padding-top:4px;
+}
+.spec .tag b{display:block;color:var(--dim);font-weight:500;}
+.t-cue{font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.01em;}
+.t-result{font-size:44px;line-height:46px;font-weight:600;letter-spacing:-.015em;}
+.t-seat{font-family:var(--mono);font-size:28px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums;}
+.t-count{font-family:var(--mono);font-size:22px;line-height:22px;font-weight:500;font-variant-numeric:tabular-nums;}
+.t-question{font-size:20px;line-height:26px;font-weight:400;color:var(--dim);}
+.t-body{font-size:17px;line-height:24px;font-weight:400;}
+.t-seatname{font-size:13px;line-height:16px;font-weight:500;}
+.t-label{font-size:13px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--dim);}
+.t-micro{font-size:11px;line-height:14px;font-weight:500;color:var(--inert);}
+
+/* ── формы ──────────────────────────────────────────── */
+.shapes{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;}
+.shape{text-align:center;}
+.shape .box{
+  width:76px;height:76px;
+  border:1px solid var(--outline);
+  background:var(--raised);
+}
+.shape .cap{font-family:var(--mono);font-size:10px;color:var(--inert);margin-top:7px;letter-spacing:.04em;}
+.shape .cap b{display:block;color:var(--dim);font-weight:500;font-size:11px;}
+
+/* ── кнопки ─────────────────────────────────────────── */
+.btnrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:14px;}
+.btn{
+  font-family:var(--sans);
+  font-weight:600;
+  border:none;
+  background:var(--bone);
+  color:var(--ground);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:border-radius .09s cubic-bezier(.2,0,0,1);
+}
+.btn:active{border-radius:var(--sq) !important;}
+.btn:focus-visible{outline:2px solid var(--bone);outline-offset:3px;}
+.btn.out{background:transparent;color:var(--bone);border:1px solid var(--outline);font-weight:500;}
+.btn.xs{height:32px;border-radius:16px;--sq:12px;padding:0 12px;font-size:14px;}
+.btn.s {height:40px;border-radius:20px;--sq:12px;padding:0 16px;font-size:14px;}
+.btn.m {height:56px;border-radius:28px;--sq:16px;padding:0 24px;font-size:16px;}
+.btn.l {height:96px;border-radius:48px;--sq:28px;padding:0 48px;font-size:24px;}
+.btn.xl{height:136px;border-radius:68px;--sq:28px;padding:0 64px;font-size:32px;}
+.btncap{font-family:var(--mono);font-size:10px;color:var(--inert);letter-spacing:.06em;text-align:center;margin-top:8px;}
+.bwrap{display:flex;flex-direction:column;align-items:center;}
+
+/* ── знаки фракций ──────────────────────────────────── */
+.marks{display:flex;flex-wrap:wrap;gap:34px;margin-bottom:8px;}
+.mark{display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+.mark .row{display:flex;align-items:flex-end;gap:14px;height:44px;}
+.mark .nm{font-size:13px;font-weight:600;}
+.mark .desc{font-family:var(--mono);font-size:10px;color:var(--inert);letter-spacing:.05em;}
+.glyphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px;margin-bottom:10px;}
+.glyph{border:1px solid var(--hairline);padding:14px 13px 13px;}
+.glyph .gn{font-size:13px;font-weight:600;margin-top:11px;}
+.glyph .gw{font-size:11px;line-height:15px;color:var(--inert);margin-top:3px;}
+
+/* ── плитка места ───────────────────────────────────── */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px;}
+.tilebox{display:flex;flex-direction:column;gap:9px;}
+.tile{
+  position:relative;
+  width:100%;
+  aspect-ratio:72/80;
+  border-radius:16px;
+  border:1px solid var(--outline);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  overflow:hidden;
+}
+.tile .sn{font-family:var(--mono);font-size:28px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums;}
+.tile .nm{font-size:13px;line-height:16px;font-weight:500;color:var(--dim);}
+.tile .fm{position:absolute;top:6px;left:6px;}
+.tile.sel{background:var(--bone);border-color:var(--bone);}
+.tile.sel .sn{color:var(--ground);}
+.tile.sel .nm{color:var(--ground);opacity:.66;}
+.tile.dead{border-color:transparent;}
+.tile.dead .sn,.tile.dead .nm{color:var(--inert);}
+.tile.dead::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to bottom right,transparent calc(50% - .5px),rgba(94,88,82,.4) calc(50% - .5px),rgba(94,88,82,.4) calc(50% + .5px),transparent calc(50% + .5px));
+}
+.tile .actor{position:absolute;left:0;right:0;bottom:0;height:2px;}
+.tilecap{font-family:var(--mono);font-size:10px;color:var(--inert);line-height:1.5;letter-spacing:.03em;}
+.tilecap b{display:block;color:var(--dim);font-weight:500;font-size:11px;letter-spacing:0;}
+
+/* ── врезка ─────────────────────────────────────────── */
+.callout{
+  border-left:2px solid var(--outline);
+  padding:2px 0 2px 20px;
+  margin:26px 0;
+  max-width:64ch;
+}
+.callout .h{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--inert);
+  margin-bottom:8px;
+}
+.callout p{margin:0;font-size:16px;line-height:1.6;color:var(--dim);}
+.callout.amber{border-left-color:var(--amber);}
+.callout.amber .h{color:var(--amber);}
+
+ul.plain{max-width:64ch;color:var(--dim);padding-left:20px;margin:14px 0;}
+ul.plain li{margin-bottom:9px;}
+ul.plain li::marker{color:var(--inert);}
+
+.footer{
+  max-width:var(--col);
+  margin-top:120px;
+  padding-top:26px;
+  border-top:1px solid var(--hairline);
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.06em;
+  color:var(--inert);
+}
+
+@media (max-width:900px){
+  .page{grid-template-columns:1fr;gap:0;padding:0 20px 100px;}
+  .rail{display:none;}
+  header.top{padding-top:56px;}
+  section{padding-top:76px;}
+}
+</style>
+
+<div class="page">
+
+<nav class="rail" aria-label="Разделы">
+  <div class="rail-head">Порядок</div>
+  <a class="cue" href="#svet"><span class="n">01</span>Свет</a>
+  <a class="cue" href="#cvet"><span class="n">02</span>Цвет</a>
+  <a class="cue" href="#roli"><span class="n">03</span>Роли M3</a>
+  <a class="cue" href="#shrift"><span class="n">04</span>Шрифт</a>
+  <a class="cue" href="#formy"><span class="n">05</span>Формы</a>
+  <a class="cue" href="#knopki"><span class="n">06</span>Кнопки</a>
+  <a class="cue" href="#znaki"><span class="n">07</span>Знаки</a>
+  <a class="cue" href="#plitka"><span class="n">08</span>Плитка места</a>
+  <a class="cue" href="#dvizhenie"><span class="n">09</span>Движение</a>
+  <a class="cue" href="#otvergnuto"><span class="n">10</span>Отвергнуто</a>
+</nav>
+
+<main>
+
+<header class="top">
+  <h1>Приглушённый Expressive</h1>
+  <p class="standfirst">Material 3 Expressive для инструмента, которым пользуются в темноте. Экспрессия уходит в форму и размер — они не светятся. Тональная высота, ripple и пружины по позиции выброшены: в этой комнате каждый лишний фотон подсвечивает лицо ведущего.</p>
+  <div class="meta">
+    <span>Фундамент · 30.08.2026</span>
+    <span>Основание — визуальное направление §2–5</span>
+    <span>Compose M3 1.4 · Expressive</span>
+  </div>
+</header>
+
+<!-- 01 ───────────────────────────────────────────────── -->
+<section id="svet">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Свет и есть акцент</h2></div>
+  <p class="lede">У приложения нет фирменного цвета. Есть костяной свет на тёплом угле — и то, что светится, и есть то, что сейчас важно. Один акцент на всё приложение, и он же несёт смысл «выбрано».</p>
+
+  <p>M3E ждёт цветной <code>primary</code>: заливка, tonal container, вторичные роли. Здесь <code>primary</code> — <strong>костяной&nbsp;#E8E2D6</strong>. Причина не эстетическая: заливка главной кнопки и заливка выбранной плитки должны быть одним и тем же событием, иначе ведущий учит два языка вместо одного. Инверсия плитки и заливка кнопки «Дальше» — буквально одна краска.</p>
+
+  <div class="callout">
+    <div class="h">Правило заливки</div>
+    <p>Сплошную светлую заливку получают ровно две вещи: <strong>выбранная плитка</strong> и <strong>главная кнопка шага</strong>. Больше нигде и никогда. Всё остальное — контур, волосяная линия и воздух.</p>
+  </div>
+
+  <p class="note">Побочный эффект в пользу: три фракционных цвета остаются единственными хроматическими пятнами на экране, и им не с чем конкурировать. Фиолетовый M3-primary по умолчанию съел бы половину этой различимости.</p>
+</section>
+
+<!-- 02 ───────────────────────────────────────────────── -->
+<section id="cvet">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Палитра</h2></div>
+  <p class="lede">Двенадцать значений, все тёплые. Серых в буквальном смысле нет: у каждого нейтрала сдвиг в оранжевое, потому что сине-белое в комнате со свечами читается как маяк.</p>
+
+  <h3>Поверхности и текст</h3>
+  <div class="swatches">
+    <div class="sw"><div class="chip" style="background:#0E0D0C;border-bottom:1px solid #2A2724"></div><div class="info"><div class="nm">ground</div><div class="hex">#0E0D0C</div><div class="ct">основа всего</div></div></div>
+    <div class="sw"><div class="chip" style="background:#161412"></div><div class="info"><div class="nm">raised</div><div class="hex">#161412</div><div class="ct">только шторка и доска</div></div></div>
+    <div class="sw"><div class="chip" style="background:#2A2724"></div><div class="info"><div class="nm">hairline</div><div class="hex">#2A2724</div><div class="ct">1.3:1 · разделители</div></div></div>
+    <div class="sw"><div class="chip" style="background:#666059"></div><div class="info"><div class="nm">outline</div><div class="hex">#666059</div><div class="ct">3.1:1 · WCAG 1.4.11</div></div></div>
+    <div class="sw"><div class="chip" style="background:#E8E2D6"></div><div class="info"><div class="nm">text</div><div class="hex">#E8E2D6</div><div class="ct">15.1:1 · костяной</div></div></div>
+    <div class="sw"><div class="chip" style="background:#9A938A"></div><div class="info"><div class="nm">textDim</div><div class="hex">#9A938A</div><div class="ct">6.4:1 · вторые строки</div></div></div>
+    <div class="sw"><div class="chip" style="background:#5E5852"></div><div class="info"><div class="nm">textInert</div><div class="hex">#5E5852</div><div class="ct">2.8:1 · мёртвое</div></div></div>
+    <div class="sw"><div class="chip" style="background:#000000;border:1px solid #2A2724"></div><div class="info"><div class="nm">shield</div><div class="hex">#000000</div><div class="ct">только ширма</div></div></div>
+  </div>
+
+  <h3>Фракции и предупреждение</h3>
+  <div class="swatches">
+    <div class="sw"><div class="chip" style="background:#FF7A5C"></div><div class="info"><div class="nm">factionRed</div><div class="hex">#FF7A5C</div><div class="ct">7.5:1 · круг</div></div></div>
+    <div class="sw"><div class="chip" style="background:#3FA9C9"></div><div class="info"><div class="nm">factionBlack</div><div class="hex">#3FA9C9</div><div class="ct">7.1:1 · ромб</div></div></div>
+    <div class="sw"><div class="chip" style="background:#F2D98C"></div><div class="info"><div class="nm">factionNeutral</div><div class="hex">#F2D98C</div><div class="ct">14:1 · треугольник</div></div></div>
+    <div class="sw"><div class="chip" style="background:#D98E2B"></div><div class="info"><div class="nm">warn</div><div class="hex">#D98E2B</div><div class="ct">полоса «роли открыты»</div></div></div>
+  </div>
+
+  <div class="callout amber">
+    <div class="h">Янтарный — не цвет ошибки</div>
+    <p><code>warn</code> живёт заливкой полосы и штрихом в настройке стола. Текст ошибки цвета не получает никогда: по §11 продуктовой спеки невозможный выбор просто не нажимается, а блокирующая причина — обычный текст под мёртвой кнопкой. Мёртвый путь вперёд громче красной строки.</p>
+  </div>
+
+  <p class="note">Фракции разведены по сине-жёлтой оси, которую сохраняют все распространённые формы ЦАЗ. Красный против зелёного был бы ловушкой; её тут нет. Но цвет — подкрепление, а сообщение несёт силуэт: см. раздел 07.</p>
+</section>
+
+<!-- 03 ───────────────────────────────────────────────── -->
+<section id="roli">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Раскладка по ролям M3</h2></div>
+  <p class="lede">Так двенадцать значений садятся в <code>darkColorScheme</code>. Ключевой ход — плоские <code>surface*</code>: девять уровней тональной высоты M3 схлопнуты в один, кроме двух самых верхних.</p>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>Роль M3</th><th>Значение</th><th>Почему так</th></tr></thead>
+    <tbody>
+      <tr><td class="k">primary</td><td class="num">#E8E2D6</td><td>Свет как акцент. Заливка главной кнопки</td></tr>
+      <tr><td class="k">onPrimary</td><td class="num">#0E0D0C</td><td>Инверсия — та же краска, что у выбранной плитки</td></tr>
+      <tr><td class="k">primaryContainer</td><td class="num">#2A2724</td><td>Тихая заливка чипов и счётчиков</td></tr>
+      <tr><td class="k">onPrimaryContainer</td><td class="num">#E8E2D6</td><td>—</td></tr>
+      <tr><td class="k">secondary</td><td class="num">#9A938A</td><td>Вторичные контролы</td></tr>
+      <tr><td class="k">secondaryContainer</td><td class="num">#221F1C</td><td>Выделенная строка списка</td></tr>
+      <tr><td class="k">tertiary</td><td class="num">#D98E2B</td><td>Янтарь. Только полоса «роли открыты»</td></tr>
+      <tr><td class="k">onTertiary</td><td class="num">#0E0D0C</td><td>—</td></tr>
+      <tr><td class="k">error</td><td class="num">#D98E2B</td><td>Тот же янтарь. Красный занят фракцией</td></tr>
+      <tr><td class="k">errorContainer</td><td class="num">#241A0D</td><td>Только настройка стола</td></tr>
+      <tr><td class="k">background</td><td class="num">#0E0D0C</td><td>—</td></tr>
+      <tr><td class="k">surface</td><td class="num">#0E0D0C</td><td>Равна фону</td></tr>
+      <tr><td class="k">surfaceDim</td><td class="num">#0E0D0C</td><td>Схлопнута</td></tr>
+      <tr><td class="k">surfaceBright</td><td class="num">#0E0D0C</td><td>Схлопнута</td></tr>
+      <tr><td class="k">surfaceContainerLowest</td><td class="num">#0E0D0C</td><td>Схлопнута</td></tr>
+      <tr><td class="k">surfaceContainerLow</td><td class="num">#0E0D0C</td><td>Схлопнута</td></tr>
+      <tr><td class="k">surfaceContainer</td><td class="num">#0E0D0C</td><td>Схлопнута</td></tr>
+      <tr><td class="k">surfaceContainerHigh</td><td class="num">#161412</td><td><strong>Единственная ступень.</strong> Шторка и доска</td></tr>
+      <tr><td class="k">surfaceContainerHighest</td><td class="num">#161412</td><td>То же значение</td></tr>
+      <tr><td class="k">onSurface</td><td class="num">#E8E2D6</td><td>—</td></tr>
+      <tr><td class="k">onSurfaceVariant</td><td class="num">#9A938A</td><td>Имена, вторые строки</td></tr>
+      <tr><td class="k">outline</td><td class="num">#666059</td><td>Границы плиток и контролов</td></tr>
+      <tr><td class="k">outlineVariant</td><td class="num">#2A2724</td><td>Разделители</td></tr>
+      <tr><td class="k">inverseSurface</td><td class="num">#E8E2D6</td><td>Выбранная плитка</td></tr>
+      <tr><td class="k">inverseOnSurface</td><td class="num">#0E0D0C</td><td>Цифра на выбранной плитке</td></tr>
+      <tr><td class="k">scrim</td><td class="num">#000000</td><td>Ширма</td></tr>
+      <tr><td class="k">surfaceTint</td><td class="num">#0E0D0C</td><td><strong>Гасит тональную высоту.</strong> Не Color.Transparent — иначе тень проступает</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <div class="h">Почему девять ступеней в одну</div>
+    <p>M3 выражает высоту осветлением поверхности. Ночной экран, честно собранный из карточки, верхней панели, нижней панели и диалога, — это четыре наложенных лужи серого и экран, светящийся на 40 % в лицо ведущему. В Figma это выглядит правильной иерархией. За столом это замечают все. Иерархию здесь делают волосяная линия, отступ и воздух.</p>
+  </div>
+
+  <p><strong>Dynamic color выключен.</strong> Material You взял бы обои пользователя и внёс бы в тёмную комнату случайный оттенок — с равной вероятностью сине-белый. Схема фиксирована, светлой темы не существует вовсе: <code>MafiaTheme</code> игнорирует <code>isSystemInDarkTheme()</code>.</p>
+
+  <p class="note">Три фракционных цвета в роли M3 не садятся — у Material нет слота для фракции. Они живут отдельным <code>MafiaColors</code> через <code>LocalMafiaColors</code>, рядом со схемой, а не внутри неё.</p>
+</section>
+
+<!-- 04 ───────────────────────────────────────────────── -->
+<section id="shrift">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Шрифт</h2></div>
+  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Девять ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
+
+  <div class="spec"><div class="tag"><b>cue</b>34 / 38<br>Golos 600</div><div class="t-cue">Чёрные стреляют</div></div>
+  <div class="spec"><div class="tag"><b>result</b>44 / 46<br>Golos 600</div><div class="t-result">Погибла Лена</div></div>
+  <div class="spec"><div class="tag"><b>seatNumber</b>28 / 28<br>Plex Mono 500</div><div class="t-seat">7</div></div>
+  <div class="spec"><div class="tag"><b>count</b>22 / 22<br>Plex Mono 500</div><div class="t-count">4</div></div>
+  <div class="spec"><div class="tag"><b>question</b>20 / 26<br>Golos 400</div><div class="t-question">Кого стреляют?</div></div>
+  <div class="spec"><div class="tag"><b>body</b>17 / 24<br>Golos 400</div><div class="t-body">Ночью погиб Глеб — место 7. Доктор прикрыл место 3.</div></div>
+  <div class="spec"><div class="tag"><b>seatName</b>13 / 16<br>Golos 500</div><div class="t-seatname">Глеб</div></div>
+  <div class="spec"><div class="tag"><b>label</b>13 / 16<br>Golos 500 · +2 %</div><div class="t-label">Доктор · место 3 · 1 из 2</div></div>
+  <div class="spec"><div class="tag"><b>micro</b>11 / 14<br>Golos 500</div><div class="t-micro">Ясновидящий</div></div>
+
+  <h3>Соответствие ролям M3 Expressive</h3>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Токен</th><th>Роль M3E</th><th>Отличие от умолчания</th></tr></thead>
+    <tbody>
+      <tr><td class="k">result</td><td>displaySmallEmphasized</td><td>44/46 вместо 36/44. Победитель, роль при раздаче, заголовок разбора</td></tr>
+      <tr><td class="k">cue</td><td>headlineMediumEmphasized</td><td>34/38, вес 600</td></tr>
+      <tr><td class="k">question</td><td>titleLarge</td><td>как есть</td></tr>
+      <tr><td class="k">body</td><td>bodyLarge</td><td>17/24 вместо 16/24</td></tr>
+      <tr><td class="k">seatName</td><td>labelMedium</td><td>13/16 вместо 12/16</td></tr>
+      <tr><td class="k">label</td><td>labelMediumEmphasized</td><td>трекинг +0.26 sp</td></tr>
+      <tr><td class="k">micro</td><td>labelSmall</td><td>как есть</td></tr>
+      <tr><td class="k">seatNumber, count</td><td>—</td><td>Своя пара. У M3 нет моноширинной роли</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="note">Emphasized-начертания M3E берутся весом переменного Golos Text (400 → 600), а не отдельным файлом. Обе гарнитуры под SIL и встраиваются: <code>golos_text_variable.ttf</code>, <code>ibm_plex_mono_medium.ttf</code>. Цифры мест и счёт голосов — <code>FontFeature "tnum"</code>, иначе колонки сетки поедут.</p>
+
+  <div class="callout">
+    <div class="h">Цифра места — 28 sp намеренно</div>
+    <p>При 420 dpi это ≈3.3 мм прописной, около 0.5° на вытянутой руке: нормально фовеально, на грани периферийно. И это правильно. Ведущий не <em>читает</em>, чтобы найти место, — он пользуется <em>позицией</em>. Цифра только подтверждает. Настоящая работа лежит в постоянстве позиции, а не в кегле.</p>
+  </div>
+</section>
+
+<!-- 05 ───────────────────────────────────────────────── -->
+<section id="formy">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Формы</h2></div>
+  <p class="lede">Первый из двух рычагов M3E, который берётся целиком: радиус скругления не светится. Здесь экспрессии позволено быть громкой.</p>
+
+  <div class="shapes">
+    <div class="shape"><div class="box" style="border-radius:0"></div><div class="cap"><b>none</b>0 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:4px"></div><div class="cap"><b>xs</b>4 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:8px"></div><div class="cap"><b>s</b>8 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:12px"></div><div class="cap"><b>m</b>12 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:16px"></div><div class="cap"><b>l</b>16 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:20px"></div><div class="cap"><b>l-inc</b>20 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:28px"></div><div class="cap"><b>xl</b>28 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:32px"></div><div class="cap"><b>xl-inc</b>32 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:48px"></div><div class="cap"><b>xxl</b>48 dp</div></div>
+    <div class="shape"><div class="box" style="border-radius:50%"></div><div class="cap"><b>full</b>—</div></div>
+  </div>
+
+  <h3>Назначение</h3>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Компонент</th><th>В покое</th><th>Нажато</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Плитка места</td><td class="num">16 dp</td><td class="num">16 dp — не морфит</td></tr>
+      <tr><td class="k">Кнопка L / XL</td><td class="num">48 / 68 dp</td><td class="num">28 dp</td></tr>
+      <tr><td class="k">Кнопка M</td><td class="num">28 dp</td><td class="num">16 dp</td></tr>
+      <tr><td class="k">Кнопка S / XS</td><td class="num">20 / 16 dp</td><td class="num">12 dp</td></tr>
+      <tr><td class="k">Карточка игрока клуба</td><td class="num">16 dp</td><td class="num">12 dp</td></tr>
+      <tr><td class="k">Лист, диалог</td><td class="num">28 dp</td><td>—</td></tr>
+      <tr><td class="k">Поле ввода</td><td class="num">12 dp</td><td>—</td></tr>
+      <tr><td class="k">Чип, счётчик роли</td><td class="num">full</td><td class="num">12 dp</td></tr>
+      <tr><td class="k">Карточка показа роли</td><td class="num">28 dp</td><td class="num">28 dp — не морфит</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <div class="h">Морфинг формы заменяет ripple</div>
+    <p>Умолчание M3 — расходящаяся волна 200–300 мс, расцветающая под пальцем на такт позже нажатия. Ровно то периферийное движение, от которого поворачиваются десять голов. Морфинг круглого в квадратное меняет форму, а не количество света: площадь падает, яркость не растёт. <code>LocalIndication</code> заменяется глобально на морф плюс тактильный отклик.</p>
+  </div>
+
+  <p><strong>Две вещи не морфят, и это принципиально.</strong> Плитка места — потому что §5 требует нулевого отклика на выбор, а морф это движение краёв. Карточка показа роли — потому что её нажимает игрок, и любая анимация там читается как задержка, за которую он успевает засомневаться, верно ли нажал.</p>
+</section>
+
+<!-- 06 ───────────────────────────────────────────────── -->
+<section id="knopki">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Кнопки</h2></div>
+  <p class="lede">Второй рычаг M3E, взятый целиком: шкала XS–XL. Размер не светится — светится заливка, а её получает одна кнопка на экран.</p>
+
+  <div class="btnrow">
+    <div class="bwrap"><button class="btn out xs">Отменить</button><div class="btncap">XS · 32</div></div>
+    <div class="bwrap"><button class="btn out s">Назад</button><div class="btncap">S · 40</div></div>
+    <div class="bwrap"><button class="btn out m">Настройка стола</button><div class="btncap">M · 56</div></div>
+  </div>
+  <div class="btnrow">
+    <div class="bwrap"><button class="btn l">Дальше</button><div class="btncap">L · 96</div></div>
+    <div class="bwrap"><button class="btn xl">Роль</button><div class="btncap">XL · 136</div></div>
+  </div>
+  <p class="note">Нажмите любую — форма морфит в квадратную. Это весь визуальный отклик, который есть.</p>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>Размер</th><th>Высота</th><th>Радиус</th><th>Паддинг</th><th>Кегль</th><th>Иконка</th><th>Где в приложении</th></tr></thead>
+    <tbody>
+      <tr><td class="k">XS</td><td class="num">32</td><td class="num">16 → 12</td><td class="num">12</td><td class="num">14</td><td class="num">20</td><td>Счётчики ролей ±, «отменить последний голос»</td></tr>
+      <tr><td class="k">S</td><td class="num">40</td><td class="num">20 → 12</td><td class="num">16</td><td class="num">14</td><td class="num">20</td><td>Назад в мастере, действия в строках списков</td></tr>
+      <tr><td class="k">M</td><td class="num">56</td><td class="num">28 → 16</td><td class="num">24</td><td class="num">16</td><td class="num">24</td><td><strong>Управление шагом в мастере ночи</strong>, «доска», «закончить ночь», «свести голоса», кнопки главного экрана</td></tr>
+      <tr><td class="k">L</td><td class="num">96</td><td class="num">48 → 28</td><td class="num">48</td><td class="num">24</td><td class="num">32</td><td>Одна кнопка во всём приложении: «новая партия» на главном экране</td></tr>
+      <tr><td class="k">XL</td><td class="num">136</td><td class="num">68 → 28</td><td class="num">64</td><td class="num">32</td><td class="num">40</td><td>Зона удержания на раздаче — вся карточка</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <div class="h">96 dp не пережили макет</div>
+    <p>Визуальное направление §3 требовало управления шагом высотой 96 dp, и кнопка M3E размера L — ровно 96. Совпадение красивое, но на нарисованном экране 96 dp съедают высоту, которая нужнее сетке мест: реплика 34 sp плюс подстрока плюс вопрос плюс четыре ряда плиток плюс слот ответа не помещаются рядом с ним на 360 × 780. <strong>Управление шагом опущено до M (56 dp).</strong> Слепое попадание держится не высотой: кнопка прижата к нижнему краю и занимает две трети ширины, а большой палец промахивается по горизонтали, не по вертикали. L остаётся ровно за одним действием — «новая партия» на главном экране, где света можно.</p>
+  </div>
+
+  <h3>Стили</h3>
+  <ul class="plain">
+    <li><strong>Filled</strong> — костяная заливка, тёмный текст. Одна на экран, всегда главное действие шага.</li>
+    <li><strong>Outlined</strong> — контур <code>outline</code>, костяной текст. Всё остальное. Умолчание приложения.</li>
+    <li><strong>Text</strong> — только «отмена» в диалогах и разрушающие действия в клубе.</li>
+    <li><strong>Tonal и Elevated не используются.</strong> Оба — заливки тональных поверхностей, то есть свет без сообщения.</li>
+    <li><strong>FAB — ровно один на всё приложение,</strong> в клубе игроков: размер M (56 dp), скругление 16, <code>shadowElevation = 0</code>. Тень выброшена, держится на заливке и форме. Клуб открывают при свете, раз за вечер, и добавление не должно занимать место постоянно. FAB Menu и floating toolbar не используются.</li>
+  </ul>
+
+  <p><strong>Мёртвая кнопка вместо ошибки.</strong> Недоступная кнопка — контур <code>hairline</code>, текст <code>textInert</code>, без заливки, не фокусируется. Причина под ней обычным текстом с левой линейкой. Ни красного, ни значка.</p>
+
+  <h3>Группы кнопок</h3>
+  <p class="note">Connected button group из M3E берётся в одном месте — переключатель «раздача / ночь / голосование» на доске. Сегменты соединены, выбранный морфит в более квадратный и получает заливку <code>primaryContainer</code>, а не <code>primary</code>: доска не место для второй самой яркой вещи на экране.</p>
+</section>
+
+<!-- 07 ───────────────────────────────────────────────── -->
+<section id="znaki">
+  <div class="sec-head"><span class="sec-num">07</span><h2>Знаки и иконки</h2></div>
+  <p class="lede">Три фракционных примитива — свои, рисуются кодом. Шестнадцать знаков ролей — те же примитивы с одним модификатором. Всё системное — Material Symbols Rounded, вес 300.</p>
+
+  <h3>Фракции</h3>
+  <div class="marks">
+    <div class="mark">
+      <div class="row">
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg>
+        <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg>
+        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg>
+      </div>
+      <div><div class="nm">Красные</div><div class="desc">круг · 8 / 16 / 28 dp</div></div>
+    </div>
+    <div class="mark">
+      <div class="row">
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
+        <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
+        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg>
+      </div>
+      <div><div class="nm">Чёрные</div><div class="desc">ромб · острые углы</div></div>
+    </div>
+    <div class="mark">
+      <div class="row">
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0.4 7.8 7.2H0.2Z" fill="#F2D98C"/></svg>
+        <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0.4 7.8 7.2H0.2Z" fill="#F2D98C"/></svg>
+        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0.4 7.8 7.2H0.2Z" fill="#F2D98C"/></svg>
+      </div>
+      <div><div class="nm">Нейтралы</div><div class="desc">треугольник · ярче обоих</div></div>
+    </div>
+  </div>
+  <p class="note">Круг, ромб и треугольник — максимально различимый набор примитивов на малом размере. Приложение переживёт и то, что ведущий сам окажется тем одним из двенадцати, и плохую матрицу под углом. На 8 dp знак рисуется без обводки и без сглаживания краёв сверх системного.</p>
+
+  <h3>Роли: примитив плюс один модификатор</h3>
+  <p>Шестнадцать самостоятельных силуэтов — шестнадцать вещей для заучивания и шестнадцать способов перепутаться в темноте. Поэтому знака роли как отдельной картинки нет: <strong>есть знак фракции и одна добавка к нему.</strong> Учится как три плюс правило. И работает в обе стороны: увидев незнакомый ромб с чертой, ведущий уже знает, что это кто-то чёрный, ещё не вспомнив, кто именно.</p>
+  <div class="glyphs">
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#FF7A5C"/></svg><div class="gn">Мирный</div><div class="gw">круг залит — база, без модификатора</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="12" r="3.3" fill="#FF7A5C"/></svg><div class="gn">Шериф</div><div class="gw">точка в центре — смотрит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12 7L12 17" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M7 12L17 12" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Доктор</div><div class="gw">крест</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M7.2 10.4 12 15.2 16.8 10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="gn">Телохранитель</div><div class="gw">шеврон — закрывает собой</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M6.6 13.4A5.4 5.4 0 0 1 17.4 13.4" fill="none" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Заступник</div><div class="gw">дуга сверху — щит днём</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="none" stroke="#FF7A5C" stroke-width="1.5"/></svg><div class="gn">Бессмертный</div><div class="gw">второй контур — второй слой</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="7.4" cy="12" r="1.5" fill="#FF7A5C"/><circle cx="12" cy="12" r="1.5" fill="#FF7A5C"/><circle cx="16.6" cy="12" r="1.5" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">три точки — видит больше</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12 6.5L12 17.5" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Стрелок</div><div class="gw">черта — один выстрел</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M9.6 7L9.6 17" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M14.4 7L14.4 17" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Мэр</div><div class="gw">две черты — два голоса</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="#3FA9C9"/></svg><div class="gn">Мафия</div><div class="gw">ромб залит — база</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><circle cx="12" cy="12" r="3.3" fill="#3FA9C9"/></svg><div class="gn">Дон</div><div class="gw">точка — тоже смотрит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M5.2 18.8L18.8 5.2" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Путана</div><div class="gw">перечёркнуто — снимает заявку</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M6.5 12L17.5 12" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Адвокат</div><div class="gw">черта — щит днём</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12 5.4 18.6 12 12 18.6 5.4 12Z" fill="#3FA9C9"/></svg><div class="gn">Крёстный</div><div class="gw">ромб внутри круга — чёрный в красной обёртке</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5" stroke-dasharray="3.2 2.6"/></svg><div class="gn">Тихушник</div><div class="gw">пунктир — блок его не берёт</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 22.3 20.4H1.7Z" fill="#F2D98C"/></svg><div class="gn">Маньяк</div><div class="gw">треугольник залит — единственный нейтрал</div></div>
+  </div>
+  <div class="callout">
+    <div class="h">Где знаки ролей появляются, а где нет</div>
+    <p>Только на трёх поверхностях: <strong>карточка показа роли</strong> при раздаче, <strong>доска</strong> и <strong>редактор ролей</strong>. Все три — либо в руках одного человека, либо после конца партии. <strong>На плитке места знака роли нет никогда,</strong> и это не забывчивость: плитка 72 dp читается через плечо соседа, а роль — ровно то содержимое, которое читать через плечо нельзя. Там знак остаётся фракционным, 8 dp, и точная роль достаётся долгим нажатием.</p>
+  </div>
+
+  <h3>Системные</h3>
+  <p>Material Symbols Rounded, <code>wght 300</code>, <code>opsz 24</code>, <code>FILL 0</code>. Rounded — потому что M3E округлён по всей системе; вес 300 вместо 400 — потому что каждый штрих это свет. Тринадцать штук, и список закрыт:</p>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Символ</th><th>Где</th></tr></thead>
+    <tbody>
+      <tr><td class="k">arrow_back</td><td>Возврат на всех экранах вне партии</td></tr>
+      <tr><td class="k">settings</td><td>Главный экран</td></tr>
+      <tr><td class="k">close</td><td>Диалоги, снятие показа роли</td></tr>
+      <tr><td class="k">add / remove</td><td>Счётчики ролей, добавление игрока</td></tr>
+      <tr><td class="k">drag_handle</td><td>Рассадка</td></tr>
+      <tr><td class="k">visibility_off</td><td>Вызов ширмы</td></tr>
+      <tr><td class="k">undo</td><td>Отмена последнего голоса, откат сведения ночи</td></tr>
+      <tr><td class="k">check</td><td>Переключатели, подтверждение в клубе</td></tr>
+      <tr><td class="k">chevron_right</td><td>Строки, ведущие вглубь</td></tr>
+      <tr><td class="k">more_vert</td><td>Меню игрока в клубе</td></tr>
+      <tr><td class="k">delete</td><td>Удаление игрока и своей роли</td></tr>
+      <tr><td class="k">warning</td><td>Только настройка стола, только янтарём</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">В строках разбора ночи иконок нет вовсе — там работают предложения. Знак роли и её название никогда не заменяют друг друга: знак опознаёт фракцию издалека, слово называет роль точно. Русские названия ролей коротки, и там, где помещается слово, ставится слово.</p>
+</section>
+
+<!-- 08 ───────────────────────────────────────────────── -->
+<section id="plitka">
+  <div class="sec-head"><span class="sec-num">08</span><h2>Плитка места</h2></div>
+  <p class="lede">Единственный компонент, который нельзя купить у Material. 72 × 80 dp, радиус 16, шесть состояний. Одна геометрия на раздачу, ночь и голосование — это и делает её выученной за первые десять минут первой партии.</p>
+
+  <div class="tiles">
+    <div class="tilebox">
+      <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><span class="sn">7</span><span class="nm">Глеб</span></div>
+      <div class="tilecap"><b>Живое</b>контур outline · цифра text</div>
+    </div>
+    <div class="tilebox">
+      <div class="tile sel"><span class="sn">7</span><span class="nm">Глеб</span></div>
+      <div class="tilecap"><b>Выбрано</b>полная инверсия · 0 мс</div>
+    </div>
+    <div class="tilebox">
+      <div class="tile dead"><span class="sn">7</span><span class="nm">Глеб</span></div>
+      <div class="tilecap"><b>Мёртвое</b>дыра в сетке · не фокусируется</div>
+    </div>
+    <div class="tilebox">
+      <div class="tile"><span class="fm"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><span class="sn">3</span><span class="nm">Аня</span><span class="actor" style="background:#FF7A5C"></span></div>
+      <div class="tilecap"><b>Действует</b>линейка 2 dp по нижнему краю</div>
+    </div>
+    <div class="tilebox">
+      <div class="tile" style="border-color:#2A2724"><span class="sn" style="color:#5E5852">9</span><span class="nm" style="color:#5E5852">Марк</span></div>
+      <div class="tilecap"><b>Недопустимая цель</b>жив, но не нажимается</div>
+    </div>
+    <div class="tilebox">
+      <div class="tile"><span class="sn" style="font-size:20px;position:absolute;left:12px;top:50%;transform:translateY(-50%)">7</span><span class="nm" style="position:absolute;left:12px;bottom:8px">Глеб</span><span class="t-count" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#E8E2D6">4</span></div>
+      <div class="tilecap"><b>Голосование</b>цифра влево 20 sp · счёт справа</div>
+    </div>
+  </div>
+
+  <h3>Каналы кодирования</h3>
+  <p>По убыванию периферийной читаемости: <strong>заливка всей плитки → граница → позиция → светлота текста → мелкий значок.</strong> Состояния раздаются строго в этом порядке. Отсюда следует, что «выбрано» получает инверсию, а не рамку потолще: одна инвертированная плитка в тёмной сетке не пропускается ни под каким углом, ни при какой периферии, ни при каком цветовосприятии — и стоит около 2 % площади экрана.</p>
+
+  <h3>Приоритет при столкновении</h3>
+  <ul class="plain">
+    <li><strong>Мёртвое бьёт всё.</strong> Мёртвое место никогда не цель, не выбрано, значка роли ночью не носит.</li>
+    <li><strong>Недопустимое бьёт выбранное.</strong> Шагнул назад, цель стала недопустимой — выбор снимается.</li>
+    <li><strong>Выбранное уживается с «действует»</strong> — заливка и нижний край не спорят.</li>
+    <li><strong>Значок роли гасится только смертью.</strong></li>
+    <li><strong>Имя — первая жертва тесноты:</strong> рисуется целиком или не рисуется вовсе. В плитку помещается 66 dp — «Кирилл» 48, «Светлана» 58, «Александра» 78 не влезает и не показывается. Обрезок читается хуже, чем пустое место, и врёт про длину.</li>
+  </ul>
+
+  <div class="callout">
+    <div class="h">Названия роли на плитке нет никогда</div>
+    <p>«Крёстный» на плитке 72 dp — это кегль 9 sp, который в темноте никто не прочтёт, и ровно то содержимое, которое не должно читаться через плечо. Вместо этого — долгое нажатие: точная роль в пилюле у плитки, исчезает при отпускании. Тот же жест и та же гарантия, что на раздаче. Один договор о приватности на всё приложение, выучивается один раз.</p>
+  </div>
+
+  <h3>Сетка</h3>
+  <p class="note">4 колонки при N&nbsp;≤&nbsp;16 — плитка 72&nbsp;×&nbsp;80 dp с промежутком 8 dp, пятнадцать игроков в четыре ряда без прокрутки. 3 колонки при N&nbsp;≤&nbsp;9 — плитка 98&nbsp;×&nbsp;96 dp. Порядок построчный, он же порядок рассадки. Форма сетки задаётся на рассадке и <strong>замораживается до конца партии</strong>: мёртвые не прячутся, недопустимые не фильтруются, сетка не сжимается. В макете сжатие выглядит опрятно; за столом оно означает, что ведущий, сорок минут учивший, что место 9 внизу слева, на четвёртую ночь нажимает не того человека.</p>
+
+  <p><strong>Тактильная отдача:</strong> 10 мс на выбор, 25 мс двойным на переход шага. Больше нигде.</p>
+
+  <h3>Где сетка стоит на экране</h3>
+  <p><strong>Внизу, прямо над кнопками управления шагом.</strong> Большой палец достаёт нижнюю треть экрана не сгибаясь, верхнюю — только перехватом телефона; а перехват в темноте это выпущенный телефон. Порядок сверху вниз: лента шагов, реплика, вопрос, воздух, сетка, кнопки. Реплика закреплена по вертикали и не переезжает, весь остаток отдан воздуху между вопросом и сеткой — так сетка стоит на одном месте при любой длине реплики.</p>
+  <p><strong>Порядок пробуждения — колонки фаз вверху,</strong> а не левый жёлоб. Жёлоб забирал 56 dp ширины у реплики 34 sp на всю высоту экрана ради шести слов. Колонки занимают 65 dp высоты: заголовок фазы, под ним её роли вертикально. Группировка берётся из <code>wakeOrder</code>, где десятки уже задают фазу, а единицы — порядок внутри неё, так что новая роль встаёт в свою колонку сама. Полоса прокручивается и уходит за правый край. Текущая роль горит, остальные на 34 %, потраченные <code>ONCE_PER_GAME</code> остаются зачёркнутыми до конца партии.</p>
+</section>
+
+<!-- 09 ───────────────────────────────────────────────── -->
+<section id="dvizhenie">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Движение</h2></div>
+  <p class="lede">Правило: движение, которое ведущий пережидает, — дефект; движение, приходящее после того, как он переключился, — бесплатно. Отсюда деление на два режима, а не одна кривая на всё.</p>
+
+  <h3>Две схемы</h3>
+  <p><code>MotionScheme.expressive()</code> — база для экранов, которыми пользуются при свете: главный, клуб, настройка стола, рассадка, настройки, конец партии. Там пружины работают в полную силу, включая пространственные.</p>
+  <p><strong>На игровых экранах — только effects-пружины.</strong> Мастер ночи, раздача, голосование, доска и ширма получают анимацию прозрачности и цвета, но не позиции и не размера. Причина в §3: всё на этих экранах должно находиться по памяти о том, где оно было секунду назад, а пружина по позиции — это ровно обещание, что вещь сейчас переедет.</p>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>Пружина M3E</th><th>Затухание</th><th>Жёсткость</th><th>Где</th></tr></thead>
+    <tbody>
+      <tr><td class="k">fastEffects</td><td class="num">1.0</td><td class="num">3800</td><td>Морфинг формы кнопки, кроссфейд реплики</td></tr>
+      <tr><td class="k">defaultEffects</td><td class="num">1.0</td><td class="num">1600</td><td>Проявление секций разбора ночи</td></tr>
+      <tr><td class="k">slowEffects</td><td class="num">1.0</td><td class="num">800</td><td>Показ победителя</td></tr>
+      <tr><td class="k">fastSpatial</td><td class="num">0.6</td><td class="num">800</td><td>Только светлые экраны</td></tr>
+      <tr><td class="k">defaultSpatial</td><td class="num">0.8</td><td class="num">380</td><td>Только светлые экраны</td></tr>
+      <tr><td class="k">slowSpatial</td><td class="num">0.8</td><td class="num">200</td><td>Не используется</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Значения — из <code>MotionScheme.expressive()</code> Compose Material 3. Сверить с версией библиотеки при подключении: числа менялись между альфами.</p>
+
+  <h3>Поимённо</h3>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Момент</th><th>Спецификация</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Выбор плитки</td><td><strong>0 мс.</strong> Мгновенная инверсия. Не 100 мс, не кроссфейд — тактильный отклик и пиксель одновременны</td></tr>
+      <tr><td class="k">Нажатие кнопки</td><td>Морфинг формы, <code>fastEffects</code> (~60 мс). Единственная замена ripple</td></tr>
+      <tr><td class="k">Переход шага</td><td><strong>120 мс кроссфейд только текста реплики.</strong> Сетка не двигается. Горизонтальный слайд мастера — умолчание Compose — в точности неверен: палец приходит раньше плитки</td></tr>
+      <tr><td class="k">Ширма</td><td><strong>0 мс вниз, 90 мс вверх.</strong> Вниз — аварийный контрол, кто-то идёт за спиной. В раскрытии срочности нет</td></tr>
+      <tr><td class="k">Показ роли</td><td><strong>0 мс туда, 0 мс обратно.</strong> Приёмка — запись 60 fps: ноль кадров между отпусканием и исчезновением</td></tr>
+      <tr><td class="k">Разбор ночи</td><td>Единственный экран с настоящим движением. Секции въезжают с шагом 40 мс, по 160 мс, прозрачность плюс подъём 2 dp, в порядке чтения. Это задаёт темп объявления вслух</td></tr>
+      <tr><td class="k">Конец партии</td><td>Один показ победителя, <code>slowEffects</code>. Единственный момент, когда приложению позволено быть театральным — сейчас включат свет</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Всё вышеперечисленное мгновенно при <code>reduceMotion</code>.</p>
+
+  <div class="callout amber">
+    <div class="h">Проверять записью экрана, а не глазами</div>
+    <p>Ripple не видно в макете — никто не делает скриншот в середине волны. За столом это свет, расцветающий под большим пальцем на такт позже нажатия. То же с затуханием показа роли: 150 мс исчезновения читаются как аккуратность в прототипе и являются дырой в приватности за столом.</p>
+  </div>
+</section>
+
+<!-- 10 ──────────────────────────────────────────────── -->
+<section id="otvergnuto">
+  <div class="sec-head"><span class="sec-num">10</span><h2>Что из M3E выброшено</h2></div>
+  <p class="lede">Список отказов — часть системы, а не оговорка к ней. Каждый пункт назван поимённо, чтобы никто не вернул его случайно.</p>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>Возможность M3E</th><th>Почему нет</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Тональная высота</td><td>Каждая ступень — осветление поверхности, то есть налог на фотоны. Девять уровней схлопнуты в один</td></tr>
+      <tr><td class="k">Dynamic color</td><td>Внёс бы обои пользователя в тёмную комнату, с равной вероятностью сине-белые</td></tr>
+      <tr><td class="k">Ripple</td><td>200–300 мс расходящегося света под пальцем. Заменён морфингом формы</td></tr>
+      <tr><td class="k">Spatial-пружины на игровых экранах</td><td>Обещают переезд там, где всё обязано стоять на месте</td></tr>
+      <tr><td class="k">Shared element transitions</td><td>Движение через весь экран между экранами</td></tr>
+      <tr><td class="k">Тень у FAB, FAB Menu, floating toolbar</td><td>Тень в M3 рисуется осветлением подложки. Сам FAB оставлен — один, в клубе, с нулевой тенью</td></tr>
+      <tr><td class="k">Loading indicator</td><td>Петлевая анимация. Пульсирующий индикатор в тёмной комнате — маяк. Всё здесь синхронно</td></tr>
+      <tr><td class="k">Петли — с одним исключением</td><td>Длинное имя проезжает внутри плитки голосования маятником. Единственная петля в приложении, и живёт она на <strong>дневном</strong> экране, где света в комнате и так хватает</td></tr>
+      <tr><td class="k">Snackbar с таймаутом</td><td>Ведущий может поднять глаза через восемь секунд</td></tr>
+      <tr><td class="k">Tonal и Elevated кнопки</td><td>Заливки тональных поверхностей: свет без сообщения</td></tr>
+      <tr><td class="k">Светлая тема</td><td>Приложением пользуются в полумраке. <code>isSystemInDarkTheme()</code> не вызывается</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <div class="h">Что остаётся от Expressive</div>
+    <p>Шкала форм и морфинг при нажатии. Пять размеров кнопок вместо одного. Emphasized-начертания типографики. Connected button group. Пружины на светлых экранах. Компонентная база, жесты и доступность M3 целиком. Этого достаточно, чтобы приложение читалось как современный Android — и мало настолько, чтобы оно не светило в лицо.</p>
+  </div>
+</section>
+
+<div class="footer">
+  Фундамент · далее двенадцать экранов на его основе · основание — visual direction §2–5 и продуктовая спека
+</div>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var cues = Array.prototype.slice.call(document.querySelectorAll('.cue'));
+  var secs = cues.map(function(c){ return document.querySelector(c.getAttribute('href')); });
+  function sync(){
+    var y = window.scrollY + window.innerHeight * 0.28;
+    var idx = 0;
+    for (var i = 0; i < secs.length; i++){
+      if (secs[i] && secs[i].offsetTop <= y) idx = i;
+    }
+    cues.forEach(function(c, i){ c.classList.toggle('on', i === idx); });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){ sync(); ticking = false; });
+  }, {passive:true});
+  sync();
+})();
+</script>
