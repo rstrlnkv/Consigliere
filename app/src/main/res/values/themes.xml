@@ -4,8 +4,20 @@
          вся настоящая раскраска живёт в theme/Theme.kt (MafiaTheme). -->
     <style name="Theme.Mafia" parent="android:Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@color/ground</item>
-        <item name="android:statusBarColor">@color/ground</item>
-        <item name="android:navigationBarColor">@color/ground</item>
+        <!-- Родитель — тема из тех времён, когда полос ещё не рисовали: у неё
+             `windowDrawsSystemBarBackgrounds` выключен, а с ним выключено и всё остальное.
+             Без этой строки `enableEdgeToEdge` отрабатывает вхолостую: окно остаётся под
+             полосами, система рисует их своим `#000000`, и шов никуда не девается. Найдено
+             замером пикселей на эмуляторе, а не чтением кода: приложение с фиксом выглядело
+             ровно так же, как без него. -->
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <!-- Полосы прозрачны, а не покрашены (§7б). Красить их нечем: на API 35+
+             `statusBarColor` и `navigationBarColor` игнорируются вовсе, а до него их всё
+             равно перезаписывает `enableEdgeToEdge` в `MainActivity`. Прозрачными они
+             стоят здесь ради стартового окна: до первого кадра Compose сквозь них видно
+             `windowBackground`, то есть тот же `ground`, а не системный `#000000`. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

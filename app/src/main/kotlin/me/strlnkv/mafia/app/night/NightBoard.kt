@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,7 +68,21 @@ fun NightBoard(
     onFinishNight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    // Доска — лист, и **её поверхность доходит до края экрана** (§7б): фон уходит под полосы,
+    // отступ по инсетам берёт на себя контент. Наоборот — отступить вместе с фоном — значит
+    // получить шов у верхнего края ровно того вида, который §7б и чинит: под полосой `ground`,
+    // а сразу под ней поверхность листа.
+    //
+    // Полоса «роли открыты» встаёт **после** инсета, а не под ним. Иначе она либо уезжает
+    // под часы (предупреждение, наполовину закрытое временем, — не предупреждение), либо,
+    // если растянуть её фоном до края, становится самой яркой вещью рядом с часами: янтарь
+    // на полосе состояния — это акцент на полосе, а его туда не пускают.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .safeDrawingPadding(),
+    ) {
         RolesOpenBand()
 
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {

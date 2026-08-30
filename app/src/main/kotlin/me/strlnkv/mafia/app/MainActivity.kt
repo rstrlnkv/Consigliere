@@ -1,9 +1,14 @@
 package me.strlnkv.mafia.app
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,7 +26,37 @@ class MainActivity : ComponentActivity() {
     private val data by lazy { MafiaData.create(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Полосы не красятся, а убираются (§7б). `Window.statusBarColor` и
+        // `navigationBarColor` объявлены устаревшими и на API 35+ просто игнорируются:
+        // система рисует полосы сама. Пока они рисовались системой, приложение стояло
+        // на `ground` (#0E0D0C), а полосы — на настоящем `#000000`, и на OLED это два
+        // разных чёрных с холодным швом поперёк экрана. Прозрачные полосы убирают шов
+        // не подбором цвета, а тем, что «цвет полосы» становится фоном приложения.
+        //
+        // Зовётся до `super.onCreate`: так это делает сам `enableEdgeToEdge` в шаблонах
+        // androidx — decor настраивается раньше, чем система восстановит окно.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
+
+        // **Половина всей починки, а выглядит мелочью.** Пока контраст навязан — а по
+        // умолчанию он навязан, — Android в трёхкнопочном режиме кладёт поверх нижней
+        // полосы собственный полупрозрачный скрим, и полоса остаётся тёмной, даже когда
+        // под ней честно нарисован фон приложения. Прозрачность без этой строки не работает.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        // Светлые значки задаются явно, а не по умолчанию: приложение существует только
+        // в тёмной теме, а часть оболочек наследует тёмные значки от системной темы —
+        // и часы с батареей пропадают на `ground`. `SystemBarStyle.dark` просит о том же,
+        // но просит через окно, и оболочка вправе перерешить при смене темы системы.
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         // Настройка приходит из DataStore асинхронно, Flow.observe() не отдаёт значение
         // синхронно на первом кадре. `HostSettings.keepScreenOn` по умолчанию `true` —

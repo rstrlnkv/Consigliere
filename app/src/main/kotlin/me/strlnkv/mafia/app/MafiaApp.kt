@@ -191,7 +191,15 @@ fun MafiaApp(data: MafiaData) {
         // отступа заголовок верхнего экрана оказывается буквально под часами. Ширма —
         // исключение: она обязана закрывать экран целиком, включая полосу состояния.
         Box(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+            // Доска — второе исключение и по той же причине, что ширма, только с другой
+            // стороны: её поверхность обязана доходить до края экрана (§7б), а отступ
+            // по инсетам она накладывает у себя, поверх собственного фона. Общий отступ
+            // здесь ей только помешал бы — под полосой остался бы `ground`, а сразу под
+            // ним поверхность листа, то есть тот самый шов.
+            val sheetOpen = appState.screen == Screen.Night && boardOpen
+            val contentInsets = if (sheetOpen) Modifier else Modifier.safeDrawingPadding()
+
+            Box(modifier = Modifier.fillMaxSize().then(contentInsets)) {
                 // Системный масштаб спрашивается здесь, снаружи `GameScreenScale`: внутри
                 // него он уже подменён на 1.0, и отказ никогда бы не сработал.
                 val scaleRefusal = gameFontScaleRefusal(

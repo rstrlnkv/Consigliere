@@ -114,6 +114,45 @@ class NightFitTest {
         }
     }
 
+    /**
+     * **Режим навигации — не мелочь, а другой экран.** Нижний инсет около 24 dp при жестах
+     * и около 48 dp при трёх кнопках (§7б), и разница между режимами (24) **крупнее первого
+     * шага уплотнения** (16). Значит один и тот же телефон у ведущего с тремя кнопками
+     * и у ведущего с жестами — это два разных экрана, и стол на шестнадцать уплотняется
+     * у одного и не уплотняется у другого.
+     *
+     * Отсюда правило: доступное берётся **измеренным инсетом**, а не высотой устройства.
+     * Сейчас так и есть — `NightScreen` меряет `BoxWithConstraints` внутри отступа
+     * по `safeDrawing`, — но вышло это побочно, а держаться должно намеренно: подставь сюда
+     * высоту устройства, и оба ведущих получат раскладку одного из них. Ошибка тихая,
+     * и на эмуляторе с жестами её не видно вовсе.
+     */
+    @Test
+    fun `the navigation mode changes the layout, so the fit is measured and not assumed`() {
+        // 360 × 800. Сверху полоса состояния 24 в обоих режимах, снизу — 24 или 48.
+        val device = 800.dp
+        val gestures = device - 24.dp - 24.dp
+        val threeButton = device - 24.dp - 48.dp
+
+        assertEquals(24.dp, gestures - threeButton, "цена трёх кнопок — 24 dp")
+        assertTrue(
+            gestures - threeButton > 28.dp - 20.dp,
+            "если бы разница режимов была меньше первого шага уплотнения, замер был бы роскошью",
+        )
+
+        val withGestures = NightRhythm.fit(gestures, seats = 16, answerSlot = true, longestColumn = 2)
+        val withButtons = NightRhythm.fit(threeButton, seats = 16, answerSlot = true, longestColumn = 2)
+
+        assertTrue(withGestures.fits && withButtons.fits, "стол влезает в обоих режимах — платят разным")
+        assertFalse(withGestures.ribbonSingleRow, "при жестах хватило двух ступеней: лента цела")
+        assertTrue(withButtons.ribbonSingleRow, "при трёх кнопках пришлось ужать и ленту")
+        assertTrue(
+            withGestures != withButtons,
+            "раскладка перестала зависеть от режима навигации — значит её считают " +
+                "по высоте устройства, а не по измеренному инсету",
+        )
+    }
+
     /** Длинная колонка ленты платит той же лестницей, а не отдельным правилом. */
     @Test
     fun `a long phase column is paid for by the same ladder`() {
