@@ -66,7 +66,13 @@ fun RoleListScreen(
     // поверхность, где шестнадцать знаков стоят рядом и правило «примитив плюс модификатор»
     // видно целиком. Поэтому список этот из тех, что читают чаще, чем правят, и управление
     // в нём приходит по зову.
-    var editing by remember { mutableStateOf(false) }
+    var editRequested by remember { mutableStateOf(false) }
+
+    // Вид правки существует, только пока в нём есть содержание. Удалили последнюю свою роль
+    // прямо в этом виде — переключатель уходит вместе со знаками, и флаг не может застрять
+    // включённым в списке, где он ничего не показывает.
+    val editable = roleListEditable(state)
+    val editing = editRequested && editable
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -76,12 +82,14 @@ fun RoleListScreen(
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { editing = !editing }) {
-                Text(
-                    text = ListRow.modeLabel(editing),
-                    style = MafiaType.body,
-                    color = LocalMafiaColors.current.text,
-                )
+            if (editable) {
+                TextButton(onClick = { editRequested = !editing }) {
+                    Text(
+                        text = ListRow.modeLabel(editing),
+                        style = MafiaType.body,
+                        color = LocalMafiaColors.current.text,
+                    )
+                }
             }
         }
 
@@ -130,6 +138,21 @@ fun RoleListScreen(
         }
     }
 }
+
+/**
+ * Есть ли в библиотеке хоть что-нибудь, что вид правки достанет.
+ *
+ * Своя роль получает «−», изменённая встроенная — «Вернуть исходную». Нетронутая встроенная
+ * не получает ничего: удалить её нельзя (§8), а возвращать нечего. Значит в свежем приложении,
+ * где своих ролей ещё нет, «Править» меняло бы **только собственную подпись** — и врало бы
+ * о состоянии всего списка ровно так же, как «Вернуть исходную» у нетронутой роли врёт
+ * о состоянии одной.
+ *
+ * Правило то же, этажом выше. Нашла его приёмка: копия ушла в карточку, и режим правки
+ * остался без содержания.
+ */
+internal fun roleListEditable(state: RolesUiState): Boolean =
+    state.custom.isNotEmpty() || state.overridden.isNotEmpty()
 
 /**
  * Какие знаки стоят справа в строке роли.

@@ -9,7 +9,9 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.club.clubRowSign
 import me.strlnkv.mafia.app.club.guestRowSign
 import me.strlnkv.mafia.app.roles.RoleDraft
+import me.strlnkv.mafia.app.roles.RolesUiState
 import me.strlnkv.mafia.app.roles.roleCardCopyable
+import me.strlnkv.mafia.app.roles.roleListEditable
 import me.strlnkv.mafia.app.roles.roleRowSigns
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -76,6 +78,31 @@ class ListModeTest {
                 )
             }
         }
+    }
+
+    /**
+     * Переключатель вида — такая же кнопка, как «Вернуть исходную» у нетронутой встроенной
+     * роли, и врёт он так же. Пока копия стояла в строке, «Править» всегда что-то доставало;
+     * теперь у встроенной роли в правке нет ни одного знака, и в свежем приложении, где своих
+     * ролей ещё нет, «Править» меняет только собственную подпись.
+     *
+     * Правило записано в этом же экране на этаж ниже: кнопка, ничего не делающая, врёт
+     * о состоянии. Здесь она врала бы о состоянии всего списка.
+     */
+    @Test
+    fun `«Править» в библиотеке ролей появляется, только когда есть что править`() {
+        assertFalse(
+            roleListEditable(RolesUiState(builtIn = listOf(RoleDraft().toRole()))),
+            "в свежей библиотеке «Править» ничего не достаёт",
+        )
+        assertTrue(
+            roleListEditable(RolesUiState(custom = listOf(RoleDraft().toRole()))),
+            "своя роль получает «−» — режим правки осмыслен",
+        )
+        assertTrue(
+            roleListEditable(RolesUiState(overridden = setOf(BuiltInRoles.SHERIFF))),
+            "изменённая встроенная получает «Вернуть исходную» — режим правки осмыслен",
+        )
     }
 
     /**
