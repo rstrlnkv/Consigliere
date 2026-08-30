@@ -160,8 +160,14 @@ object NightRhythm {
      * «отменить голосование». Без строки — ровно [available]: ночь, из которой
      * отменять нечего, считается теми же числами §7, какими считалась всегда.
      */
-    fun availableFor(available: Dp, voteUndo: Boolean): Dp =
-        if (voteUndo) available - VOTE_UNDO - GAP_INSIDE_GROUP else available
+    fun availableFor(available: Dp, voteUndo: Boolean, controls: Dp = CONTROLS): Dp {
+        val undo = if (voteUndo) VOTE_UNDO + GAP_INSIDE_GROUP else 0.dp
+        // Нижний ряд снимается так же, как строка отмены: **до** расчёта, а не потом
+        // у одной сетки. Ряд, выросший до двух этажей на узком экране (`NightControls`),
+        // иначе отобрал бы свои 52 dp у шапки — она стоит в `weight(1f)`, и `Column`
+        // отрезал бы их с конца, у слота вопроса.
+        return available - undo - (controls - CONTROLS).coerceAtLeast(0.dp)
+    }
 
     /** Управление шагом — M (56), а не L (96): 96 съедали высоту, которая нужнее сетке (§10). */
     val CONTROLS = 56.dp
