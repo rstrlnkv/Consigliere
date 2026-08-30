@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.club
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -127,7 +128,12 @@ fun ClubScreen(
                 // Отступ от шапки один и тот же, кто бы ни стоял первым: подпись со счётом
                 // уже отбила своё сверху, и второй отступ под ней оторвал бы число от списка,
                 // который оно считает.
-                LazyColumn(modifier = Modifier.padding(top = if (counted) 0.dp else 16.dp)) {
+                LazyColumn(
+                    modifier = Modifier.padding(top = if (counted) 0.dp else 16.dp),
+                    // Запас под плавающую кнопку: она стоит поверх списка, и без него
+                    // последняя строка клуба остаётся закрытой ею навсегда.
+                    contentPadding = PaddingValues(bottom = MafiaFabSize.RESERVE),
+                ) {
                     // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
                     // на этом экране никуда не денется.
                     if (state.guests.isNotEmpty()) {
