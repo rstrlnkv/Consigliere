@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.NightStep
@@ -102,6 +104,12 @@ private fun BoardSeatRow(player: PlayerState, catalog: RoleCatalog, claims: List
     val role = player.roleId?.let(catalog::role)
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text = player.seat.value.toString(), style = MafiaType.seatNumber, color = if (player.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert)
+        // Третья и последняя поверхность со знаком роли (§5) — доска открыта только ведущему.
+        // Слот занят всегда, даже когда роли нет: иначе строки без роли съезжают влево,
+        // и колонка имён перестаёт быть колонкой.
+        Box(modifier = Modifier.padding(start = 12.dp).size(20.dp)) {
+            role?.let { RoleGlyph(role = it) }
+        }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
                 text = player.name + (role?.let { " — ${it.name}" } ?: ""),

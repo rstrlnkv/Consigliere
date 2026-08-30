@@ -2,8 +2,8 @@ package me.strlnkv.mafia.app.common
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -40,8 +41,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -346,25 +345,26 @@ private fun Marquee(name: String, style: TextStyle, color: Color, travel: Dp) {
     }
 }
 
-/** Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на 8 dp даже без цвета (§5). */
+/**
+ * Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на 8 dp даже без цвета (§5).
+ * Тот же силуэт, что у знака роли, и рисуется он тем же кодом: две почти одинаковые фигуры
+ * хуже одной, потому что расходятся они молча и по одной правке за раз.
+ */
 @Composable
-fun FactionGlyph(faction: Faction, modifier: Modifier = Modifier, color: Color = factionColor(faction)) {
-    Canvas(modifier = modifier.height(8.dp).width(8.dp)) {
-        when (faction) {
-            Faction.RED -> drawCircle(color = color, radius = size.minDimension / 2)
-            Faction.BLACK -> rotate(degrees = 45f) {
-                drawRoundRect(color = color, size = size)
-            }
-            Faction.NEUTRAL -> {
-                val path = Path().apply {
-                    moveTo(size.width / 2, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(path, color = color)
-            }
-        }
+fun FactionGlyph(
+    faction: Faction,
+    modifier: Modifier = Modifier,
+    color: Color = factionColor(faction),
+    glyphSize: Dp = 8.dp,
+) {
+    Canvas(modifier = modifier.size(glyphSize)) {
+        drawPrimitive(
+            primitive = primitiveOf(faction),
+            center = Offset(size.width / 2f, size.height / 2f),
+            radius = size.minDimension / 2f,
+            style = null,
+            color = color,
+        )
     }
 }
 

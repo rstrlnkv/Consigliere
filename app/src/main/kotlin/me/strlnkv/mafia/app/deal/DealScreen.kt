@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
@@ -244,8 +245,16 @@ private fun AppDeal(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                revealing && role != null ->
-                    Text(text = catalog.role(role).name, style = MafiaType.result, color = LocalMafiaColors.current.text)
+                revealing && role != null -> {
+                    // Вторая из трёх поверхностей со знаком роли (§5): карточка в руках
+                    // одного человека. Знак опознаёт фракцию издалека, слово называет роль
+                    // точно, и заменять друг друга они не должны — поэтому здесь оба.
+                    val revealed = catalog.role(role)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RoleGlyph(role = revealed, size = 34.dp, modifier = Modifier.padding(end = 16.dp))
+                        Text(text = revealed.name, style = MafiaType.result, color = LocalMafiaColors.current.text)
+                    }
+                }
                 alreadyShown ->
                     Text(text = "передай дальше", style = MafiaType.question, color = LocalMafiaColors.current.textDim)
                 else ->

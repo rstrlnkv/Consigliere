@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.setup
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,10 +20,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.DealMode
@@ -191,7 +187,8 @@ private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FactionGlyph(role.faction, modifier = Modifier.padding(end = 10.dp))
+        // Цвет нейтральный: на этом экране фракции держатся глифом и группировкой, не оттенком.
+        FactionGlyph(role.faction, modifier = Modifier.padding(end = 10.dp), color = LocalMafiaColors.current.textDim)
         Text(text = role.name, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
         Stepper(value = count, onChange = onChange, min = 0, max = 20)
     }
@@ -208,27 +205,6 @@ private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
             modifier = Modifier.widthIn(min = 28.dp),
         )
         TextButton(onClick = { if (value < max) onChange(value + 1) }, enabled = value < max) { Text("+") }
-    }
-}
-
-/** Три силуэта из §2 — круг/ромб/треугольник, различимые на 8 dp и при дальтонизме. Цвет — нейтральный: на этом экране фракции держатся глифом и группировкой, не оттенком. */
-@Composable
-private fun FactionGlyph(faction: Faction, modifier: Modifier = Modifier) {
-    val glyph = LocalMafiaColors.current.textDim
-    Canvas(modifier = modifier.size(8.dp)) {
-        when (faction) {
-            Faction.RED -> drawCircle(color = glyph)
-            Faction.BLACK -> rotate(45f) { drawRect(color = glyph, size = Size(size.width, size.height)) }
-            Faction.NEUTRAL -> drawPath(
-                path = Path().apply {
-                    moveTo(size.width / 2f, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                },
-                color = glyph,
-            )
-        }
     }
 }
 

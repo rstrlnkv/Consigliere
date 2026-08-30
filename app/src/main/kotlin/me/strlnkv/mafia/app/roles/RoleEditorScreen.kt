@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
@@ -63,11 +64,17 @@ fun RoleEditorScreen(
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
-        Text(
-            text = if (draft.editing == null) "Новая роль" else "Роль",
-            style = MafiaType.cue,
-            color = LocalMafiaColors.current.text,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = if (draft.editing == null) "Новая роль" else "Роль",
+                style = MafiaType.cue,
+                color = LocalMafiaColors.current.text,
+                modifier = Modifier.weight(1f),
+            )
+            // Знак пересчитывается на каждой правке: фракция и способности — это и есть он.
+            // Так ведущий видит, чем его роль будет отличаться за столом, до того как сохранит.
+            RoleGlyph(role = draft.toRole(), size = 28.dp)
+        }
 
         OutlinedTextField(
             value = draft.name,
