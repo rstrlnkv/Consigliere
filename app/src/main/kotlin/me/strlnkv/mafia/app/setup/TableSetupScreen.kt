@@ -89,7 +89,7 @@ fun TableSetupScreen(
             MafiaOutlinedButton(
                 text = "По умолчанию",
                 onClick = onResetToSuggestion,
-                size = MafiaButtonSize.S,
+                size = MafiaButtonSize.XS,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
