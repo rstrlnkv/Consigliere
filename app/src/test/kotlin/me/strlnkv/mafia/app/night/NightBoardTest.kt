@@ -91,4 +91,35 @@ class NightBoardTest {
             claimsFor(players[0], steps, draft, catalog, names),
         )
     }
+
+    /**
+     * Рода игрока доска не знает: он приходит из клуба, у гостя его нет вовсе, а у старой
+     * записи он не спрошен (§8). Поэтому про пустое место говорится **конструкцией без
+     * рода**, а не мужской формой на всякий случай и не скобкой «мёртв(а)».
+     *
+     * Проверяется исходник: строка рисуется на экране, и юнит-тесту её не видно, а стоит
+     * она ровно одного слова, которое легко вернуть обратно не думая.
+     */
+    @Test
+    fun `про выбывшее место сказано без рода`() {
+        val text = board.readText()
+
+        assertTrue("вне игры" in text, "строка про выбывшее место пропала с доски вовсе")
+        assertTrue("\"мёртв" !in text, "на доске снова зашитый мужской род")
+    }
+
+    private val board: java.io.File = run {
+        var dir: java.io.File? = java.io.File(".").absoluteFile
+        while (dir != null && !java.io.File(dir, BOARD).isFile) dir = dir.parentFile
+        java.io.File(dir ?: java.io.File("."), BOARD)
+    }
+
+    @Test
+    fun `тест правда видит исходник доски`() {
+        assertTrue(board.isFile, "не найден $BOARD — тест смотрит в пустоту")
+    }
+
+    private companion object {
+        const val BOARD = "app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt"
+    }
 }

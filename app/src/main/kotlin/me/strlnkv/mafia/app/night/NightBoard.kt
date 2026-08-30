@@ -158,7 +158,13 @@ private fun BoardSeatRow(
                 Text(text = claim, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
             }
             if (!player.alive) {
-                Text(text = "мёртв", style = MafiaType.label, color = LocalMafiaColors.current.textInert)
+                // **Не «мёртв».** Рода игрока доска не знает: он приходит из клуба, у гостя
+                // его нет вовсе, а у старой записи он не спрошен (§8, `GenderedPhrase`).
+                // Мужская форма «на всякий случай» соврала бы на первом же женском имени,
+                // а «мёртв(а)» — это скобка вместо слова. Поэтому меняется не слово,
+                // а конструкция: назывное «вне игры» рода не требует вовсе, и словарь
+                // у него общий с концом партии, где та же мысль называется так же.
+                Text(text = "вне игры", style = MafiaType.label, color = LocalMafiaColors.current.textInert)
             }
         }
     }
