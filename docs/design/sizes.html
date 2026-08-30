@@ -198,10 +198,10 @@ tr:last-child td{border-bottom:none;}
     var lad=p.steps.length, gap=lad>=1?20:28;
     var h='<div style="height:'+p.gapTop+'px;flex:0 0 '+p.gapTop+'px"></div><div class="strip">';
     var cols=[['Блок',['Путана']],['Чёрные',['Мафия','Дон']],['Проверки',['Шериф','Ясновидящий']],['Защита',['Доктор']]];
-    if(lad>=3) cols=[['Чёрные',['Мафия']]];
+    
     cols.forEach(function(c,i){
       h+='<div class="col'+(i===1?' on':'')+'"><div class="cl">'+c[0]+'</div>';
-      ((lad>=3)?c[1].slice(0,1):c[1].slice(0,2)).forEach(function(r){h+='<div class="cr">'+r+'</div>';});
+      if(lad<3) c[1].slice(0,2).forEach(function(r){h+='<div class="cr">'+r+'</div>';});
       h+='</div>';
     });
     h+='</div><div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
@@ -211,14 +211,14 @@ tr:last-child td{border-bottom:none;}
        '<div class="cue-who" style="font-size:'+(p.compact?28:34)+'px;line-height:'+(p.cue/2)+'px">Мафия</div></div>';
     h+='<div class="subslot" style="height:'+p.sub+'px;flex:0 0 '+p.sub+'px;font-size:'+(p.compact?12:13)+'px;line-height:'+p.sub+'px">Стреляет</div>';
     h+=p.check
-        ? '<div class="qslot ans" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px"><span class="fm">'+MARK.red+'</span><span>Красный</span></div>'
+        ? '<div class="qslot ans" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px"><span class="fm">'+MARK.red+'</span><span>Мафии нет</span></div>'
         : '<div class="qslot" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px;font-size:'+(p.compact?17:20)+'px;line-height:'+p.q+'px">Кого стреляют?</div>';
     h+='<div class="spacer"></div>';
 
     var ns=p.compact?13:15, sn=p.compact?11:13;
     h+='<div class="grid'+(p.scroll?' scroll':'')+'" style="grid-template-columns:repeat('+p.cols+','+p.tileW.toFixed(2)+'px);gap:8px;margin-bottom:'+gap+'px">';
     for(var i=0;i<p.N;i++){
-      h+='<div class="tile" style="height:'+p.tileH.toFixed(2)+'px"><span class="fm">'+(i%4===1?MARK.black:MARK.red)+'</span>'+
+      h+='<div class="tile" style="height:'+p.tileH.toFixed(2)+'px">'+
          '<span class="sn" style="font-size:'+sn+'px;line-height:'+(sn+1)+'px">'+(i+1)+'</span>'+
          '<span class="nm" style="font-size:'+ns+'px;line-height:'+(ns+4)+'px">'+NAMES[i]+'</span></div>';
     }
