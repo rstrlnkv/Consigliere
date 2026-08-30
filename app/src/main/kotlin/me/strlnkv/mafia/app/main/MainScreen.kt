@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
@@ -165,7 +167,13 @@ private fun SettingsSlot(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(MainMenu.HEADER)
-            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.SETTINGS),
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.SETTINGS)
+            // **Имя узла, а не только имя действия.** `onClickLabel` называет, что случится
+            // по касанию, — но у слота нет ни одного текстового потомка, и без имени TalkBack
+            // читает его как безымянную кнопку. Круг с шестерёнкой — единственная цель
+            // на главном экране, у которой нет подписи рядом; остальные пять зовутся
+            // своим же текстом. Тот же приём, что у `RowSignButton`.
+            .semantics { contentDescription = MainMenu.SETTINGS },
         contentAlignment = Alignment.Center,
     ) {
         Box(
