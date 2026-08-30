@@ -7,6 +7,7 @@ import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.vote.VoteOutcome
 import me.strlnkv.mafia.app.vote.outcomeTitle
 import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.AttackAbsorbed
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.CheckResult
@@ -54,6 +55,19 @@ class SeatNameTest {
 
     private val named = SeatNames.of(players.map { Seat(it.seat, it.name) })
 
+    /**
+     * Род всего стола — чтобы в строках стоял винительный падеж, ради которого тест
+     * и написан. Без рода разбор переходит на назывную конструкцию с именительным
+     * (см. `NightGenderTest`), и падеж проверять было бы не на чем.
+     */
+    private val genders = mapOf(
+        SeatNo(1) to Gender.FEMALE,
+        SeatNo(2) to Gender.MALE,
+        SeatNo(3) to Gender.MALE,
+        SeatNo(4) to Gender.FEMALE,
+        SeatNo(5) to Gender.MALE,
+    )
+
     /** Тот же стол, на котором ни одно место не назвали: все пятеро остаются номерами. */
     private val nameless = SeatNames.NONE
 
@@ -73,7 +87,7 @@ class SeatNameTest {
     )
 
     private fun breakdown(names: SeatNames): List<String> =
-        buildSections(outcome, actions, players, catalog, names).flatMap { it.lines }
+        buildSections(outcome, actions, players, catalog, names, genders).flatMap { it.lines }
 
     private fun claims(names: SeatNames): List<String> =
         actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
@@ -122,14 +136,16 @@ class SeatNameTest {
         )
         assertEquals(
             listOf(
-                "Лена · выстрел: Мафия",
-                "Шериф проверял Вову: Мафия",
+                "Лена · Мирная · выстрел: Мафия",
+                "Шериф проверила Вову: Мафия",
                 "Доктор закрыл Глеба",
                 // Автора блокировки и защиты голосования исход не несёт, а заявки на них
-                // тут нет — потому «Кто-то». Цель при этом названа именем в обоих случаях.
-                "Кто-то блокировал Глеба",
+                // тут нет — потому «Кто-то». Нет автора — нет и его рода, и строка сама
+                // уходит в назывную конструкцию: цель встаёт в именительный падеж, но
+                // именем она названа и там.
+                "Кто-то, блокировка — Глеб",
                 "Боря",
-                "Кто-то прикрыл Вову на завтра",
+                "Кто-то, прикрытие на завтра — Вова",
             ),
             breakdown(named),
         )

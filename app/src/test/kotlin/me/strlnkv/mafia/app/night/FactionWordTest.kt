@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.night
 
 import me.strlnkv.mafia.app.AppStrings
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.CheckResult
@@ -72,7 +73,9 @@ class FactionWordTest {
             immortalitySpent = emptySet(),
             voteProtected = emptySet(),
         )
-        return buildSections(outcome, actions = emptyList(), players, catalog, names)
+        // Род шерифа известен — тест про словарь ответа, а не про конструкцию фразы,
+        // и назывная форма только мешала бы читать, что именно проверяется.
+        return buildSections(outcome, actions = emptyList(), players, catalog, names, mapOf(SeatNo(1) to Gender.MALE))
             .first { it.title == "Проверки" }
             .lines
             .single()
@@ -94,7 +97,7 @@ class FactionWordTest {
             assertEquals(verdict, checkVerdict(revealed, catalog), "словарь ответа разошёлся сам с собой")
             assertEquals(verdict, answerSlot(revealed), "слот ответа завёл свои слова про $faction")
             assertEquals(
-                "Шериф проверял Борю: $verdict",
+                "Шериф проверил Борю: $verdict",
                 breakdownLine(revealed),
                 "разбор и карточка партии называют $faction не тем же словом, что мастер ночи",
             )
@@ -113,7 +116,7 @@ class FactionWordTest {
 
         assertEquals(role.name, checkVerdict(revealed, catalog))
         assertEquals(role.name, answerSlot(revealed))
-        assertEquals("Шериф проверял Борю: ${role.name}", breakdownLine(revealed))
+        assertEquals("Шериф проверил Борю: ${role.name}", breakdownLine(revealed))
     }
 
     /**

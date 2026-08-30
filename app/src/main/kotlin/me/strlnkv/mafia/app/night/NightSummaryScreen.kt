@@ -31,10 +31,12 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Разбор ночи — полный, а не только список погибших (вопрос 7 брейнсторма). Пустые
@@ -54,11 +56,15 @@ fun NightSummaryScreen(
     players: List<PlayerState>,
     names: SeatNames,
     catalog: RoleCatalog,
+    /** Род по местам — им согласуются роли и глаголы разбора (`gendersBySeat`). */
+    genders: Map<SeatNo, Gender>,
     onCancel: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sections = remember(outcome, actions, players, names) { buildSections(outcome, actions, players, catalog, names) }
+    val sections = remember(outcome, actions, players, names, genders) {
+        buildSections(outcome, actions, players, catalog, names, genders)
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         RolesOpenBand()
