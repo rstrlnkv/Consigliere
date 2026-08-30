@@ -332,6 +332,7 @@ class VoteRhythmTest {
         title = if (scale15) 68.67.dp else 65.33.dp,
         titleFloor = if (scale15) 68.67.dp else 65.33.dp,
         score = if (scale15) 59.dp else 42.33.dp,
+        question = if (scale15) 28.33.dp else 20.33.dp,
         missedSkip = if (!skipOffered) 0.dp else if (scale15) 95.dp else 44.33.dp,
         button = 56.dp,
         buttonInRow = when {
@@ -402,8 +403,9 @@ class VoteRhythmTest {
             val last = ladder.last()
 
             assertFalse(last.showRibbon, "лента обязана быть отдана на последней ступени")
+            assertFalse(last.showQuestion)
 
-            val bare = slots.copy(ribbon = 0.dp)
+            val bare = slots.copy(ribbon = 0.dp, question = 0.dp)
             assertEquals(
                 VoteRhythm.roundChrome(last, bare),
                 VoteRhythm.roundChrome(last, slots),
@@ -487,18 +489,23 @@ class VoteRhythmTest {
         )
         assertEquals(chrome[1], chrome[2], "заголовок мерен в два ряда: отдавать пол нечего")
         assertDp(
-            (VoteRhythm.GAP_ABOVE_BUTTON + slots.button).value,
+            (VoteRhythm.GAP_ABOVE_QUESTION + slots.question).value,
             chrome[2] - chrome[3],
+            "третья ступень убирает вопрос круга с его зазором",
+        )
+        assertDp(
+            (VoteRhythm.GAP_ABOVE_BUTTON + slots.button).value,
+            chrome[3] - chrome[4],
             "ряд кнопок убирает ровно одну строку кнопки с её зазором",
         )
         assertDp(
             (VoteRhythm.GAP_ABOVE_RIBBON + slots.ribbon).value,
-            chrome[3] - chrome[4],
+            chrome[4] - chrome[5],
             "предпоследняя ступень убирает ленту кругов с её зазором",
         )
         assertDp(
             (VoteRhythm.GAP_ABOVE_BUTTON + slots.missedSkip).value,
-            chrome[4] - chrome[5],
+            chrome[5] - chrome[6],
             "последняя ступень отдаёт резерв под строку промаха с её зазором",
         )
     }
@@ -513,6 +520,7 @@ class VoteRhythmTest {
         val ladder = VoteRhythm.roundLadder(slots())
 
         ladder.zipWithNext { lower, higher ->
+            assertTrue(lower.showQuestion >= higher.showQuestion, "вопрос вернулся на ступени ${higher.step}")
             assertTrue(lower.showRibbon >= higher.showRibbon, "лента вернулась на ступени ${higher.step}")
             assertTrue(
                 lower.reserveMissedSkip >= higher.reserveMissedSkip,
@@ -521,7 +529,12 @@ class VoteRhythmTest {
             assertTrue(lower.buttonsInRow <= higher.buttonsInRow, "кнопки разъехались обратно на ${higher.step}")
         }
         assertEquals(
-            listOf(true, true, true, true, false, false),
+            listOf(true, true, true, false, false, false, false),
+            ladder.map { it.showQuestion },
+            "вопрос отдаётся третьей ступенью — раньше всего, что вообще убирается",
+        )
+        assertEquals(
+            listOf(true, true, true, true, true, false, false),
             ladder.map { it.showRibbon },
             "лента отдаётся предпоследней: заменить её нечем",
         )
@@ -536,8 +549,8 @@ class VoteRhythmTest {
         val slots = slots(skipOffered = false)
         val chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) }
 
-        assertEquals(chrome[2], chrome[3], "ряда кнопок из одной кнопки не бывает")
-        assertEquals(chrome[4], chrome[5], "резервировать нечего — строки промаха не будет")
+        assertEquals(chrome[3], chrome[4], "ряда кнопок из одной кнопки не бывает")
+        assertEquals(chrome[5], chrome[6], "резервировать нечего — строки промаха не будет")
     }
 
     /**

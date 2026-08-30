@@ -323,6 +323,22 @@ private fun ColumnScope.Round(
                 color = LocalMafiaColors.current.textDim,
             )
         }
+        // Третья строка шапки — вопрос, как у мастера ночи и у обоих листов дня. Слот у неё
+        // один на все круги: строка не меняется, и расти ей неоткуда, кроме масштаба.
+        if (fit.showQuestion) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = VoteRhythm.GAP_ABOVE_QUESTION)
+                    .heightIn(min = slots.question),
+            ) {
+                Text(
+                    text = VoteRhythm.QUESTION,
+                    style = LocalGameTypeScale.current.question,
+                    color = LocalMafiaColors.current.textDim,
+                )
+            }
+        }
         // Слота под предупреждение «голосов больше, чем игроков за столом» здесь нет:
         // с этого экрана его **нельзя получить**. Голоса вводят поимённо, `castVote`
         // отказывает не-живому и повторному, и сумма весов поданных не превосходит суммы
@@ -557,6 +573,7 @@ private fun roundSlots(
         score = VoteRhythm.scoreSlot(score, seats) { text ->
             measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
         },
+        question = measuredTextHeight(measurer, density, scale.question, VoteRhythm.QUESTION, width),
         missedSkip = if (skipOffered) {
             VoteRhythm.missedSkipSlot(seats) { text ->
                 measuredTextHeight(measurer, density, MafiaType.body, text, width)

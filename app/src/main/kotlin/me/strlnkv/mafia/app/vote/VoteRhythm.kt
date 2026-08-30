@@ -192,6 +192,22 @@ object VoteRhythm {
     fun scoreStyle(scale: GameTypeScale): TextStyle =
         scale.question.copy(fontFeatureSettings = "tnum")
 
+    // ── Вопрос круга (11) ────────────────────────────────────────────────────────
+
+    /**
+     * Третья строка шапки — та самая, которой у дня не было, хотя есть у каждого игрового
+     * экрана: мастер ночи спрашивает «Кого стреляем?», лист выбора — «отметь все поднятые
+     * руки», а круг не спрашивал ничего.
+     *
+     * **Она не пересказывает заголовок.** «Голосуем» называет фазу, вопрос называет ход:
+     * ведущий спрашивает у стола, кто голосует, и тапом по месту открывает список рук.
+     * Заодно вопрос и подпись листа — одна фраза с одним началом, а не две разные.
+     *
+     * Строка одна на все круги, поэтому и слот у неё один: расти ей больше не от чего,
+     * кроме системного масштаба.
+     */
+    const val QUESTION = "Кто голосует?"
+
     // ── Строка предупреждения круга (11) ─────────────────────────────────────────
 
     fun missedSkipLine(raised: Any, alive: Any, needed: Any): String =
@@ -311,6 +327,9 @@ object VoteRhythm {
     val GAP_ABOVE_TITLE = 16.dp
     val GAP_ABOVE_SCORE = 8.dp
 
+    /** Зазор между строкой счёта и вопросом круга. Тот же, что между заголовком и счётом. */
+    val GAP_ABOVE_QUESTION = GAP_ABOVE_SCORE
+
     val GAP_UNDER_HEADER = 16.dp
     val GAP_ABOVE_BUTTON = 8.dp
 
@@ -363,6 +382,12 @@ object VoteRhythm {
         val titleSlot: Dp,
         val buttonsInRow: Boolean,
         /**
+         * Вопрос круга стоит на экране. Отдаётся третьей ступенью — первой из тех, что
+         * вообще что-то убирают: «Кто голосует?» единственная строка шапки, чей ответ
+         * ведущий и так знает с заголовка над ней.
+         */
+        val showQuestion: Boolean,
+        /**
          * Лента кругов стоит на экране. Предпоследняя ступень: она одна говорит, что после
          * этого круга может быть ещё перестрелка, — заголовок называет только текущий круг.
          */
@@ -394,6 +419,8 @@ object VoteRhythm {
         val title: Dp,
         val titleFloor: Dp,
         val score: Dp,
+        /** Слот вопроса круга — по замеру [QUESTION] той же шкалой, что и на ночи. */
+        val question: Dp,
         val missedSkip: Dp,
         /** Рост кнопки во всю ширину — по замеру её подписи. */
         val button: Dp,
@@ -415,11 +442,13 @@ object VoteRhythm {
      * 1. **зазоры** 16 → 8 над заголовком и под шапкой (−16);
      * 2. **пол заголовка в два ряда** — слот остаётся закреплённым по замеру, но перестаёт
      *    держать второй ряд там, где его никто не занимает;
-     * 3. **кнопки круга в один ряд** (−64) — та же пара, что уже стоит рядом на листе выбора
+     * 3. **вопрос круга** — единственная строка шапки, чей ответ ведущий уже прочёл строкой
+     *    выше: «Кто голосует?» под заголовком «Голосуем»;
+     * 4. **кнопки круга в один ряд** (−64) — та же пара, что уже стоит рядом на листе выбора
      *    и на отказе города, то есть не новый вид, а тот же;
-     * 4. **лента кругов** — предпоследняя: она одна говорит, что после этого круга может
+     * 5. **лента кругов** — предпоследняя: она одна говорит, что после этого круга может
      *    быть ещё перестрелка, и заменить её нечем;
-     * 5. **резерв под строку промаха** (−52 при масштабе 1.0, −103 при 1.5) — самая дорогая
+     * 6. **резерв под строку промаха** (−52 при масштабе 1.0, −103 при 1.5) — самая дорогая
      *    и потому последняя: без резерва строка забирает высоту у сетки, пока висит.
      *
      * Дневной экран платит именно этим, а не строкой счёта и не кнопками круга: счёт —
@@ -435,9 +464,13 @@ object VoteRhythm {
         fit(0, slots, tight = false, twoRowTitle = true),
         fit(1, slots, tight = true, twoRowTitle = true),
         fit(2, slots, tight = true, twoRowTitle = false),
-        fit(3, slots, tight = true, twoRowTitle = false, buttonsInRow = true),
-        fit(4, slots, tight = true, twoRowTitle = false, buttonsInRow = true, ribbon = false),
-        fit(5, slots, tight = true, twoRowTitle = false, buttonsInRow = true, ribbon = false, reserve = false),
+        fit(3, slots, tight = true, twoRowTitle = false, question = false),
+        fit(4, slots, tight = true, twoRowTitle = false, question = false, buttonsInRow = true),
+        fit(5, slots, tight = true, twoRowTitle = false, question = false, buttonsInRow = true, ribbon = false),
+        fit(
+            6, slots, tight = true, twoRowTitle = false, question = false,
+            buttonsInRow = true, ribbon = false, reserve = false,
+        ),
     )
 
     /** Ступень лестницы одной строкой: что на ней ещё стоит, а что уже отдано. */
@@ -446,6 +479,7 @@ object VoteRhythm {
         slots: RoundSlots,
         tight: Boolean,
         twoRowTitle: Boolean,
+        question: Boolean = true,
         buttonsInRow: Boolean = false,
         ribbon: Boolean = true,
         reserve: Boolean = true,
@@ -455,6 +489,7 @@ object VoteRhythm {
         gapUnderHeader = if (tight) TIGHT_GAP else GAP_UNDER_HEADER,
         titleSlot = if (twoRowTitle) maxOf(slots.title, slots.titleFloor) else slots.title,
         buttonsInRow = buttonsInRow,
+        showQuestion = question,
         showRibbon = ribbon,
         reserveMissedSkip = reserve,
     )
@@ -477,12 +512,13 @@ object VoteRhythm {
             0.dp
         }
         val ribbon = if (fit.showRibbon) GAP_ABOVE_RIBBON + slots.ribbon else 0.dp
+        val question = if (fit.showQuestion) GAP_ABOVE_QUESTION + slots.question else 0.dp
         return SCREEN_PAD * 2 + slots.dayRow + ribbon + fit.gapAboveTitle + fit.titleSlot +
-            GAP_ABOVE_SCORE + slots.score + fit.gapUnderHeader + missed + buttons
+            GAP_ABOVE_SCORE + slots.score + question + fit.gapUnderHeader + missed + buttons
     }
 
     /** Ступеней в лестнице круга — по ним считается цена раскладки ([Layout.cost]). */
-    const val LADDER_STEPS = 6
+    const val LADDER_STEPS = 7
 
     /**
      * Раскладка сетки на дневном экране: какая ступень лестницы взята и что рисовать.
