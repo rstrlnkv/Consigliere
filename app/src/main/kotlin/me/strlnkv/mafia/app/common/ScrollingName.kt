@@ -8,12 +8,14 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -69,7 +71,6 @@ fun ScrollingName(
             name = name,
             style = style,
             color = color,
-            measured = measured,
             travel = SeatNameRule.travelInWindow(measured, window),
             modifier = modifier.width(window),
         )
@@ -98,7 +99,6 @@ private fun Marquee(
     name: String,
     style: TextStyle,
     color: Color,
-    measured: Dp,
     travel: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -135,15 +135,20 @@ private fun Marquee(
             softWrap = false,
             overflow = TextOverflow.Clip,
             modifier = Modifier
-                // **Строка выкладывается во всю свою длину, а не в ширину окна.**
-                // Без этого `Text` меряется потолком родителя, то есть окном: буквы за
-                // окном не выкладываются вовсе, и сдвиг увозит из окна короткую строку,
-                // а не проводит длинную мимо глаза. На телефоне владельца это выглядело
-                // так: к концу хода в плитке оставалась одна буква, а потом пустота —
-                // то самое «имён там вообще нет», ради которого маятник и заводили.
-                // `requiredWidth` берёт то же число, которым [SeatNameRule.fit] решал,
-                // что имя не влезло: разойтись им нельзя, иначе ход не совпадёт с длиной.
-                .requiredWidth(measured)
+                // **Строка выкладывается во всю свою длину и стоит началом наружу.**
+                //
+                // Два условия, и оба пришлось назвать вслух. Без первого `Text` меряется
+                // потолком родителя, то есть окном: буквы за окном не выкладываются вовсе,
+                // и сдвиг увозит из окна короткую строку вместо того, чтобы провести мимо
+                // глаза длинную. Без второго строка длиннее окна встаёт в него **серединой**:
+                // на телефоне владельца место 1 весь вечер показывало «ndrina-Valen» —
+                // ни начала, ни конца, и покой оказался в самом бесполезном месте хода.
+                //
+                // `wrapContentWidth(unbounded = true)` делает ровно это и называет обе вещи
+                // одним выражением: мерить без потолка, ставить от начала. `requiredWidth`
+                // отвечал только за первое, а выравнивание оставлял родителю — и родитель
+                // ставил строку по центру.
+                .wrapContentWidth(align = Alignment.Start, unbounded = true)
                 .graphicsLayer { translationX = -shift },
         )
     }
