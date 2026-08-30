@@ -54,6 +54,11 @@ tr:last-child td{border-bottom:none;}
 .strip .cl{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);white-space:nowrap;padding-bottom:7px;border-bottom:1px solid var(--hairline);margin-bottom:8px;}
 .strip .col.on .cl{color:var(--bone);border-bottom-color:var(--outline);}
 .strip .cr{font-size:11px;line-height:18px;font-weight:500;color:var(--dim);white-space:nowrap;}
+.roleline{flex:0 0 20px;height:20px;display:flex;gap:14px;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent 100%);}
+.roleline .rgrp{display:flex;gap:7px;flex:0 0 auto;}
+.roleline .rl{font-size:12px;line-height:20px;font-weight:500;color:var(--dim);}
+.roleline .rl.on{color:var(--bone);font-weight:600;}
+.roleline .rl.past{color:var(--inert);}
 .cueslot{overflow:hidden;flex:0 0 auto;}
 .cue-do{font-size:34px;line-height:38px;font-weight:400;color:var(--dim);}
 .cue-who{font-size:34px;line-height:38px;font-weight:600;}
@@ -112,7 +117,7 @@ tr:last-child td{border-bottom:none;}
   <p><strong>Плитка становится шире, чем выше,</strong> когда высоты не хватает. Это выгода, а не потеря: имя стоит поперёк, и лишняя ширина достаётся именно ему. Отношение 80/72 остаётся потолком высоты, поэтому выше исходной пропорции плитка не бывает.</p>
   <div class="callout amber">
     <div class="h">Приложение не отказывается показать стол</div>
-    <p>Прежняя редакция при нехватке места <strong>отказывалась вести стол</strong> и предлагала убрать игроков. Ведущий не может убрать человека из-за стола, потому что телефон низкий. Уступки идут по порядку от дешёвой к дорогой: <strong>высота плитки</strong> до пола 48 dp, затем <strong>лестница шапки</strong>, и последней — <strong>две строки с боковой прокруткой</strong>. Ступень лестницы стоит ровно столько, сколько стоит убранное, и потому считается: зазоры −16, верхняя строка реплики −<code>реплика ÷ 2</code> (38 обычно, 32 на компактной шкале), лента −36. Прокрутка сохраняет порядок мест и выученную позицию, теряется только «все шестнадцать разом». Отказа нет ни на одном шаге.</p>
+    <p>Прежняя редакция при нехватке места <strong>отказывалась вести стол</strong> и предлагала убрать игроков. Ведущий не может убрать человека из-за стола, потому что телефон низкий. Уступки идут по порядку от дешёвой к дорогой: <strong>высота плитки</strong> до пола 48 dp, затем <strong>лестница шапки</strong>, и последней — <strong>две строки с боковой прокруткой</strong>. Ступень лестницы стоит ровно столько, сколько стоит убранное, и потому считается: зазоры −16, верхняя строка реплики −<code>реплика ÷ 2</code> (38 обычно, 32 на компактной шкале), лента в лестницу не входит: ниже 640 dp у неё <strong>свой вид</strong>, строка ролей с боковой прокруткой, 20 dp вместо 66. Прокрутка сохраняет порядок мест и выученную позицию, теряется только «все шестнадцать разом». Отказа нет ни на одном шаге.</p>
   </div>
   <p><strong>Ниже 640 dp доступной высоты включается компактная шкала.</strong> Реплика 34 → 28 со слотом 76 → 64, вопрос 20 → 17 со слотом 26 → 22, подпись 18 → 16, имя на плитке 15 → 13, номер места 13 → 11. Переключается по измеренной высоте, а не по модели устройства.</p>
   <p class="note">Между инсетом статуса и первой строкой ленты фаз — <strong>12 dp</strong>. Верхний край единственное место экрана, где контент соседствует с чужими пикселями, и граница между ними обязана быть видимой.</p>
@@ -147,15 +152,15 @@ tr:last-child td{border-bottom:none;}
 (function(){
   var HEAD_FULL=355;
   // ступень стоит ровно столько, сколько стоит убранное, поэтому считается
-  function ladder(cue){return [['зазоры 28→20',16],['верхняя строка реплики',cue/2],['лента до заголовков',36]];}
+  function ladder(cue){return [['зазоры 28→20',16],['верхняя строка реплики',cue/2]];}
   var DEVS=[[320,480,'малый'],[360,640,'низкий'],[360,800,'обычный'],[393,892,'Pixel'],[411,731,'широкий и низкий'],[412,869,'широкий'],[480,1067,'большой']];
   var NAMES=['Аня','Кирилл','Глеб','Лена','Марк','Настя','Олег','Даша','Ира','Пётр','Соня','Тимур','Ульяна','Фёдор','Юля','Яков'];
 
   function plan(W,H,nav,N,check){
     var top=24, bot=(nav==='жесты')?24:48, avail=H-top-bot;
     var compact=avail<640;
-    var cue=compact?64:76, sub=compact?16:18, q=compact?22:26, gapTop=12;
-    var base=355-(76+18+26)+(cue+sub+q)+gapTop;
+    var cue=compact?64:76, sub=compact?16:18, q=compact?22:26, gapTop=12, strip=compact?20:66;
+    var base=355-(76+18+26)-66+(cue+sub+q+strip)+gapTop;
     var contentW=Math.min(W,528)-48;
     var cols=(N>9)?4:3;
     var tileW=(contentW-8*(cols-1))/cols;
@@ -179,13 +184,13 @@ tr:last-child td{border-bottom:none;}
 
     function mk(mode,cc,rr,tt,st,hd){
       return {mode:mode,scroll:(mode==='две строки'),cols:cc,rows:rr,tileW:tileW,tileH:tt,steps:st,
-              head:hd,avail:avail,compact:compact,contentW:contentW,cue:cue,sub:sub,q:q,gapTop:gapTop,
+              head:hd,avail:avail,compact:compact,contentW:contentW,cue:cue,sub:sub,q:q,gapTop:gapTop,strip:strip,
               W:W,H:H,nav:nav,N:N,check:check,top:top,bot:bot};
     }
   }
 
-  var MARK={red:'<svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>',
-            black:'<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>'};
+  var MARK={red:'<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>',
+            black:'<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>'};
 
   function draw(p){
     var d=document.createElement('div'); d.className='dev';
@@ -198,15 +203,26 @@ tr:last-child td{border-bottom:none;}
     stage.style.paddingLeft=side+'px'; stage.style.paddingRight=side+'px';
 
     var lad=p.steps.length, gap=lad>=1?20:28;
-    var h='<div style="height:'+p.gapTop+'px;flex:0 0 '+p.gapTop+'px"></div><div class="strip">';
+    var h='<div style="height:'+p.gapTop+'px;flex:0 0 '+p.gapTop+'px"></div>';
     var cols=[['Блок',['Путана']],['Чёрные',['Мафия','Дон']],['Проверки',['Шериф','Ясновидящий']],['Защита',['Доктор']]];
-    
-    cols.forEach(function(c,i){
-      h+='<div class="col'+(i===1?' on':'')+'"><div class="cl">'+c[0]+'</div>';
-      if(lad<3) c[1].slice(0,2).forEach(function(r){h+='<div class="cr">'+r+'</div>';});
+    if(p.compact){
+      h+='<div class="roleline">';
+      cols.forEach(function(c,gi){
+        h+='<span class="rgrp">';
+        c[1].forEach(function(r,ri){h+='<span class="rl'+((gi===1&&ri===0)?' on':(gi<1?' past':''))+'">'+r+'</span>';});
+        h+='</span>';
+      });
       h+='</div>';
-    });
-    h+='</div><div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
+    } else {
+      h+='<div class="strip">';
+      cols.forEach(function(c,i){
+        h+='<div class="col'+(i===1?' on':'')+'"><div class="cl">'+c[0]+'</div>';
+        c[1].slice(0,2).forEach(function(r){h+='<div class="cr">'+r+'</div>';});
+        h+='</div>';
+      });
+      h+='</div>';
+    }
+    h+='<div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
     var cueH=(lad>=2)?Math.round(p.cue/2):p.cue;
     h+='<div class="cueslot" style="height:'+cueH+'px;flex:0 0 '+cueH+'px">'+
        (lad>=2?'':'<div class="cue-do" style="font-size:'+(p.compact?28:34)+'px;line-height:'+(p.cue/2)+'px">Просыпается</div>')+
