@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.setup
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,9 +22,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,14 +34,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -52,9 +62,15 @@ import kotlin.math.abs
 /**
  * Рассадка — два вида одного стола, и переключаются они в шапке.
  *
- * «Список» — умолчание и самый быстрый способ **завести** людей: номер, поле имени, выбор
- * из клуба, ручки ▲▼ для порядка. «Стол» — схема, на которой их **рассаживают** так, как они
+ * «Список» — умолчание и самый быстрый способ **завести** людей: номер, поле имени,
+ * ручки ▲▼ для порядка. «Стол» — схема, на которой их **рассаживают** так, как они
  * сидят: фишку берут пальцем и меняют местами с другой.
+ *
+ * **Клуб приходит в поле подсказкой, а не кнопкой в каждой строке.** Кнопка «Из клуба»
+ * стояла на всех шестнадцати строках и называла не действие, а набор, из которого выбирают, —
+ * знаком такое не лечится (§5). Вместо неё две вещи: поле само предлагает клубных, чьё имя
+ * подходит к набранному, а разовое «Заполнить из клуба» наверху называет действие один раз
+ * и словом. Ввод при этом остаётся свободным: за столом сидят и гости.
  *
  * Форма стола живёт только внутри вида «Стол»: списку её задавать нечего.
  */
@@ -64,6 +80,7 @@ fun SeatingScreen(
     clubPlayers: List<ClubPlayer>,
     onAssignClubPlayer: (Int, ClubPlayer) -> Unit,
     onAssignGuest: (Int, String) -> Unit,
+    onFillFromClub: () -> Unit,
     onMove: (Int, Int) -> Unit,
     onSwap: (Int, Int) -> Unit,
     onViewChange: (SeatingView) -> Unit,
@@ -71,6 +88,10 @@ fun SeatingScreen(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Кто из клуба уже за столом. Считается на весь экран, а не на строку: подсказка
+    // не должна предлагать человека, которого модель всё равно не посадит вторым местом.
+    val seatedIds = state.slots.mapNotNull { it.playerId }.toSet()
+
     Column(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,6 +133,21 @@ fun SeatingScreen(
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
+
+            // Разовое действие называют словом — оно тут одно на экран, а не одно
+            // на строку. Живёт в списке: заводят людей списком, а на схеме их
+            // пересаживают (контрол стоит там, где кончается его власть).
+            //
+            // Мёртвая кнопка, когда сажать некого или некуда: пустых мест нет либо весь
+            // клуб уже за столом. Мёртвый путь вперёд честнее кнопки, которая нажимается
+            // и молчит.
+            if (state.view == SeatingView.LIST && clubPlayers.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = onFillFromClub,
+                    enabled = state.slots.any { !it.isSeated } && clubPlayers.any { it.id !in seatedIds },
+                    modifier = Modifier.padding(top = 12.dp),
+                ) { Text("Заполнить из клуба") }
+            }
         }
 
         // Столбец номера считается один раз на весь список — по самому широкому номеру
@@ -131,6 +167,7 @@ fun SeatingScreen(
                         numberColumn = seatColumn,
                         slot = slot,
                         clubPlayers = clubPlayers,
+                        seatedIds = seatedIds,
                         onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
                         onAssignGuest = { name -> onAssignGuest(index, name) },
                         onMoveUp = { if (index > 0) onMove(index, index - 1) },
@@ -380,6 +417,7 @@ private fun SeatRow(
     numberColumn: Dp,
     slot: SeatSlot,
     clubPlayers: List<ClubPlayer>,
+    seatedIds: Set<String>,
     onAssignClubPlayer: (ClubPlayer) -> Unit,
     onAssignGuest: (String) -> Unit,
     onMoveUp: () -> Unit,
@@ -391,12 +429,19 @@ private fun SeatRow(
     // объект состояния подменяется под уже отрисованным полем. Черновик ввода живёт
     // столько же, сколько строка списка, а с моделью сверяется чтением, а не ключом.
     var draft by remember { mutableStateOf(slot.name) }
-    // Имя может поменяться мимо поля: выбор «из клуба», перестановка мест, отказ посадить
-    // того, кто уже сидит. Тогда права модель. Пока она согласна с черновиком с точностью
-    // до пробелов по краям (`assignGuest` подрезает их), поле показывает то, что набрано, —
-    // иначе пробел в конце стирался бы прямо под курсором.
+    // Имя может поменяться мимо поля: выбор из подсказки, «Заполнить из клуба», перестановка
+    // мест, отказ посадить того, кто уже сидит. Тогда права модель. Пока она согласна
+    // с черновиком с точностью до пробелов по краям (`assignGuest` подрезает их), поле
+    // показывает то, что набрано, — иначе пробел в конце стирался бы прямо под курсором.
     val name = if (slot.name == draft.trim()) draft else slot.name
-    var menuOpen by remember { mutableStateOf(false) }
+    // Ключей нет и здесь, и это не совпадение, а то же правило: рядом с бесключевым
+    // черновиком любое `remember(ключ)` разошлось бы с ним ровно в тот кадр, когда модель
+    // ответила на нажатую букву. Ни один эффект в строке не заводится: подсказка не
+    // запоминается вовсе, а **считается в композиции** из клуба, занятых и набранного.
+    var focused by remember { mutableStateOf(false) }
+    var fieldWidth by remember { mutableStateOf(0) }
+
+    val hints = if (focused) ClubSuggestion.of(clubPlayers, seatedIds, name) else emptyList()
 
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
@@ -410,33 +455,33 @@ private fun SeatRow(
         )
         Spacer(Modifier.width(SeatColumn.GAP))
 
-        OutlinedTextField(
-            value = name,
-            onValueChange = {
-                draft = it
-                onAssignGuest(it)
-            },
-            placeholder = { Text("Имя или гость") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
+        // Подсказка висит **над** списком, а не стоит в строке: `Popup` не участвует
+        // в раскладке вовсе, поэтому высота строки от появления подсказки не меняется
+        // и список не прыгает под пальцем ведущего.
+        Box(modifier = Modifier.weight(1f)) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    draft = it
+                    onAssignGuest(it)
+                },
+                placeholder = { Text("Имя или гость") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { fieldWidth = it.width }
+                    .onFocusChanged { focused = it.isFocused },
+            )
 
-        if (clubPlayers.isNotEmpty()) {
-            Spacer(Modifier.width(8.dp))
-            Box {
-                TextButton(onClick = { menuOpen = true }) { Text("Из клуба") }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    clubPlayers.forEach { player ->
-                        DropdownMenuItem(
-                            text = { Text(player.name) },
-                            onClick = {
-                                menuOpen = false
-                                draft = player.name
-                                onAssignClubPlayer(player)
-                            },
-                        )
-                    }
-                }
+            if (hints.isNotEmpty()) {
+                ClubHint(
+                    players = hints,
+                    width = fieldWidth,
+                    onPick = { player ->
+                        draft = player.name
+                        onAssignClubPlayer(player)
+                    },
+                )
             }
         }
 
@@ -444,6 +489,77 @@ private fun SeatRow(
         Column {
             TextButton(onClick = onMoveUp) { Text("▲") }
             TextButton(onClick = onMoveDown) { Text("▼") }
+        }
+    }
+}
+
+/**
+ * Клуб под полем. Не выпадающий список и не выбор из набора: поле остаётся свободным,
+ * а это — то, что клуб может предложить к уже набранному.
+ *
+ * Тапом по строке место связывается с клубом (`playerId` и имя за столом). Ничем другим
+ * оно не связывается: набранное руками остаётся гостем, даже если совпало буква в букву.
+ *
+ * Заливка `raised` — та же, что у шторок; тени нет, как и везде в приложении: тень в M3
+ * рисуется осветлением подложки, а у пульта световой бюджет.
+ */
+@Composable
+private fun ClubHint(players: List<ClubPlayer>, width: Int, onPick: (ClubPlayer) -> Unit) {
+    val colors = LocalMafiaColors.current
+    val density = LocalDensity.current
+
+    // Позиция считается своим провайдером, а не `alignment`: подсказка встаёт **под** полем,
+    // а когда под полем места нет — при поднятой клавиатуре последние места списка стоят
+    // у самого низа окна — переезжает над ним. Готовые выравнивания умеют только первое.
+    val position = remember {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset {
+                val below = anchorBounds.bottom
+                val fits = below + popupContentSize.height <= windowSize.height
+                val y = if (fits) below else (anchorBounds.top - popupContentSize.height).coerceAtLeast(0)
+                return IntOffset(anchorBounds.left, y)
+            }
+        }
+    }
+
+    Popup(
+        popupPositionProvider = position,
+        // Неперехватывающее окно: фокус остаётся в поле, клавиатура не закрывается,
+        // и набор продолжается прямо поверх открытой подсказки. Гаснет она сама —
+        // вместе с фокусом поля.
+        properties = PopupProperties(focusable = false),
+    ) {
+        Column(
+            modifier = Modifier
+                .width(with(density) { width.toDp() })
+                .background(colors.raised, RoundedCornerShape(12.dp))
+                .border(1.dp, colors.border, RoundedCornerShape(12.dp)),
+        ) {
+            players.forEachIndexed { index, player ->
+                if (index > 0) HorizontalDivider(color = colors.hairline)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { onPick(player) }
+                        .padding(horizontal = 13.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    // Имя целиком или никак — то же правило, что под фишкой стола:
+                    // обрезок читается хуже пустого места и врёт про длину.
+                    Text(
+                        text = player.name,
+                        style = MafiaType.body,
+                        color = colors.text,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
