@@ -38,6 +38,32 @@ class StatsTallyTest {
         stats.first { it.playerId == id }
 
     /**
+     * **Тёзок в таблице различает фамилия — ради этого она и заведена.** Статистику читают
+     * списком и сравнивают строки между собой; два «Миши» подряд с разными числами — это
+     * не таблица, а загадка.
+     */
+    @Test
+    fun `namesakes are told apart by their surname`() {
+        val stats = tally(
+            games = listOf(game(1, Faction.RED, red("миша-о"), black("миша-с"))),
+            club = listOf(
+                ClubPlayer(id = "миша-о", name = "Миша", surname = "Орлов", active = true),
+                ClubPlayer(id = "миша-с", name = "Миша", surname = "Соколов", active = true),
+            ),
+        )
+
+        assertEquals(listOf("Миша Орлов", "Миша Соколов"), stats.map { it.name }.sorted())
+    }
+
+    /** Без фамилии в таблице стоит имя — то же, что стояло: лишнего пробела не появилось. */
+    @Test
+    fun `a player without a surname is listed by their name alone`() {
+        val stats = tally(games = emptyList(), club = listOf(player("лена", name = "Лена")))
+
+        assertEquals("Лена", statsFor("лена", stats).name)
+    }
+
+    /**
      * Центральный счёт: три партии, одна выиграна. Всё остальное на этом экране —
      * разрезы этих же двух чисел.
      */

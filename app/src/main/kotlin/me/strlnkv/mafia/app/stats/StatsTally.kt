@@ -84,6 +84,11 @@ data class RoleTally(val roleId: RoleId, val name: String, val games: Int)
  */
 data class PlayerStats(
     val playerId: String,
+    /**
+     * **Имя вместе с фамилией** — `ClubPlayer.fullName`. Статистику читают списком и сравнивают
+     * строки между собой, и это единственные два экрана (вместе с клубом), где тёзок надо
+     * различать. За столом фамилии нет вовсе: туда едет короткое имя.
+     */
     val name: String,
     /** Отставленный из клуба ушёл, из архива — нет: партии его остаются, звать его больше некуда. */
     val active: Boolean,
@@ -147,7 +152,7 @@ private fun statsOf(player: ClubPlayer, played: List<Pair<CountedGame, CountedSe
 
     return PlayerStats(
         playerId = player.id,
-        name = player.name,
+        name = player.fullName,
         active = player.active,
         games = played.size,
         // Победа — совпадение стороны с победившей фракцией. Ничья (`winner == null`)

@@ -118,7 +118,7 @@ class StatsColumnsTest {
         )
 
         assertEquals(StatsColumns.COUNT_DRAWN, count, "при 0.9 держится пол")
-        assertEquals(available, StatsColumns.tableWidth(available, count, StatsColumns.RATE_DRAWN))
+        assertEquals(available, StatsColumns.tableWidth(available, StatsColumns.NAME_MIN, count, StatsColumns.RATE_DRAWN))
     }
 
     // ── Прокрутка вместо обрезки ─────────────────────────────────────────────────
@@ -134,7 +134,7 @@ class StatsColumnsTest {
             StatsColumns.COUNT_DRAWN,
             TypeMetrics.width("партий", MafiaType.micro, fontScale = 2f),
         )
-        val table = StatsColumns.tableWidth(available, count, StatsColumns.RATE_DRAWN)
+        val table = StatsColumns.tableWidth(available, StatsColumns.NAME_MIN, count, StatsColumns.RATE_DRAWN)
 
         assertDp(82.32f, count, "колонка при масштабе 2.0")
         assertTrue(table > available, "таблица обязана стать шире экрана")
@@ -151,7 +151,12 @@ class StatsColumnsTest {
         listOf(312, 360, 380, 480).forEach { available ->
             assertEquals(
                 available.dp,
-                StatsColumns.tableWidth(available.dp, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN),
+                StatsColumns.tableWidth(
+                    available.dp,
+                    StatsColumns.NAME_MIN,
+                    StatsColumns.COUNT_DRAWN,
+                    StatsColumns.RATE_DRAWN,
+                ),
                 "на $available dp завелась прокрутка на пустом месте",
             )
         }
@@ -170,7 +175,119 @@ class StatsColumnsTest {
         assertEquals(272.dp, available)
         assertEquals(
             308.dp,
-            StatsColumns.tableWidth(available, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN),
+            StatsColumns.tableWidth(
+                available,
+                StatsColumns.NAME_MIN,
+                StatsColumns.COUNT_DRAWN,
+                StatsColumns.RATE_DRAWN,
+            ),
+        )
+    }
+
+    // ── Фамилия в колонке имени ──────────────────────────────────────────────────
+
+    /**
+     * **88 dp — число из §7, и снято оно с колонки, где стояло имя.** С фамилией обещание
+     * «влезают все реалистичные имена» перестаёт держаться на самом коротком реалистичном
+     * примере: «Лена Петрова» в `label` 13 sp занимает 94.4 dp — больше пола, и это при
+     * масштабе 1.0.
+     *
+     * Отсюда и правка: колонка имени меряется по содержимому, как числовые, а 88 остаётся
+     * полом для клуба из одних коротких имён.
+     */
+    @Test
+    fun `в пол колонки имени не помещается даже короткое «Имя Фамилия»`() {
+        assertDp(33.79f, TypeMetrics.width("Лена", MafiaType.label), "«Лена» 13 sp")
+        assertDp(94.42f, TypeMetrics.width("Лена Петрова", MafiaType.label), "«Лена Петрова» 13 sp")
+        assertDp(141.66f, TypeMetrics.width("Александра Петрова", MafiaType.label), "«Александра Петрова» 13 sp")
+
+        assertTrue(
+            TypeMetrics.width("Лена", MafiaType.label) <= StatsColumns.NAME_MIN,
+            "имя в пол помещалось — ради этого числа §7 его и называл",
+        )
+        assertTrue(
+            TypeMetrics.width("Лена Петрова", MafiaType.label) > StatsColumns.NAME_MIN,
+            "если «Лена Петрова» влезла в пол, мерить колонку имени было незачем",
+        )
+    }
+
+    /** Колонка имени растёт за самым длинным именем клуба — тем же правилом, что числовые. */
+    @Test
+    fun `колонка имени считается по самому длинному имени клуба`() {
+        val longest = TypeMetrics.width("Александра Петрова", MafiaType.label)
+
+        assertDp(
+            (longest + StatsColumns.GAP).value,
+            StatsColumns.column(StatsColumns.NAME_MIN, longest),
+            "колонку задало не самое длинное имя",
+        )
+        assertEquals(
+            StatsColumns.NAME_MIN,
+            StatsColumns.column(StatsColumns.NAME_MIN, TypeMetrics.width("Лена", MafiaType.label)),
+            "клубу из коротких имён достался пол, и это верно",
+        )
+    }
+
+    /**
+     * **Телефон владельца платит за фамилию ноль.** 427.6 dp при масштабе 0.9: под таблицу
+     * остаётся 379.6, числовые колонки берут 220, имени достаётся 159.6 — «Александра Петрова»
+     * там занимает 127.5 и помещается с запасом. Приёмка на нём ничего не покажет, и это
+     * верный результат, а не пустой.
+     */
+    @Test
+    fun `на телефоне владельца фамилия помещается и вбок не гонит`() {
+        val available = 427.6.dp - 24.dp * 2
+        val name = StatsColumns.column(
+            StatsColumns.NAME_MIN,
+            TypeMetrics.width("Александра Петрова", MafiaType.label, fontScale = 0.9f),
+        )
+
+        assertDp(131.36f, name, "колонка имени при 0.9")
+        assertEquals(
+            available,
+            StatsColumns.tableWidth(available, name, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN),
+            "на телефоне владельца прокрутка завелась на пустом месте",
+        )
+    }
+
+    /**
+     * **А телефон на 360 dp — платит прокруткой.** Под таблицу там остаётся 312, числовые
+     * колонки берут 220, имени осталось бы 92 — а «Александра Петрова» просит 141.7 уже при
+     * масштабе 1.0. Выбор тот же, что у ленты фаз (§7а): прокрутка, а не обрез.
+     */
+    @Test
+    fun `на 360 dp фамилия гонит таблицу вбок`() {
+        val available = 360.dp - 24.dp * 2
+        val name = StatsColumns.column(StatsColumns.NAME_MIN, TypeMetrics.width("Александра Петрова", MafiaType.label))
+        val table = StatsColumns.tableWidth(available, name, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN)
+
+        assertEquals(312.dp, available)
+        assertDp(145.66f, name)
+        assertTrue(table > available, "таблица обязана стать шире экрана — иначе имя режется")
+        assertDp(365.66f, table)
+    }
+
+    /**
+     * **Канарейка на замер.** Пока колонка имени была полом, а не замером, «Лена Петрова»
+     * молча срезалась бы многоточием на телефоне в 360 dp — там, где таблица помещается
+     * целиком и прокрутке взяться неоткуда. Проверка обязана это увидеть, иначе она сторожит
+     * два случайно совпавших числа.
+     */
+    @Test
+    fun `пол вместо замера возвращает молчаливую обрезку`() {
+        val available = 360.dp - 24.dp * 2
+        val byTheFloor = StatsColumns.tableWidth(
+            available,
+            StatsColumns.NAME_MIN,
+            StatsColumns.COUNT_DRAWN,
+            StatsColumns.RATE_DRAWN,
+        )
+        val nameGets = byTheFloor - StatsColumns.COUNT_DRAWN * 2 - StatsColumns.RATE_DRAWN * 3
+
+        assertDp(92f, nameGets, "имени осталось бы с полом вместо замера")
+        assertTrue(
+            nameGets < TypeMetrics.width("Лена Петрова", MafiaType.label),
+            "с полом вместо замера даже «Лена Петрова» помещалась — значит, мерить было незачем",
         )
     }
 
@@ -202,7 +319,7 @@ class StatsColumnsTest {
         var previousTable = 0.dp
         (10..120).forEach { widest ->
             val column = StatsColumns.column(StatsColumns.COUNT_DRAWN, widest.dp)
-            val table = StatsColumns.tableWidth(272.dp, column, StatsColumns.RATE_DRAWN)
+            val table = StatsColumns.tableWidth(272.dp, StatsColumns.NAME_MIN, column, StatsColumns.RATE_DRAWN)
 
             assertTrue(column >= previousColumn, "на содержимом $widest dp колонка стала уже")
             assertTrue(table >= previousTable, "на содержимом $widest dp таблица стала уже")

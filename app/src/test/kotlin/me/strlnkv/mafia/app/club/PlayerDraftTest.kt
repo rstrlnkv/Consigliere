@@ -66,6 +66,58 @@ class PlayerDraftTest {
         assertFalse(PlayerDraft().withName("   ").withGender(Gender.MALE).readyToAdd)
     }
 
+    /**
+     * **Правило падежа к фамилии не подпускается.** Оно однажды уже испортило семь записей
+     * из девяти («Annaа»), и фамилия — первое, что напрашивалось бы просклонять: «потерял
+     * Александру Петрову» звучит правильнее, чем «потерял Александру». Но вторая форма
+     * произносится вслух за столом, а фамилия за столом не звучит вовсе.
+     */
+    @Test
+    fun `the surname does not touch the second form or the table name`() {
+        val draft = PlayerDraft().withName("Александра").withSurname("Петрова")
+
+        assertEquals("Петрова", draft.surname)
+        assertEquals("Александру", draft.accusative, "фамилия проехала через правило падежа")
+        assertEquals("Александра", draft.shortName, "фамилия уехала за стол")
+    }
+
+    /** Имя правят — фамилия остаётся: подставлять её не из чего, и стирать её незачем. */
+    @Test
+    fun `typing in the name leaves the surname alone`() {
+        val draft = PlayerDraft().withName("Александра").withSurname("Петрова").withName("Саша")
+
+        assertEquals("Петрова", draft.surname, "правка имени стёрла фамилию")
+        assertEquals("Саша", draft.name)
+    }
+
+    /** Карточка заведённого игрока открывается с его фамилией, а не пустой. */
+    @Test
+    fun `the card of a player in the club opens with their surname`() {
+        val stored = ClubPlayer(
+            id = "p1",
+            name = "Александра",
+            shortName = "Саша",
+            accusative = "Александру",
+            surname = "Петрова",
+            active = true,
+        )
+
+        assertEquals("Петрова", PlayerDraft.of(stored).surname)
+    }
+
+    /**
+     * Фамилию не спрашивают, и требовать её нельзя ни при заведении, ни при правке: у клуба,
+     * который её никогда не заполнял, иначе перестала бы сохраняться каждая карточка.
+     */
+    @Test
+    fun `a card without a surname is still ready to be saved`() {
+        val draft = PlayerDraft().withName("Лена").withGender(Gender.FEMALE)
+
+        assertEquals("", draft.surname)
+        assertTrue(draft.readyToAdd, "фамилия не спрошена — это обычное состояние, а не незаполненная форма")
+        assertTrue(draft.readyToEdit)
+    }
+
     @Test
     fun `an old player without a gender may be edited without inventing one`() {
         val stored = ClubPlayer(id = "p1", name = "Валя", shortName = "Валя", accusative = "Валю", active = true)
