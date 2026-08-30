@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
@@ -26,9 +27,19 @@ import kotlin.test.assertTrue
  */
 class FakeArchive : GameArchive {
 
+    /**
+     * Запись хранит **снимок событий**, а не ссылку на живую партию.
+     *
+     * Ссылка выглядела бы честнее и была бы подделкой: `save` тогда «сохранял» бы и те
+     * ходы, которые до него не доехали, — читатель архива видел бы их просто потому, что
+     * держит в руках ту же `Game`. Тест на восстановление после убитого приложения на
+     * таком двойнике проверял бы сам себя.
+     */
     private class Row(val startedAt: Long) {
         var finishedAt: Long? = null
-        var game: Game? = null
+        var events: List<GameEvent>? = null
+        var playerCount: Int = 0
+        var winner: Faction? = null
         var corrupt: Boolean = false
     }
 
@@ -54,19 +65,19 @@ class FakeArchive : GameArchive {
         saves++
         lastFinishedAt = finishedAt
         row.finishedAt = finishedAt
-        row.game = game
+        row.events = game.events
+        row.playerCount = game.state.players.size
+        row.winner = game.state.winner
     }
 
-    override suspend fun load(id: String): Game? {
-        val row = rows[id] ?: return null
-        if (row.corrupt) throw IllegalArgumentException("Партия $id испорчена")
-        return row.game
-    }
+    override suspend fun load(id: String): Game? = loadEvents(id)
+        ?.takeIf { it.isNotEmpty() }
+        ?.let(Game::from)
 
     override suspend fun loadEvents(id: String): List<GameEvent>? {
         val row = rows[id] ?: return null
         if (row.corrupt) throw IllegalArgumentException("Партия $id испорчена")
-        return row.game?.events
+        return row.events
     }
 
     /** Самая свежая незаконченная партия — как `SELECT ... WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1`. */
@@ -78,8 +89,8 @@ class FakeArchive : GameArchive {
                 id = id,
                 startedAt = row.startedAt,
                 finishedAt = row.finishedAt,
-                playerCount = row.game?.state?.players?.size ?: 0,
-                winner = row.game?.state?.winner,
+                playerCount = row.playerCount,
+                winner = row.winner,
                 readable = true,
             )
         }
