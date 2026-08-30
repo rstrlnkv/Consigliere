@@ -8,6 +8,8 @@ enum class RoleProblem {
     PRIORITY_OUT_OF_RANGE,
     COLLECTIVE_ONCE_PER_GAME,
     COLLECTIVE_REPEAT_RULE,
+    SHARED_TARGET_BROKEN_LINK,
+    SHARED_TARGET_MISMATCH,
 }
 
 /** Одна претензия к роли. abilityIndex = null — претензия к самой роли, а не к способности. */
@@ -43,8 +45,40 @@ object RoleValidator {
             if (ability.actor == Actor.FACTION && ability.target == TargetRule.NOT_SAME_AS_LAST_NIGHT) {
                 faults += RoleFault(RoleProblem.COLLECTIVE_REPEAT_RULE, index)
             }
+            // Общая цель у пары способностей: ведомая не спрашивает цель, а берёт её.
+            // Ведущей может быть только та, что цель выбирает сама, и только не эта же —
+            // иначе брать не у кого, и половина роли молча не сработает. Цепочек нет
+            // намеренно: их пришлось бы разворачивать и в плане ночи, и в резолвере,
+            // а «одна заявка — два следствия» цепочки не требует.
+            val lead = ability.sharesTargetWith
+            if (lead != null) {
+                val leader = role.abilities.getOrNull(lead)
+                if (lead == index || leader == null || leader.sharesTargetWith != null) {
+                    faults += RoleFault(RoleProblem.SHARED_TARGET_BROKEN_LINK, index)
+                } else if (!sameClaim(leader, ability)) {
+                    faults += RoleFault(RoleProblem.SHARED_TARGET_MISMATCH, index)
+                }
+            }
         }
 
         return faults
     }
+
+    /**
+     * Совпадают ли способности в том, о чём ведущего спрашивают **один раз**.
+     *
+     * Заявка описывается тремя полями: какие места предлагать (`target`), как часто
+     * спрашивать (`cadence`) и кто подаёт (`actor`). Их у общей цели спрашивают на шаге
+     * ведущей способности, и своё значение у ведомой просто некому прочитать: разойдясь,
+     * они врут — «раз за партию», которое срабатывает каждую ночь, или правило выбора,
+     * которое никого никуда не пускает.
+     *
+     * Чем способности обязаны отличаться, здесь нет намеренно: действие, `reveals`
+     * и приоритет — это следствие, а следствий у одной заявки как раз два, и стадии
+     * у них разные. Красотка блокирует на 10 и защищает на 30.
+     */
+    private fun sameClaim(leader: Ability, follower: Ability): Boolean =
+        leader.target == follower.target &&
+            leader.cadence == follower.cadence &&
+            leader.actor == follower.actor
 }

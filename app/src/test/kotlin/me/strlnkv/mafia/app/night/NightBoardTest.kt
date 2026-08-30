@@ -60,4 +60,35 @@ class NightBoardTest {
             "коллективный выстрел обязан остаться видимым рядом с проверкой: $donClaims",
         )
     }
+
+    /**
+     * Обратный случай к дону, и разница ровно та, ради которой заведено `sharesTargetWith`:
+     * у дона два действия и две цели, у красотки — одно место и два следствия. Две строки
+     * на одно и то же место ведущий читает как два разных хода; строка одна, и в ней обе
+     * половины заявки.
+     */
+    @Test
+    fun `the beauty's one claim is one line, naming both of its halves`() {
+        val players = listOf(
+            PlayerState(SeatNo(1), "Катя", roleId = BuiltInRoles.BEAUTY),
+            PlayerState(SeatNo(2), "Мафия", roleId = BuiltInRoles.MAFIA),
+            PlayerState(SeatNo(3), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+            PlayerState(SeatNo(4), "Мирный2", roleId = BuiltInRoles.CIVILIAN),
+        )
+        val roster = mapOf(BuiltInRoles.BEAUTY to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2)
+        val state = GameState(config = TableConfig(roster), players = players, phase = Phase.Night(2))
+
+        val steps = NightPlanner.plan(state, catalog)
+        val beautyStep = steps.single { it.roleId == BuiltInRoles.BEAUTY }
+        val draft = NightDraft(steps).choose(beautyStep, SeatNo(1), target = SeatNo(3))
+
+        val names = me.strlnkv.mafia.app.common.SeatNames.of(
+            players.map { me.strlnkv.mafia.engine.Seat(it.seat, it.name) },
+        )
+
+        assertEquals(
+            listOf("Красотка блокирует и защищает Глеба"),
+            claimsFor(players[0], steps, draft, catalog, names),
+        )
+    }
 }

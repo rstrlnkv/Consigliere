@@ -82,7 +82,12 @@ object NightPlanner {
                 val role = catalog.role(player.roleId!!)
                 role.abilities.mapIndexedNotNull { index, ability ->
                     val spent = ability.cadence == Cadence.ONCE_PER_GAME && index in player.usedAbilities
-                    if (spent) null else Slot(role, index, ability, player.seat)
+                    // Ведомая способность (`sharesTargetWith`) своего шага не имеет: цель ей
+                    // назовут на шаге ведущей. Красотка указывает на одного, и вопрос у неё
+                    // один — спросить дважды значило бы разрешить назвать разные места,
+                    // чего за столом не бывает. Из ночи способность при этом не исчезает:
+                    // её достраивает `NightResolver`, на своей стадии.
+                    if (spent || ability.sharesTargetWith != null) null else Slot(role, index, ability, player.seat)
                 }
             }
 

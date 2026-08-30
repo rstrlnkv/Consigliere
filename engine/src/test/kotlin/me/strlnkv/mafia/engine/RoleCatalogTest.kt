@@ -282,8 +282,13 @@ class RoleCatalogTest {
         assertEquals(TargetRule.ANY_ALIVE, shield.target)
     }
 
+    /**
+     * Один выбор с двумя следствиями — и записан он в самих данных роли: защита не
+     * спрашивает цель, а берёт её у блокировки (`sharesTargetWith`). Стадии при этом
+     * остаются разными — 10 и 30, — иначе объединение шага слило бы их в одну.
+     */
     @Test
-    fun `the beauty blocks and shields the same seat`() {
+    fun `the beauty blocks and shields the same seat, from one claim`() {
         val beauty = catalog.role(BuiltInRoles.BEAUTY)
         assertEquals(Faction.RED, beauty.faction)
         assertEquals(
@@ -292,6 +297,19 @@ class RoleCatalogTest {
         )
         assertTrue(beauty.abilities.all { it.actor == Actor.SOLO && it.cadence == Cadence.EVERY_NIGHT })
         assertNull(beauty.nameFeminine, "имя уже женское, второй формы у него нет")
+
+        val (block, shield) = beauty.abilities
+        assertNull(block.sharesTargetWith, "цель выбирает блокировка — её и спрашивают")
+        assertEquals(0, shield.sharesTargetWith, "а защита берёт ту же самую")
+        assertEquals(block.target, shield.target, "правило выбора у общей цели одно")
+        assertEquals(listOf(Priority.BLOCK, Priority.PROTECT), listOf(block.priority, shield.priority))
+    }
+
+    /** Общая цель — единственная связка в каталоге: остальные роли выбирают каждый раз заново. */
+    @Test
+    fun `the beauty is the only built-in role whose abilities share a target`() {
+        val sharing = catalog.all.filter { role -> role.abilities.any { it.sharesTargetWith != null } }
+        assertEquals(listOf(BuiltInRoles.BEAUTY), sharing.map { it.id })
     }
 
     /** Тот же приём, что у путаны, но роль мафии: разные игры зовут одно по-разному. */
