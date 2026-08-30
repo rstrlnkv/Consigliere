@@ -929,21 +929,23 @@ private fun ColumnScope.Outcome(
             Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
-    Row(modifier = Modifier.fillMaxWidth()) {
-        // S — тот же рост, что у этой подписи в мастере ночи: отмена там и отмена здесь
-        // это одно действие, и разной высоты у него быть не должно. Две строки — не
-        // украшение: на узком телефоне половина ряда не держит подпись в одну, и обрезать
-        // её было бы хуже, чем дать ряду вырасти.
-        MafiaOutlinedButton(
-            text = "отменить голосование",
-            onClick = onCancel,
-            size = MafiaButtonSize.S,
-            maxLines = 2,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(12.dp))
-        MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.weight(1f))
-    }
+    // **Отмена ушла из нижнего ряда, и это не вкус, а замер.** Пока она стояла в нём,
+    // «Подвести круг» на предыдущем экране и «переиграть день» на этом занимали одну
+    // и ту же полосу — 2486..2652 px на телефоне владельца, совпадение до пикселя. Ведущий
+    // жмёт «Подвести круг», поднимает глаза объявить исход и жмёт вслепую туда же: следующее
+    // нажатие в ту же точку отменяет весь день.
+    //
+    // Мастер ночи это правило уже вывел («внизу „Дальше“, и палец идёт туда вслепую весь
+    // мастер») — здесь оно исполняется тем же способом: отмена висит в воздухе под исходом,
+    // нижняя полоса принадлежит одному «Дальше».
+    MafiaOutlinedButton(
+        text = VoteRhythm.UNDO_DAY,
+        onClick = onCancel,
+        size = MafiaButtonSize.S,
+        maxLines = 2,
+        modifier = Modifier.padding(bottom = VoteRhythm.GAP_ABOVE_BUTTON),
+    )
+    MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.fillMaxWidth())
 }
 
 /**

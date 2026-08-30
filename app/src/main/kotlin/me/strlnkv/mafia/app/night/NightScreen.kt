@@ -58,6 +58,7 @@ import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.pinnedToSlot
+import me.strlnkv.mafia.app.vote.VoteRhythm
 import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -438,7 +439,7 @@ private fun Header(
         if (undoVoteDay != null) {
             Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
             MafiaOutlinedButton(
-                text = "отменить голосование",
+                text = VoteRhythm.UNDO_DAY,
                 onClick = onUndoVote,
                 size = MafiaButtonSize.S,
                 modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
