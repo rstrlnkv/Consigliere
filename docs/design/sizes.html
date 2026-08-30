@@ -60,6 +60,9 @@ tr:last-child td{border-bottom:none;}
 .subslot{overflow:hidden;flex:0 0 auto;font-size:13px;line-height:18px;font-weight:500;}
 .qslot{overflow:hidden;flex:0 0 auto;font-size:20px;line-height:26px;color:var(--dim);}
 .grid{display:grid;flex:0 0 auto;}
+.grid.scroll{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,#000 88%,transparent 100%);}
+.qslot.ans{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:600;color:var(--bone);}
+.qslot.ans .fm{line-height:0;}
 .tile{position:relative;border-radius:16px;border:1px solid var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;}
 .tile .fm{position:absolute;top:6px;left:6px;line-height:0;}
 .tile .sn{position:absolute;top:5px;right:7px;font-family:var(--mono);font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums;}
@@ -90,32 +93,31 @@ tr:last-child td{border-bottom:none;}
 <div class="page">
 <header class="top">
   <h1>Размеры пульта</h1>
-  <p class="standfirst">Этот документ не рисует экраны, а считает их. Каждый кадр ниже построен формулой §7а из ширины, высоты, режима навигации и числа игроков — включая отказы. Если формула неверна, страница покажет это раньше, чем покажет телефон.</p>
+  <p class="standfirst">Этот документ не рисует экраны, а считает их. Каждый кадр ниже построен формулой §7а из ширины, высоты, режима навигации и числа игроков. Если формула неверна, страница покажет это раньше телефона.</p>
   <div class="meta"><span>Размеры · 30.08.2026</span><span>1 px = 1 dp</span><span>Кадры вычисляются, не рисуются</span></div>
 </header>
 
 <section>
   <div class="sec-head"><span class="sec-num">01</span><h2>Формула</h2></div>
-  <p class="lede">Плитка ужимается по двум причинам сразу, и побеждает та, что жёстче. Второй член — по высоте — появился после того, как выяснилось, что лестница уплотнения недостаточна по построению.</p>
+  <p class="lede">Ширину задаёт экран, высоту задаёт остаток. Две величины разведены намеренно: пока они были связаны жёстким отношением, раскладка упиралась в отказ, а на широком экране оставляла пустой правый край.</p>
 <pre>доступно = высота − верхнийИнсет − нижнийИнсет      <b>24 сверху; 24 жесты, 48 три кнопки</b>
+контент  = min(ширина, 528) − 48                   <b>поля 24, потолок контента 480</b>
 колонок  = N &gt; 9 ? 4 : 3
 рядов    = ceil(N / колонок)
 
-поШирине = (ширина − поля − промежутки) / колонок
-поВысоте = ((доступно − шапка − слотОтвета − 8 × (рядов − 1)) / рядов) × 72 / 80
-<b>слот ответа резервируется на всю ночь, а не на шаг: появляющийся слот сдвинул бы сетку</b>
-<b>tile     = clamp(min(поШирине, поВысоте), 56, 96)</b>
-
-нужно = шапка + рядов × tile × 80/72 + 8 × (рядов − 1) + слотОтвета</pre>
-  <p>Пока <code>tile</code> не упёрся в пол, <strong>«нужно» равно «доступно» по построению</strong>: плитка решает уравнение. Лестница уплотнения запускается только когда плитка встала на пол 56 — то есть <strong>информацию убираем последней, а не первой</strong>. Шаги те же три и в том же порядке: зазоры −16, верхняя строка реплики −38, лента в одну строку −18.</p>
+<b>tileШ    = (контент − 8 × (колонок − 1)) / колонок</b>      всегда во всю ширину
+остаток  = (доступно − шапка − слотОтвета − 8 × (рядов − 1)) / рядов
+<b>tileВ    = min(tileШ × 80/72, остаток)</b>                  пол 48, дальше прокрутка</pre>
+  <p><strong>Потолка у плитки нет.</strong> Работу «не уводить первое место из-под большого пальца» делает потолок контента 480 dp, а прежний потолок 96 делал другое: на 411 dp три колонки по 96 занимали 304 из 363 и оставляли 59 dp пустыми. Он был лекарством от расползания сетки на планшете и стал причиной дыры на телефоне.</p>
+  <p><strong>Плитка становится шире, чем выше,</strong> когда высоты не хватает. Это выгода, а не потеря: имя стоит поперёк, и лишняя ширина достаётся именно ему. Отношение 80/72 остаётся потолком высоты, поэтому выше исходной пропорции плитка не бывает.</p>
   <div class="callout amber">
-    <div class="h">Пол по высоте — не число</div>
-    <p>Прошлая редакция объявила «ниже 560 dp доступной высоты стол больше десяти не ведём». <strong>Это была очередная невычисленная константа.</strong> Счёт показывает: при 560 доступных стол на шестнадцать в обычном шаге помещается — плитка 56.9 после лестницы. Порог не одно число, а <strong>исход счёта</strong>, и он свой у каждой пары «сколько игроков — какой шаг». Отказ наступает там, где плитка на полу и лестница исчерпана, и страница ниже показывает, где именно.</p>
+    <div class="h">Приложение не отказывается показать стол</div>
+    <p>Прежняя редакция при нехватке места <strong>отказывалась вести стол</strong> и предлагала убрать игроков. Ведущий не может убрать человека из-за стола, потому что телефон низкий. Уступки идут по порядку от дешёвой к дорогой: <strong>высота плитки</strong> до пола 48 dp, затем <strong>лестница шапки</strong>, и последней — <strong>прокрутка сетки</strong>. Прокрутка сохраняет порядок мест и выученную позицию, теряется только «все шестнадцать разом». Отказа нет ни на одном шаге.</p>
   </div>
-</section>
+  <p><strong>Ниже 640 dp доступной высоты включается компактная шкала.</strong> Реплика 34 → 28 со слотом 76 → 64, вопрос 20 → 17 со слотом 26 → 22, подпись 18 → 16, имя на плитке 15 → 13, номер места 13 → 11. Переключается по измеренной высоте, а не по модели устройства.</p>
+  <p class="note">Между инсетом статуса и первой строкой ленты фаз — <strong>12 dp</strong>. Верхний край единственное место экрана, где контент соседствует с чужими пикселями, и граница между ними обязана быть видимой.</p>
 
-<section>
-  <div class="sec-head"><span class="sec-num">02</span><h2>Стенд</h2></div>
+<div class="sec-head"><span class="sec-num">02</span><h2>Стенд</h2></div>
   <p class="lede">Кадр строится тем же кодом, что и таблица в разделе 04, поэтому разойтись они не могут.</p>
   <div class="bar" id="ctl"></div>
   <div class="stagewrap">
@@ -134,7 +136,7 @@ tr:last-child td{border-bottom:none;}
 
 <section>
   <div class="sec-head"><span class="sec-num">04</span><h2>Матрица</h2></div>
-  <p class="lede">Семь экранов × два режима навигации × четыре конфигурации стола. Слот ответа резервируется на всю ночь: появляющийся слот сдвинул бы сетку между шагами. Отказы перечислены заранее — иначе отказ читается как дефект.</p>
+  <p class="lede">Семь экранов × два режима навигации × четыре конфигурации стола. Слот ответа резервируется на всю ночь: появляющийся слот сдвинул бы сетку между шагами. Янтарём помечены конфигурации, где сетка перестроена в две строки с боковой прокруткой.</p>
   <div class="tw"><table id="matrix"></table></div>
 </section>
 
@@ -149,66 +151,80 @@ tr:last-child td{border-bottom:none;}
 
   function plan(W,H,nav,N,check){
     var top=24, bot=(nav==='жесты')?24:48, avail=H-top-bot;
-    var cols=(N>9)?4:3, rows=Math.ceil(N/cols), ans=check?96:0;   // резерв на всю ночь, не на шаг
-    var pad=48, gaps=8*(cols-1), head=HEAD_FULL, steps=[], tile, th, need, byW, byH, floored=false;
+    var compact=avail<640;
+    var cue=compact?64:76, sub=compact?16:18, q=check?48:(compact?22:26), gapTop=12;
+    var base=355-(76+18+26)+(cue+sub+q)+gapTop;
+    var contentW=Math.min(W,528)-48;
+    var cols=(N>9)?4:3;
+    var tileW=(contentW-8*(cols-1))/cols;
+    var rows=Math.ceil(N/cols);
+    function tryRows(r,head){ return Math.min(tileW*80/72,(avail-head-8*(r-1))/r); }
+    var head=base, steps=[], th;
     for(var k=0;k<=LADDER.length;k++){
-      byW=(W-pad-gaps)/cols;
-      byH=((avail-head-ans-8*(rows-1))/rows)*72/80;
-      var raw=Math.min(byW,byH);
-      tile=Math.max(56,Math.min(96,raw)); floored=(raw<56);
-      th=tile*80/72;
-      need=head+rows*th+8*(rows-1)+ans;
-      if(need<=avail+0.01) return {ok:true,tile:tile,th:th,rows:rows,cols:cols,need:need,avail:avail,steps:steps,byW:byW,byH:byH,head:head,ans:ans,floored:floored,W:W,H:H,nav:nav,N:N,check:check,top:top,bot:bot};
+      th=tryRows(rows,head);
+      if(th>=56) return mk('сетка',cols,rows,th,steps,head);
       if(k<LADDER.length){steps=steps.concat([LADDER[k][0]]); head-=LADDER[k][1];}
     }
-    return {ok:false,tile:tile,th:th,rows:rows,cols:cols,need:need,avail:avail,steps:steps,byW:byW,byH:byH,head:head,ans:ans,floored:floored,W:W,H:H,nav:nav,N:N,check:check,top:top,bot:bot};
+    if(th>=48) return mk('сетка',cols,rows,th,steps,head);
+    head=base; steps=[];
+    var c2=Math.ceil(N/2);
+    for(var k2=0;k2<=LADDER.length;k2++){
+      th=tryRows(2,head);
+      if(th>=56) return mk('две строки',c2,2,th,steps,head);
+      if(k2<LADDER.length){steps=steps.concat([LADDER[k2][0]]); head-=LADDER[k2][1];}
+    }
+    return mk('две строки',c2,2,Math.max(48,th),steps,head);
+
+    function mk(mode,cc,rr,tt,st,hd){
+      return {mode:mode,scroll:(mode==='две строки'),cols:cc,rows:rr,tileW:tileW,tileH:tt,steps:st,
+              head:hd,avail:avail,compact:compact,contentW:contentW,cue:cue,sub:sub,q:q,gapTop:gapTop,
+              W:W,H:H,nav:nav,N:N,check:check,top:top,bot:bot};
+    }
   }
 
   var MARK={red:'<svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>',
             black:'<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 .1 9.9 5 5 9.9 .1 5Z" fill="#3FA9C9"/></svg>'};
 
   function draw(p){
-    var contentW=Math.min(p.W,600<=p.W?480+48:p.W);
     var d=document.createElement('div'); d.className='dev';
     d.style.width=p.W+'px'; d.style.height=p.H+'px';
     var st=document.createElement('div'); st.className='inset'; st.style.height=p.top+'px';
     st.innerHTML='<span>21:07</span><span>статус '+p.top+'</span>'; d.appendChild(st);
 
     var stage=document.createElement('div'); stage.className='stage';
-    if(600<=p.W){stage.style.width='480px';stage.style.paddingLeft='0';stage.style.paddingRight='0';stage.style.margin='0 auto';}
-    if(!p.ok){
-      stage.innerHTML='<div class="refuse"><div class="t">Стол на '+p.N+' сюда не помещается</div>'+
-        '<div class="s">Не хватает '+Math.round(p.need-p.avail)+' dp после всех уплотнений. Уберите игроков или возьмите телефон крупнее.</div></div>';
-      d.appendChild(stage);
-    } else {
-      var lad=p.steps.length;
-      var gap=lad>=1?20:28;
-      var h='<div class="strip">';
-      var cols=[['Блок',['Путана']],['Чёрные',['Мафия','Дон']],['Проверки',['Шериф','Ясновидящий']],['Защита',['Доктор']]];
-      if(lad>=3) cols=[['Чёрные',['Мафия']]];
-      cols.forEach(function(c,i){
-        h+='<div class="col'+(i===1?' on':'')+'"><div class="cl">'+c[0]+'</div>';
-        var rr=(lad>=3)?c[1].slice(0,1):c[1].slice(0,2);
-        rr.forEach(function(r){h+='<div class="cr">'+r+'</div>';});
-        h+='</div>';
-      });
-      h+='</div><div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
-      h+='<div class="cueslot" style="height:'+(lad>=2?38:76)+'px;flex:0 0 '+(lad>=2?38:76)+'px">'+
-         (lad>=2?'':'<div class="cue-do">Просыпается</div>')+'<div class="cue-who">Мафия</div></div>';
-      h+='<div class="subslot" style="height:18px;flex:0 0 18px">Стреляет</div>';
-      h+='<div class="qslot" style="height:26px;flex:0 0 26px;margin-top:'+gap+'px">Кого стреляют?</div>';
-      h+='<div class="spacer"></div>';
-      if(p.check) h+='<div class="ansbox" style="height:76px;margin-bottom:20px"><div class="lab">Место 7 · Глеб</div><div class="val">Красный</div></div>';
-      var fs=Math.max(10,Math.round(p.tile*13/72)), ns=Math.max(11,Math.round(p.tile*15/72));
-      h+='<div class="grid" style="grid-template-columns:repeat('+p.cols+','+p.tile.toFixed(2)+'px);gap:8px;margin-bottom:'+gap+'px">';
-      for(var i=0;i<p.N;i++){
-        h+='<div class="tile" style="height:'+p.th.toFixed(2)+'px"><span class="fm">'+(i%4===1?MARK.black:MARK.red)+'</span>'+
-           '<span class="sn" style="font-size:'+fs+'px;line-height:'+(fs+1)+'px">'+(i+1)+'</span>'+
-           '<span class="nm" style="font-size:'+ns+'px;line-height:'+(ns+4)+'px">'+NAMES[i]+'</span></div>';
-      }
-      h+='</div><div class="btn">Дальше</div><div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
-      stage.innerHTML=h; d.appendChild(stage);
+    var side=Math.round((p.W-p.contentW)/2);
+    stage.style.paddingLeft=side+'px'; stage.style.paddingRight=side+'px';
+
+    var lad=p.steps.length, gap=lad>=1?20:28;
+    var h='<div style="height:'+p.gapTop+'px;flex:0 0 '+p.gapTop+'px"></div><div class="strip">';
+    var cols=[['Блок',['Путана']],['Чёрные',['Мафия','Дон']],['Проверки',['Шериф','Ясновидящий']],['Защита',['Доктор']]];
+    if(lad>=3) cols=[['Чёрные',['Мафия']]];
+    cols.forEach(function(c,i){
+      h+='<div class="col'+(i===1?' on':'')+'"><div class="cl">'+c[0]+'</div>';
+      ((lad>=3)?c[1].slice(0,1):c[1].slice(0,2)).forEach(function(r){h+='<div class="cr">'+r+'</div>';});
+      h+='</div>';
+    });
+    h+='</div><div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
+    var cueH=(lad>=2)?Math.round(p.cue/2):p.cue;
+    h+='<div class="cueslot" style="height:'+cueH+'px;flex:0 0 '+cueH+'px">'+
+       (lad>=2?'':'<div class="cue-do" style="font-size:'+(p.compact?28:34)+'px;line-height:'+(p.cue/2)+'px">Просыпается</div>')+
+       '<div class="cue-who" style="font-size:'+(p.compact?28:34)+'px;line-height:'+(p.cue/2)+'px">Мафия</div></div>';
+    h+='<div class="subslot" style="height:'+p.sub+'px;flex:0 0 '+p.sub+'px;font-size:'+(p.compact?12:13)+'px;line-height:'+p.sub+'px">Стреляет</div>';
+    h+=p.check
+        ? '<div class="qslot ans" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px"><span class="fm">'+MARK.red+'</span><span>Красный</span></div>'
+        : '<div class="qslot" style="height:'+p.q+'px;flex:0 0 '+p.q+'px;margin-top:'+gap+'px;font-size:'+(p.compact?17:20)+'px;line-height:'+p.q+'px">Кого стреляют?</div>';
+    h+='<div class="spacer"></div>';
+
+    var ns=p.compact?13:15, sn=p.compact?11:13;
+    h+='<div class="grid'+(p.scroll?' scroll':'')+'" style="grid-template-columns:repeat('+p.cols+','+p.tileW.toFixed(2)+'px);gap:8px;margin-bottom:'+gap+'px">';
+    for(var i=0;i<p.N;i++){
+      h+='<div class="tile" style="height:'+p.tileH.toFixed(2)+'px"><span class="fm">'+(i%4===1?MARK.black:MARK.red)+'</span>'+
+         '<span class="sn" style="font-size:'+sn+'px;line-height:'+(sn+1)+'px">'+(i+1)+'</span>'+
+         '<span class="nm" style="font-size:'+ns+'px;line-height:'+(ns+4)+'px">'+NAMES[i]+'</span></div>';
     }
+    h+='</div><div class="btn">Дальше</div><div style="height:'+gap+'px;flex:0 0 '+gap+'px"></div>';
+    stage.innerHTML=h; d.appendChild(stage);
+
     var nb=document.createElement('div'); nb.className='inset'; nb.style.height=p.bot+'px';
     nb.innerHTML='<span></span><span>'+(p.nav==='жесты'?'жест':'три кнопки')+' '+p.bot+'</span><span></span>'; d.appendChild(nb);
     return d;
@@ -242,16 +258,16 @@ tr:last-child td{border-bottom:none;}
       ['Экран', d[0]+' × '+d[1]+' dp · '+d[2]],
       ['Инсеты', p.top+' сверху, '+p.bot+' снизу'],
       ['Доступно по высоте', Math.round(p.avail)+' dp'],
+      ['Ширина контента', Math.round(p.contentW)+' dp'],
+      ['Шкала', p.compact?'компактная':'обычная'],
       ['Сетка', p.cols+' × '+p.rows],
-      ['Плитка по ширине', p.byW.toFixed(1)],
-      ['Плитка по высоте', p.byH.toFixed(1)],
-      ['Плитка принята', p.tile.toFixed(1)+' × '+p.th.toFixed(1)+(p.floored?' · пол':'')],
-      ['Нужно по высоте', Math.round(p.need)+' dp'],
-      ['Уплотнения', p.steps.length?p.steps.join(', '):'ни одного'],
-      ['Итог', p.ok?'помещается':'отказ, не хватает '+Math.round(p.need-p.avail)+' dp']
+      ['Плитка', p.tileW.toFixed(1)+' × '+p.tileH.toFixed(1)+(p.scroll?' · пол':'')],
+      ['Уплотнения шапки', p.steps.length?p.steps.join(', '):'ни одного'],
+      ['Режим сетки', p.mode+(p.scroll?', боковая прокрутка':'')],
+      ['Итог', 'стол показан целиком']
     ];
     document.getElementById('readout').innerHTML=rows.map(function(r,i){
-      var warn=(i===9&&!p.ok)||(i===6&&p.floored);
+      var warn=(i===8&&p.scroll)||(i===6&&p.scroll);
       return '<div class="rrow"><span class="l">'+r[0]+'</span><span class="v'+(warn?' warn':'')+'">'+r[1]+'</span></div>';
     }).join('');
   }
@@ -264,7 +280,7 @@ tr:last-child td{border-bottom:none;}
       var it=document.createElement('div'); it.className='galitem';
       it.appendChild(draw(p));
       var c=document.createElement('div'); c.className='galcap';
-      c.innerHTML='<b>'+d[0]+' × '+d[1]+'</b>'+(p.ok?('плитка '+p.tile.toFixed(1)+(p.steps.length?' · '+p.steps.length+' уплотн.':'')):('отказ · −'+Math.round(p.need-p.avail)+' dp'));
+      c.innerHTML='<b>'+d[0]+' × '+d[1]+'</b>плитка '+p.tileW.toFixed(0)+' × '+p.tileH.toFixed(0)+(p.compact?' · компакт':'')+(p.steps.length?' · '+p.steps.length+' уплотн.':'')+(p.scroll?' · две строки ⇄':'');
       it.appendChild(c); g.appendChild(it);
     });
   }
@@ -282,8 +298,7 @@ tr:last-child td{border-bottom:none;}
         h+='<tr><td class="k">'+(j===0?d[0]+' × '+d[1]:'')+'</td><td>'+nav+'</td><td class="k">'+a+'</td>';
         confs.forEach(function(c){
           var p=plan(d[0],d[1],nav,c[0],c[1]);
-          h+=p.ok?('<td class="yes k">'+p.tile.toFixed(0)+(p.steps.length?' <span style="color:var(--inert)">·'+p.steps.length+'</span>':'')+'</td>')
-                 :('<td class="no k">−'+Math.round(p.need-p.avail)+'</td>');
+          h+='<td class="'+(p.scroll?'no':'yes')+' k">'+p.tileW.toFixed(0)+'×'+p.tileH.toFixed(0)+(p.scroll?' ⇄':'')+(p.steps.length?' <span style="color:var(--inert)">·'+p.steps.length+'</span>':'')+'</td>';
         });
         h+='</tr>';
       });
