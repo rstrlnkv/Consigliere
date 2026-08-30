@@ -331,6 +331,9 @@ fun MafiaApp(data: MafiaData) {
                         onAssignClubPlayer = seatingVm::assignClubPlayer,
                         onAssignGuest = seatingVm::assignGuest,
                         onMove = seatingVm::move,
+                        onSwap = seatingVm::swap,
+                        onViewChange = seatingVm::setView,
+                        onShapeChange = seatingVm::setShape,
                         onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
