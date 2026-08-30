@@ -3,6 +3,13 @@ package me.strlnkv.mafia.app
 sealed interface Screen {
     data object Main : Screen
     data object Club : Screen
+    data object Roles : Screen
+
+    /**
+     * Форма роли — отдельный экран, а не шторка поверх списка: «назад» обязано вернуть
+     * ведущего к списку, не потеряв заполненную форму заодно с экраном.
+     */
+    data object RoleEditor : Screen
     data object Archive : Screen
     data object GameCard : Screen
     data object TableSetup : Screen

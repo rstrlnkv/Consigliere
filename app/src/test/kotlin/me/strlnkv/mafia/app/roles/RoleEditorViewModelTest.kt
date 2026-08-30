@@ -1,0 +1,200 @@
+package me.strlnkv.mafia.app.roles
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.setup.FakeCustomRoleRepository
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Passive
+import me.strlnkv.mafia.engine.Priority
+import me.strlnkv.mafia.engine.Reveals
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleId
+
+/**
+ * Редактор ролей: §10, экран 13 — «форма по полям `Role`, до двух способностей».
+ *
+ * Приоритета среди этих полей нет: он выводится из действия. Отказы, которые ведущий
+ * обязан увидеть словами, проверяются здесь же — падать редактору не на чем.
+ */
+class RoleEditorViewModelTest {
+
+    private val guard = Role(
+        id = RoleId("guard"),
+        name = "Сторож",
+        faction = Faction.RED,
+        abilities = emptyList(),
+        passive = Passive.NONE,
+        wakeOrder = 55,
+        builtIn = false,
+    )
+
+    private suspend fun editor(roles: FakeCustomRoleRepository = FakeCustomRoleRepository()) =
+        RoleEditorViewModel(roles).also { it.refresh() }
+
+    private fun RoleEditorViewModel.draftNow(): RoleDraft = assertNotNull(draft, "форма закрыта")
+
+    @Test
+    fun `a role with no abilities saves — the civilian is exactly that`() = runTest {
+        val vm = editor()
+        vm.create()
+        vm.change(vm.draftNow().withName("Сторож"))
+
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+
+        val saved = vm.state.custom.single()
+        assertEquals("Сторож", saved.name)
+        assertEquals(emptyList(), saved.abilities)
+        assertNull(vm.draft, "сохранённая роль закрывает форму")
+    }
+
+    @Test
+    fun `a check that shows nothing cannot be saved`() = runTest {
+        val vm = editor()
+        vm.create()
+        vm.change(vm.draftNow().withName("Провидица").addAbility())
+        vm.change(vm.draftNow().withAbility(0, AbilityDraft(action = ActionKind.CHECK, reveals = null)))
+
+        assertEquals(
+            "Проверка обязана что-то показывать: фракцию или точную роль",
+            vm.draftNow().problem,
+        )
+        assertFalse(vm.save())
+        assertTrue(vm.state.custom.isEmpty(), "неисправная роль в библиотеку не попала")
+        assertNotNull(vm.draft, "форма остаётся открытой — отказ это не потеря работы")
+    }
+
+    @Test
+    fun `the same check with reveals saves`() = runTest {
+        val vm = editor()
+        vm.create()
+        vm.change(vm.draftNow().withName("Провидица").addAbility())
+        vm.change(
+            vm.draftNow().withAbility(0, AbilityDraft(action = ActionKind.CHECK, reveals = Reveals.FACTION)),
+        )
+
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+        assertEquals(Reveals.FACTION, vm.state.custom.single().abilities.single().reveals)
+    }
+
+    @Test
+    fun `an id a built-in role already holds is refused in words, not in a crash`() = runTest {
+        val vm = editor()
+        vm.create()
+        vm.change(vm.draftNow().withName("Мой шериф").withId("sheriff"))
+
+        assertFalse(vm.save())
+
+        val error = assertNotNull(vm.state.error, "отказ обязан быть словами")
+        assertTrue("sheriff" in error, "в отказе должно стоять само занятое имя: $error")
+        assertNotNull(vm.draft, "форма остаётся открытой")
+        assertEquals("Шериф", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+    }
+
+    @Test
+    fun `a built-in role cannot be deleted`() = runTest {
+        val vm = editor()
+        val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
+
+        assertFalse(vm.delete(sheriff))
+
+        assertNotNull(vm.state.error)
+        assertTrue(vm.state.builtIn.any { it.id == BuiltInRoles.SHERIFF }, "встроенная роль на месте")
+    }
+
+    @Test
+    fun `a custom role can be deleted`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val vm = editor(roles)
+
+        assertTrue(vm.delete(vm.state.custom.single()))
+        assertTrue(vm.state.custom.isEmpty())
+    }
+
+    @Test
+    fun `a built-in role can be copied, and the copy is editable`() = runTest {
+        val vm = editor()
+        val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
+
+        vm.duplicate(sheriff)
+        assertEquals("Шериф", vm.draftNow().name)
+        assertTrue(vm.draftNow().id != "sheriff", "копия не может занять идентификатор оригинала")
+
+        vm.change(vm.draftNow().withName("Комиссар"))
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+
+        val copy = vm.state.custom.single()
+        assertEquals("Комиссар", copy.name)
+        assertEquals(sheriff.abilities, copy.abilities, "копия унесла способности оригинала")
+        assertFalse(copy.builtIn, "копия встроенной роли встроенной не становится")
+
+        vm.edit(copy)
+        vm.change(vm.draftNow().withFaction(Faction.BLACK))
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+
+        assertEquals(Faction.BLACK, vm.state.custom.single().faction)
+        assertEquals(1, vm.state.custom.size, "правка не заводит вторую роль")
+    }
+
+    @Test
+    fun `an empty feminine form is not an error`() = runTest {
+        val vm = editor()
+        vm.create()
+        vm.change(vm.draftNow().withName("Сторож"))
+
+        assertNull(vm.draftNow().problem, "«шериф» женского рода не имеет, и это не претензия")
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+        assertNull(vm.state.custom.single().nameFeminine, "пустая форма едет в базу как «её нет»")
+    }
+
+    @Test
+    fun `the saved role gets its priority from the action, though nobody typed one`() = runTest {
+        val vm = editor()
+        vm.create()
+        vm.change(vm.draftNow().withName("Сторож").addAbility())
+        vm.change(vm.draftNow().withAbility(0, AbilityDraft(action = ActionKind.PROTECT_NIGHT)))
+
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+        assertEquals(Priority.PROTECT, vm.state.custom.single().abilities.single().priority)
+    }
+
+    /**
+     * Роль, которую каталог отбросил, потому что её идентификатор заняла встроенная.
+     * Список обязан её показать: она не потеряна, она не играет.
+     */
+    @Test
+    fun `a role clashing with a built-in id is listed as idle, not hidden`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.implant(guard.copy(id = BuiltInRoles.SHERIFF, name = "Мой шериф"))
+        val vm = editor(roles)
+
+        assertEquals(listOf("Мой шериф"), vm.state.custom.map { it.name })
+        assertTrue(BuiltInRoles.SHERIFF in vm.state.idle, "роль стоит в стороне от игры")
+    }
+
+    @Test
+    fun `renaming the clashing id puts the role back in play`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.implant(guard.copy(id = BuiltInRoles.SHERIFF, name = "Мой шериф"))
+        val vm = editor(roles)
+
+        vm.edit(vm.state.custom.single())
+        vm.change(vm.draftNow().withId("my-sheriff"))
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+
+        assertTrue(vm.state.idle.isEmpty())
+        assertEquals(
+            listOf("my-sheriff"),
+            vm.state.custom.map { it.id.value },
+            "старая запись снята: правка идентификатора — не заведение второй роли",
+        )
+        assertTrue(roles.catalog().contains(RoleId("my-sheriff")), "роль доехала до каталога")
+    }
+}

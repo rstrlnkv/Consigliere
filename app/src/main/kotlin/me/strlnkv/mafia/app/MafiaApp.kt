@@ -40,6 +40,9 @@ import me.strlnkv.mafia.app.night.NightScreen
 import me.strlnkv.mafia.app.night.NightSummaryScreen
 import me.strlnkv.mafia.app.night.NightViewModel
 import me.strlnkv.mafia.app.over.GameOverScreen
+import me.strlnkv.mafia.app.roles.RoleEditorScreen
+import me.strlnkv.mafia.app.roles.RoleEditorViewModel
+import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatingViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
@@ -74,6 +77,7 @@ fun MafiaApp(data: MafiaData) {
     val mainViewModel = remember { MainViewModel(data.archive) }
     val clubViewModel = remember { ClubViewModel(data.players) }
     val archiveViewModel = remember { ArchiveViewModel(data.archive) }
+    val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
     var gameCard by remember { mutableStateOf<GameCard?>(null) }
@@ -192,6 +196,7 @@ fun MafiaApp(data: MafiaData) {
                         },
                         onClub = { appState = appState.go(Screen.Club) },
                         onArchive = { appState = appState.go(Screen.Archive) },
+                        onRoles = { appState = appState.go(Screen.Roles) },
                     )
                 }
 
@@ -241,6 +246,56 @@ fun MafiaApp(data: MafiaData) {
                         onRetire = { id -> scope.launch { clubViewModel.retire(id) } },
                         onUnretire = { id -> scope.launch { clubViewModel.unretire(id) } },
                     )
+                }
+
+                Screen.Roles -> {
+                    // Список перечитывается при каждом заходе, в том числе при возврате
+                    // из формы: сохранённая роль обязана быть видна сразу.
+                    LaunchedEffect(Unit) { roleEditorViewModel.refresh() }
+
+                    RoleListScreen(
+                        state = roleEditorViewModel.state,
+                        onCreate = {
+                            roleEditorViewModel.create()
+                            appState = appState.go(Screen.RoleEditor)
+                        },
+                        onEdit = { role ->
+                            roleEditorViewModel.edit(role)
+                            appState = appState.go(Screen.RoleEditor)
+                        },
+                        onDuplicate = { role ->
+                            roleEditorViewModel.duplicate(role)
+                            appState = appState.go(Screen.RoleEditor)
+                        },
+                        onDelete = { role -> scope.launch { roleEditorViewModel.delete(role) } },
+                    )
+                }
+
+                Screen.RoleEditor -> {
+                    val editing = roleEditorViewModel.draft
+                    if (editing == null) {
+                        PlaceholderScreen("Роль", onTap = { appState = appState.back() })
+                    } else {
+                        RoleEditorScreen(
+                            draft = editing,
+                            error = roleEditorViewModel.state.error,
+                            // Соседи по пробуждению считаются по всему, что уже есть:
+                            // встроенная роль и своя стоят в одной очереди.
+                            roles = roleEditorViewModel.state.builtIn + roleEditorViewModel.state.custom,
+                            onChange = roleEditorViewModel::change,
+                            // Отказ оставляет форму открытой: ведущий заполнял её руками,
+                            // и терять эту работу ради сообщения об ошибке нельзя.
+                            onSave = {
+                                scope.launch {
+                                    if (roleEditorViewModel.save()) appState = appState.back()
+                                }
+                            },
+                            onCancel = {
+                                roleEditorViewModel.dismiss()
+                                appState = appState.back()
+                            },
+                        )
+                    }
                 }
 
                 Screen.TableSetup -> {

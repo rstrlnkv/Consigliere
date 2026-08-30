@@ -33,6 +33,23 @@ class FakeCustomRoleRepository : CustomRoleRepository {
 
     override suspend fun roleById(id: RoleId): Role? = saved.value[id]
 
-    override suspend fun catalog(): RoleCatalog =
-        RoleCatalog.builtIn().withCustom(saved.value.values.toList())
+    /**
+     * Встроенная роль выигрывает, спорная не играет и из базы не пропадает — ровно как
+     * в `RoomCustomRoleRepository`. Без этой строки двойник обещал бы каталогу больше,
+     * чем настоящий репозиторий: `withCustom` на спорной роли бросает, и «Новая партия»
+     * умерла бы навсегда.
+     */
+    override suspend fun catalog(): RoleCatalog {
+        val builtIn = RoleCatalog.builtIn()
+        return builtIn.withCustom(saved.value.values.filterNot { builtIn.contains(it.id) })
+    }
+
+    /**
+     * Запись, обошедшая [save], — как строка, положенная в базу мимо репозитория.
+     * Так туда попадёт роль, чей идентификатор займёт встроенная роль будущей сборки:
+     * сегодня `save` такую не пустит, а завтра она уже лежит.
+     */
+    fun implant(role: Role) {
+        saved.value = saved.value + (role.id to role)
+    }
 }

@@ -1,0 +1,100 @@
+package me.strlnkv.mafia.app.roles
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.Priority
+import me.strlnkv.mafia.engine.Reveals
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.BuiltInRoles
+
+/** Правила формы: что она даёт собрать, что подставляет и чего не спрашивает вовсе. */
+class RoleDraftTest {
+
+    @Test
+    fun `a third ability cannot be added`() {
+        // Двух хватает на все известные роли: дону нужны коллективный выстрел и личная
+        // проверка. Третья ломает читаемость формы, и решение это, а не нехватка места.
+        val draft = RoleDraft().withName("Дон").addAbility().addAbility().addAbility()
+
+        assertEquals(2, draft.abilities.size)
+    }
+
+    @Test
+    fun `the priority of every ability comes from its action`() {
+        assertEquals(Priority.BLOCK, priorityOf(ActionKind.BLOCK))
+        assertEquals(Priority.CHECK, priorityOf(ActionKind.CHECK))
+        assertEquals(Priority.PROTECT, priorityOf(ActionKind.PROTECT_NIGHT))
+        assertEquals(Priority.PROTECT, priorityOf(ActionKind.PROTECT_VOTE))
+        assertEquals(Priority.ATTACK, priorityOf(ActionKind.ATTACK))
+    }
+
+    /**
+     * Проверка на том, что уже играет: приоритеты встроенных ролей выведены из действий,
+     * а не написаны рядом. Разойдись эти два места — самодельная роль встала бы в ночи
+     * не туда, где стоит встроенная с тем же действием.
+     */
+    @Test
+    fun `the built-in roles agree with that rule`() {
+        RoleCatalog.builtIn().all.flatMap { it.abilities }.forEach { ability ->
+            assertEquals(priorityOf(ability.action), ability.priority, "${ability.action}")
+        }
+    }
+
+    @Test
+    fun `reveals set on a check does not survive a switch away from it`() {
+        val check = AbilityDraft(action = ActionKind.CHECK, reveals = Reveals.EXACT_ROLE)
+
+        assertEquals(null, check.copy(action = ActionKind.ATTACK).toAbility().reveals)
+        assertEquals(Reveals.EXACT_ROLE, check.toAbility().reveals)
+    }
+
+    @Test
+    fun `an empty feminine form means there is none, not that it was forgotten`() {
+        val draft = RoleDraft().withName("Шериф")
+
+        assertNull(draft.problem)
+        assertNull(draft.toRole().nameFeminine)
+        assertEquals("Мирная", RoleDraft().withName("Мирный").withNameFeminine("Мирная").toRole().nameFeminine)
+    }
+
+    @Test
+    fun `the service name is filled in from the title until it is touched by hand`() {
+        assertEquals("nochnoy-storozh", RoleDraft().withName("Ночной сторож").id)
+
+        val byHand = RoleDraft().withName("Сторож").withId("guard")
+        assertEquals("guard", byHand.withName("Ночной сторож").id, "тронутое поле правилу не принадлежит")
+    }
+
+    @Test
+    fun `a role lifted out of the base keeps its service name through a rename`() {
+        // Иначе переименование завело бы вторую роль вместо правки первой.
+        val sheriff = RoleCatalog.builtIn().role(BuiltInRoles.SHERIFF)
+
+        assertEquals("sheriff", RoleDraft.of(sheriff).withName("Комиссар").id)
+    }
+
+    @Test
+    fun `a collective ability may not be spent once per game`() {
+        // Потраченные способности считаются по игроку — фракции такое не выразить.
+        val draft = RoleDraft().withName("Мафия")
+            .addAbility()
+            .withAbility(0, AbilityDraft(action = ActionKind.ATTACK, actor = Actor.FACTION, cadence = Cadence.ONCE_PER_GAME))
+
+        assertFalse(draft.ready)
+        assertEquals("«Один раз за партию» считается по игроку, а не по фракции", draft.problem)
+    }
+
+    @Test
+    fun `every action says what it means at the table instead of a number`() {
+        ActionKind.entries.forEach { action ->
+            assertTrue(consequenceOf(action).isNotBlank(), "$action без объяснения последствия")
+        }
+        assertEquals("Сработает после блокировок, до защит и выстрелов", consequenceOf(ActionKind.CHECK))
+    }
+}

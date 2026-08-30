@@ -1,0 +1,216 @@
+package me.strlnkv.mafia.app.roles
+
+import me.strlnkv.mafia.engine.Ability
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Passive
+import me.strlnkv.mafia.engine.Priority
+import me.strlnkv.mafia.engine.Reveals
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleFault
+import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.RoleProblem
+import me.strlnkv.mafia.engine.RoleValidator
+import me.strlnkv.mafia.engine.TargetRule
+
+/**
+ * Способность, пока её заполняют. Приоритета здесь нет и быть не может: он выводится
+ * из действия ([priorityOf]), и вводить его руками означало бы дать ведущему поставить
+ * проверку после выстрела — то есть сломать ночь молча.
+ */
+data class AbilityDraft(
+    val action: ActionKind = ActionKind.BLOCK,
+    val reveals: Reveals? = null,
+    val target: TargetRule = TargetRule.NOT_SELF,
+    val cadence: Cadence = Cadence.EVERY_NIGHT,
+    val actor: Actor = Actor.SOLO,
+) {
+    /**
+     * `reveals` гасится у всего, кроме проверки: поле осталось от прошлого выбора действия,
+     * и тащить его дальше значило бы собрать роль, которую движок не выразит.
+     */
+    fun toAbility(): Ability = Ability(
+        action = action,
+        reveals = if (action == ActionKind.CHECK) reveals else null,
+        target = target,
+        cadence = cadence,
+        actor = actor,
+        priority = priorityOf(action),
+    )
+
+    companion object {
+        fun of(ability: Ability): AbilityDraft = AbilityDraft(
+            action = ability.action,
+            reveals = ability.reveals,
+            target = ability.target,
+            cadence = ability.cadence,
+            actor = ability.actor,
+        )
+    }
+}
+
+/**
+ * Роль, пока её заводят. Живёт отдельно от экрана, потому что правила формы — поведение,
+ * а не вёрстка: их надо проверять, и проверяются они здесь.
+ *
+ * Идентификатор подставляется от названия ровно до первой правки руками — то же правило,
+ * что у короткого имени игрока (`PlayerDraft`). Роль, поднятая из базы ([of]), считается
+ * тронутой: её идентификатор уже лежит в записи, и переписывать его при переименовании
+ * значило бы завести вторую роль вместо правки первой.
+ */
+data class RoleDraft(
+    val id: String = "",
+    val name: String = "",
+    val nameFeminine: String = "",
+    val faction: Faction = Faction.RED,
+    val abilities: List<AbilityDraft> = emptyList(),
+    val passive: Passive = Passive.NONE,
+    val wakeOrder: Int = DEFAULT_WAKE_ORDER,
+    /** Какая запись правится. `null` — роль заводится заново. */
+    val editing: RoleId? = null,
+    val idByHand: Boolean = false,
+) {
+
+    val canAddAbility: Boolean get() = abilities.size < MAX_ABILITIES
+
+    fun withName(value: String): RoleDraft =
+        copy(name = value, id = if (idByHand) id else latinId(value))
+
+    fun withNameFeminine(value: String): RoleDraft = copy(nameFeminine = value)
+
+    fun withId(value: String): RoleDraft = copy(id = value.trim(), idByHand = true)
+
+    fun withFaction(value: Faction): RoleDraft = copy(faction = value)
+
+    fun withPassive(value: Passive): RoleDraft = copy(passive = value)
+
+    fun withWakeOrder(value: Int): RoleDraft = copy(wakeOrder = value.coerceIn(1, 99))
+
+    /** Третьей способности не будет: форма на две, и это решение, а не нехватка места. */
+    fun addAbility(): RoleDraft =
+        if (canAddAbility) copy(abilities = abilities + AbilityDraft()) else this
+
+    fun withAbility(index: Int, value: AbilityDraft): RoleDraft =
+        copy(abilities = abilities.mapIndexed { i, old -> if (i == index) value else old })
+
+    fun withoutAbility(index: Int): RoleDraft =
+        copy(abilities = abilities.filterIndexed { i, _ -> i != index })
+
+    fun toRole(): Role = Role(
+        id = RoleId(id),
+        name = name.trim(),
+        // Пустая вторая форма — это «её нет», а не «забыли». Роль без неё живёт всю жизнь.
+        nameFeminine = nameFeminine.trim().ifBlank { null },
+        faction = faction,
+        abilities = abilities.map { it.toAbility() },
+        passive = passive,
+        wakeOrder = wakeOrder,
+        builtIn = false,
+    )
+
+    /**
+     * Что мешает сохранить, словами. `null` — ничто.
+     *
+     * Судит [RoleValidator], а форма только подбирает слова: держать здесь свою копию
+     * правил значило бы, что экран и движок расходятся молча. Претензии, до которых
+     * форма дойти не даёт, всё равно перечислены — экран может ошибиться, и тогда
+     * пусть кнопка гаснет, а не фасад бросает.
+     */
+    val problem: String? get() = when {
+        name.isBlank() -> "Роль без названия ведущему не назвать"
+        id.isBlank() -> "Служебное имя пустое — по нему роль узнают в библиотеке"
+        else -> RoleValidator.validate(toRole()).firstOrNull()?.let(::wordFor)
+    }
+
+    val ready: Boolean get() = problem == null
+
+    private fun wordFor(fault: RoleFault): String = when (fault.problem) {
+        RoleProblem.BLANK_NAME -> "Роль без названия ведущему не назвать"
+        RoleProblem.CHECK_WITHOUT_REVEALS ->
+            "Проверка обязана что-то показывать: фракцию или точную роль"
+        RoleProblem.COLLECTIVE_ONCE_PER_GAME ->
+            "«Один раз за партию» считается по игроку, а не по фракции"
+        RoleProblem.COLLECTIVE_REPEAT_RULE ->
+            "«Не в ту же цель, что вчера» тоже считается по игроку, а ходит фракцией каждую ночь кто угодно"
+        // Досюда форма дойти не даёт: способностей она держит две, `reveals` гасит сама,
+        // а приоритет и вовсе не спрашивает. Строки на всякий случай, не для чтения вслух.
+        RoleProblem.TOO_MANY_ABILITIES,
+        RoleProblem.REVEALS_ON_NON_CHECK,
+        RoleProblem.PRIORITY_OUT_OF_RANGE,
+        -> "Роль неисправна: ${fault.problem}"
+    }
+
+    companion object {
+
+        const val MAX_ABILITIES = 2
+
+        /** Поздняя, ничем не занятая ступень: между стрелком (60) и бессмертным (90). */
+        const val DEFAULT_WAKE_ORDER = 70
+
+        fun of(role: Role): RoleDraft = RoleDraft(
+            id = role.id.value,
+            name = role.name,
+            nameFeminine = role.nameFeminine.orEmpty(),
+            faction = role.faction,
+            abilities = role.abilities.map(AbilityDraft::of),
+            passive = role.passive,
+            wakeOrder = role.wakeOrder,
+            editing = role.id,
+            idByHand = true,
+        )
+    }
+}
+
+/**
+ * Приоритет способности выводится из её действия и ниоткуда больше.
+ *
+ * Поля `priority` в форме нет: ночной конвейер знает ровно четыре ступени, и число между
+ * ними ничего не выражает, кроме ошибки. Побочно это делает недостижимой проверку §11
+ * «приоритет вне диапазона 1–99» — но недостижимой на **экране**, а не в движке:
+ * `RoleValidator` её сохраняет, потому что экран может ошибиться, а невозможное состояние
+ * в архив попадать не должно.
+ */
+fun priorityOf(action: ActionKind): Int = when (action) {
+    ActionKind.BLOCK -> Priority.BLOCK
+    ActionKind.CHECK -> Priority.CHECK
+    ActionKind.PROTECT_NIGHT, ActionKind.PROTECT_VOTE -> Priority.PROTECT
+    ActionKind.ATTACK -> Priority.ATTACK
+}
+
+/**
+ * Вместо числа приоритета ведущему показывается его последствие: ступень конвейера
+ * называется тем, что она значит за столом.
+ */
+fun consequenceOf(action: ActionKind): String = when (action) {
+    ActionKind.BLOCK -> "Сработает первой — раньше проверок, защит и выстрелов"
+    ActionKind.CHECK -> "Сработает после блокировок, до защит и выстрелов"
+    ActionKind.PROTECT_NIGHT -> "Сработает после проверок, до выстрелов"
+    ActionKind.PROTECT_VOTE -> "Ночью не сработает вовсе: заявку читает голосование следующего дня"
+    ActionKind.ATTACK -> "Сработает последним — после блокировок, проверок и защит"
+}
+
+private val CYRILLIC = mapOf(
+    'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "e",
+    'ж' to "zh", 'з' to "z", 'и' to "i", 'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m",
+    'н' to "n", 'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t", 'у' to "u",
+    'ф' to "f", 'х' to "h", 'ц' to "c", 'ч' to "ch", 'ш' to "sh", 'щ' to "sch",
+    'ъ' to "", 'ы' to "y", 'ь' to "", 'э' to "e", 'ю' to "yu", 'я' to "ya",
+)
+
+/**
+ * Служебное имя роли по её названию. Латиницей — тем же алфавитом, что у встроенных:
+ * идентификаторы сравниваются между собой, и «сторож» рядом с `sheriff` читался бы как
+ * два разных вида имён.
+ */
+fun latinId(name: String): String = name.trim().lowercase()
+    .map { char ->
+        CYRILLIC[char] ?: when (char) {
+            in 'a'..'z', in '0'..'9' -> char.toString()
+            else -> "-"
+        }
+    }
+    .joinToString("")
+    .replace(Regex("-+"), "-")
+    .trim('-')

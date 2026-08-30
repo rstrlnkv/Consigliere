@@ -1,0 +1,339 @@
+package me.strlnkv.mafia.app.roles
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Passive
+import me.strlnkv.mafia.engine.Reveals
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.TargetRule
+
+/**
+ * Форма по полям `Role` — §10, экран 13.
+ *
+ * Поля `priority` здесь нет. Ночной конвейер знает четыре ступени, и они выводятся из
+ * действия; число между ними не выражает ничего, кроме ошибки ведущего. Вместо числа
+ * под каждой способностью стоит её последствие: «сработает после блокировок, до защит
+ * и выстрелов». Проверку «приоритет вне диапазона» это делает недостижимой на экране —
+ * и только на экране: `RoleValidator` её сохраняет, потому что ошибиться может и форма.
+ */
+@Composable
+fun RoleEditorScreen(
+    draft: RoleDraft,
+    error: String?,
+    roles: List<Role>,
+    onChange: (RoleDraft) -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+    ) {
+        Text(
+            text = if (draft.editing == null) "Новая роль" else "Роль",
+            style = MafiaType.cue,
+            color = MafiaColors.text,
+        )
+
+        OutlinedTextField(
+            value = draft.name,
+            onValueChange = { onChange(draft.withName(it)) },
+            label = { Text("Название") },
+            textStyle = MafiaType.question,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        )
+
+        // Вторая форма стоит вторым полем и тише первого: у большинства ролей она пуста
+        // навсегда — «шериф» женского рода не имеет. Подсказка в пустом поле — «нет»,
+        // а не «введите»: пустота отвечает на вопрос, а не требует ответа.
+        OutlinedTextField(
+            value = draft.nameFeminine,
+            onValueChange = { onChange(draft.withNameFeminine(it)) },
+            label = { Text("Вторая форма имени") },
+            placeholder = { Text("нет", style = MafiaType.body, color = MafiaColors.textInert) },
+            supportingText = { Text("мирный → мирная", style = MafiaType.micro) },
+            textStyle = MafiaType.body,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+
+        OutlinedTextField(
+            value = draft.id,
+            onValueChange = { onChange(draft.withId(it)) },
+            label = { Text("Служебное имя") },
+            supportingText = {
+                Text("заполняется само; менять его нужно, только если оно уже занято", style = MafiaType.micro)
+            },
+            textStyle = MafiaType.body,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+
+        Choices(
+            label = "Фракция",
+            options = listOf(
+                Faction.RED to "Красная",
+                Faction.BLACK to "Чёрная",
+                Faction.NEUTRAL to "Нейтрал",
+            ),
+            selected = draft.faction,
+            onSelect = { onChange(draft.withFaction(it)) },
+        )
+
+        WakeOrderRow(draft = draft, roles = roles, onChange = onChange)
+
+        Choices(
+            label = "Особенность",
+            options = Passive.entries.map { it to (passiveLabel(it) ?: "нет") },
+            selected = draft.passive,
+            onSelect = { onChange(draft.withPassive(it)) },
+        )
+
+        HorizontalDivider(color = MafiaColors.hairline, modifier = Modifier.padding(top = 24.dp))
+
+        draft.abilities.forEachIndexed { index, ability ->
+            AbilityForm(
+                index = index,
+                ability = ability,
+                onChange = { onChange(draft.withAbility(index, it)) },
+                onRemove = { onChange(draft.withoutAbility(index)) },
+            )
+        }
+
+        if (draft.canAddAbility) {
+            OutlinedButton(
+                onClick = { onChange(draft.addAbility()) },
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            ) { Text(if (draft.abilities.isEmpty()) "Добавить способность" else "Добавить вторую") }
+        } else {
+            // Двух хватает всем известным ролям: дону нужны коллективный выстрел и личная
+            // проверка. Третья ломает читаемость формы — это решение, а не нехватка места.
+            Text(
+                text = "Больше двух способностей роль не носит",
+                style = MafiaType.micro,
+                color = MafiaColors.textDim,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+
+        (draft.problem ?: error)?.let { ReasonLine(it) }
+
+        Button(
+            onClick = onSave,
+            enabled = draft.ready,
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        ) { Text("Сохранить") }
+
+        TextButton(
+            onClick = onCancel,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        ) { Text("Отменить") }
+    }
+}
+
+@Composable
+private fun AbilityForm(
+    index: Int,
+    ability: AbilityDraft,
+    onChange: (AbilityDraft) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Способность ${index + 1}",
+                style = MafiaType.label,
+                color = MafiaColors.textDim,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onRemove) { Text("Убрать") }
+        }
+
+        Choices(
+            label = "Что делает",
+            options = ActionKind.entries.map { it to actionLabel(it).replaceFirstChar(Char::uppercase) },
+            selected = ability.action,
+            onSelect = { onChange(ability.copy(action = it)) },
+        )
+
+        // Вместо числа приоритета — то, что оно значит за столом.
+        Text(
+            text = consequenceOf(ability.action),
+            style = MafiaType.micro,
+            color = MafiaColors.textDim,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+
+        // Спрашивается только у проверки: у всех остальных ответ ничего не значит,
+        // и роль с ним движок не выразит.
+        if (ability.action == ActionKind.CHECK) {
+            Choices(
+                label = "Что показывает",
+                options = listOf(
+                    Reveals.FACTION to "Фракцию",
+                    Reveals.EXACT_ROLE to "Точную роль",
+                ),
+                selected = ability.reveals,
+                onSelect = { onChange(ability.copy(reveals = it)) },
+            )
+        }
+
+        Choices(
+            label = "Кого выбирает",
+            options = listOf(
+                TargetRule.ANY_ALIVE to "Любого живого",
+                TargetRule.NOT_SELF to "Кроме себя",
+                TargetRule.NOT_SAME_AS_LAST_NIGHT to "Кроме себя и вчерашней цели",
+            ),
+            selected = ability.target,
+            onSelect = { onChange(ability.copy(target = it)) },
+        )
+
+        Choices(
+            label = "Как часто",
+            options = listOf(
+                Cadence.EVERY_NIGHT to "Каждую ночь",
+                Cadence.ONCE_PER_GAME to "Один раз за партию",
+            ),
+            selected = ability.cadence,
+            onSelect = { onChange(ability.copy(cadence = it)) },
+        )
+
+        Choices(
+            label = "Кто ходит",
+            options = listOf(
+                Actor.SOLO to "Сам игрок",
+                Actor.FACTION to "Вся фракция",
+            ),
+            selected = ability.actor,
+            onSelect = { onChange(ability.copy(actor = it)) },
+        )
+
+        HorizontalDivider(color = MafiaColors.hairline, modifier = Modifier.padding(top = 16.dp))
+    }
+}
+
+/**
+ * Порядок пробуждения — число, но ведущему важно не оно, а соседи: кого будят перед
+ * этой ролью и кого после. Число под пальцем, соседи строкой под ним.
+ */
+@Composable
+private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDraft) -> Unit) {
+    val (before, after) = wakeNeighbours(draft.wakeOrder, roles)
+    Column(modifier = Modifier.padding(top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Порядок пробуждения",
+                style = MafiaType.body,
+                color = MafiaColors.text,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = { onChange(draft.withWakeOrder(draft.wakeOrder - 1)) },
+                enabled = draft.wakeOrder > 1,
+            ) { Text("−") }
+            Text(
+                text = draft.wakeOrder.toString(),
+                style = MafiaType.count,
+                color = MafiaColors.text,
+                modifier = Modifier.widthIn(min = 28.dp),
+            )
+            TextButton(
+                onClick = { onChange(draft.withWakeOrder(draft.wakeOrder + 1)) },
+                enabled = draft.wakeOrder < 99,
+            ) { Text("+") }
+        }
+        Text(
+            text = listOfNotNull(
+                before?.let { "после: ${it.name}" },
+                after?.let { "до: ${it.name}" },
+            ).joinToString(" · ").ifEmpty { "будят первой" },
+            style = MafiaType.micro,
+            color = MafiaColors.textDim,
+        )
+    }
+}
+
+/**
+ * Выбор из нескольких. Не выпадающий список: у формы нет ни одного набора длиннее шести,
+ * а раскрытый список прячет от ведущего ровно то, из чего он выбирает.
+ */
+@Composable
+private fun <T> Choices(
+    label: String,
+    options: List<Pair<T, String>>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+) {
+    Column(modifier = Modifier.padding(top = 12.dp)) {
+        Text(text = label, style = MafiaType.label, color = MafiaColors.textDim)
+        options.forEach { (value, title) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clickable { onSelect(value) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(
+                            color = if (value == selected) MafiaColors.text else MafiaColors.hairline,
+                            shape = CircleShape,
+                        ),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MafiaType.body,
+                    color = if (value == selected) MafiaColors.text else MafiaColors.textDim,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReasonLine(text: String) {
+    Row(modifier = Modifier.padding(top = 16.dp)) {
+        Box(modifier = Modifier.width(3.dp).height(20.dp).background(MafiaColors.border))
+        Spacer(Modifier.width(8.dp))
+        Text(text = text, style = MafiaType.body, color = MafiaColors.text)
+    }
+}
