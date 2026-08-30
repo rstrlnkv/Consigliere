@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -30,7 +31,10 @@ import me.strlnkv.mafia.app.archive.GameCard
 import me.strlnkv.mafia.app.archive.GameCardScreen
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
+import me.strlnkv.mafia.app.common.GameFontScaleRefusal
+import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.Shield
+import me.strlnkv.mafia.app.common.gameFontScaleRefusal
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
@@ -84,6 +88,12 @@ fun MafiaApp(data: MafiaData) {
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
+    // Настройки читаются на корне, а не только на своём экране: масштаб игровых экранов
+    // задаётся отсюда, и спросить его надо до того, как игровой экран начнёт мериться.
+    // `null` до первого значения с диска — строки, нарисованные умолчаниями и переставленные
+    // через кадр, показали бы ведущему чужие ответы.
+    val hostSettings by settingsViewModel.state.collectAsStateWithLifecycle(initialValue = null)
+    val ignoreGameFontScale = hostSettings?.ignoreSystemFontScaleInGame == true
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
     var gameCard by remember { mutableStateOf<GameCard?>(null) }
@@ -182,6 +192,14 @@ fun MafiaApp(data: MafiaData) {
         // исключение: она обязана закрывать экран целиком, включая полосу состояния.
         Box(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+                // Системный масштаб спрашивается здесь, снаружи `GameScreenScale`: внутри
+                // него он уже подменён на 1.0, и отказ никогда бы не сработал.
+                val scaleRefusal = gameFontScaleRefusal(
+                    systemFontScale = LocalDensity.current.fontScale,
+                    ignoringInGame = ignoreGameFontScale,
+                )
+                val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
+
                 when (appState.screen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
@@ -210,10 +228,6 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.Settings -> {
-                    // `null` до первого значения с диска: строки, нарисованные умолчаниями
-                    // и переставленные через кадр, показали бы ведущему чужие ответы.
-                    val hostSettings by settingsViewModel.state.collectAsStateWithLifecycle(initialValue = null)
-
                     SettingsScreen(
                         settings = hostSettings,
                         onKeepScreenOnChange = { on -> scope.launch { settingsViewModel.setKeepScreenOn(on) } },
@@ -388,6 +402,7 @@ fun MafiaApp(data: MafiaData) {
                     // и перечитывать библиотеку на этом шаге нечего.
                     val setupVm = checkNotNull(tableSetupViewModel)
 
+                    GameScreenScale(ignoreGameFontScale) {
                     DealScreen(
                         state = dealVm.state,
                         catalog = setupVm.catalog,
@@ -440,6 +455,7 @@ fun MafiaApp(data: MafiaData) {
                         },
                         onRaiseShield = { appState = appState.shield(true) },
                     )
+                    }
                 }
 
                 Screen.Night -> {
@@ -449,6 +465,14 @@ fun MafiaApp(data: MafiaData) {
                         // Голосование/День ещё не построены (Task 12/13) — восстановленная партия,
                         // остановленная там, показывает нейтральный экран по фазе, а не мастер.
                         PlaceholderScreen("Ночь", subtitle = s?.let { "фаза: ${it.state.value.phase}" })
+                    } else if (scaleRefusal != null && !boardOpen) {
+                        // Выше 130 % реплика в две строки перестаёт помещаться в свой слот.
+                        // Отказ словами и с выходом — лучше, чем срезанная строка (§7).
+                        GameFontScaleRefusal(
+                            title = "Мастер ночи не помещается",
+                            reason = scaleRefusal,
+                            onIgnoreScale = { turnOffGameFontScale() },
+                        )
                     } else if (boardOpen) {
                         NightBoard(
                             night = vm.night,
@@ -473,19 +497,19 @@ fun MafiaApp(data: MafiaData) {
                             },
                         )
                     } else {
+                        GameScreenScale(ignoreGameFontScale) {
                         NightScreen(
-                            night = vm.night,
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
-                            canGoBack = vm.canGoBack,
+                            hasCheckStep = vm.hasCheckStep,
                             players = s.state.value.players,
                             catalog = s.catalog,
                             onChoose = vm::choose,
                             onNext = vm::next,
-                            onPrevious = vm::previous,
                             onOpenBoard = { boardOpen = true },
                             onRaiseShield = { appState = appState.shield(true) },
                         )
+                        }
                     }
                 }
 
@@ -536,6 +560,7 @@ fun MafiaApp(data: MafiaData) {
                         // начинается заново от нового, а не дочитывает круг по старому столу.
                         LaunchedEffect(gameState) { vm.syncToGame() }
 
+                        GameScreenScale(ignoreGameFontScale) {
                         VoteScreen(
                             day = vm.day,
                             ui = vm.ui,
@@ -563,6 +588,7 @@ fun MafiaApp(data: MafiaData) {
                             onCancel = { scope.launch { vm.cancel() } },
                             onRaiseShield = { appState = appState.shield(true) },
                         )
+                        }
                     }
                 }
                 Screen.GameOver -> {

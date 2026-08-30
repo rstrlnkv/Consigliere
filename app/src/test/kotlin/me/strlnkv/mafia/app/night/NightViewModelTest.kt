@@ -303,4 +303,80 @@ class NightViewModelTest {
         assertEquals(0, vm.steps.indexOf((vm.prompt as NightPrompt.Collective).step))
         assertNull((vm.prompt as NightPrompt.Collective).chosen, "черновик должен быть свежим")
     }
+
+
+    /**
+     * Лента фаз рисуется по `wakeOrder`, и он обязан доехать до экрана из каталога, а не
+     * быть угаданным там по порядку шагов: две роли одного десятка стоят в одной колонке,
+     * и никакого другого признака этой колонки в шаге нет.
+     */
+    @Test
+    fun `the ribbon carries the wake order of every step`() = runTest {
+        val stack = NightViewModel(session()).wakeStack
+
+        assertEquals(
+            listOf(20 to "Мафия", 40 to "Шериф", 50 to "Доктор"),
+            stack.map { it.wakeOrder to it.label },
+        )
+        assertEquals(
+            listOf(WakeStatus.CURRENT, WakeStatus.FUTURE, WakeStatus.FUTURE),
+            stack.map { it.status },
+        )
+    }
+
+    /**
+     * `NightPlanner` молча убирает исчерпанный `ONCE_PER_GAME` из плана — ясновидящий,
+     * посмотревший свою одну проверку, просто перестаёт существовать для мастера. Лента
+     * обязана помнить его до конца партии зачёркнутым: пропавшая строка заставляет ведущего
+     * гадать, не потерял ли он шаг.
+     */
+    @Test
+    fun `a spent once-per-game role stays in the ribbon, struck through`() = runTest {
+        val archive = FakeArchive()
+        val roster = mapOf(
+            BuiltInRoles.MAFIA to 1,
+            BuiltInRoles.SEER to 1,
+            BuiltInRoles.CIVILIAN to 3,
+        )
+        val bySeat = mapOf(
+            SeatNo(1) to BuiltInRoles.MAFIA,
+            SeatNo(2) to BuiltInRoles.SEER,
+            SeatNo(3) to BuiltInRoles.CIVILIAN,
+            SeatNo(4) to BuiltInRoles.CIVILIAN,
+            SeatNo(5) to BuiltInRoles.CIVILIAN,
+        )
+        val game = Game(catalog)
+        game.start(
+            TableConfig(roster),
+            bySeat.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
+            roster.keys.map(catalog::role),
+        )
+        game.assignRoles(bySeat)
+        archive.create("g3", startedAt = 0L)
+        val s = GameSession("g3", game, catalog, archive)
+
+        val first = NightViewModel(s)
+        assertEquals(
+            listOf("Мафия", "Ясновидящий"),
+            first.wakeStack.map { it.label },
+            "в первую ночь ясновидящий ещё в плане",
+        )
+        first.choose(SeatNo(3)) // мафия стреляет в место 3
+        first.next()
+        first.choose(SeatNo(4)) // ясновидящий тратит свою единственную проверку
+        first.next()
+        first.commit()
+        s.endDay()
+
+        val second = NightViewModel(s).wakeStack
+
+        assertEquals(listOf("Мафия", "Ясновидящий"), second.map { it.label })
+        assertEquals(
+            listOf(WakeStatus.CURRENT, WakeStatus.SPENT),
+            second.map { it.status },
+            "потраченная проверка остаётся строкой, а не исчезает вместе с шагом",
+        )
+        assertEquals(41, second.last().wakeOrder, "и остаётся в своей колонке, а не в конце ленты")
+    }
+
 }

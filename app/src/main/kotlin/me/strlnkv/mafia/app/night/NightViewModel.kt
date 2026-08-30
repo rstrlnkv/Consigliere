@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.Cadence
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.NightResolver
@@ -52,22 +53,25 @@ sealed interface NightPrompt {
     ) : NightPrompt
 }
 
-enum class WakeStatus { PAST, CURRENT, FUTURE }
+/**
+ * Что стало со строкой ленты фаз. `SPENT` — не разновидность `PAST`: пройденный шаг вернётся
+ * следующей ночью, а потраченный `ONCE_PER_GAME` не вернётся уже никогда, и ведущему это
+ * надо видеть до конца партии, а не гадать, почему роль перестала просыпаться.
+ */
+enum class WakeStatus { PAST, CURRENT, FUTURE, SPENT }
 
 /**
- * Одна строка «стопки реплик» (спека §1, «подпись проекта») — порядок пробуждения
- * этой ночи. Как и `NightPrompt`, `faction`/`roleName` взаимоисключающи по той же причине:
- * коллективный шаг не хранит роль-представителя, экрану неоткуда её напечатать.
+ * Одна строка ленты фаз — порядок пробуждения этой ночи. Как и `NightPrompt`,
+ * `faction`/`roleName` взаимоисключающи по той же причине: коллективный шаг не хранит
+ * роль-представителя, экрану неоткуда её напечатать.
  *
- * Упрощение против полной спеки: строка существует, только пока способность не потрачена
- * навсегда — `NightPlanner` сам убирает исчерпанный `ONCE_PER_GAME` из плана, и стопка
- * здесь следует за планом, а не хранит полную историю ролей партии, чтобы показать их
- * зачёркнутыми и после исчерпания. Отмечено как хвост работы, не как забытое требование.
+ * `wakeOrder` едет сюда, потому что колонку ленты задаёт он и только он: десятки — фаза,
+ * единицы — порядок внутри неё. Экран не пересчитывает это правило и не знает второго.
  */
 data class WakeItem(
-    val step: NightStep,
     val faction: Faction?,
     val roleName: String?,
+    val wakeOrder: Int,
     val status: WakeStatus,
 )
 
@@ -130,23 +134,64 @@ class NightViewModel(private val session: GameSession) {
             return "остались шаги: " + names.joinToString(", ")
         }
 
+    /**
+     * Бывают ли этой ночью шаги проверки. Раскладка обязана знать это **до** того, как шаг
+     * проверки придёт: слот ответа занимает 96 dp, и решать по текущему шагу значило бы
+     * перестраивать шапку посреди ночи, то есть двигать сетку (спека §7а).
+     */
+    val hasCheckStep: Boolean
+        get() = steps.any { step ->
+            catalog.role(step.roleId).abilities[step.abilityIndex].action == ActionKind.CHECK
+        }
+
     /** Можно ли шагнуть назад — со самого первого носителя самого первого шага некуда. */
     val canGoBack: Boolean get() = draft.index > 0 || actorIndex > 0
 
-    /** «Стопка реплик» — порядок пробуждения этой ночи, левый жёлоб экрана (спека §1, §3). */
+    /**
+     * Лента фаз — форма всей ночи, а не только то, что осталось (спека §7).
+     *
+     * План движка отвечает на «кого ещё будить», и этого мало. `NightPlanner` **молча убирает
+     * исчерпанный `ONCE_PER_GAME` из плана** — ясновидящий, посмотревший свою одну проверку,
+     * просто перестаёт существовать для мастера. Лента обязана помнить его до конца партии
+     * зачёркнутым: исчезнувшая строка заставляет ведущего гадать, не потерял ли он шаг.
+     *
+     * Поэтому строк две породы: шаги плана и потраченные роли, которых в плане уже нет.
+     * Правило «потрачено» не переписывается здесь — оно читается из состояния партии
+     * (`usedAbilities` плюс `Cadence.ONCE_PER_GAME`), тем же условием, каким его читает
+     * сам планировщик.
+     */
     val wakeStack: List<WakeItem>
-        get() = steps.mapIndexed { i, step ->
-            val role = catalog.role(step.roleId)
-            val status = when {
-                i < draft.index -> WakeStatus.PAST
-                i == draft.index -> WakeStatus.CURRENT
-                else -> WakeStatus.FUTURE
+        get() {
+            val planned = steps.mapIndexed { i, step ->
+                val role = catalog.role(step.roleId)
+                val status = when {
+                    i < draft.index -> WakeStatus.PAST
+                    i == draft.index -> WakeStatus.CURRENT
+                    else -> WakeStatus.FUTURE
+                }
+                if (step.actor == Actor.FACTION) {
+                    WakeItem(role.faction, roleName = null, wakeOrder = role.wakeOrder, status = status)
+                } else {
+                    WakeItem(faction = null, roleName = role.name, wakeOrder = role.wakeOrder, status = status)
+                }
             }
-            if (step.actor == Actor.FACTION) {
-                WakeItem(step, faction = role.faction, roleName = null, status = status)
-            } else {
-                WakeItem(step, faction = null, roleName = role.name, status = status)
-            }
+
+            val stillWaking = steps.map { it.roleId }.toSet()
+            val spent = session.state.value.players
+                .filter { it.alive && it.roleId != null }
+                .map { catalog.role(it.roleId!!) to it.usedAbilities }
+                .filter { (role, used) ->
+                    role.id !in stillWaking && role.abilities.withIndex().any { (i, ability) ->
+                        ability.cadence == Cadence.ONCE_PER_GAME && i in used
+                    }
+                }
+                .map { (role, _) -> role }
+                .distinctBy { it.id }
+                .map {
+                    WakeItem(faction = null, roleName = it.name, wakeOrder = it.wakeOrder, status = WakeStatus.SPENT)
+                }
+
+            return planned + spent
         }
 
     private val currentStep: NightStep? get() = draft.current

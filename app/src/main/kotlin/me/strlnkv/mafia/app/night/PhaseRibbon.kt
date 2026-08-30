@@ -1,0 +1,196 @@
+package me.strlnkv.mafia.app.night
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+
+/**
+ * Колонка ленты фаз: заголовок десятка и роли этого десятка сверху вниз.
+ *
+ * Не список и не жёлоб. Плоский перечень имён отвечал только на «где я сейчас»; колонки
+ * отвечают ещё и на «что вообще будет этой ночью» — ведущий видит форму ночи целиком,
+ * не листая (§7).
+ */
+data class PhaseColumn(val title: String, val items: List<WakeItem>)
+
+/**
+ * Как шаг подписан в ленте. Коллективный — фракцией, а не ролью-представителем: она не
+ * закреплена между ночами, и «Дон» сменялся бы на «Мафию» просто потому, что дон умер.
+ */
+val WakeItem.label: String
+    get() = faction?.let(::factionActorNoun) ?: roleName.orEmpty()
+
+/**
+ * Фазы ночи не придуманы — они уже лежат в движке. У `wakeOrder` **десятки задают группу,
+ * а единицы порядок внутри неё**: 10 путана, 20–24 чёрные, 30 нейтралы, 40–41 проверки,
+ * 50–52 защиты, 60 стрелок. Поэтому своя роль ведущего встаёт в правильную колонку сама,
+ * без отдельного поля в редакторе ролей.
+ *
+ * Личная проверка дона попадает в «Чёрных», а не в «Проверки», и это верно: у роли
+ * `wakeOrder = 21`, ведущий спрашивает дона, не закрывая фракцию.
+ */
+fun phaseColumns(stack: List<WakeItem>): List<PhaseColumn> = stack
+    .groupBy { it.wakeOrder / 10 }
+    .toSortedMap()
+    .map { (decade, items) -> PhaseColumn(phaseTitle(decade), items.sortedBy { it.wakeOrder }) }
+
+/**
+ * Те же десятки словами. Десяток без имени всё равно получает колонку: самодельная роль
+ * с `wakeOrder = 70` законна, и потерять её из ленты хуже, чем показать под общим словом —
+ * ведущий по крайней мере увидит, что кого-то ещё будят.
+ */
+fun phaseTitle(decade: Int): String = when (decade) {
+    1 -> "Блок"
+    2 -> "Чёрные"
+    3 -> "Нейтралы"
+    4 -> "Проверки"
+    5 -> "Защита"
+    6 -> "Стрелок"
+    else -> "Ещё"
+}
+
+/** Заголовок колонки: 11 sp, прописные, разрядка 15 %, волосяная линия под ним (§7). */
+private val PhaseTitleStyle = MafiaType.micro.copy(
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = 0.15.em,
+)
+
+/** Строка роли: тот же кегль, но строка 18 dp — из неё и собран рост ленты. */
+private val PhaseRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
+
+/**
+ * Лента фаз — то, что стоит на месте левого жёлоба. Жёлоб забирал 44 dp ширины на всю высоту
+ * экрана ради шести слов и заставлял реплику 34 sp переноситься по-разному на разных шагах;
+ * лента лежит горизонтально сверху и не отнимает у реплики ничего (§10).
+ *
+ * Уходит за правый край и прокручивается: обрез сам сообщает, что фаз больше, чем видно.
+ * Полноширинная — поля 24 dp она рисует себе сама, поэтому в неё можно уехать пальцем
+ * до самого края экрана.
+ *
+ * **Прозрачности здесь нет ни в одном состоянии.** Будущие шаги стояли на `textDim` под
+ * `alpha = 0.3f`, что даёт 1.73:1 — ниже волосяной линии: компонент, чья работа показать
+ * форму ночи целиком, показывал её неразличимо (§2). Состояния задаются токенами:
+ * текущий шаг `text`, будущие `textDim`, пройденные и потраченные `textInert`.
+ */
+@Composable
+fun PhaseRibbon(
+    columns: List<PhaseColumn>,
+    singleRow: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalMafiaColors.current
+
+    Box(modifier = modifier.clipToBounds()) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = NightRhythm.SIDE_PAD),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            if (singleRow) {
+                // Плотный режим: место есть только под одну строку, и правду про то,
+                // где ведущий сейчас, она говорит целиком (§7а).
+                val current = columns.firstOrNull { column ->
+                    column.items.any { it.status == WakeStatus.CURRENT }
+                } ?: columns.firstOrNull()
+                if (current != null) {
+                    Text(
+                        text = current.title.uppercase(),
+                        style = PhaseTitleStyle,
+                        color = colors.text,
+                        maxLines = 1,
+                    )
+                    current.items.forEach { item -> RoleLine(item) }
+                }
+            } else {
+                columns.forEach { column -> PhaseColumnView(column) }
+            }
+        }
+
+        // Обрез, а не многоточие: край сообщает «дальше есть ещё», ничего не занимая.
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(40.dp)
+                .fillMaxHeight()
+                .drawBehind {
+                    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, colors.ground)))
+                },
+        )
+    }
+}
+
+@Composable
+private fun PhaseColumnView(column: PhaseColumn) {
+    val colors = LocalMafiaColors.current
+    val current = column.items.any { it.status == WakeStatus.CURRENT }
+    val rule = if (current) colors.border else colors.hairline
+
+    Column {
+        Text(
+            text = column.title.uppercase(),
+            style = PhaseTitleStyle,
+            color = if (current) colors.text else colors.textDim,
+            maxLines = 1,
+            // Линейка рисуется под текстом, а не отдельным элементом: ширина колонки задана
+            // самым длинным словом в ней, и `fillMaxWidth` растянул бы её на весь экран.
+            modifier = Modifier
+                .drawBehind {
+                    drawLine(
+                        color = rule,
+                        start = Offset(0f, size.height),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+                .padding(bottom = 7.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        column.items.forEach { item -> RoleLine(item) }
+    }
+}
+
+@Composable
+private fun RoleLine(item: WakeItem) {
+    val colors = LocalMafiaColors.current
+    Text(
+        text = item.label,
+        style = PhaseRoleStyle,
+        fontWeight = if (item.status == WakeStatus.CURRENT) FontWeight.SemiBold else FontWeight.Medium,
+        color = when (item.status) {
+            WakeStatus.CURRENT -> colors.text
+            WakeStatus.FUTURE -> colors.textDim
+            WakeStatus.PAST, WakeStatus.SPENT -> colors.textInert
+        },
+        // Потраченный `ONCE_PER_GAME` остаётся зачёркнутым до конца партии: он молча пропадает
+        // из плана движка, и без этой строки ведущий гадает, почему тот перестал просыпаться.
+        textDecoration = if (item.status == WakeStatus.SPENT) TextDecoration.LineThrough else null,
+        maxLines = 1,
+    )
+}
