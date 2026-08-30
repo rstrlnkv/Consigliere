@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,18 +29,26 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.PinnedSlot
 import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
+import me.strlnkv.mafia.app.common.gameSlotRefusal
+import me.strlnkv.mafia.app.common.measuredRowsHeight
+import me.strlnkv.mafia.app.common.pinnedToSlot
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -60,6 +69,11 @@ import me.strlnkv.mafia.engine.SeatNo
  * выученная позиция места перестаёт быть выученной. Поэтому реплика, подпись действия
  * и вопрос сидят в слотах 76 / 18 / 26 и не растут за содержимым, а слот ответа проверки
  * стоит на шагах `CHECK` даже пустым.
+ *
+ * Помещается ли текст в эти три слота, решает **замер, а не порог**: высота меряется
+ * `TextMeasurer` до раскладки и сравнивается со слотом. Ни `clipToBounds`, ни жёсткая
+ * `height` на них не стоят — это и есть молчаливая обрезка, а вместо неё экран отказывает
+ * словами и предлагает выход.
  *
  * Движение: выбор плитки — 0 мс. Переход шага — 120 мс кроссфейд только текста реплики;
  * сетка не двигается, потому что тут её не пересобирают — `SeatGrid` получает новый список
@@ -85,6 +99,7 @@ fun NightScreen(
     onBack: () -> Unit,
     onOpenBoard: () -> Unit,
     onRaiseShield: () -> Unit,
+    onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val copy = nightCopy(prompt, catalog)
@@ -95,7 +110,37 @@ fun NightScreen(
         // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас открыт:
         // `hasCheckStep` спрашивает, бывают ли в этой ночи проверки, а не идёт ли проверка
         // сейчас. Иначе шапка перестраивалась бы посреди ночи, а вместе с ней ехала сетка.
-        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn, maxWidth)
+        // Вместимость слота считается **по измеренной высоте текста**, а не по кеглю,
+        // умноженному на масштаб (§7): до Android 14 масштаб линеен, с Android 14 крупные
+        // кегли растут медленнее мелких, и число, верное на одной стороне границы, ложно
+        // на другой. Замер верен на обеих — и он же, а не константа, входит в ритм.
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val rows = slotRows(measurer, density)
+        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn, maxWidth, rows)
+
+        // Отказ с выходом показывается **только когда виноват системный масштаб**: тот же
+        // расчёт прогоняется на масштабе 1.0, и если там стол помещается, кнопка «не
+        // масштабировать игровые экраны» действительно чинит экран. Если не помещается
+        // и там — виноват телефон, а не шрифт, и врать ведущему кнопкой нельзя: он получит
+        // строку «стол не помещается» и прокручиваемую сетку.
+        val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f))
+        val fitsUnscaled =
+            NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn, maxWidth, unscaled).fits
+        if (!fit.fits && fitsUnscaled) {
+            GameFontScaleRefusal(
+                title = "Мастер ночи не помещается",
+                reason = gameSlotRefusal(
+                    listOf(
+                        PinnedSlot("реплика", NightRhythm.CUE_SLOT, rows.cueTwoRows),
+                        PinnedSlot("подпись действия", NightRhythm.ACTION_SLOT, rows.actionSlot),
+                        PinnedSlot("вопрос", NightRhythm.QUESTION_SLOT, rows.questionSlot),
+                    ),
+                ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
+                onIgnoreScale = onIgnoreScale,
+            )
+            return@BoxWithConstraints
+        }
 
         // Слот ответа держится на всех шагах, когда высоты не хватило: воздуха, который
         // поглотил бы его появление, там уже нет, и без брони сетка прыгала бы на проверке.
@@ -114,7 +159,13 @@ fun NightScreen(
         // она сама: рамка сетки остаётся на месте, едет только её содержимое — поэтому
         // и на коротком экране сетка стоит там же все шесть шагов ночи.
         val gridSpace = maxHeight -
-            NightRhythm.headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon) -
+            NightRhythm.headerAndControls(
+                fit.gapAroundGroup,
+                fit.cueSlot,
+                fit.ribbon,
+                fit.actionSlot,
+                fit.questionSlot,
+            ) -
             answerSpace - noticeSpace
         val gridHeight = NightRhythm.gridHeight(players.size, maxWidth)
             .coerceAtMost(gridSpace.coerceAtLeast(NightRhythm.MIN_GRID))
@@ -169,6 +220,21 @@ fun NightScreen(
         }
     }
 }
+
+/**
+ * Замер трёх закреплённых слотов: по одной строке каждого стиля.
+ *
+ * Меряется строка, а не текст шага: решение обязано зависеть от стиля и системного масштаба,
+ * но не от того, какое слово стоит на экране сейчас, — иначе шапка перестраивалась бы
+ * посреди ночи, а §7 держится ровно на том, что она не перестраивается.
+ */
+@Composable
+private fun slotRows(measurer: TextMeasurer, density: Density): NightRhythm.SlotRows =
+    NightRhythm.SlotRows(
+        cueRow = measuredRowsHeight(measurer, density, MafiaType.cue, rows = 1),
+        action = measuredRowsHeight(measurer, density, MafiaType.label, rows = 1),
+        question = measuredRowsHeight(measurer, density, MafiaType.question, rows = 1),
+    )
 
 /**
  * Шапка: лента фаз с кнопкой ширмы, реплика, подпись действия, вопрос — и воздух под ними.
@@ -232,12 +298,12 @@ private fun Header(
             Column {
                 CueSlot(shown, slot = fit.cueSlot, showWakeVerb = fit.showWakeVerb)
                 Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
-                ActionSlot(shown)
+                ActionSlot(shown, slot = fit.actionSlot)
             }
         }
 
         Spacer(Modifier.height(fit.gapAroundGroup))
-        QuestionSlot(copy)
+        QuestionSlot(copy, slot = fit.questionSlot)
         Spacer(Modifier.weight(1f))
     }
 }
@@ -246,8 +312,9 @@ private fun Header(
  * Реплика читается как её произносят: **«Просыпается» тише и сверху, имя группы в полный
  * вес снизу** (§7). Ведущий поднимает глаза на середине фразы и должен поймать именно имя.
  *
- * Слот 76 dp — два ряда по 38, и он обрезает, а не растёт: замеры §7 говорят, что самое
- * длинное слово реплики («Просыпается», 227 dp при доступных 312) переносов не даёт.
+ * Слот 76 dp — два ряда по 38, и он **не режет**: замер §7 говорит, что самое длинное слово
+ * реплики («Просыпается», 227 dp при доступных 312) переносов не даёт, а если системный
+ * масштаб растит строку выше слота, экран отказывает словами — до того, как что-то срежется.
  */
 @Composable
 private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
@@ -255,18 +322,21 @@ private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
     // Второй ступенью сжатия уходит именно глагол, а не имя: имя группы — то, ради чего
     // ведущий поднимает глаза, а «Просыпается» он и так произносит наизусть (§7а).
     val verb = copy.wakeVerb.takeIf { showWakeVerb }
-    Column(modifier = Modifier.fillMaxWidth().height(slot).clipToBounds()) {
+    // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота вместе
+    // с ножом — это и есть молчаливая обрезка, против которой написан весь §7. Слот держит
+    // ритм снизу, а если замер выше промахнулся, текст выйдет за него целым и видимым.
+    Column(modifier = Modifier.fillMaxWidth().heightIn(min = slot)) {
         if (verb != null) {
             Text(
                 text = verb,
-                style = MafiaType.cue.copy(fontWeight = FontWeight.Normal),
+                style = MafiaType.cue.copy(fontWeight = FontWeight.Normal).pinnedToSlot(),
                 color = colors.textDim,
                 maxLines = 1,
             )
         }
         Text(
             text = copy.who,
-            style = MafiaType.cue,
+            style = MafiaType.cue.pinnedToSlot(),
             color = colors.text,
             maxLines = if (verb == null) 1 else 1,
         )
@@ -275,16 +345,16 @@ private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
 
 /** Подпись действия: «Стреляет», и следом тише — чьё место сейчас спрашивают. */
 @Composable
-private fun ActionSlot(copy: NightCopy) {
+private fun ActionSlot(copy: NightCopy, slot: Dp) {
     val colors = LocalMafiaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().height(NightRhythm.ACTION_SLOT).clipToBounds(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = slot),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (copy.action != null) {
             Text(
                 text = copy.action,
-                style = MafiaType.label.copy(fontWeight = FontWeight.SemiBold),
+                style = MafiaType.label.copy(fontWeight = FontWeight.SemiBold).pinnedToSlot(),
                 color = colors.text,
                 maxLines = 1,
             )
@@ -292,7 +362,7 @@ private fun ActionSlot(copy: NightCopy) {
         if (copy.actionTail != null) {
             Text(
                 text = " · " + copy.actionTail,
-                style = MafiaType.label,
+                style = MafiaType.label.pinnedToSlot(),
                 color = colors.textDim,
                 maxLines = 1,
             )
@@ -301,17 +371,16 @@ private fun ActionSlot(copy: NightCopy) {
 }
 
 @Composable
-private fun QuestionSlot(copy: NightCopy) {
+private fun QuestionSlot(copy: NightCopy, slot: Dp) {
     Text(
         text = copy.question,
-        style = MafiaType.question,
+        style = MafiaType.question.pinnedToSlot(),
         color = LocalMafiaColors.current.textDim,
         maxLines = 1,
         modifier = Modifier
             .fillMaxWidth()
-            .height(NightRhythm.QUESTION_SLOT)
-            .padding(horizontal = NightRhythm.SIDE_PAD)
-            .clipToBounds(),
+            .heightIn(min = slot)
+            .padding(horizontal = NightRhythm.SIDE_PAD),
     )
 }
 
