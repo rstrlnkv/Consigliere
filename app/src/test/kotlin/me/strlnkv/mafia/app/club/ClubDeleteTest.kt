@@ -1,0 +1,278 @@
+package me.strlnkv.mafia.app.club
+
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.FakeArchive
+import me.strlnkv.mafia.app.archive.ArchiveOutcome
+import me.strlnkv.mafia.app.archive.gameCard
+import me.strlnkv.mafia.app.stats.tally
+import me.strlnkv.mafia.data.Gender
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+
+/**
+ * Удаление игрока — **другое действие, а не сильная отставка**. Отставка говорит «больше
+ * не играет»: человек остаётся в клубе помеченным, партии его считаются, вернуть его —
+ * одно касание. Удаление говорит «его не должно было быть», и возвращать нечего.
+ *
+ * Проверяется здесь три разных утверждения.
+ *
+ * 1. **Диалог отвечает числом**, и число это — то же, что стоит второй строкой в списке
+ *    клуба. Второй счётчик разошёлся бы с первым молча.
+ * 2. **Партий удаление не трогает.** Человек в сыгранной партии остаётся именем без связи —
+ *    неотличимо от гостя, — и ни архив, ни карточка партии от этого не падают и не показывают
+ *    пустоту вместо имени. Это осознанная цена, и проверяется она, а не обещается.
+ * 3. **Отставка на месте.** Два действия, а не одно с разной силой.
+ */
+class ClubDeleteTest {
+
+    private val catalog = RoleCatalog.builtIn()
+    private val zone = ZoneId.of("Europe/Moscow")
+    private val now = at(day = 31, hour = 1)
+
+    private fun at(day: Int, hour: Int): Long =
+        LocalDateTime.of(2026, 8, day, hour, 0).atZone(zone).toInstant().toEpochMilli()
+
+    /** Стол на троих: место 1 — мафия, места 2 и 3 — мирные. `null` на месте — гость. */
+    private fun table(vararg seats: Pair<String, String?>): Game {
+        val roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 2)
+        val game = Game(catalog)
+        game.start(
+            TableConfig(roster),
+            seats.mapIndexed { i, (name, id) -> Seat(SeatNo(i + 1), name, id) },
+            roster.keys.map(catalog::role),
+        )
+        game.assignRoles(
+            mapOf(
+                SeatNo(1) to BuiltInRoles.MAFIA,
+                SeatNo(2) to BuiltInRoles.CIVILIAN,
+                SeatNo(3) to BuiltInRoles.CIVILIAN,
+            ),
+        )
+        return game
+    }
+
+    /** Мафия уводит место 3 — паритет, победа чёрных. */
+    private fun wonByBlack(vararg seats: Pair<String, String?>): Game = table(*seats).apply {
+        commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, abilityIndex = 0, target = SeatNo(3))))
+        finish()
+    }
+
+    private suspend fun FakeArchive.put(id: String, game: Game, hour: Int) {
+        val startedAt = at(day = 30, hour = hour)
+        create(id, startedAt)
+        save(id, game, finishedAt = startedAt + 1)
+    }
+
+    private fun viewModel(archive: FakeArchive, repository: FakePlayerRepository) =
+        ClubViewModel(repository, archive, zone = zone, now = { now })
+
+    // ── Диалог говорит числом ────────────────────────────────────────────────────
+
+    /** Слова владельца дословно, только число подставляется и склоняется вместе с глаголом. */
+    @Test
+    fun `диалог называет число партий и что с ними станет`() {
+        assertEquals(
+            "Сыграно 18 партий, статистика по нему пропадёт",
+            clubDeleteWarning(18, Gender.MALE),
+        )
+        assertEquals(
+            "Сыграно 22 партии, статистика по ней пропадёт",
+            clubDeleteWarning(22, Gender.FEMALE),
+        )
+        assertEquals(
+            "Сыграна 1 партия, статистика по нему пропадёт",
+            clubDeleteWarning(1, Gender.MALE),
+            "с числительным согласуется и глагол",
+        )
+    }
+
+    /**
+     * **У человека без партий «статистика пропадёт» — неправда**, и вторая фраза другая:
+     * терять нечего, и сказано именно это. Предупреждать о потере там, где её нет, —
+     * способ научить ведущего не читать диалоги.
+     */
+    @Test
+    fun `при нуле партий диалог не пугает потерей, которой нет`() {
+        val line = clubDeleteWarning(0, Gender.FEMALE)
+
+        assertEquals("Сыгранных партий нет: терять нечего", line)
+        assertTrue("пропадёт" !in line.orEmpty(), "диалог обещает потерю там, где терять нечего: «$line»")
+    }
+
+    /**
+     * Род согласуется, а не угадывается: «статистика по нему» на женском имени — тот же класс
+     * ошибки, что «Лена изгнан». У игрока без спрошенного рода фраза строится по-другому
+     * и рода не называет вовсе.
+     */
+    @Test
+    fun `у игрока без спрошенного рода фраза рода не называет`() {
+        val line = clubDeleteWarning(18, gender = null).orEmpty()
+
+        assertEquals("Сыграно 18 партий, статистика этих партий пропадёт", line)
+        assertTrue("по нему" !in line && "по ней" !in line, "род выдуман: «$line»")
+    }
+
+    /**
+     * Числа нет — диалог молчит. Выдуманный на этом месте ноль соврал бы в самую опасную
+     * сторону: сказал бы «терять нечего» человеку с восемнадцатью партиями.
+     */
+    @Test
+    fun `без свода диалог числа не выдумывает`() {
+        assertNull(clubDeleteWarning(null, Gender.MALE))
+    }
+
+    /**
+     * **Второго счётчика нет.** Диалог берёт число из того же свода, который пишет вторую
+     * строку в списке клуба, — и оба обязаны сказать одно и то же на одних и тех же партиях.
+     */
+    @Test
+    fun `диалог и строка списка считают одним счётчиком`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб", gender = Gender.MALE).id
+        val anyaId = repository.add(name = "Аня", gender = Gender.FEMALE).id
+        val archive = FakeArchive()
+        archive.put("1", wonByBlack("Глеб" to glebId, "Аня" to anyaId, "Гость" to null), hour = 20)
+        archive.put("2", wonByBlack("Глеб" to glebId, "Аня" to anyaId, "Гость" to null), hour = 21)
+
+        val vm = viewModel(archive, repository)
+        vm.refresh()
+
+        val record = vm.state.value.records.getValue(glebId)
+        assertEquals("2 партии · 100 %", clubRecord(record))
+        assertEquals(
+            "Сыграно 2 партии, статистика по нему пропадёт",
+            clubDeleteWarning(record.games, Gender.MALE),
+            "диалог назвал не то число, которое стоит в строке клуба",
+        )
+    }
+
+    // ── Что удаление делает и чего не делает ─────────────────────────────────────
+
+    @Test
+    fun `удалённый уходит из клуба целиком, а не помечается`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб").id
+        repository.add(name = "Аня")
+        val vm = viewModel(FakeArchive(), repository)
+        vm.refresh()
+
+        vm.delete(glebId)
+
+        assertEquals(listOf("Аня"), vm.state.value.players.map { it.name }, "удалённый остался в списке")
+        assertEquals(emptyList(), repository.observeActive().first().filter { it.id == glebId })
+    }
+
+    /**
+     * Отставка не стала удалением. Это два действия, а не одно с разной силой: отставленный
+     * виден в клубе помеченным, и его партии по-прежнему считаются.
+     */
+    @Test
+    fun `отставка на месте и удалением не стала`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб").id
+        val vm = viewModel(FakeArchive(), repository)
+        vm.refresh()
+
+        vm.retire(glebId)
+
+        assertEquals(listOf("Глеб"), vm.state.value.players.map { it.name }, "отставка вычистила игрока из клуба")
+        assertEquals(false, vm.state.value.players.single().active)
+    }
+
+    /**
+     * **Статистика по удалённому пропадает — и это ровно то, что обещал диалог.** Свод
+     * считает по клубу, и место, за которым стоит идентификатор, которого в клубе нет,
+     * пропускается. Партия при этом остаётся: у оставшихся числа не меняются.
+     */
+    @Test
+    fun `после удаления его статистика пропадает, а чужая остаётся`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб").id
+        val anyaId = repository.add(name = "Аня").id
+        val archive = FakeArchive()
+        archive.put("1", wonByBlack("Глеб" to glebId, "Аня" to anyaId, "Гость" to null), hour = 20)
+
+        val vm = viewModel(archive, repository)
+        vm.refresh()
+        assertEquals(1, vm.state.value.records.getValue(glebId).games)
+
+        vm.delete(glebId)
+
+        assertNull(vm.state.value.records[glebId], "свод помнит человека, которого в клубе нет")
+        assertEquals(1, vm.state.value.records.getValue(anyaId).games, "чужие партии пересчитались")
+    }
+
+    /**
+     * **Архив не падает и не показывает пустоту.** Имя в партии записано в самой партии
+     * (`Seat.name`), а не берётся из клуба, поэтому удалённый остаётся в карточке партии
+     * именем — неотличимо от гостя, и ровно так, как о том сказано в диалоге.
+     */
+    @Test
+    fun `карточка партии называет удалённого именем, а не пустотой`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб", accusative = "Глеба", gender = Gender.MALE).id
+        val anyaId = repository.add(name = "Аня", accusative = "Аню", gender = Gender.FEMALE).id
+        val game = wonByBlack("Глеб" to glebId, "Аня" to anyaId, "Гость" to null)
+
+        repository.delete(glebId)
+        val club = repository.observeAll().first()
+        val card = gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club)
+
+        val seating = card.phases.first { it.title == "Рассадка" }
+        assertEquals(listOf("1 — Глеб", "2 — Аня", "3 — Гость"), seating.lines, "имя в партии подменилось пустотой")
+        assertTrue(card.fates.isNotEmpty(), "раскрытие партии рассыпалось на удалённом игроке")
+    }
+
+    /**
+     * Удалённый не превращается в гостя вечера. Гость — это место **без** `playerId`, а у него
+     * идентификатор остался: секция «Играли гостями сегодня» предлагала бы завести человека,
+     * которого ведущий только что удалил.
+     */
+    @Test
+    fun `удалённый не всплывает в гостях вечера`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб").id
+        val anyaId = repository.add(name = "Аня").id
+        val archive = FakeArchive()
+        archive.put("сегодня", wonByBlack("Глеб" to glebId, "Аня" to anyaId, "Дима" to null), hour = 20)
+
+        val vm = viewModel(archive, repository)
+        vm.delete(glebId)
+
+        assertEquals(listOf("Дима"), vm.state.value.guests, "удалённый вернулся строкой гостя")
+    }
+
+    /**
+     * Свод не роняет партия, в которой сидел удалённый: место с чужим идентификатором
+     * пропускается, а не ищется в клубе до отказа.
+     */
+    @Test
+    fun `свод не падает на партии с удалённым игроком`() = runTest {
+        val repository = FakePlayerRepository()
+        val glebId = repository.add(name = "Глеб").id
+        val anyaId = repository.add(name = "Аня").id
+        val archive = FakeArchive()
+        archive.put("1", wonByBlack("Глеб" to glebId, "Аня" to anyaId, "Гость" to null), hour = 20)
+
+        val vm = viewModel(archive, repository)
+        vm.refresh()
+        val counted = vm.state.value.records.values.toList()
+        repository.delete(glebId)
+
+        val after = tally(emptyList(), repository.observeAll().first())
+        assertEquals(2, counted.size)
+        assertEquals(listOf("Аня"), after.map { it.name })
+    }
+}

@@ -76,4 +76,8 @@ class FakePlayerRepository : PlayerRepository {
     override suspend fun unretire(id: String) {
         _all.value = _all.value.map { if (it.id == id) it.copy(active = true) else it }
     }
+
+    override suspend fun delete(id: String) {
+        _all.value = _all.value.filterNot { it.id == id }
+    }
 }

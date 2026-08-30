@@ -186,6 +186,50 @@ class PlayerRepositoryTest {
         }
     }
 
+    /**
+     * Удаление — не сильная отставка, а другое действие: карточки не остаётся вовсе,
+     * и `unretire` вернуть её не может.
+     */
+    @Test
+    fun `a deleted player leaves the club entirely`() = runTest {
+        val repo = repo()
+        val gone = repo.add("Аня")
+        val stays = repo.add("Боря")
+
+        repo.delete(gone.id)
+
+        assertEquals(listOf(stays.id), repo.observeAll().first().map { it.id }, "удалённый остался в клубе")
+        assertEquals(listOf(stays.id), repo.observeActive().first().map { it.id })
+    }
+
+    /** Уходит один. Соседи по таблице удаления не замечают. */
+    @Test
+    fun `deleting one player does not touch the others`() = runTest {
+        val repo = repo()
+        val first = repo.add("Аня", shortName = "Анька", accusative = "Аню", surname = "Орлова")
+        val gone = repo.add("Боря")
+        val third = repo.add("Вика")
+
+        repo.delete(gone.id)
+
+        assertEquals(listOf(first, third), repo.observeAll().first(), "у соседей поменялись карточки")
+    }
+
+    /**
+     * Удаление того, кого уже нет, — не отказ. Два касания подряд по одной строке случаются
+     * чаще, чем кажется, и падать на втором приложению незачем.
+     */
+    @Test
+    fun `deleting someone who is already gone is not an error`() = runTest {
+        val repo = repo()
+        val gone = repo.add("Аня")
+
+        repo.delete(gone.id)
+        repo.delete(gone.id)
+
+        assertEquals(emptyList(), repo.observeAll().first())
+    }
+
     @Test
     fun `a blank name is refused`() = runTest {
         assertFailsWith<IllegalArgumentException> { repo().add("   ") }

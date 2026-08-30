@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.club.clubCardDeletable
 import me.strlnkv.mafia.app.club.clubRowSign
 import me.strlnkv.mafia.app.club.guestRowSign
 import me.strlnkv.mafia.app.roles.RoleDraft
@@ -59,6 +60,42 @@ class ListModeTest {
         assertEquals(RowSign.REMOVE, clubRowSign(active, editing = true))
         assertEquals(RowSign.ADD, clubRowSign(retired, editing = true))
         assertEquals(listOf(RowSign.REMOVE), roleRowSigns(editing = true, deletable = true))
+    }
+
+    /**
+     * **Удаление игрока не завело третьего знака.** Набор закрыт и состоит из двух: «+»
+     * прибавляет строку в список, «−» убирает. Третий знак пришлось бы заучивать, а промах
+     * пальцем по нему стоил бы человека вместе с его статистикой.
+     */
+    @Test
+    fun `набор знаков остался закрытым`() {
+        assertEquals(
+            listOf(RowSign.ADD, RowSign.REMOVE),
+            RowSign.entries.toList(),
+            "в строке списка завёлся третий знак — §5 такого набора не заводит",
+        )
+    }
+
+    /**
+     * Удаление живёт в карточке и **только в режиме правки**. Правило §5 проведено по тому,
+     * зачем список открыли: строку в спокойном виде трогают, чтобы посмотреть, и кнопка,
+     * стирающая человека, в открытой посмотреть карточке — то же нарушение, что знак
+     * в спокойной строке, только этажом ниже.
+     */
+    @Test
+    fun `удаление приходит вместе с правкой, а не с карточкой`() {
+        assertFalse(clubCardDeletable(editing = false), "в спокойном виде клуба нашлось удаление")
+        assertTrue(clubCardDeletable(editing = true), "«Править» до удаления не дотянулся")
+    }
+
+    /**
+     * Отставка и удаление — **два действия, а не одно с разной силой**. Знак в строке остался
+     * отставкой: он говорит про список, обратим и потому не спрашивает подтверждения.
+     */
+    @Test
+    fun `знак в строке клуба остался отставкой`() {
+        assertEquals(RowSign.REMOVE, clubRowSign(active, editing = true), "знак отставки подменили удалением")
+        assertEquals(RowSign.ADD, clubRowSign(retired, editing = true), "возврат из отставки пропал")
     }
 
     /**

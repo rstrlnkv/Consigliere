@@ -37,6 +37,21 @@ interface PlayerRepository {
 
     /** Отставка — не пожизненная: промах пальцем по отставленному игроку не должен быть окончательным. */
     suspend fun unretire(id: String)
+
+    /**
+     * Удалить карточку насовсем — это **другое действие**, а не сильная отставка.
+     *
+     * Отставка говорит «больше не играет»: человек остаётся в клубе помеченным, его партии
+     * считаются, вернуть его — одно касание. Удаление говорит «его не должно было быть»:
+     * карточки не остаётся, и вернуть нечего.
+     *
+     * **Партии при этом не удаляются.** У мест в сыгранных партиях остаётся `playerId`,
+     * которого больше нет ни в одной карточке, и человек в старой партии становится именем
+     * без связи — тем же, чем в ней был гость. Статистика по нему пропадает: свод считает
+     * по клубу, а его в клубе нет. Это осознанная цена удаления, и говорит о ней числом
+     * диалог подтверждения.
+     */
+    suspend fun delete(id: String)
 }
 
 internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerRepository {
@@ -104,6 +119,9 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
     override suspend fun retire(id: String) = dao.retire(id)
 
     override suspend fun unretire(id: String) = dao.unretire(id)
+
+    /** Уходит только карточка: таблица партий этим запросом не задета, каскада между ними нет. */
+    override suspend fun delete(id: String) = dao.delete(id)
 }
 
 private fun toClubPlayer(entity: PlayerEntity) = ClubPlayer(
