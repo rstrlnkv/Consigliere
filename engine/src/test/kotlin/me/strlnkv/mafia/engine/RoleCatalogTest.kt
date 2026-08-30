@@ -93,6 +93,102 @@ class RoleCatalogTest {
         assertTrue(catalog.role(BuiltInRoles.SHERIFF).builtIn)
     }
 
+    /**
+     * Перекрытие — не подмена: встроенная роль остаётся в каталоге на своём месте, но
+     * с полями, которые ведущий ей задал. §8 обещает, что встроенную роль нельзя удалить,
+     * и обещание держится: перекрытие снимается, оригинал возвращается.
+     */
+    @Test
+    fun `an override replaces the built-in it names`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар", faction = Faction.BLACK)
+
+        val patched = catalog.withOverrides(listOf(mine))
+
+        assertEquals(16, patched.all.size, "перекрытие не добавляет роль, а замещает")
+        assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name)
+        assertEquals(Faction.BLACK, patched.role(BuiltInRoles.SHERIFF).faction)
+    }
+
+    @Test
+    fun `the catalog names the built-ins that were overridden`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")
+
+        assertEquals(emptySet(), catalog.overridden)
+        assertEquals(setOf(BuiltInRoles.SHERIFF), catalog.withOverrides(listOf(mine)).overridden)
+    }
+
+    @Test
+    fun `dropping the override brings the original back`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")
+        val patched = catalog.withOverrides(listOf(mine))
+
+        // Возврат — это сборка каталога без перекрытия, а не правка на месте: перекрытие
+        // живёт записью в базе, и снимается оно удалением записи.
+        val back = RoleCatalog.builtIn()
+        assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name)
+        assertEquals("Шериф", back.role(BuiltInRoles.SHERIFF).name)
+        assertEquals(emptySet(), back.overridden)
+    }
+
+    /**
+     * Перекрывать нечего — не то же, что «завести роль»: перекрытие называет встроенную
+     * роль, и если такой нет, зовущий ошибся. Молча превратить его в новую роль значило бы
+     * пустить в каталог роль, которую ведущий никогда не заводил.
+     */
+    @Test
+    fun `an override of nothing is refused`() {
+        val stray = Role(
+            id = RoleId("no-such-role"),
+            name = "Ниоткуда",
+            faction = Faction.RED,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 70,
+            builtIn = true,
+        )
+
+        assertFailsWith<IllegalArgumentException> { catalog.withOverrides(listOf(stray)) }
+    }
+
+    /** Перекрытие — послабление только для перекрытий: чужой идентификатор по-прежнему занят. */
+    @Test
+    fun `a custom role still cannot slip into a built-in id through an override`() {
+        val impostor = Role(
+            id = BuiltInRoles.SHERIFF,
+            name = "Не шериф",
+            faction = Faction.BLACK,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 1,
+            builtIn = false,
+        )
+        val patched = catalog.withOverrides(listOf(catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")))
+
+        assertFailsWith<IllegalArgumentException> { patched.withCustom(listOf(impostor)) }
+        assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name, "перекрытие не пострадало")
+    }
+
+    @Test
+    fun `custom roles survive an override alongside them`() {
+        val mine = catalog.role(BuiltInRoles.SHERIFF).copy(name = "Комиссар")
+        val guard = Role(
+            id = RoleId("custom-guard"),
+            name = "Сторож",
+            faction = Faction.RED,
+            abilities = emptyList(),
+            passive = Passive.NONE,
+            wakeOrder = 90,
+            builtIn = false,
+        )
+
+        val full = catalog.withOverrides(listOf(mine)).withCustom(listOf(guard))
+
+        assertEquals(17, full.all.size)
+        assertEquals("Комиссар", full.role(BuiltInRoles.SHERIFF).name)
+        assertEquals("Сторож", full.role(RoleId("custom-guard")).name)
+        assertEquals(setOf(BuiltInRoles.SHERIFF), full.overridden, "своя роль перекрытием не считается")
+    }
+
     @Test
     fun `unknown role id fails loudly`() {
         assertFailsWith<IllegalArgumentException> { catalog.role(RoleId("nope")) }

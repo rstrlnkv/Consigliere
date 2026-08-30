@@ -71,6 +71,13 @@ data class RoleDraft(
     /** Какая запись правится. `null` — роль заводится заново. */
     val editing: RoleId? = null,
     val idByHand: Boolean = false,
+    /**
+     * Форма правит встроенную роль, а не заводит свою. Флаг едет в `Role.builtIn`
+     * и служит библиотеке заявленным намерением: «это перекрытие встроенной», а не
+     * «своя роль, случайно назвавшаяся `sheriff`». Различить их по одному
+     * идентификатору нельзя, а от различия зависит, чью роль ведущий увидит за столом.
+     */
+    val builtInOrigin: Boolean = false,
 ) {
 
     val canAddAbility: Boolean get() = abilities.size < MAX_ABILITIES
@@ -80,7 +87,13 @@ data class RoleDraft(
 
     fun withNameFeminine(value: String): RoleDraft = copy(nameFeminine = value)
 
-    fun withId(value: String): RoleDraft = copy(id = value.trim(), idByHand = true)
+    /**
+     * У перекрытия служебное имя не своё, а встроенной роли: им перекрытие и узнаётся.
+     * Сменить его — перестать перекрывать, то есть завести вторую роль вместо правки
+     * первой; для этого есть «Копия», а не поле ввода.
+     */
+    fun withId(value: String): RoleDraft =
+        if (builtInOrigin) this else copy(id = value.trim(), idByHand = true)
 
     fun withFaction(value: Faction): RoleDraft = copy(faction = value)
 
@@ -107,7 +120,7 @@ data class RoleDraft(
         abilities = abilities.map { it.toAbility() },
         passive = passive,
         wakeOrder = wakeOrder,
-        builtIn = false,
+        builtIn = builtInOrigin,
     )
 
     /**
@@ -159,6 +172,7 @@ data class RoleDraft(
             wakeOrder = role.wakeOrder,
             editing = role.id,
             idByHand = true,
+            builtInOrigin = role.builtIn,
         )
     }
 }

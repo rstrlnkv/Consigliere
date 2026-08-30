@@ -33,8 +33,9 @@ import me.strlnkv.mafia.engine.Role
  * Библиотека ролей: сначала заведённые ведущим, потом встроенные.
  *
  * Разделены не по алфавиту, а по тому, что с ними можно сделать: свою роль правят
- * и удаляют, встроенную только копируют. §8 обещает, что подменить встроенную роль
- * нельзя, и список говорит об этом раскладом, а не отказом после нажатия.
+ * и удаляют, встроенную правят и возвращают. §8 обещает, что встроенную роль нельзя
+ * удалить, и список говорит об этом раскладом, а не отказом после нажатия: у встроенной
+ * нет «Удалить», а у изменённой рядом всегда стоит «Вернуть исходную».
  */
 @Composable
 fun RoleListScreen(
@@ -43,6 +44,7 @@ fun RoleListScreen(
     onEdit: (Role) -> Unit,
     onDuplicate: (Role) -> Unit,
     onDelete: (Role) -> Unit,
+    onRevert: (Role) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
@@ -64,9 +66,11 @@ fun RoleListScreen(
                     RoleRow(
                         role = role,
                         idle = role.id in state.idle,
+                        changed = false,
                         onEdit = { onEdit(role) },
                         onDuplicate = { onDuplicate(role) },
                         onDelete = { onDelete(role) },
+                        onRevert = null,
                     )
                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
@@ -74,12 +78,17 @@ fun RoleListScreen(
 
             item { SectionTitle("Встроенные") }
             items(state.builtIn, key = { it.id.value }) { role ->
+                val changed = role.id in state.overridden
                 RoleRow(
                     role = role,
                     idle = false,
-                    onEdit = null,
+                    changed = changed,
+                    onEdit = { onEdit(role) },
                     onDuplicate = { onDuplicate(role) },
                     onDelete = null,
+                    // Возврат стоит только у изменённой: у нетронутой возвращать нечего,
+                    // и кнопка, ничего не делающая, врёт о состоянии роли.
+                    onRevert = if (changed) ({ onRevert(role) }) else null,
                 )
                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
             }
@@ -101,9 +110,11 @@ private fun SectionTitle(text: String) {
 private fun RoleRow(
     role: Role,
     idle: Boolean,
+    changed: Boolean,
     onEdit: (() -> Unit)?,
     onDuplicate: () -> Unit,
     onDelete: (() -> Unit)?,
+    onRevert: (() -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,7 +129,7 @@ private fun RoleRow(
                     color = if (idle) LocalMafiaColors.current.textInert else LocalMafiaColors.current.text,
                 )
                 Text(
-                    text = describe(role),
+                    text = describe(role, changed),
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                 )
@@ -126,6 +137,7 @@ private fun RoleRow(
             onEdit?.let { TextButton(onClick = it) { Text("Править") } }
             TextButton(onClick = onDuplicate) { Text("Копия") }
             onDelete?.let { TextButton(onClick = it) { Text("Удалить") } }
+            onRevert?.let { TextButton(onClick = it) { Text("Вернуть исходную") } }
         }
 
         // Роль, отброшенную каталогом, список обязан показать с причиной: она не потеряна,
@@ -149,8 +161,15 @@ private fun ReasonLine(text: String) {
     }
 }
 
-/** Вторая строка роли: фракция, вторая форма имени, что роль умеет. */
-internal fun describe(role: Role): String = listOfNotNull(
+/**
+ * Вторая строка роли: изменена ли она, фракция, вторая форма имени, что роль умеет.
+ *
+ * «Изменена» идёт первым словом, а не последним: у правленой встроенной роли всё
+ * остальное в строке — уже поля ведущего, и читать их, не зная этого, значит читать
+ * не ту роль.
+ */
+internal fun describe(role: Role, changed: Boolean = false): String = listOfNotNull(
+    "изменена".takeIf { changed },
     factionLabel(role.faction),
     role.nameFeminine,
     role.abilities.takeIf { it.isNotEmpty() }?.joinToString(" · ") { actionLabel(it.action) },

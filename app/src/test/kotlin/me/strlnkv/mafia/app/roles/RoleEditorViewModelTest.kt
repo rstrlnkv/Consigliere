@@ -143,6 +143,101 @@ class RoleEditorViewModelTest {
         assertEquals(1, vm.state.custom.size, "правка не заводит вторую роль")
     }
 
+    /**
+     * Встроенная роль правится напрямую: владелец просит менять «Шерифа», а не разводить
+     * «Шериф» и «Мой шериф». §8 при этом не нарушено — удалить роль по-прежнему нельзя,
+     * рядом с изменённой всегда стоит возврат.
+     */
+    @Test
+    fun `a built-in role opens for editing and the change sticks`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val vm = editor(roles)
+        val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
+
+        vm.edit(sheriff)
+        vm.change(vm.draftNow().withName("Комиссар"))
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+
+        assertEquals("Комиссар", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+        assertTrue(BuiltInRoles.SHERIFF in vm.state.overridden, "список обязан сказать, что роль изменена")
+        assertTrue(vm.state.custom.isEmpty(), "перекрытие не переезжает в «Ваши роли»")
+        assertEquals(16, roles.catalog().all.size, "перекрытие не заводит семнадцатую роль")
+        assertEquals("Комиссар", roles.catalog().role(BuiltInRoles.SHERIFF).name)
+    }
+
+    @Test
+    fun `taking the original back returns the built-in role`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val vm = editor(roles)
+        vm.edit(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF })
+        vm.change(vm.draftNow().withName("Комиссар"))
+        vm.save()
+
+        assertTrue(vm.revert(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }))
+
+        assertEquals("Шериф", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+        assertTrue(vm.state.overridden.isEmpty())
+        assertEquals("Шериф", roles.catalog().role(BuiltInRoles.SHERIFF).name)
+    }
+
+    @Test
+    fun `an untouched built-in role has nothing to take back`() = runTest {
+        val vm = editor()
+
+        assertFalse(vm.revert(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }))
+    }
+
+    /**
+     * Перекрытие узнаётся по служебному имени встроенной роли. Сменить его — перестать
+     * перекрывать, то есть завести вторую роль вместо правки первой: для этого есть «Копия».
+     */
+    @Test
+    fun `the service name of an override cannot be retyped`() = runTest {
+        val vm = editor()
+        vm.edit(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF })
+
+        vm.change(vm.draftNow().withId("my-sheriff"))
+
+        assertEquals("sheriff", vm.draftNow().id)
+    }
+
+    @Test
+    fun `a copy of a built-in role is a role of its own, not an override`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val vm = editor(roles)
+        vm.duplicate(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF })
+        vm.change(vm.draftNow().withName("Комиссар"))
+
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+
+        assertFalse(vm.state.custom.single().builtIn, "копия встроенной роли перекрытием не становится")
+        assertTrue(vm.state.overridden.isEmpty())
+        assertEquals("Шериф", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+    }
+
+    @Test
+    fun `an overridden built-in role still cannot be deleted`() = runTest {
+        val vm = editor()
+        vm.edit(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF })
+        vm.change(vm.draftNow().withName("Комиссар"))
+        vm.save()
+
+        assertFalse(vm.delete(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }))
+
+        assertNotNull(vm.state.error)
+        assertTrue(vm.state.builtIn.any { it.id == BuiltInRoles.SHERIFF }, "встроенная роль на месте")
+    }
+
+    /** Список говорит о правке словом, а не только кнопкой: строка роли называет её изменённой. */
+    @Test
+    fun `the list line says the role was changed`() = runTest {
+        val vm = editor()
+        val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
+
+        assertFalse("изменена" in describe(sheriff, changed = false))
+        assertTrue("изменена" in describe(sheriff, changed = true))
+    }
+
     @Test
     fun `an empty feminine form is not an error`() = runTest {
         val vm = editor()

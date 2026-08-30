@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.setup.FakeCustomRoleRepository
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -18,6 +19,7 @@ import me.strlnkv.mafia.engine.TableConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -214,6 +216,60 @@ class GameSessionTest {
             Phase.Night(1),
             session.state.value.phase,
             "ход, не доехавший до архива, не должен остаться в памяти",
+        )
+    }
+
+    /**
+     * Правка роли сегодня не меняет партию, сыгранную вчера.
+     *
+     * `TableSet` несёт роли партии целиком, и восстановленная сессия читает каталог
+     * оттуда, а не из библиотеки ведущего. Теперь, когда встроенную роль можно
+     * перекрыть, это перестало быть теорией: ведущий правит «Шерифа» — и старая
+     * партия обязана остаться той же, какой её сыграли.
+     */
+    @Test
+    fun `editing a role today does not rewrite yesterday's game`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val yesterday = roles.catalog()
+        val archive = FakeArchive()
+        val roster = mapOf(BuiltInRoles.SHERIFF to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 1)
+        val game = Game(yesterday)
+        game.start(
+            TableConfig(roster),
+            (1..3).map { Seat(SeatNo(it), "И$it") },
+            roster.keys.map { yesterday.role(it) },
+        )
+        game.assignRoles(
+            mapOf(
+                SeatNo(1) to BuiltInRoles.SHERIFF,
+                SeatNo(2) to BuiltInRoles.MAFIA,
+                SeatNo(3) to BuiltInRoles.CIVILIAN,
+            )
+        )
+        archive.create("g-yesterday", startedAt = 0L)
+        GameSession("g-yesterday", game, yesterday, archive)
+            .commitNight(listOf(NightAction(SeatNo(2), BuiltInRoles.MAFIA, 0, SeatNo(3))))
+
+        // Сегодня ведущий переделал встроенного шерифа: другое имя, другая фракция,
+        // вместо проверки — выстрел.
+        val sheriff = yesterday.role(BuiltInRoles.SHERIFF)
+        roles.save(
+            sheriff.copy(
+                name = "Комиссар",
+                faction = Faction.BLACK,
+                abilities = yesterday.role(BuiltInRoles.GUNMAN).abilities,
+            )
+        )
+        assertEquals("Комиссар", roles.catalog().role(BuiltInRoles.SHERIFF).name, "в библиотеке роль правда изменилась")
+
+        val restored = assertNotNull(GameSession.restore("g-yesterday", archive))
+
+        assertEquals(sheriff, restored.catalog.role(BuiltInRoles.SHERIFF), "архив читается как записан")
+        val seatOne = assertNotNull(restored.state.value.player(SeatNo(1)).roleId)
+        assertEquals(
+            Faction.RED,
+            restored.catalog.role(seatOne).faction,
+            "первое место как играло за красных, так и играет: сегодняшняя правка туда не дотягивается",
         )
     }
 

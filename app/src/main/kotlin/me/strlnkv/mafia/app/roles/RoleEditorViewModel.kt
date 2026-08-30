@@ -19,11 +19,17 @@ import me.strlnkv.mafia.engine.RoleId
  * встроенной. Они не потеряны и не удалены: запись цела, ведущий видит её в списке
  * и даёт ей другое служебное имя. Молча потерять роль ведущего так же неправильно,
  * как уронить экран.
+ *
+ * `overridden` — встроенные роли, которых ведущий поправил. В `builtIn` они стоят уже
+ * с его полями, и без этого множества список не отличил бы правленого шерифа от того,
+ * что принесла сборка. Правка встроенной роли обратима всегда, но сказать об этом
+ * должен список, а не память ведущего.
  */
 data class RolesUiState(
     val custom: List<Role> = emptyList(),
     val builtIn: List<Role> = emptyList(),
     val idle: Set<RoleId> = emptySet(),
+    val overridden: Set<RoleId> = emptySet(),
     val error: String? = null,
 )
 
@@ -43,13 +49,20 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
     var draft: RoleDraft? by mutableStateOf(null)
         private set
 
+    /**
+     * Записи библиотеки делятся по тому же признаку, по какому их различает
+     * `CustomRoleRepository`: `builtIn = true` — перекрытие встроенной роли, оно живёт
+     * в разделе встроенных и помечается изменённым; `builtIn = false` — своя роль.
+     */
     suspend fun refresh() {
         val catalog = roles.catalog()
-        val custom = roles.observeAll().first()
+        val stored = roles.observeAll().first()
+        val custom = stored.filterNot { it.builtIn }
         state = state.copy(
             custom = custom,
             builtIn = catalog.all.filter { it.builtIn },
             idle = custom.map { it.id }.filter { catalog.contains(it) && catalog.role(it).builtIn }.toSet(),
+            overridden = catalog.overridden,
             error = null,
         )
     }
@@ -66,15 +79,17 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
     }
 
     /**
-     * Встроенную роль нельзя удалить, но можно скопировать и править копию — этим и живёт
-     * §8 вместе с конструктором: «свой шериф» заводится не с чистого листа.
+     * Копия — не перекрытие: она заводит новую роль рядом с оригиналом, а не заменяет его.
+     * Встроенную роль теперь можно править и напрямую ([edit]), но копия осталась —
+     * «свой шериф вдобавок к обычному» и «другой обычный шериф» это разные желания.
      *
      * Служебное имя копии заведомо свободно: копия по смыслу повторяет оригинал, и
      * упереться в занятое имя ведущий должен только тогда, когда занял его сам.
      */
     fun duplicate(role: Role) {
         state = state.copy(error = null)
-        draft = RoleDraft.of(role).copy(editing = null, id = freeId(role.id.value))
+        draft = RoleDraft.of(role)
+            .copy(editing = null, id = freeId(role.id.value), builtInOrigin = false)
     }
 
     fun change(next: RoleDraft) {
@@ -116,10 +131,34 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
         return true
     }
 
-    /** Возвращает, удалилось ли. Встроенная роль не удаляется — и говорит об этом. */
+    /**
+     * Возвращает, удалилось ли. Встроенная роль не удаляется — и говорит об этом.
+     *
+     * §8 держится ровно здесь: править встроенную роль можно, удалять — нет. Правленую
+     * возвращают [revert], а не сносят: снять перекрытие и потерять роль — разные исходы.
+     */
     suspend fun delete(role: Role): Boolean {
         if (role.builtIn) {
-            state = state.copy(error = "«${role.name}» — встроенная роль, её нельзя удалить. Скопируйте её и правьте копию")
+            val way = if (role.id in state.overridden) {
+                "Верните исходную — правка снимется, роль останется"
+            } else {
+                "Её можно править или скопировать"
+            }
+            state = state.copy(error = "«${role.name}» — встроенная роль, её нельзя удалить. $way")
+            return false
+        }
+        roles.delete(role.id)
+        refresh()
+        return true
+    }
+
+    /**
+     * Вернуть исходную встроенную роль: перекрытие снимается, оригинал возвращается
+     * из сборки. Возвращает, было ли что снимать — нетронутую роль возвращать не к чему.
+     */
+    suspend fun revert(role: Role): Boolean {
+        if (role.id !in state.overridden) {
+            state = state.copy(error = null)
             return false
         }
         roles.delete(role.id)

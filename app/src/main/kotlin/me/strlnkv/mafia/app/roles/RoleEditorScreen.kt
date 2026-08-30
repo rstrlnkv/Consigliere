@@ -99,12 +99,23 @@ fun RoleEditorScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
 
+        // У перекрытия встроенной роли служебное имя не своё: им перекрытие и узнаётся.
+        // Поле остаётся на месте — ведущий должен видеть, какую роль он правит, — но
+        // не редактируется: смена имени означала бы «завести вторую роль», а это «Копия».
         OutlinedTextField(
             value = draft.id,
             onValueChange = { onChange(draft.withId(it)) },
+            enabled = !draft.builtInOrigin,
             label = { Text("Служебное имя") },
             supportingText = {
-                Text("заполняется само; менять его нужно, только если оно уже занято", style = MafiaType.micro)
+                Text(
+                    text = if (draft.builtInOrigin) {
+                        "имя встроенной роли: по нему правка ложится поверх неё"
+                    } else {
+                        "заполняется само; менять его нужно, только если оно уже занято"
+                    },
+                    style = MafiaType.micro,
+                )
             },
             textStyle = MafiaType.body,
             singleLine = true,

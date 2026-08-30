@@ -21,7 +21,17 @@ object BuiltInRoles {
     val MANIAC = RoleId("maniac")
 }
 
-class RoleCatalog private constructor(val all: List<Role>) {
+/**
+ * `overridden` — встроенные роли, которых ведущий поправил. Каталог отдаёт их как
+ * встроенные (они ими и остались: идентификатор, место в очереди, право не быть
+ * удалёнными), но с полями ведущего. Множество нужно списку ролей: он обязан сказать,
+ * что роль изменена, и предложить вернуть исходную, — иначе правка встроенной роли
+ * необратима на вид, а §8 обещает обратное.
+ */
+class RoleCatalog private constructor(
+    val all: List<Role>,
+    val overridden: Set<RoleId> = emptySet(),
+) {
 
     private val byId: Map<RoleId, Role> = all.associateBy { it.id }
 
@@ -33,13 +43,44 @@ class RoleCatalog private constructor(val all: List<Role>) {
     /**
      * Самодельная роль не может подменить существующую — §8 обещает, что встроенные
      * роли нельзя удалить, а `associateBy` в конструкторе тихо оставил бы последнюю.
+     *
+     * Правку встроенной роли выражает [withOverrides], и это две разные операции нарочно.
+     * Ослабь эту проверку — и роль, заведённая ведущим много сборок назад, однажды молча
+     * заместила бы встроенную только потому, что новая сборка выбрала тот же
+     * идентификатор. Перекрытие — заявленное намерение, конфликт — совпадение.
      */
     fun withCustom(custom: List<Role>): RoleCatalog {
         val clashing = custom.map { it.id }.filter { it in byId }
         require(clashing.isEmpty()) {
             "Эти идентификаторы уже заняты: ${clashing.joinToString { it.value }}"
         }
-        return RoleCatalog(all + custom)
+        return RoleCatalog(all + custom, overridden)
+    }
+
+    /**
+     * Правки встроенных ролей. Каждая называет роль, которая в каталоге уже есть,
+     * и занимает её место — порядок каталога не меняется, число ролей тоже.
+     *
+     * Перекрытие ничего не удаляет: снимут его — вернётся оригинал, потому что оригинал
+     * живёт в сборке, а не в базе ведущего. Именно этим §8 («встроенную роль нельзя
+     * удалить») остаётся выполненным при том, что править её можно.
+     *
+     * Перекрытие роли, которой в каталоге нет, — ошибка зовущего, а не повод завести
+     * новую: молча превратив его в `withCustom`, каталог пустил бы за стол роль,
+     * которую ведущий не заводил.
+     */
+    fun withOverrides(overrides: List<Role>): RoleCatalog {
+        val stray = overrides.map { it.id }.filterNot { it in byId }
+        require(stray.isEmpty()) {
+            "Перекрывать нечего, таких ролей в каталоге нет: ${stray.joinToString { it.value }}"
+        }
+        if (overrides.isEmpty()) return this
+
+        val byOverride = overrides.associateBy { it.id }
+        return RoleCatalog(
+            all = all.map { role -> byOverride[role.id] ?: role },
+            overridden = overridden + byOverride.keys,
+        )
     }
 
     companion object {

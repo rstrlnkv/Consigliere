@@ -19,12 +19,21 @@ class FakeCustomRoleRepository : CustomRoleRepository {
 
     override fun observeAll(): Flow<List<Role>> = MutableStateFlow(saved.value.values.toList())
 
+    /**
+     * Перекрытие (`builtIn = true`) и своя роль (`builtIn = false`) разводятся так же,
+     * как в `RoomCustomRoleRepository`: у первого идентификатор обязан принадлежать
+     * встроенной роли, у второй — быть свободным. Двойник, забывший это различие,
+     * разрешал бы редактору то, чего база не примет.
+     */
     override suspend fun save(role: Role) {
         require(RoleValidator.validate(role).isEmpty()) { "Роль неисправна" }
-        require(!RoleCatalog.builtIn().contains(role.id)) {
-            "Идентификатор ${role.id.value} занят встроенной ролью"
+        val builtIn = RoleCatalog.builtIn().contains(role.id)
+        if (role.builtIn) {
+            require(builtIn) { "Перекрывать нечего: встроенной роли ${role.id.value} нет" }
+        } else {
+            require(!builtIn) { "Идентификатор ${role.id.value} занят встроенной ролью" }
         }
-        saved.value = saved.value + (role.id to role.copy(builtIn = false))
+        saved.value = saved.value + (role.id to role)
     }
 
     override suspend fun delete(id: RoleId) {
@@ -41,7 +50,10 @@ class FakeCustomRoleRepository : CustomRoleRepository {
      */
     override suspend fun catalog(): RoleCatalog {
         val builtIn = RoleCatalog.builtIn()
-        return builtIn.withCustom(saved.value.values.filterNot { builtIn.contains(it.id) })
+        val (overrides, custom) = saved.value.values.partition { it.builtIn }
+        return builtIn
+            .withOverrides(overrides.filter { builtIn.contains(it.id) })
+            .withCustom(custom.filterNot { builtIn.contains(it.id) })
     }
 
     /**

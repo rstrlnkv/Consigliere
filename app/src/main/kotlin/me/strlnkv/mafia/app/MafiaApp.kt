@@ -315,6 +315,7 @@ fun MafiaApp(data: MafiaData) {
                             appState = appState.go(Screen.RoleEditor)
                         },
                         onDelete = { role -> scope.launch { roleEditorViewModel.delete(role) } },
+                        onRevert = { role -> scope.launch { roleEditorViewModel.revert(role) } },
                     )
                 }
 
