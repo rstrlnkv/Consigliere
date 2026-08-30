@@ -1,0 +1,136 @@
+package me.strlnkv.mafia.app.settings
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.TypeMetrics
+
+/**
+ * Плита «О приложении»: что в ней написано и встаёт ли она в экран.
+ *
+ * Числа плиты — те, которые приложение про себя знает: имя версии, номер сборки и размер
+ * каталога ролей. Проверяется здесь не выбор (он назван в `AboutFacts`), а два его следствия:
+ * пустое место вместо непрочитанного числа и ширина, которую эта плита требует.
+ */
+class AboutFactsTest {
+
+    @Test
+    fun `плита называет версию, сборку и каталог`() {
+        val figures = aboutFigures(version = "0.1.0", build = 1, roles = 21)
+
+        assertEquals(listOf("0.1.0", "1", "21"), figures.map { it.value })
+        assertEquals(listOf("версия", "сборка", "роли"), figures.map { it.caption })
+    }
+
+    /**
+     * Каталог читается с диска, и до первого ответа число неизвестно. Пусто — не ноль:
+     * ноль означал бы, что играть нечем, а встроенных ролей двадцать одна.
+     */
+    @Test
+    fun `непрочитанный каталог оставляет место пустым, а подпись на месте`() {
+        val figures = aboutFigures(version = "0.1.0", build = 1, roles = null)
+
+        assertEquals("", figures.last().value)
+        assertEquals("роли", figures.last().caption, "подпись остаётся: слот не должен переехать")
+    }
+
+    @Test
+    fun `ряд считает и зазоры, и поля`() {
+        assertTrue(rowFits(listOf(40.dp, 40.dp), gap = 10.dp, padding = 5.dp, available = 100.dp))
+        assertFalse(
+            rowFits(listOf(40.dp, 41.dp), gap = 10.dp, padding = 5.dp, available = 100.dp),
+            "один dp сверх ширины — это уже не влезло",
+        )
+        assertTrue(rowFits(emptyList(), gap = 10.dp, padding = 5.dp, available = 0.dp))
+    }
+
+    /** Сегодняшняя версия на самом узком телефоне встаёт в ряд с запасом. */
+    @Test
+    fun `три числа встают в ряд`() {
+        assertTrue(
+            fits("0.1.0", roles = "21", fontScale = 1f),
+            "плита требует ${plateWidth("0.1.0", "21", 1f)} при доступных $NARROW",
+        )
+    }
+
+    /**
+     * Два случая, в которых ряд не встаёт, — и каждый из них рабочий, а не выдуманный край.
+     *
+     * Первый: крупный системный шрифт. Второй: имя версии длиннее сегодняшнего — так
+     * называются сборки в соседнем проекте владельца («0.7.2-dev.35»), и заводится такое имя
+     * правкой одной строки в `build.gradle.kts`, а не переделкой экрана.
+     *
+     * Ровно поэтому ряд умеет рассыпаться в столбец: обрезать версию нельзя, за ней сюда
+     * и приходят.
+     */
+    @Test
+    fun `на крупном шрифте и на длинной версии ряд рассыпается`() {
+        assertFalse(
+            fits("0.1.0", roles = "21", fontScale = 2f),
+            "на двойном шрифте плита требует ${plateWidth("0.1.0", "21", 2f)} при доступных $NARROW",
+        )
+        assertFalse(
+            fits("0.11.10-dev.35", roles = "21", fontScale = 1f),
+            "с длинным именем версии плита требует ${plateWidth("0.11.10-dev.35", "21", 1f)}",
+        )
+    }
+
+    /**
+     * Строка настроек ведёт в экран, а экран заведён. Именно эта пара и проверяется:
+     * до сих пор строки не было ровно потому, что вести её было некуда, и стрелка в никуда
+     * в этом проекте отдельно названа дефектом.
+     */
+    @Test
+    fun `строка настроек ведёт в заведённый экран`() {
+        val settings = File(sourceRoot, "settings/SettingsScreen.kt").readText()
+        val app = File(sourceRoot, "MafiaApp.kt").readText()
+        val state = File(sourceRoot, "AppState.kt").readText()
+
+        assertTrue("onClick = onAbout" in settings, "строка «О приложении» никуда не ведёт")
+        assertTrue("data object About : Screen" in state, "экрана «О приложении» нет в перечислении")
+        assertTrue("Screen.About ->" in app, "экран не проведён: ветки в `MafiaApp` нет")
+        assertTrue("AboutScreen(" in app, "ветка есть, а экрана за ней нет")
+    }
+
+    // ── Замер ────────────────────────────────────────────────────────────────────
+
+    /**
+     * Самый узкий экран, на котором приложение живёт: 360 dp ширины минус поля экрана
+     * по 24 с каждой стороны.
+     */
+    private val NARROW: Dp = 360.dp - 24.dp * 2
+
+    private fun cells(version: String, roles: String, fontScale: Float): List<Dp> =
+        aboutFigures(version, build = 1, roles = roles.toInt()).map { figure ->
+            maxOf(
+                TypeMetrics.width(figure.value, MafiaType.count, fontScale),
+                TypeMetrics.width(figure.caption, MafiaType.label, fontScale),
+            )
+        }
+
+    private fun plateWidth(version: String, roles: String, fontScale: Float): Dp {
+        val parts = cells(version, roles, fontScale)
+        return parts.fold(0.dp) { sum, part -> sum + part } +
+            AboutPlate.GAP * (parts.size - 1) + AboutPlate.PAD * 2
+    }
+
+    private fun fits(version: String, roles: String, fontScale: Float): Boolean =
+        rowFits(cells(version, roles, fontScale), AboutPlate.GAP, AboutPlate.PAD, NARROW)
+
+    private val sourceRoot: File = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
+            dir = dir.parentFile
+        }
+        File(dir ?: File("."), SOURCE_PATH)
+    }
+
+    private companion object {
+        const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
+    }
+}

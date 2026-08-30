@@ -46,7 +46,8 @@ class GameBrightnessTest {
         )
         val lit = listOf(
             Screen.Main, Screen.Club, Screen.Roles, Screen.RoleEditor, Screen.Archive,
-            Screen.Settings, Screen.Stats, Screen.GameCard, Screen.TableSetup, Screen.Seating,
+            Screen.Settings, Screen.About, Screen.Stats, Screen.GameCard, Screen.TableSetup,
+            Screen.Seating,
         )
 
         for (screen in dark) {

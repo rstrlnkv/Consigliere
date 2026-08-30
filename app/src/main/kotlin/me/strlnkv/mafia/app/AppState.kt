@@ -12,6 +12,13 @@ sealed interface Screen {
     data object RoleEditor : Screen
     data object Archive : Screen
     data object Settings : Screen
+
+    /**
+     * «О приложении» — отдельный экран, а не строка в настройках: значок, версия,
+     * номер сборки, каталог и автор в строку не встают, а стрелка в никуда была бы
+     * обещанием, которого приложение не держит.
+     */
+    data object About : Screen
     data object Stats : Screen
     data object GameCard : Screen
     data object TableSetup : Screen
