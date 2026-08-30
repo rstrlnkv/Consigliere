@@ -621,11 +621,11 @@ ul.plain li::marker{color:var(--inert);}
   <div class="marks">
     <div class="mark">
       <div class="row">
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="#FF7A5C"/></svg>
-        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="#FF7A5C"/></svg>
-        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="#FF7A5C"/></svg>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
+        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
+        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg>
       </div>
-      <div><div class="nm">Красные</div><div class="desc">круг d 8 · рамка 10</div></div>
+      <div><div class="nm">Красные</div><div class="desc">круг d 7.6 · рамка 10</div></div>
     </div>
     <div class="mark">
       <div class="row">
@@ -637,47 +637,60 @@ ul.plain li::marker{color:var(--inert);}
     </div>
     <div class="mark">
       <div class="row">
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .47 8.8 7.27H1.2Z" fill="#F2D98C"/></svg>
-        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .47 8.8 7.27H1.2Z" fill="#F2D98C"/></svg>
-        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .47 8.8 7.27H1.2Z" fill="#F2D98C"/></svg>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg>
+        <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg>
+        <svg width="35" height="35" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .73 8.58 7.14H1.42Z" fill="#F2D98C"/></svg>
       </div>
-      <div><div class="nm">Нейтралы</div><div class="desc">треугольник 7.6 · по центроиду</div></div>
+      <div><div class="nm">Нейтралы</div><div class="desc">треугольник 7.2 · по центроиду</div></div>
     </div>
   </div>
-  <p class="note"><strong>Ромб задаётся диагоналями, а не поворотом квадрата.</strong> Повёрнутый на 45° квадрат
-  той же стороны вылезает за свою рамку на 41 %, и чёрные оказываются заметно крупнее красных на всех экранах сразу.<br><br>
-  <strong>Но и общая рамка знаки не уравнивает — она их разводит.</strong> Ромб, вписанный в тот же квадрат 8 × 8,
-  что и окружность, занимает 32 квадратных единицы против 50.3 у круга: <strong>64 % площади</strong>. Чёрная фракция
-  оказывалась систематически тусклее красной на каждой плитке приложения, и первая редакция этого не проверяла —
-  она решала обратную задачу, про перекос от поворота. Знаки уравнены по площади с поправкой на форму:
-  <strong>круг d 8, ромб по диагонали 9.8, общая рамка 10 × 10.</strong><br><br>
-  Треугольник оставлен шириной 7.6. Равная площадь сделала бы нейтралов самым ярким пятном экрана: жёлтый вдвое
-  светлее и синего, и красного, и по излучаемому свету треугольник уже сходится с кругом — 18.2 против 18.1.
-  Зато он посажен <strong>по центроиду, а не по рамке</strong>: центр тяжести треугольника лежит на 12 % ниже
-  центра его рамки, и в строке списка он сидел ниже соседей.<br><br>
-  Круг, ромб и треугольник — максимально различимый набор примитивов на малом размере. Приложение переживёт
-  и то, что ведущий сам окажется тем одним из двенадцати, и плохую матрицу под углом. На 8 dp знак рисуется
-  без обводки и без сглаживания краёв сверх системного.</p>
+  <p class="note"><strong>Ромб чинили дважды и с разных сторон, и обе ошибки настоящие.</strong><br><br>
+  <em>Первая.</em> Он строился повёрнутым на 45° квадратом в полный размер и вылезал за свои границы
+  на 41 % (√2 − 1): чёрные были <strong>крупнее</strong> красных на всех экранах сразу. Починено
+  заданием по диагоналям.<br><br>
+  <em>Вторая.</em> После починки он честно вписался в рамку 8 × 8 — и оказался <strong>64 % площади
+  круга</strong>: диагонали 8 дают 32 квадратные единицы против 50.3 у окружности диаметром 8.
+  Чёрные стали <strong>тусклее</strong> красных.<br><br>
+  Отсюда две вещи, которые стоит держать вместе. Первая: <strong>вписанность в общую рамку не равна
+  равенству веса.</strong> Круг занимает π/4 своего квадрата, ромб — ровно половину, треугольник —
+  меньше; одинаковый габарит даёт разную площадь, а глаз в тёмной комнате читает площадь, а не габарит.
+  Вторая: <strong>уравнивать надо излучаемый свет, а не геометрию</strong>, потому что жёлтый вдвое
+  светлее и синего, и красного. Равные площади сделали бы нейтралов самым ярким пятном экрана.<br><br>
+  Ромб упирается в рамку первым, поэтому уровень задаёт он, а круг и треугольник спускаются к нему:</p>
+  <div class="tw"><table>
+    <thead><tr><th>Знак</th><th>Размер</th><th>Площадь</th><th>Свет</th></tr></thead>
+    <tbody>
+      <tr><td class="k">круг</td><td>d 7.56</td><td>44.9</td><td>16.16</td></tr>
+      <tr><td class="k">ромб</td><td>диагональ 9.8</td><td>48.0</td><td>16.16</td></tr>
+      <tr><td class="k">треугольник</td><td>ширина 7.16</td><td>23.0</td><td>16.16</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Рамка 10 × 10 — контейнер, а не мера. Треугольник вдобавок посажен <strong>по центроиду,
+  а не по рамке</strong>: центр тяжести лежит на 12 % ниже центра рамки, и в строке списка он сидел
+  ниже соседей.<br><br>
+  Круг, ромб и треугольник — максимально различимый набор примитивов на малом размере. Приложение
+  переживёт и то, что ведущий сам окажется тем одним из двенадцати, и плохую матрицу под углом.
+  На 8 dp знак рисуется без обводки и без сглаживания краёв сверх системного.</p>
 
   <h3>Роли: примитив плюс один модификатор</h3>
   <p>Шестнадцать самостоятельных силуэтов — шестнадцать вещей для заучивания и шестнадцать способов перепутаться в темноте. Поэтому знака роли как отдельной картинки нет: <strong>есть знак фракции и одна добавка к нему.</strong> Учится как три плюс правило. И работает в обе стороны: увидев незнакомый ромб с чертой, ведущий уже знает, что это кто-то чёрный, ещё не вспомнив, кто именно.</p>
   <div class="glyphs">
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#FF7A5C"/></svg><div class="gn">Мирный</div><div class="gw">круг залит — база, модификатора нет</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.4" r="2.9" fill="#FF7A5C"/></svg><div class="gn">Шериф</div><div class="gw">точка выше оси — смотрит</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.4" r="2.9" fill="#FF7A5C"/><circle cx="12" cy="15.8" r="1.8" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">точка шерифа и вторая, меньше — смотрит глубже</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M8.8 5.8V12.2" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M5.6 9H12" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Доктор</div><div class="gw">крест вверху слева — лечит</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.53 15.6A9.2 9.2 0 0 0 20.47 15.6Z" fill="#FF7A5C"/></svg><div class="gn">Телохранитель</div><div class="gw">сегмент внизу — закрывает ночью</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.53 8.4A9.2 9.2 0 0 1 20.47 8.4Z" fill="#FF7A5C"/></svg><div class="gn">Заступник</div><div class="gw">сегмент вверху — закрывает днём</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="3.5"/></svg><div class="gn">Бессмертный</div><div class="gw">контур толще — выстрел не берёт</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12.8 11.2 17.6 6.4" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Стрелок</div><div class="gw">штрих в правом верхнем секторе — стреляет</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="9.2" cy="14.6" r="2.1" fill="#FF7A5C"/><circle cx="14.8" cy="14.6" r="2.1" fill="#FF7A5C"/></svg><div class="gn">Мэр</div><div class="gw">пара точек под осью — вес в голосовании</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="#FF7A5C"/></svg><div class="gn">Мирный</div><div class="gw">круг залит — база, модификатора нет</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/></svg><div class="gn">Шериф</div><div class="gw">точка выше оси — смотрит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#FF7A5C"/><circle cx="12" cy="15.59" r="1.7" fill="#FF7A5C"/></svg><div class="gn">Ясновидящий</div><div class="gw">точка шерифа и вторая, меньше — смотрит глубже</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M8.97 6.14V12.19" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/><path d="M5.95 9.16H12" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Доктор</div><div class="gw">крест вверху слева — лечит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.99 15.4A8.7 8.7 0 0 0 20.01 15.4Z" fill="#FF7A5C"/></svg><div class="gn">Телохранитель</div><div class="gw">сегмент внизу — закрывает ночью</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M3.99 8.6A8.7 8.7 0 0 1 20.01 8.6Z" fill="#FF7A5C"/></svg><div class="gn">Заступник</div><div class="gw">сегмент вверху — закрывает днём</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="3.5"/></svg><div class="gn">Бессмертный</div><div class="gw">контур толще — выстрел не берёт</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M12.76 11.24 17.3 6.7" stroke="#FF7A5C" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Стрелок</div><div class="gw">штрих в правом верхнем секторе — стреляет</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><circle cx="9.35" cy="14.46" r="1.99" fill="#FF7A5C"/><circle cx="14.65" cy="14.46" r="1.99" fill="#FF7A5C"/></svg><div class="gn">Мэр</div><div class="gw">пара точек под осью — вес в голосовании</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="#3FA9C9"/></svg><div class="gn">Мафия</div><div class="gw">ромб залит — база, модификатора нет</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><circle cx="12" cy="8.4" r="2.9" fill="#3FA9C9"/></svg><div class="gn">Дон</div><div class="gw">точка выше оси — тоже смотрит</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><circle cx="12" cy="8.6" r="2.74" fill="#3FA9C9"/></svg><div class="gn">Дон</div><div class="gw">точка выше оси — тоже смотрит</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M8.6 1.2 15.4 22.8" stroke="#3FA9C9" stroke-width="1.5" stroke-linecap="round"/></svg><div class="gn">Путана</div><div class="gw">черта наискось насквозь — отменяет</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M12 .73 19.67 8.4H4.33Z" fill="#3FA9C9"/></svg><div class="gn">Адвокат</div><div class="gw">сегмент вверху — закрывает днём</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .73 23.27 12 12 23.27 .73 12Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/><path d="M12 .73 20.09 8.82H3.91Z" fill="#3FA9C9"/></svg><div class="gn">Адвокат</div><div class="gw">сегмент вверху — закрывает днём</div></div>
     <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.05 16.22 23.27 12 12 .73 .73 12 12 23.27 16.22 19.05" fill="none" stroke="#3FA9C9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="gn">Тихушник</div><div class="gw">разрыв контура — блок его не берёт</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M14.6 9.4 19.8 14.6 14.6 19.8 9.4 14.6Z" fill="#3FA9C9"/></svg><div class="gn">Крёстный</div><div class="gw">ромб внутри круга, сдвинут — чёрный в красной обёртке</div></div>
-    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.13 21.1 17.43H2.9Z" fill="#F2D98C"/></svg><div class="gn">Маньяк</div><div class="gw">треугольник залит — единственный нейтрал</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7" fill="none" stroke="#FF7A5C" stroke-width="1.5"/><path d="M14.2 9.4 19 14.2 14.2 19 9.4 14.2Z" fill="#3FA9C9"/></svg><div class="gn">Крёстный</div><div class="gw">ромб внутри круга, сдвинут — чёрный в красной обёртке</div></div>
+    <div class="glyph"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.17 20.24 16.91H3.76Z" fill="#F2D98C"/></svg><div class="gn">Маньяк</div><div class="gw">треугольник залит — единственный нейтрал</div></div>
   </div>
   <div class="callout">
     <div class="h">Словарь модификаторов: одна форма — один смысл</div>
@@ -765,7 +778,7 @@ ul.plain li::marker{color:var(--inert);}
       <div class="tilecap"><b>Мёртвое</b>дыра в сетке · не фокусируется</div>
     </div>
     <div class="tilebox">
-      <div class="tile"><span class="fm"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#FF7A5C"/></svg></span><span class="sn">3</span><span class="nm">Аня</span><span class="actor" style="background:#FF7A5C"></span></div>
+      <div class="tile"><span class="fm"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.78" fill="#FF7A5C"/></svg></span><span class="sn">3</span><span class="nm">Аня</span><span class="actor" style="background:#FF7A5C"></span></div>
       <div class="tilecap"><b>Действует</b>линейка 2 dp по нижнему краю</div>
     </div>
     <div class="tilebox">
