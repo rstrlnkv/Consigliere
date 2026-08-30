@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.night
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.SeatGridMetrics
 
 /**
  * Вертикальный ритм игрового экрана, §7. Числа собраны в одном месте не ради опрятности:
@@ -87,9 +88,6 @@ object NightRhythm {
 
     val SIDE_PAD = 24.dp
 
-    /** Промежуток между плитками — тот же, что внутри `SeatGrid`. */
-    private val TILE_GAP = 8.dp
-
     /**
      * Всё, кроме сетки и слота ответа: 355 dp при полном ритме.
      *
@@ -104,21 +102,21 @@ object NightRhythm {
         gapAroundGroup + QUESTION_SLOT + GAP_UNDER_GRID + CONTROLS + BOTTOM_PAD
 
     /**
-     * Сколько по вертикали занимает сетка на столе из [seats] мест.
+     * Сколько по вертикали занимает сетка на столе из [seats] мест при ширине экрана
+     * [screenWidth].
      *
-     * Правило колонок и высоты плитки повторяет `SeatGrid` — и это осознанное повторение,
-     * а не забытая константа: раскладке рост сетки нужен **до** того, как сетка измерена,
-     * иначе слот ответа и кнопки пришлось бы двигать вторым проходом. Разъехавшись, эти два
-     * места дадут не кривую вёрстку, а поехавшую между шагами сетку — то единственное,
-     * чего §7 не разрешает.
+     * Правило здесь не повторяется, а **спрашивается** у [SeatGridMetrics] — у того самого
+     * кода, которым `SeatGrid` себя и строит. Ритму рост сетки нужен до того, как сетка
+     * измерена, но «нужен раньше» — причина позвать правило, а не переписать его: пока оно
+     * стояло тут вторым экземпляром, три колонки и 96 dp были верны ровно на 360 dp,
+     * а на 448 ритм резервировал под шестнадцать мест 344 вместо 442, и нижний ряд стола
+     * молча уезжал под кнопки.
+     *
+     * Ширина экрана, а не ширина сетки: поля [SIDE_PAD] — те же 24, что вычитает
+     * `SeatGridMetrics.SIDE`, и вычитаются они внутри.
      */
-    fun gridHeight(seats: Int): Dp {
-        if (seats <= 0) return 0.dp
-        val columns = if (seats <= 9) 3 else 4
-        val tileHeight = if (seats <= 9) 96.dp else 80.dp
-        val rows = (seats + columns - 1) / columns
-        return tileHeight * rows + TILE_GAP * (rows - 1)
-    }
+    fun gridHeight(seats: Int, screenWidth: Dp): Dp =
+        SeatGridMetrics.gridHeightOnScreen(seats, screenWidth)
 
     /** Лента, ужатая до одной строки: только текущая фаза и роль в ней. */
     val RIBBON_SINGLE_ROW = 36.dp
@@ -136,15 +134,33 @@ object NightRhythm {
     val MIN_GRID = 88.dp
 
     /**
-     * Сколько экрану нужно по вертикали при полном ритме. 16 мест на шаге проверки — 795 dp,
-     * и это не край, а стол, который приложение обещает вести.
+     * Экран, на котором мерена вся §7: 360 dp в ширину. Числа раздела — 795 dp на шестнадцати
+     * местах с проверкой, 355 на шапку с кнопками — сказаны про него, и умолчание стоит здесь
+     * ровно затем, чтобы их можно было проверять теми же словами, какими они написаны.
      */
-    fun required(seats: Int, answerSlot: Boolean, longestColumn: Int = 2): Dp =
-        required(GAP_AROUND_GROUP, CUE_SLOT, ribbonHeight(longestColumn), seats, answerSlot)
+    val DRAWN_WIDTH = 360.dp
 
-    private fun required(gap: Dp, cue: Dp, ribbon: Dp, seats: Int, answerSlot: Boolean): Dp =
+    /**
+     * Сколько экрану нужно по вертикали при полном ритме. 16 мест на шаге проверки — 795 dp
+     * на нарисованных 360, и это не край, а стол, который приложение обещает вести.
+     */
+    fun required(
+        seats: Int,
+        answerSlot: Boolean,
+        longestColumn: Int = 2,
+        screenWidth: Dp = DRAWN_WIDTH,
+    ): Dp = required(GAP_AROUND_GROUP, CUE_SLOT, ribbonHeight(longestColumn), seats, answerSlot, screenWidth)
+
+    private fun required(
+        gap: Dp,
+        cue: Dp,
+        ribbon: Dp,
+        seats: Int,
+        answerSlot: Boolean,
+        screenWidth: Dp,
+    ): Dp =
         headerAndControls(gap, cue, ribbon) +
-            gridHeight(seats) +
+            gridHeight(seats, screenWidth) +
             if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
 
     /**
@@ -175,7 +191,13 @@ object NightRhythm {
      * сейчас открыт: [answerSlot] считается по тому, бывают ли в этой ночи шаги проверки,
      * а не по тому, идёт ли проверка сейчас.
      */
-    fun fit(available: Dp, seats: Int, answerSlot: Boolean, longestColumn: Int): NightFit {
+    fun fit(
+        available: Dp,
+        seats: Int,
+        answerSlot: Boolean,
+        longestColumn: Int,
+        screenWidth: Dp = DRAWN_WIDTH,
+    ): NightFit {
         val fullRibbon = ribbonHeight(longestColumn)
         val ladder = listOf(
             NightFit(GAP_AROUND_GROUP, CUE_SLOT, fullRibbon, showWakeVerb = true, ribbonSingleRow = false, fits = true),
@@ -185,7 +207,7 @@ object NightRhythm {
         )
 
         ladder.forEach { step ->
-            if (required(step.gapAroundGroup, step.cueSlot, step.ribbon, seats, answerSlot) <= available) {
+            if (required(step.gapAroundGroup, step.cueSlot, step.ribbon, seats, answerSlot, screenWidth) <= available) {
                 return step
             }
         }

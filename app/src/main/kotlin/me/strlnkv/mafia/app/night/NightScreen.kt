@@ -92,7 +92,7 @@ fun NightScreen(
         // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас открыт:
         // `hasCheckStep` спрашивает, бывают ли в этой ночи проверки, а не идёт ли проверка
         // сейчас. Иначе шапка перестраивалась бы посреди ночи, а вместе с ней ехала сетка.
-        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn)
+        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn, maxWidth)
 
         // Слот ответа держится на всех шагах, когда высоты не хватило: воздуха, который
         // поглотил бы его появление, там уже нет, и без брони сетка прыгала бы на проверке.
@@ -107,7 +107,7 @@ fun NightScreen(
         val gridSpace = maxHeight -
             NightRhythm.headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon) -
             answerSpace - noticeSpace
-        val gridHeight = NightRhythm.gridHeight(players.size)
+        val gridHeight = NightRhythm.gridHeight(players.size, maxWidth)
             .coerceAtMost(gridSpace.coerceAtLeast(NightRhythm.MIN_GRID))
 
         Column(modifier = Modifier.fillMaxSize()) {
