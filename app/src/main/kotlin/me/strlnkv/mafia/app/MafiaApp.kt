@@ -4,6 +4,8 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +38,9 @@ import me.strlnkv.mafia.app.club.gendersBySeat
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen
+import me.strlnkv.mafia.app.common.ScreenMotion
+import me.strlnkv.mafia.app.common.screenMotion
+import me.strlnkv.mafia.app.common.transitionFor
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.Shield
 import me.strlnkv.mafia.app.deal.DealScreen
@@ -224,7 +229,25 @@ fun MafiaApp(data: MafiaData) {
             Box(modifier = Modifier.fillMaxSize().then(contentInsets)) {
                 val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
 
-                when (appState.screen) {
+                // Движение между экранами считает `screenMotion` по паре состояний, а не
+                // по паре экранов: направление живёт в глубине стека возврата. Обновление
+                // стоит прямо в композиции, без эффекта — `remember(ключ)` рядом с эффектом
+                // на другом ключе уже дважды давал в этом приложении несравнимые симптомы:
+                // зависание голосования и утечку роли после сворачивания.
+                var shownState by remember { mutableStateOf(appState) }
+                var motion by remember { mutableStateOf(ScreenMotion.FORWARD) }
+                if (shownState.screen != appState.screen) {
+                    motion = screenMotion(shownState, appState)
+                    shownState = appState
+                }
+
+                val density = LocalDensity.current
+                AnimatedContent(
+                    targetState = appState.screen,
+                    transitionSpec = { transitionFor(motion, density).using(SizeTransform(clip = false)) },
+                    label = "экран",
+                ) { currentScreen ->
+                when (currentScreen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { mainViewModel.refresh() }
@@ -672,6 +695,7 @@ fun MafiaApp(data: MafiaData) {
                             onHome = { returnToMain() },
                         )
                     }
+                }
                 }
                 }
             }

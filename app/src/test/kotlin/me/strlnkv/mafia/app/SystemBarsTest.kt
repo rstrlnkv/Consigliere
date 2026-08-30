@@ -92,10 +92,14 @@ class SystemBarsTest {
         )
 
         val text = mafiaApp.readText()
-        val screens = text.indexOf("when (appState.screen)")
+        // Якорь — контейнер экранов, а не `when` внутри него: с §9б экраны переезжают
+        // с одного на другой внутри `AnimatedContent`, и `when` смотрит уже на его аргумент.
+        // Утверждение здесь про то, что ширма стоит **снаружи** этого контейнера, и от
+        // переименования переменной оно не зависит.
+        val screens = text.indexOf("AnimatedContent(")
         val shield = text.indexOf("Shield(", startIndex = screens)
 
-        assertTrue(screens >= 0, "экраны больше не выбираются по `appState.screen` — тест смотрит не туда")
+        assertTrue(screens >= 0, "контейнера экранов больше нет — тест смотрит не туда")
         assertTrue(shield >= 0, "ширмы больше нет в дереве")
         assertTrue(
             braceDepthAt(text, shield) < braceDepthAt(text, screens),
