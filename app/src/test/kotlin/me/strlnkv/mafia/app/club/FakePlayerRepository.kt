@@ -21,7 +21,13 @@ class FakePlayerRepository : PlayerRepository {
 
     override fun observeActive(): Flow<List<ClubPlayer>> = _all.map { players -> players.filter { it.active } }
 
-    override suspend fun add(name: String, shortName: String, accusative: String, gender: Gender?): ClubPlayer {
+    override suspend fun add(
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: Gender?,
+    ): ClubPlayer {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
 
@@ -30,6 +36,7 @@ class FakePlayerRepository : PlayerRepository {
             name = trimmed,
             shortName = shortName.trim().ifEmpty { trimmed },
             accusative = accusative.trim().ifEmpty { trimmed },
+            surname = surname.trim(),
             gender = gender,
             active = true,
         )
@@ -37,7 +44,14 @@ class FakePlayerRepository : PlayerRepository {
         return player
     }
 
-    override suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
+    override suspend fun edit(
+        id: String,
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: Gender?,
+    ) {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
         _all.value = _all.value.map {
@@ -48,6 +62,7 @@ class FakePlayerRepository : PlayerRepository {
                     name = trimmed,
                     shortName = shortName.trim().ifEmpty { trimmed },
                     accusative = accusative.trim().ifEmpty { trimmed },
+                    surname = surname.trim(),
                     gender = gender,
                 )
             }
@@ -60,5 +75,9 @@ class FakePlayerRepository : PlayerRepository {
 
     override suspend fun unretire(id: String) {
         _all.value = _all.value.map { if (it.id == id) it.copy(active = true) else it }
+    }
+
+    override suspend fun delete(id: String) {
+        _all.value = _all.value.filterNot { it.id == id }
     }
 }

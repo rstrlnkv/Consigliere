@@ -11,21 +11,47 @@ interface PlayerRepository {
     /**
      * Короткое имя и вторая форма имени — забота того, кто заводит игрока: он их подставляет
      * правилом и показывает ведущему до сохранения. Умолчания здесь — не догадка, а имя как есть.
+     *
+     * Умолчание фамилии — пустая строка, и правила под неё нет: фамилию либо знают, либо
+     * не спрашивали.
      */
     suspend fun add(
         name: String,
         shortName: String = name,
         accusative: String = name,
+        surname: String = "",
         gender: Gender? = null,
     ): ClubPlayer
 
-    /** Правка карточки целиком: все три имени и род пишутся так, как их оставил ведущий. */
-    suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?)
+    /** Правка карточки целиком: все три имени, фамилия и род пишутся так, как их оставил ведущий. */
+    suspend fun edit(
+        id: String,
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: Gender?,
+    )
 
     suspend fun retire(id: String)
 
     /** Отставка — не пожизненная: промах пальцем по отставленному игроку не должен быть окончательным. */
     suspend fun unretire(id: String)
+
+    /**
+     * Удалить карточку насовсем — это **другое действие**, а не сильная отставка.
+     *
+     * Отставка говорит «больше не играет»: человек остаётся в клубе помеченным, его партии
+     * считаются, вернуть его — одно касание. Удаление говорит «его не должно было быть»:
+     * карточки не остаётся, и вернуть нечего.
+     *
+     * **Партии при этом не удаляются.** У мест в сыгранных партиях остаётся `playerId`,
+     * которого больше нет ни в одной карточке, и человек в старой партии становится именем
+     * без связи — тем же, чем в ней был гость. Статистика по нему пропадает: свод считает
+     * по клубу, а его в клубе нет. Это осознанная цена удаления, и говорит о ней числом
+     * диалог подтверждения.
+     */
+    suspend fun delete(id: String)
 }
 
 internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerRepository {
@@ -34,7 +60,13 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
 
     override fun observeActive(): Flow<List<ClubPlayer>> = dao.observeActive().map { it.map(::toClubPlayer) }
 
-    override suspend fun add(name: String, shortName: String, accusative: String, gender: Gender?): ClubPlayer {
+    override suspend fun add(
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: Gender?,
+    ): ClubPlayer {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
 
@@ -43,6 +75,9 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
             name = trimmed,
             shortName = shortName.trim().ifEmpty { trimmed },
             accusative = accusative.trim().ifEmpty { trimmed },
+            // Пустая фамилия именем не подменяется: у короткого имени и второй формы
+            // запасной вариант есть, у фамилии его нет — выдумывать её не из чего.
+            surname = surname.trim(),
             gender = gender,
             active = true,
         )
@@ -52,6 +87,7 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
                 name = player.name,
                 shortName = player.shortName,
                 accusative = player.accusative,
+                surname = player.surname,
                 gender = player.gender?.name,
                 active = player.active,
             ),
@@ -59,7 +95,14 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
         return player
     }
 
-    override suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
+    override suspend fun edit(
+        id: String,
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: Gender?,
+    ) {
         val trimmed = name.trim()
         require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
         dao.edit(
@@ -67,6 +110,7 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
             name = trimmed,
             shortName = shortName.trim().ifEmpty { trimmed },
             accusative = accusative.trim().ifEmpty { trimmed },
+            surname = surname.trim(),
             gender = gender?.name,
         )
     }
@@ -75,6 +119,9 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
     override suspend fun retire(id: String) = dao.retire(id)
 
     override suspend fun unretire(id: String) = dao.unretire(id)
+
+    /** Уходит только карточка: таблица партий этим запросом не задета, каскада между ними нет. */
+    override suspend fun delete(id: String) = dao.delete(id)
 }
 
 private fun toClubPlayer(entity: PlayerEntity) = ClubPlayer(
@@ -82,6 +129,7 @@ private fun toClubPlayer(entity: PlayerEntity) = ClubPlayer(
     name = entity.name,
     shortName = entity.shortName,
     accusative = entity.accusative,
+    surname = entity.surname,
     gender = enumOrNull<Gender>(entity.gender),
     active = entity.active,
 )

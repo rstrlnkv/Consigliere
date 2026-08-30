@@ -391,6 +391,7 @@ fun MafiaApp(data: MafiaData) {
                         onEdit = { id, draft -> scope.launch { clubViewModel.edit(id, draft) } },
                         onRetire = { id -> scope.launch { clubViewModel.retire(id) } },
                         onUnretire = { id -> scope.launch { clubViewModel.unretire(id) } },
+                        onDelete = { id -> scope.launch { clubViewModel.delete(id) } },
                         onAdmit = { name -> scope.launch { clubViewModel.admit(name) } },
                     )
                 }

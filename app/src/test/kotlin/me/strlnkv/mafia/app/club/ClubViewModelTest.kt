@@ -45,7 +45,7 @@ class ClubViewModelTest {
         vm.add("Глеб")
         val stored = vm.state.value.players.single()
 
-        vm.edit(stored.id, name = "Глеб Т.", shortName = "Глеб", accusative = "Глеба", gender = Gender.MALE)
+        vm.edit(stored.id, name = "Глеб Т.", shortName = "Глеб", accusative = "Глеба", surname = "", gender = Gender.MALE)
 
         assertEquals(1, vm.state.value.players.size, "правка карточки правит запись, а не заводит вторую")
         assertEquals("Глеб Т.", vm.state.value.players.single().name)
@@ -80,7 +80,7 @@ class ClubViewModelTest {
         vm.add("Пётр")
         val id = vm.state.value.players.single().id
 
-        vm.edit(id, name = "Пётр", shortName = "Петя", accusative = "Петра", gender = Gender.MALE)
+        vm.edit(id, name = "Пётр", shortName = "Петя", accusative = "Петра", surname = "", gender = Gender.MALE)
         vm.refresh()
 
         val stored = vm.state.value.players.single()
@@ -103,7 +103,7 @@ class ClubViewModelTest {
         vm.add(name = "Лена", shortName = "Ленка", accusative = "Ленку", gender = Gender.FEMALE)
         val id = vm.state.value.players.single().id
 
-        vm.edit(id, name = "Лена", shortName = "", accusative = "", gender = Gender.FEMALE)
+        vm.edit(id, name = "Лена", shortName = "", accusative = "", surname = "", gender = Gender.FEMALE)
 
         val stored = vm.state.value.players.single()
         assertEquals("Лена", stored.shortName, "пустое поле — это «поставь по правилу», а не пустое имя за столом")

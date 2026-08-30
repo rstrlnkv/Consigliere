@@ -40,6 +40,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaFab
 import me.strlnkv.mafia.app.common.MafiaFabSize
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.stats.PlayerStats
@@ -59,8 +60,8 @@ import me.strlnkv.mafia.data.Gender
  * при этом открывается тапом по строке в обоих видах — прятать её за режим значило бы
  * потерять действие, которым клуб и правят по-настоящему.
  *
- * Заведение и правка — одна и та же карточка: имя, короткое имя за столом, вторая форма имени
- * и род. Отдельного «переименовать» больше нет — короткое имя и падеж живут рядом с именем,
+ * Заведение и правка — одна и та же карточка: имя, фамилия, короткое имя за столом, вторая
+ * форма имени и род. Отдельного «переименовать» больше нет — короткое имя и падеж живут рядом с именем,
  * и открывать их по разным дверям значило бы прятать половину человека.
  *
  * Пустой клуб отвечает словами, а не пустотой: это первый экран нового ведущего,
@@ -79,12 +80,17 @@ fun ClubScreen(
     onEdit: (String, PlayerDraft) -> Unit,
     onRetire: (String) -> Unit,
     onUnretire: (String) -> Unit,
+    /** Удалить карточку насовсем. Не отставка: возвращать будет нечего. */
+    onDelete: (String) -> Unit,
     /** Гость становится игроком клуба — с сегодняшнего дня, а не задним числом. */
     onAdmit: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var adding by remember { mutableStateOf(false) }
     var card by remember { mutableStateOf<ClubPlayer?>(null) }
+    // Кого спрашивают об удалении. Отдельно от `card`: карточка закрывается, как только
+    // ведущий нажал «Удалить», и вопрос обязан пережить её закрытие.
+    var deleting by remember { mutableStateOf<ClubPlayer?>(null) }
     // Клуб читают чаще, чем правят: спокойный вид показывает только данные, а управление
     // приходит по зову. Вид не переживает уход с экрана — намеренно: правка кончается вместе
     // с делом, ради которого её открыли.
@@ -214,8 +220,87 @@ fun ClubScreen(
                 card = null
             },
             onDismiss = { card = null },
+            onDelete = if (clubCardDeletable(editing)) {
+                { deleting = player }
+            } else {
+                null
+            },
         )
     }
+
+    // Вопрос встаёт **поверх** карточки, а не вместо неё: «Отмена» обязана вернуть ведущего
+    // ровно туда, откуда он пришёл, — в открытую карточку, а не в список.
+    deleting?.let { player ->
+        DeleteConfirm(
+            player = player,
+            // Число партий берётся из свода — того же, что стоит второй строкой в списке.
+            games = state.records[player.id]?.games,
+            onConfirm = {
+                onDelete(player.id)
+                deleting = null
+                card = null
+            },
+            onDismiss = { deleting = null },
+        )
+    }
+}
+
+/**
+ * Вопрос перед удалением, и **отвечает он числом**.
+ *
+ * «Точно удалить?» не сообщает ничего: ведущий и так знает, что нажал. Знать ему надо
+ * другое — сколько он теряет, — и это [clubDeleteWarning], разное у человека с восемнадцатью
+ * партиями и у человека без единой.
+ *
+ * Заголовок называет действие, а не человека: «Удалить Александру Петрову?» потребовало бы
+ * винительного падежа от фамилии, а склонять фамилии в этом приложении не будет ничто —
+ * правило падежа уже испортило семь записей из девяти на именах. Имя стоит первой строкой
+ * тела, в именительном, ровно как в списке.
+ *
+ * Красным набрана только строка про потерю, и только когда потеря есть: у игрока без партий
+ * терять нечего, и тревожный цвет там учил бы ведущего не читать диалоги.
+ */
+@Composable
+private fun DeleteConfirm(
+    player: ClubPlayer,
+    /** Сколько партий за ним по своду. `null` — свода ещё нет, и числа диалог не назовёт. */
+    games: Int?,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val warning = clubDeleteWarning(games, player.gender)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Удалить из клуба") },
+        text = {
+            Column {
+                Text(
+                    text = player.fullName,
+                    style = MafiaType.body,
+                    color = LocalMafiaColors.current.text,
+                )
+                warning?.let { line ->
+                    Text(
+                        text = line,
+                        style = MafiaType.micro,
+                        color = if (games == 0) {
+                            LocalMafiaColors.current.textDim
+                        } else {
+                            LocalMafiaColors.current.warn
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        // Главное действие этого диалога — то, ради чего его открыли, и залитая на нём одна.
+        // «Отмена» осталась текстовой: §4 отдаёт текстовый стиль отмене в диалоге.
+        confirmButton = {
+            MafiaButton(text = "Удалить", onClick = onConfirm, size = MafiaButtonSize.S)
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
 }
 
 /**
@@ -339,6 +424,27 @@ internal fun clubRowSign(player: ClubPlayer, editing: Boolean): RowSign? = when 
 }
 
 /**
+ * Предлагают ли в карточке удалить игрока.
+ *
+ * **Удаление не стало третьим знаком в строке.** Набор знаков закрыт и состоит из двух:
+ * «+» прибавляет строку в список, «−» убирает; оба говорят про список, и ни один не значит
+ * «навсегда» (§5, `RowSign`). Третий знак в строке пришлось бы заучивать, а промах пальцем
+ * по нему стоил бы человека целиком.
+ *
+ * Живёт оно в карточке — там, где человек уже открыт и назван, — и **только в режиме правки**.
+ * Правило §5 проведено по тому, зачем список открыли: клуб читают чаще, чем правят, и строку
+ * в спокойном виде трогают, чтобы **посмотреть**. Кнопка, стирающая человека вместе с его
+ * статистикой, в карточке, открытой посмотреть, — то же нарушение, что знак в спокойной
+ * строке, только этажом ниже. «Править» в шапке — то самое место, где ведущий говорит,
+ * что пришёл менять.
+ *
+ * Отставка при этом никуда не делась: это разные действия. Отставка — «больше не играет»,
+ * она обратима и потому знак; удаление — «его не должно было быть», оно необратимо и потому
+ * слово, кнопка и вопрос.
+ */
+internal fun clubCardDeletable(editing: Boolean): Boolean = editing
+
+/**
  * Строка клуба: кто это, сколько сыграл и знак справа.
  *
  * **Строки две, и делят они не размер, а вопрос.** Верхняя — про человека: имя, как его
@@ -408,10 +514,21 @@ private fun ClubPlayerRow(
 }
 
 /**
- * Первая строка: имя, а за ним приглушённым — то, что уточняет, кто это.
+ * Первая строка: имя с фамилией, а за ним приглушённым — то, что уточняет, кто это.
+ *
+ * **Фамилия стоит здесь, а не за столом.** Клуб — список, который читают и сравнивают,
+ * и тёзок различает она; на игровых экранах человека зовут коротким именем, и фамилии
+ * там взяться неоткуда (`SeatingViewModel` кладёт в место `shortName`).
+ *
+ * **Полное имя идёт первым, и это не порядок слов, а порядок обрезки.** Строка не переносится
+ * и подрезается многоточием с конца: то, что стоит раньше, переживает узкую строку. Фамилия
+ * различает людей, короткое имя — уточняет одного; когда ширины не хватит на всё, уйти обязано
+ * уточнение.
  *
  * Короткое имя показывается только когда оно и правда другое: строка «Глеб · Глеб» сообщала
- * бы ведущему ровно ничего. Отставка стоит здесь же, а не в строке счёта: партии отставленного
+ * бы ведущему ровно ничего. Сравнивается оно с **именем**, а не с полным именем: «Александра
+ * Петрова · Александра» — это то же самое, сказанное дважды, а фамилия к столу отношения
+ * не имеет. Отставка стоит здесь же, а не в строке счёта: партии отставленного
  * никуда не делись, и приписывать их к слову «в отставке» значило бы сказать, что счёт
  * закрыт.
  *
@@ -419,8 +536,8 @@ private fun ClubPlayerRow(
  * подрезаться одним многоточием, иначе длинное имя вытолкнуло бы уточнение за край экрана
  * целиком.
  */
-private fun playerLine(player: ClubPlayer, dim: Color) = buildAnnotatedString {
-    append(player.name)
+internal fun playerLine(player: ClubPlayer, dim: Color) = buildAnnotatedString {
+    append(player.fullName)
     val aside = listOfNotNull(
         player.shortName.takeIf { it != player.name },
         "в отставке".takeIf { !player.active },
@@ -443,6 +560,11 @@ private val RECORD = MafiaType.label.copy(fontFamily = PlexMono)
 /**
  * Одна форма на заведение и на правку. Короткое имя и вторая форма подставляются от имени,
  * пока их не тронули руками, — за это отвечает [PlayerDraft], а не вёрстка.
+ *
+ * Фамилия стоит второй, сразу за именем: вместе они — то, как человека зовут в списке,
+ * и разводить их полями про стол значило бы прятать половину подписи. Правила под неё нет
+ * и быть не может: фамилию либо знают, либо не спрашивали, и пустая — обычное состояние
+ * карточки, а не незаполненная форма.
  */
 @Composable
 private fun PlayerCard(
@@ -451,6 +573,11 @@ private fun PlayerCard(
     isReady: (PlayerDraft) -> Boolean,
     onConfirm: (PlayerDraft) -> Unit,
     onDismiss: () -> Unit,
+    /**
+     * Удалить этого игрока — или `null`, если удаление сейчас не предлагают: у новой
+     * карточки удалять нечего, а из спокойного вида списка управление не достают.
+     */
+    onDelete: (() -> Unit)? = null,
 ) {
     var draft by remember(initial) { mutableStateOf(initial) }
 
@@ -465,6 +592,13 @@ private fun PlayerCard(
                     label = { Text("Имя") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = draft.surname,
+                    onValueChange = { draft = draft.withSurname(it) },
+                    label = { Text("Фамилия") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
                 OutlinedTextField(
                     value = draft.shortName,
@@ -485,6 +619,14 @@ private fun PlayerCard(
                     onChange = { draft = draft.withGender(it) },
                     modifier = Modifier.padding(top = 16.dp),
                 )
+                onDelete?.let { delete ->
+                    MafiaOutlinedButton(
+                        text = "Удалить",
+                        onClick = delete,
+                        size = MafiaButtonSize.S,
+                        modifier = Modifier.padding(top = 24.dp),
+                    )
+                }
             }
         },
         // «Готово» — главное действие карточки, и залитая на ней ровно одна. «Отмена»

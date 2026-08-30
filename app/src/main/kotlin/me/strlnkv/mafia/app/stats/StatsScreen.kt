@@ -87,8 +87,8 @@ fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
                 // Колонки меряются по содержимому таблицы, а строки таблицы получают одну
                 // ширину и одну прокрутку вбок: шапка и числа обязаны ехать вместе, иначе
                 // «партий» перестаёт стоять над своей колонкой.
-                val columns = rememberStatsColumns(state.table, MafiaType.micro, FIGURE)
-                val tableWidth = StatsColumns.tableWidth(maxWidth, columns.count, columns.rate)
+                val columns = rememberStatsColumns(state.table, MafiaType.micro, FIGURE, MafiaType.label)
+                val tableWidth = StatsColumns.tableWidth(maxWidth, columns.name, columns.count, columns.rate)
                 val sideways = rememberScrollState()
 
                 LazyColumn {

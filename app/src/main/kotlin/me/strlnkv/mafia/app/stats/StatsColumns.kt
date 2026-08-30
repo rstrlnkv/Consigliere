@@ -45,6 +45,12 @@ object StatsColumns {
      * шириной 320 таблица едет вбок уже при масштабе 1.0.** Это не побочный эффект правки,
      * а то, что там и было: имени оставалось 52 dp, около шести знаков, и остальное
      * срезалось многоточием.
+     *
+     * **Это пол, а не ширина колонки.** Число из §7 снято с колонки, в которой стояло
+     * **имя**; с фамилией оно своё обещание не держит: «Лена Петрова» в `label` 13 sp
+     * занимает 94.4 dp и в 88 не помещается уже при масштабе 1.0, а «Александра Петрова» —
+     * 141.7. Поэтому колонка имени меряется по тому, что в ней стоит, ровно как числовые
+     * (см. [column] и [rememberStatsColumns]), а 88 остаётся полом для клуба из коротких имён.
      */
     val NAME_MIN = 88.dp
 
@@ -56,15 +62,17 @@ object StatsColumns {
      * таблица становится шире экрана и **прокручивается вбок целиком** — шапка и строки
      * одной прокруткой, иначе колонки разъехались бы между заголовком и числами.
      *
-     * Прокрутка, а не обрез: ровно тот же выбор, что у ленты фаз (§7а).
+     * Прокрутка, а не обрез: ровно тот же выбор, что у ленты фаз (§7а). Имя входит сюда
+     * померенным по самому длинному в клубе — иначе прокрутка была бы честной для чисел
+     * и лживой для имён, которые она же и обрезала бы многоточием.
      */
-    fun tableWidth(available: Dp, count: Dp, rate: Dp): Dp =
-        maxOf(available, NAME_MIN + count * 2 + rate * 3)
+    fun tableWidth(available: Dp, name: Dp, count: Dp, rate: Dp): Dp =
+        maxOf(available, name + count * 2 + rate * 3)
 }
 
 /** Ширины, посчитанные по содержимому этой таблицы при этом системном масштабе. */
 @Immutable
-data class StatsColumnWidths(val count: Dp, val rate: Dp)
+data class StatsColumnWidths(val name: Dp, val count: Dp, val rate: Dp)
 
 /**
  * Померить колонки по тому, что в них встанет.
@@ -75,12 +83,18 @@ data class StatsColumnWidths(val count: Dp, val rate: Dp)
  *
  * Считается по всей таблице разом, а не по строке: колонка, у которой ширина своя в каждой
  * строке, — это не колонка.
+ *
+ * Имя меряется наравне с числами. До фамилии это было незачем: имя занимало столько, сколько
+ * оставалось, и §7 обещал, что в 88 dp «влезают все реалистичные имена». С фамилией обещание
+ * перестало держаться на самом коротком реалистичном примере, и колонка перешла на то же
+ * правило, что и остальные, — ширина по содержимому.
  */
 @Composable
 fun rememberStatsColumns(
     table: List<PlayerStats>,
     headerStyle: TextStyle,
     figureStyle: TextStyle,
+    nameStyle: TextStyle,
 ): StatsColumnWidths {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -97,13 +111,20 @@ fun rememberStatsColumns(
             .maxByOrNull { it.length }
             .orEmpty()
     }
+    // Самое длинное имя ищется замером, а не по числу знаков: «Ш» и «і» одной длины строки
+    // занимают разную ширину, и клуб, где длиннее всех «Илья Ш.», получил бы колонку по нему.
+    val names = remember(table) { table.map { it.name } }
 
-    return remember(measurer, density, headerStyle, figureStyle, widestCount, widestRate) {
+    return remember(measurer, density, headerStyle, figureStyle, nameStyle, names, widestCount, widestRate) {
         fun header(text: String) = measuredTextWidth(measurer, density, headerStyle, text)
         fun figure(text: String) =
             if (text.isEmpty()) 0.dp else measuredTextWidth(measurer, density, figureStyle, text)
 
         StatsColumnWidths(
+            name = StatsColumns.column(
+                StatsColumns.NAME_MIN,
+                names.maxOfOrNull { measuredTextWidth(measurer, density, nameStyle, it) } ?: 0.dp,
+            ),
             count = StatsColumns.column(
                 StatsColumns.COUNT_DRAWN,
                 maxOf(header(COUNT_HEADERS[0]), header(COUNT_HEADERS[1]), figure(widestCount)),

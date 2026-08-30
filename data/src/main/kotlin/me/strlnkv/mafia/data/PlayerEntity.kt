@@ -9,6 +9,8 @@ internal data class PlayerEntity(
     val name: String,
     val shortName: String,
     val accusative: String,
+    /** Фамилия или пустая строка — «не спрашивали». Необязательное поле, а не забытое. */
+    val surname: String,
     /** Имя константы [Gender] или `null` — «не спрошено». Хранится строкой, как и `winner` партии. */
     val gender: String?,
     val active: Boolean,

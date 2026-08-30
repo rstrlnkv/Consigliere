@@ -151,6 +151,7 @@ class ClubViewModel(
         name: String,
         shortName: String = "",
         accusative: String = "",
+        surname: String = "",
         gender: Gender? = null,
     ) {
         try {
@@ -158,6 +159,9 @@ class ClubViewModel(
                 name = name,
                 shortName = shortName.ifBlank { name },
                 accusative = accusative.ifBlank { accusativeOf(name) },
+                // Пустая фамилия остаётся пустой: правила, которым её можно было бы
+                // подставить, нет — есть только «не спрашивали».
+                surname = surname,
                 gender = gender,
             )
         } catch (invalid: IllegalArgumentException) {
@@ -168,16 +172,24 @@ class ClubViewModel(
     }
 
     suspend fun add(draft: PlayerDraft) =
-        add(draft.name, draft.shortName, draft.accusative, draft.gender)
+        add(draft.name, draft.shortName, draft.accusative, draft.surname, draft.gender)
 
     /** Правка карточки целиком: правило по ней больше не проходит, кроме опустошённых полей. */
-    suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: Gender?) {
+    suspend fun edit(
+        id: String,
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: Gender?,
+    ) {
         try {
             repository.edit(
                 id = id,
                 name = name,
                 shortName = shortName.ifBlank { name },
                 accusative = accusative.ifBlank { accusativeOf(name) },
+                surname = surname,
                 gender = gender,
             )
         } catch (invalid: IllegalArgumentException) {
@@ -188,7 +200,7 @@ class ClubViewModel(
     }
 
     suspend fun edit(id: String, draft: PlayerDraft) =
-        edit(id, draft.name, draft.shortName, draft.accusative, draft.gender)
+        edit(id, draft.name, draft.shortName, draft.accusative, draft.surname, draft.gender)
 
     /** Без диалога подтверждения: обратимо по смыслу (партии остаются), и `unretire` — её пара. */
     suspend fun retire(id: String) {
@@ -198,6 +210,24 @@ class ClubViewModel(
 
     suspend fun unretire(id: String) {
         repository.unretire(id)
+        refresh()
+    }
+
+    /**
+     * Удалить карточку насовсем. **Не сильная отставка, а другое действие:** отставка
+     * говорит «больше не играет» и обратима одним касанием, удаление — «его не должно было
+     * быть», и возвращать нечего.
+     *
+     * Партии при этом остаются: у мест в сыгранных партиях сохраняется `playerId`, которого
+     * больше нет ни в одной карточке. Имя в архиве и в карточке партии никуда не денется —
+     * оно записано в самой партии (`Seat.name`), а не берётся из клуба. Пропадает другое:
+     * свод считает по клубу, и человека, которого в клубе нет, в статистике не будет.
+     *
+     * Об этой цене диалог подтверждения говорит числом — тем же, что стоит в строке клуба
+     * ([ClubUiState.records]), а не вторым счётчиком.
+     */
+    suspend fun delete(id: String) {
+        repository.delete(id)
         refresh()
     }
 

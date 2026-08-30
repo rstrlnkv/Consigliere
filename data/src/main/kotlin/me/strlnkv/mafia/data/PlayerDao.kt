@@ -19,13 +19,28 @@ internal interface PlayerDao {
 
     @Query(
         "UPDATE players SET name = :name, shortName = :shortName, accusative = :accusative, " +
-            "gender = :gender WHERE id = :id",
+            "surname = :surname, gender = :gender WHERE id = :id",
     )
-    suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: String?)
+    suspend fun edit(
+        id: String,
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: String?,
+    )
 
     @Query("UPDATE players SET active = 0 WHERE id = :id")
     suspend fun retire(id: String)
 
     @Query("UPDATE players SET active = 1 WHERE id = :id")
     suspend fun unretire(id: String)
+
+    /**
+     * Удаление — только из клуба. Партии лежат в своей таблице, и связи между ними нет
+     * ни внешним ключом, ни каскадом: `Seat.playerId` едет внутри записанных событий партии,
+     * а не колонкой. Ровно поэтому строка отсюда уходит, а история остаётся.
+     */
+    @Query("DELETE FROM players WHERE id = :id")
+    suspend fun delete(id: String)
 }
