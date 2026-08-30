@@ -74,6 +74,28 @@ class NightBoardTest {
         assertEquals(SeatNo(1), checkClaims.single().actorSeat, "личная заявка называет своё место")
     }
 
+    /**
+     * **«Закончить ночь» стоит внутри прокрутки, а не под ней.** Кнопка вне `LazyColumn`
+     * видна, не прокрутив ничего, и подтверждение из содержания (§8) исчезает: ведущий
+     * фиксирует ночь, не посмотрев ни одной стадии.
+     *
+     * Проверяется исходник, потому что проверять тут нечего, кроме места вызова: кнопка
+     * работает одинаково в обоих случаях, и разница видна только на живом экране.
+     */
+    @Test
+    fun `кнопка «Закончить ночь» стоит внутри прокрутки`() {
+        val text = board.readText()
+        val lazy = text.indexOf("LazyColumn(")
+        val button = text.indexOf("onClick = onFinishNight")
+
+        assertTrue(lazy >= 0 && button >= 0, "доска перестала быть списком или потеряла кнопку")
+        assertTrue(button > lazy, "кнопка снова стоит перед списком")
+        assertTrue(
+            braceDepthAt(text, button) > braceDepthAt(text, lazy),
+            "кнопка вышла из LazyColumn — до неё больше не нужно ничего прокручивать",
+        )
+    }
+
     /** Спина с точками — та же, что в карточке партии, и на доске она наконец зовётся. */
     @Test
     fun `доска рисует стадии спиной, а не отступом`() {
@@ -101,6 +123,18 @@ class NightBoardTest {
         val file = File(dir ?: File("."), MAIN + path)
         assertTrue(file.isFile, "не найден $path — тест смотрит в пустоту")
         return file
+    }
+
+    /** Глубина в фигурных скобках: «внутри списка» отличается от «под списком» только ею. */
+    private fun braceDepthAt(text: String, index: Int): Int {
+        var depth = 0
+        for (i in 0 until index) {
+            when (text[i]) {
+                '{' -> depth++
+                '}' -> depth--
+            }
+        }
+        return depth
     }
 
     private companion object {

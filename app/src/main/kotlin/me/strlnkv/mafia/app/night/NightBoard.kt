@@ -63,9 +63,11 @@ fun RolesOpenBand(modifier: Modifier = Modifier) {
  * стоит в приложении один раз, там, где сработает. Место отвечает на «кто он», стадия —
  * на «что этой ночью произойдёт».
  *
- * «Закончить ночь» живёт здесь и только здесь (спека §6, момент 3): до неё нужно
- * проскроллить мимо стадий этой ночи — подтверждение из содержания, а не из диалога,
- * на который можно тыкнуть не читая.
+ * «Закончить ночь» живёт здесь и только здесь (спека §6, момент 3), и стоит **внутри
+ * прокрутки**, последней строкой: до неё нужно проскроллить мимо проверок и мимо всего
+ * стола — подтверждение из содержания, а не из диалога, на который можно тыкнуть не читая.
+ * Прижатая под списком, как она стояла раньше, кнопка была видна, не прокрутив ничего,
+ * то есть подтверждения не было вовсе.
  *
  * Пока кнопка недоступна, под ней стоит причина словами ([waitingFor]) — ни красного,
  * ни значка. Серая кнопка без единого слова о том, чего не хватает, — тупик за живым
@@ -144,21 +146,24 @@ fun NightBoard(
                     BoardSeatRow(player, catalog, numberColumn)
                 }
 
-            }
+                item(key = "закончить ночь") {
+                    Column(modifier = Modifier.padding(top = 24.dp, bottom = 24.dp)) {
+                        Button(
+                            onClick = onFinishNight,
+                            enabled = finished,
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                        ) { Text("Закончить ночь") }
 
-            Button(
-                onClick = onFinishNight,
-                enabled = finished,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp),
-            ) { Text("Закончить ночь") }
-
-            if (waitingFor != null) {
-                Text(
-                    text = waitingFor,
-                    style = MafiaType.label,
-                    color = LocalMafiaColors.current.textDim,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                        if (waitingFor != null) {
+                            Text(
+                                text = waitingFor,
+                                style = MafiaType.label,
+                                color = LocalMafiaColors.current.textDim,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
