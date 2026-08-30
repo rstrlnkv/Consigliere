@@ -14,56 +14,149 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import kotlin.math.roundToInt
 
 /**
- * Предел системного масштаба шрифта, выше которого мастер ночи не помещается (§7).
+ * Экран, которому переключатель «Не масштабировать игровые экраны» разрешает игнорировать
+ * системный масштаб целиком.
  *
- * Закреплённые слоты игровых экранов заданы в dp, а текст в них — в sp, и sp масштабируется
- * настройкой системы. Реплика 34 sp в двух строках требует 76 dp при масштабе 1.0
- * и **98 dp при 1.3**.
+ * Список — **по макетам, а не по памяти** (§7). Прошлая редакция знала три экрана и забыла
+ * два: лист выбора голосующих и отказ города голосовать. У обоих свои закреплённые слоты,
+ * и ровно поэтому они здесь.
+ *
+ * @param mockups номера макетов, по которым список сверяется. Не украшение: пока список жил
+ *   прозой в KDoc, «голосование» означало то ли экран 11, то ли все три его состояния, —
+ *   и два из трёх выпали молча.
+ * @param pinnedSlots есть ли на экране слоты, закреплённые по высоте в dp. **У раздачи их
+ *   нет**, и это надо называть честно: карточка роли гибкая и переносит текст. В списке она
+ *   по другой причине — знак 64 dp, название 44 sp и три пояснения, переходящие с двух строк
+ *   на три, перерастают гибкую область около 1.4.
  */
-const val MAX_GAME_FONT_SCALE = 1.3f
-
-/**
- * Что сказать ведущему про масштаб — или `null`, когда говорить нечего.
- *
- * Приложение **объявляет предел вслух**. Растить слоты нельзя — тогда сетка ездит между
- * шагами, а весь §7 написан про то, что она не должна; отказать реплике в масштабировании
- * без спроса — враждебно ровно к тем, кому крупный шрифт нужен. Остаётся сказать.
- *
- * При включённом переключателе молчание — не умолчание, а правда: игровые экраны масштаб
- * не берут вовсе, резать нечего, и постоянная строка про настройку была бы шумом на каждом
- * шаге ночи.
- */
-fun gameFontScaleRefusal(systemFontScale: Float, ignoringInGame: Boolean): String? = when {
-    ignoringInGame -> null
-    systemFontScale <= MAX_GAME_FONT_SCALE -> null
-    else ->
-        "Системный шрифт крупнее 130 %: реплика в две строки перестаёт помещаться в свой слот. " +
-            "Резать её молча приложение не станет."
+enum class ScaledGameScreen(val mockups: String, val pinnedSlots: Boolean) {
+    NIGHT_MASTER("06, 06p, 06z, 06e, 07, 08, 08b, 08c", pinnedSlots = true),
+    VOTE("11", pinnedSlots = true),
+    VOTER_PICKER("11b", pinnedSlots = true),
+    CITY_SKIP("11c", pinnedSlots = true),
+    DEALING("09", pinnedSlots = false),
 }
 
 /**
- * Оболочка игрового экрана: мастера ночи, раздачи и голосования.
+ * Снимает ли текущее поддерево системный масштаб. Стоит `CompositionLocal`, а не параметром
+ * у каждого экрана: 11b и 11c — всплывающие листы внутри голосования, и протаскивать флаг
+ * через два уровня частных composable значило бы завести два места, где его можно забыть.
+ */
+val LocalIgnoreGameFontScale = staticCompositionLocalOf { false }
+
+/**
+ * Закреплённый слот и то, что в него намеряли.
  *
- * Включённая настройка разрешает **только этим трём** экранам игнорировать системный масштаб;
- * всё остальное приложение масштабируется как обычно — настройки, клуб, архив и статистика
- * читают текст, а не ведут партию, и слотов у них нет.
+ * **Вместимость слота считается по измеренной высоте текста, а не по кеглю, умноженному
+ * на масштаб** (§7). Порог не константа и не формула: до Android 14 системный масштаб
+ * линеен, и «76 dp × 1.3» — правда; с Android 14 крупные кегли растут заметно медленнее
+ * мелких, `sp → dp` проходит через `FontScaleConverter`, и пропорцией это быть перестаёт.
+ * Приложение живёт на обеих сторонах границы, поэтому число, верное на одной стороне,
+ * ложно на другой, — а замер верен на обеих и переживёт следующее изменение кривой.
+ */
+data class PinnedSlot(val name: String, val slot: Dp, val measured: Dp) {
+
+    /** Строго больше: запас у всех трёх слотов ровно нулевой по построению (§7). */
+    val overflows: Boolean get() = measured > slot
+}
+
+/**
+ * Что сказать ведущему — или `null`, когда говорить нечего.
+ *
+ * Отказ называет замер, а не процент: процента больше нет, и назвать его нельзя — на разных
+ * Android он означает разное. Ведущему при этом нужен не замер, а знание, что ничего
+ * не срезано, поэтому числа стоят в скобках, а фраза остаётся про поведение.
+ */
+fun gameSlotRefusal(slots: List<PinnedSlot>): String? {
+    val over = slots.filter { it.overflows }
+    if (over.isEmpty()) return null
+    val listed = over.joinToString("; ") { slot ->
+        "${slot.name} просит ${slot.measured.value.roundToInt()} dp при слоте ${slot.slot.value.roundToInt()}"
+    }
+    return "При этом системном шрифте текст перестаёт помещаться в закреплённые слоты: $listed. " +
+        "Резать его молча приложение не станет."
+}
+
+/**
+ * Во сколько dp встанут [rows] строк стиля [style] при текущем системном масштабе.
+ *
+ * Меряется настоящим `TextMeasurer` — тем же движком, которым текст потом и рисуется.
+ * Любой пересчёт «кегль × масштаб × интерлиньяж» повторил бы здесь кривую, которую система
+ * вправе поменять в следующей версии, и разошёлся бы с ней молча.
+ *
+ * Меряется **образец, а не текст шага**: решение обязано зависеть от стиля и системного
+ * масштаба, но не от того, какое слово стоит на экране сейчас. Иначе отказ появлялся бы
+ * и исчезал посреди ночи — а §7 держится ровно на том, что шапка между шагами не меняется.
+ */
+fun measuredRowsHeight(
+    measurer: TextMeasurer,
+    density: Density,
+    style: TextStyle,
+    rows: Int,
+): Dp = with(density) {
+    measurer.measure(
+        text = List(rows.coerceAtLeast(1)) { SAMPLE_ROW }.joinToString("\n"),
+        style = style.pinnedToSlot(),
+        maxLines = rows.coerceAtLeast(1),
+        constraints = Constraints(),
+    ).size.height.toDp()
+}
+
+/** Образец строки: буква с выносным элементом вверх и вниз — строка полной высоты. */
+private const val SAMPLE_ROW = "Ару"
+
+/**
+ * Стиль закреплённого слота: интерлиньяж применяется **точно**, без добавочных полей шрифта
+ * сверху и снизу.
+ *
+ * Без этого одна строка `cue` (34 / 38) занимает 40 dp вместо 38: Golos Text просит под
+ * выносные элементы больше, чем задано интерлиньяжем, и Compose по умолчанию эту разницу
+ * оставляет. Слоты §7 посчитаны по интерлиньяжу — 76 = 38 × 2, — то есть **реплика
+ * не помещалась в свой слот уже при масштабе 1.0**, и `clipToBounds` срезал 4 dp молча.
+ *
+ * Применяется и к замеру, и к рисованию — одним и тем же значением: слот, померенный одним
+ * стилем и нарисованный другим, это два слота.
+ */
+fun TextStyle.pinnedToSlot(): TextStyle = copy(
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.Both,
+    ),
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+)
+
+/**
+ * Оболочка игрового экрана: [screen] — тот самый список, по которому переключатель работает.
+ *
+ * **Переключатель не поднимает порог — порога больше нет.** Он снимает системный масштаб
+ * с игровых экранов целиком, чтобы ведущий с масштабом 1.5 не терял раскладку там, где она
+ * выучена; всё остальное приложение масштабируется как обычно — настройки, клуб, архив
+ * и статистика читают текст, а не ведут партию.
  *
  * Подменяется `LocalDensity`, а не кегли: кеглей на игровых экранах два десятка, и вычесть
  * масштаб из каждого значит завести двадцать мест, где это можно забыть.
  */
 @Composable
-fun GameScreenScale(ignoreSystemFontScale: Boolean, content: @Composable () -> Unit) {
+fun GameScreenScale(screen: ScaledGameScreen, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    if (!ignoreSystemFontScale || density.fontScale == 1f) {
+    if (!LocalIgnoreGameFontScale.current || density.fontScale == 1f) {
         content()
         return
     }
@@ -99,7 +192,8 @@ fun ReasonNote(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Экран вместо экрана: игровой шаг, который не помещается при этом системном масштабе.
+ * Экран вместо экрана: игровой шаг, чей текст не встаёт в закреплённые слоты при этом
+ * системном масштабе.
  *
  * Отказ, а не срезанная строка, — и отказ с выходом: одна кнопка, снимающая масштабирование
  * с игровых экранов. Тупик, из которого ведущий уходит в системные настройки посреди партии,

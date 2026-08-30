@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.GameScreenScale
+import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
@@ -246,6 +248,9 @@ private fun SkipPicker(
     var chosen by remember { mutableStateOf(emptySet<SeatNo>()) }
     BackHandler { onCancel() }
 
+    // Отказ города — свой экран (11c) со своими закреплёнными слотами, а не часть 11.
+    // В списке §7 его не было, и переключатель до него не доходил.
+    GameScreenScale(ScaledGameScreen.CITY_SKIP) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -288,6 +293,7 @@ private fun SkipPicker(
             }
         }
     }
+    }
 }
 
 /**
@@ -308,6 +314,9 @@ private fun VoterPicker(
     var chosen by remember { mutableStateOf(ui.votersFor(candidate).toSet()) }
     BackHandler { onCancel() }
 
+    // Лист выбора голосующих — свой экран (11b) со своими закреплёнными слотами.
+    // Прошлый список экранов-исключений его не знал.
+    GameScreenScale(ScaledGameScreen.VOTER_PICKER) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -356,6 +365,7 @@ private fun VoterPicker(
                 Text("Готово · ${chosen.sumOf { ui.weights[it] ?: 1 }}")
             }
         }
+    }
     }
 }
 

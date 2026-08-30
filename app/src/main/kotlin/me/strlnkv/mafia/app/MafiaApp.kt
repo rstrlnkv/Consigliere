@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +32,10 @@ import me.strlnkv.mafia.app.archive.GameCard
 import me.strlnkv.mafia.app.archive.GameCardScreen
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
-import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.GameScreenScale
+import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
+import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.Shield
-import me.strlnkv.mafia.app.common.gameFontScaleRefusal
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
@@ -182,6 +183,10 @@ fun MafiaApp(data: MafiaData) {
         if (appState.leaving) activity?.finish()
     }
 
+    // Переключатель раздаётся деревом, а не параметром: 11b и 11c — всплывающие листы
+    // внутри голосования, и протаскивать флаг через два уровня частных composable значило бы
+    // завести два места, где его можно забыть (и где его уже забыли однажды).
+    CompositionLocalProvider(LocalIgnoreGameFontScale provides ignoreGameFontScale) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -200,12 +205,6 @@ fun MafiaApp(data: MafiaData) {
             val contentInsets = if (sheetOpen) Modifier else Modifier.safeDrawingPadding()
 
             Box(modifier = Modifier.fillMaxSize().then(contentInsets)) {
-                // Системный масштаб спрашивается здесь, снаружи `GameScreenScale`: внутри
-                // него он уже подменён на 1.0, и отказ никогда бы не сработал.
-                val scaleRefusal = gameFontScaleRefusal(
-                    systemFontScale = LocalDensity.current.fontScale,
-                    ignoringInGame = ignoreGameFontScale,
-                )
                 val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
 
                 when (appState.screen) {
@@ -410,7 +409,7 @@ fun MafiaApp(data: MafiaData) {
                     // и перечитывать библиотеку на этом шаге нечего.
                     val setupVm = checkNotNull(tableSetupViewModel)
 
-                    GameScreenScale(ignoreGameFontScale) {
+                    GameScreenScale(ScaledGameScreen.DEALING) {
                     DealScreen(
                         state = dealVm.state,
                         catalog = setupVm.catalog,
@@ -473,14 +472,6 @@ fun MafiaApp(data: MafiaData) {
                         // Голосование/День ещё не построены (Task 12/13) — восстановленная партия,
                         // остановленная там, показывает нейтральный экран по фазе, а не мастер.
                         PlaceholderScreen("Ночь", subtitle = s?.let { "фаза: ${it.state.value.phase}" })
-                    } else if (scaleRefusal != null && !boardOpen) {
-                        // Выше 130 % реплика в две строки перестаёт помещаться в свой слот.
-                        // Отказ словами и с выходом — лучше, чем срезанная строка (§7).
-                        GameFontScaleRefusal(
-                            title = "Мастер ночи не помещается",
-                            reason = scaleRefusal,
-                            onIgnoreScale = { turnOffGameFontScale() },
-                        )
                     } else if (boardOpen) {
                         NightBoard(
                             night = vm.night,
@@ -505,7 +496,7 @@ fun MafiaApp(data: MafiaData) {
                             },
                         )
                     } else {
-                        GameScreenScale(ignoreGameFontScale) {
+                        GameScreenScale(ScaledGameScreen.NIGHT_MASTER) {
                         NightScreen(
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
@@ -520,6 +511,9 @@ fun MafiaApp(data: MafiaData) {
                             onBack = vm::previous,
                             onOpenBoard = { boardOpen = true },
                             onRaiseShield = { appState = appState.shield(true) },
+                            // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
+                            // Выход из отказа один: снять масштабирование с игровых экранов.
+                            onIgnoreScale = { turnOffGameFontScale() },
                         )
                         }
                     }
@@ -572,7 +566,7 @@ fun MafiaApp(data: MafiaData) {
                         // начинается заново от нового, а не дочитывает круг по старому столу.
                         LaunchedEffect(gameState) { vm.syncToGame() }
 
-                        GameScreenScale(ignoreGameFontScale) {
+                        GameScreenScale(ScaledGameScreen.VOTE) {
                         VoteScreen(
                             day = vm.day,
                             ui = vm.ui,
@@ -630,6 +624,7 @@ fun MafiaApp(data: MafiaData) {
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
     }
 }
 

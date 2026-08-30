@@ -98,8 +98,34 @@ object NightRhythm {
         gapAroundGroup: Dp = GAP_AROUND_GROUP,
         cueSlot: Dp = CUE_SLOT,
         ribbon: Dp = RIBBON,
-    ): Dp = TOP_PAD + ribbon + gapAroundGroup + cueSlot + GAP_INSIDE_GROUP + ACTION_SLOT +
-        gapAroundGroup + QUESTION_SLOT + GAP_UNDER_GRID + CONTROLS + BOTTOM_PAD
+        actionSlot: Dp = ACTION_SLOT,
+        questionSlot: Dp = QUESTION_SLOT,
+    ): Dp = TOP_PAD + ribbon + gapAroundGroup + cueSlot + GAP_INSIDE_GROUP + actionSlot +
+        gapAroundGroup + questionSlot + GAP_UNDER_GRID + CONTROLS + BOTTOM_PAD
+
+    /**
+     * Померенная высота одной строки каждого закреплённого слота.
+     *
+     * **Слот вмещает столько, сколько намерено, а не сколько назначено в dp** (§7). Умолчания —
+     * нарисованные числа §7; на устройстве выходит другое: одна строка реплики в Golos Text
+     * при 34 sp занимает 40 dp, а не 38, потому что шрифту под выносные элементы нужно больше,
+     * чем задано интерлиньяжем. Прошлая редакция этого не видела — `clipToBounds` срезал
+     * разницу молча, и ровно про это написан весь раздел.
+     *
+     * Замер не отменяет ритм, а входит в него: слот растёт на замер, шапка становится выше,
+     * сетке остаётся меньше. Когда высоты уже не хватает — отказ словами.
+     */
+    data class SlotRows(
+        val cueRow: Dp = CUE_ROW,
+        val action: Dp = ACTION_SLOT,
+        val question: Dp = QUESTION_SLOT,
+    ) {
+        /** Слот никогда не меньше нарисованного: ритм задаёт пол, замер — рост. */
+        val cueTwoRows: Dp get() = maxOf(CUE_SLOT, cueRow * 2)
+        val cueOneRow: Dp get() = maxOf(CUE_ROW, cueRow)
+        val actionSlot: Dp get() = maxOf(ACTION_SLOT, action)
+        val questionSlot: Dp get() = maxOf(QUESTION_SLOT, question)
+    }
 
     /**
      * Сколько по вертикали занимает сетка на столе из [seats] мест при ширине экрана
@@ -242,6 +268,8 @@ object NightRhythm {
         val gapAroundGroup: Dp,
         val cueSlot: Dp,
         val ribbon: Dp,
+        val actionSlot: Dp,
+        val questionSlot: Dp,
         val showWakeVerb: Boolean,
         val ribbonSingleRow: Boolean,
         val fits: Boolean,
@@ -266,22 +294,31 @@ object NightRhythm {
         answerSlot: Boolean,
         longestColumn: Int,
         screenWidth: Dp = DRAWN_WIDTH,
+        rows: SlotRows = SlotRows(),
     ): NightFit {
         val fullRibbon = ribbonHeight(longestColumn)
+        val two = rows.cueTwoRows
+        val one = rows.cueOneRow
+        val act = rows.actionSlot
+        val ask = rows.questionSlot
         val ladder = listOf(
-            NightFit(GAP_AROUND_GROUP, CUE_SLOT, fullRibbon, showWakeVerb = true, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, CUE_SLOT, fullRibbon, showWakeVerb = true, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, CUE_ROW, fullRibbon, showWakeVerb = false, ribbonSingleRow = false, fits = true),
-            NightFit(TIGHT_GAP, CUE_ROW, RIBBON_SINGLE_ROW, showWakeVerb = false, ribbonSingleRow = true, fits = true),
+            NightFit(GAP_AROUND_GROUP, two, fullRibbon, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, two, fullRibbon, act, ask, showWakeVerb = true, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, one, fullRibbon, act, ask, showWakeVerb = false, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, one, RIBBON_SINGLE_ROW, act, ask, showWakeVerb = false, ribbonSingleRow = true, fits = true),
         )
 
         ladder.forEach { step ->
-            if (required(step.gapAroundGroup, step.cueSlot, step.ribbon, seats, answerSlot, screenWidth) <= available) {
-                return step
-            }
+            if (required(step, seats, answerSlot, screenWidth) <= available) return step
         }
         return ladder.last().copy(fits = false)
     }
+
+    /** Сколько просит этот шаг лестницы целиком — с померенными слотами, а не с назначенными. */
+    private fun required(fit: NightFit, seats: Int, answerSlot: Boolean, screenWidth: Dp): Dp =
+        headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot) +
+            gridHeight(seats, screenWidth) +
+            if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
 
     /** Ужатый зазор вокруг группы. Внутренний зазор 8 не трогается: он и есть группировка. */
     private val TIGHT_GAP = 20.dp
