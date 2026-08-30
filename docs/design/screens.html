@@ -249,8 +249,8 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   .rail{display:none;}
   header.top{padding-top:56px;}
   .actsec{padding-top:70px;}
-  .plate,.plate.wide{width:100%;max-width:360px;display:block;}
-  .phone{width:100%;max-width:360px;}
+  .plate,.plate.wide{width:auto;display:block;overflow-x:auto;}
+  .phone{width:360px;flex:0 0 360px;}
 }
 </style>
 
@@ -937,7 +937,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 06e Поздняя ночь — живых трое -->
-    <div class="plate" <div class="plate"id="late">
+    <div class="plate" id="late">
       <div class="phone">
         <div class="status"><span>23:14</span><span>Ночь 4</span></div>
         <div class="body">
@@ -975,7 +975,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     </div>
 
     <!-- 07 Ночь SOLO -->
-     id="solo">
+    <div class="plate" id="solo">
       <div class="phone">
         <div class="status"><span>22:09</span><span>Ночь 2</span></div>
         <div class="body">
@@ -1177,11 +1177,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
     <!-- 10 Разбор — одна смерть -->
     <div class="plate" id="razbor">
       <div class="phone">
-        <div class="status"><span>22:12</span><span>Утро 2</span></div>
+        <div class="status"><span>22:12</span><span>Ночь 2 · разбор</span></div>
         <div class="warnbar">Роли открыты</div>
         <div class="body" style="background:var(--raised);padding-top:0">
           <div style="height:20px"></div>
-          <div class="m-t" style="letter-spacing:.16em;text-transform:uppercase">Утро 2</div>
+          <div class="m-t" style="letter-spacing:.16em;text-transform:uppercase">Разбор ночи 2</div>
           <div style="height:8px"></div>
           <div class="headline">Погибла Лена</div>
           <div class="b-t" style="color:var(--dim);margin-top:8px">погибших <span class="mono">1</span> · живых <span class="mono">8</span></div>
@@ -1198,11 +1198,11 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="m-t" style="letter-spacing:.16em;text-transform:uppercase">Себе</div>
           <div style="overflow:hidden;position:relative;flex:1">
             <div style="height:10px"></div>
-            <div class="ent"><span class="ent-n">6</span><div><div class="ent-a">Лена <span class="r">· мирная</span></div><div class="ent-b">убита <b>мафией</b></div></div></div>
-            <div class="ent"><span class="ent-n">1</span><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <b>Глеба</b>, мафии нет</div></div></div>
+            <div class="ent"><div><div class="ent-a">Лена <span class="r">· мирная</span></div><div class="ent-b">выстрел: <b>Мафия</b></div></div></div>
+            <div class="ent"><div><div class="ent-a">Аня <span class="r">· шериф</span></div><div class="ent-b">проверила <b>Глеба</b>: мафии нет</div></div></div>
             <div class="aside"><div class="b-t">Глеб — крёстный. Шериф увидел не то, что есть, и не узнает.</div></div>
-            <div class="ent"><span class="ent-n">9</span><div><div class="ent-a">Ира <span class="r">· путана</span></div><div class="ent-b">сняла заявку <b>Олега</b></div></div></div>
-            <div class="ent mute"><span class="ent-n">—</span><div><div class="ent-a">Спасений нет</div><div class="ent-b">доктор изгнана городом днём</div></div></div>
+            <div class="ent"><div><div class="ent-a">Ира <span class="r">· путана</span></div><div class="ent-b">блокировала <b>Олега</b></div></div></div>
+            <div class="ent mute"><div><div class="ent-a">Спасений нет</div><div class="ent-b">доктор изгнана городом днём</div></div></div>
             <div class="scroll-hint" style="background:linear-gradient(to top,var(--raised),transparent)"></div>
           </div>
           <div style="padding:12px 0 20px;display:flex;flex-direction:column;gap:10px">
@@ -1378,6 +1378,26 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
     </div>
 
+    <div class="plate" id="podnyat">
+      <div class="phone">
+        <div class="status"><span>22:21</span><span>День 2</span></div>
+        <div class="body" style="background:var(--raised)">
+          <div style="height:22px"></div>
+          <div class="cueslot"><div class="cue-do">Поднимаем</div><div class="cue-who">Город</div></div>
+          <div class="subslot"><span class="act-l"><b>Шесть из восьми</b> <span>· больше половины</span></span></div>
+          <div class="qslot"><div class="q-t">Поднять город?</div></div>
+          <div class="spacer"></div>
+          <div style="display:flex;gap:12px;padding-bottom:20px">
+            <button class="b o" style="flex:1;height:96px;border-radius:48px;font-size:22px;padding:0">Нет</button>
+            <button class="b" style="flex:1;height:96px;border-radius:48px;font-size:22px;padding:0">Да</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">11d · Поднять город</div>
+        <div class="d"><b>Экран, который существовал в приложении и не был нарисован ни разу.</b> Нашла его ветка разработки, заводя лесенку кнопок: рост 96 стоял здесь числом ещё до неё, и оказалось, что <b>ступень L используется</b>, а §4 объявляла её незанятой. Я едва не оставил в спеке правило, отменённое кодом, — и не заметил бы, потому что макета, который бы с ним спорил, не было.<br><br><b>Две кнопки ростом 96 — единственное место, где L оправдана.</b> Вопрос закрытый, ответов два, и оба одинаково важны: у «Да» и «Нет» здесь равный вес, и уравнивает их не цвет, а рост. Залита одна — та, что отвечает на вопрос, с которым экран открывают; вторая контурная, но того же размера, потому что промахнуться по ней стоит партии.<br><br><b>Кегль 22 приходит вместе с ростом.</b> Лесенка держит высоту и кегль одной парой, и это ровно тот случай, ради которого она заводилась: 96 стояло числом, 22 не стояло нигде, и кнопка была ростом L с кеглем M.<br><br>Сетки здесь нет намеренно. Голосование уже назвало счёт в подписи, а вопрос «поднять ли» относится к столу целиком: показывать места значило бы предлагать выбрать кого-то, когда выбирать не из кого.</div>
+      </div>
+    </div>
     <!-- 12 Ширма -->
     <div class="plate" id="shirma">
       <div class="phone shield">
@@ -1470,7 +1490,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
       <div class="cap">
         <div class="t">14 · Архив партий</div>
-        <div class="d"><b>Партии сгруппированы по вечерам, а не свалены в один список.</b> Мафию играют вечерами по три-четыре партии подряд, и «31 партия» — не та единица, которой ведущий помнит свою историю. Заголовок вечера с числом партий — та самая иерархия, которой этому экрану не хватало: раньше он держался на двух кеглях и выглядел безлико именно поэтому.<br><br><b>Вторая строка называет причину, а не время</b> — по причине партию узнают через месяц. Но причина берётся <b>только из движка</b>: <code>EndingCause</code> знает ровно четыре исхода <code>WinChecker</code>, и словарь экрана состоит из четырёх фраз плюс одной для незакрытой партии.<br><br>| <code>PARITY</code> | «паритет на четвёртой ночи» |<br>| <code>TABLE_CLEARED</code> | «чёрных не осталось» |<br>| <code>LAST_NEUTRAL</code> | «остался последним» |<br>| <code>NO_ONE_ALIVE</code> | «живых не осталось» |<br>| нет <code>GameFinished</code> | «прервана на второй ночи» |<br><br>В первой версии я написал сюда «вычислили дона» и «город не поднял руки». Обе фразы <b>не выводятся из событий</b>: первая — пересказ голосования, вторая — исход дня, а не конец партии. Это тот же дефект, что печатать <code>Death.by</code>: приложение выдумало бы факт из того, что его не содержит. Ветка <code>archive</code> поймала это первой.<br><br>Незакрытая партия стоит в списке без знака победителя и без имени — именно ради неё архив и затевался: сегодня «Продолжить» показывает только самую свежую прерванную, и вторая делает первую недостижимой.<br><br>Фракционный знак победителя ведёт строку. <b>Это дневной экран, и цвет здесь ничего не стоит</b>: световой бюджет защищает ночь, а не архив. Три знака дают списку единственную опору для беглого взгляда: вечер, где три ромба подряд, виден не читая.</div>
+        <div class="d"><b>Партии сгруппированы по вечерам, а не свалены в один список.</b> Мафию играют вечерами по три-четыре партии подряд, и «31 партия» — не та единица, которой ведущий помнит свою историю. Заголовок вечера с числом партий — та самая иерархия, которой этому экрану не хватало: раньше он держался на двух кеглях и выглядел безлико именно поэтому.<br><br><b>Вторая строка называет причину, а не время</b> — по причине партию узнают через месяц. Но причина берётся <b>только из движка</b>: <code>EndingCause</code> знает ровно четыре исхода <code>WinChecker</code>, и словарь экрана состоит из четырёх фраз плюс одной для незакрытой партии.<br><br>| <code>PARITY</code> | «паритет на четвёртой ночи» |<br>| <code>TABLE_CLEARED</code> | «чёрных не осталось» |<br>| <code>LAST_NEUTRAL</code> | «остался последним» |<br>| <code>NO_ONE_ALIVE</code> | «живых не осталось» |<br>| нет <code>GameFinished</code> | «прервана на второй ночи» |<br><br>В первой версии я написал сюда «вычислили дона» и «город не поднял руки». Обе фразы <b>не выводятся из событий</b>: первая — пересказ голосования, вторая — исход дня, а не конец партии. Это тот же дефект, что печатать <code>Death.by</code>: приложение выдумало бы факт из того, что его не содержит. Ветка <code>archive</code> поймала это первой.<br><br>Незакрытая партия стоит в списке без знака победителя и без имени. <b>Продолжают только последнюю незакрытую, и это решение, а не ограничение.</b> Новая партия за столом означает, что предыдущую бросили: она уходит в архив недоигранной и остаётся записью о вечере, а не отложенным ходом. «Продолжить» существует ради закрытого приложения и перерыва на перекур, а не ради возврата за позавчерашний стол — я предлагал обратное, и это было неверно. Попутно закрыта дыра: если самая свежая незакрытая <b>не читается</b>, очередь не переходит к предыдущей, иначе «последняя» тихо стала бы «последней из читаемых».<br><br>Фракционный знак победителя ведёт строку. <b>Это дневной экран, и цвет здесь ничего не стоит</b>: световой бюджет защищает ночь, а не архив. Три знака дают списку единственную опору для беглого взгляда: вечер, где три ромба подряд, виден не читая.</div>
       </div>
     </div>
 
