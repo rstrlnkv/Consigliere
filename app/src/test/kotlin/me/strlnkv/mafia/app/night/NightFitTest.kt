@@ -1,0 +1,126 @@
+package me.strlnkv.mafia.app.night
+
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * Стол на шестнадцать на шаге проверки не помещается ни на одном телефоне (§7а), и порядок,
+ * в котором раскладка ужимается, важнее самого сжатия: **один и тот же стол на одном и том же
+ * телефоне обязан выглядеть одинаково от партии к партии**, иначе выученная позиция места
+ * перестаёт быть выученной.
+ *
+ * Числа доступной высоты — из §7а: 360 × 800 даёт ~728 dp контента, 393 × 892 — ~820,
+ * 360 × 640 — всего ~568.
+ */
+class NightFitTest {
+
+    private fun fit(available: Int, seats: Int, answer: Boolean = false, longestColumn: Int = 2) =
+        NightRhythm.fit(available.dp, seats, answerSlot = answer, longestColumn = longestColumn)
+
+    @Test
+    fun `a table that fits is not compressed at all`() {
+        val fit = fit(available = 728, seats = 10)
+
+        assertEquals(28.dp, fit.gapAroundGroup)
+        assertTrue(fit.showWakeVerb)
+        assertFalse(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+    }
+
+    /** Первым платят зазором вокруг группы: 28 → 20, минус 16. Реплика и лента целы. */
+    @Test
+    fun `the gaps around the group are the first thing paid`() {
+        // 355 + 344 = 699 при обычном шаге на шестнадцати; ужать надо ровно на чуть-чуть.
+        val fit = fit(available = 690, seats = 16)
+
+        assertEquals(20.dp, fit.gapAroundGroup)
+        assertTrue(fit.showWakeVerb, "верхняя строка реплики дороже зазоров")
+        assertFalse(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+    }
+
+    /** Вторым — верхняя строка реплики: остаётся имя группы, минус 38. */
+    @Test
+    fun `the wake verb goes second, and the group name stays`() {
+        val fit = fit(available = 660, seats = 16)
+
+        assertEquals(20.dp, fit.gapAroundGroup)
+        assertFalse(fit.showWakeVerb)
+        assertFalse(fit.ribbonSingleRow, "лента дороже верхней строки реплики")
+        assertTrue(fit.fits)
+    }
+
+    /** Третьим — лента в одну строку, только текущая фаза. */
+    @Test
+    fun `the ribbon collapses last`() {
+        val fit = fit(available = 620, seats = 16)
+
+        assertTrue(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+    }
+
+    /**
+     * Ровно тот случай, ради которого раздел написан: шестнадцать на шаге проверки требуют
+     * 795 dp, а самый обычный телефон даёт 728. Все три ступени вместе снимают 83 — влезает.
+     */
+    @Test
+    fun `sixteen players on a check step fit an ordinary phone only after all three steps`() {
+        assertEquals(795.dp, NightRhythm.required(seats = 16, answerSlot = true))
+
+        val fit = fit(available = 728, seats = 16, answer = true)
+
+        assertEquals(20.dp, fit.gapAroundGroup)
+        assertFalse(fit.showWakeVerb)
+        assertTrue(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+    }
+
+    /** На большом экране тот же стол не ужимается ничем. */
+    @Test
+    fun `the same table on a taller phone keeps everything`() {
+        val fit = fit(available = 820, seats = 16, answer = true)
+
+        assertEquals(28.dp, fit.gapAroundGroup)
+        assertTrue(fit.showWakeVerb)
+        assertFalse(fit.ribbonSingleRow)
+        assertTrue(fit.fits)
+    }
+
+    /**
+     * 360 × 640 не спасают и все три ступени. Молча резать не разрешается нигде — раскладка
+     * говорит `fits = false`, и экран обязан сказать об этом словами.
+     */
+    @Test
+    fun `a short phone runs out of steps, and says so instead of cutting`() {
+        val fit = fit(available = 568, seats = 16, answer = true)
+
+        assertFalse(fit.fits)
+        assertEquals(20.dp, fit.gapAroundGroup, "ужато всё, что можно ужать")
+        assertFalse(fit.showWakeVerb)
+        assertTrue(fit.ribbonSingleRow)
+    }
+
+    /**
+     * Порядок фиксирован намеренно: раскладка обязана зависеть только от стола и экрана,
+     * а не от того, какой шаг сейчас открыт. Иначе шапка перестраивалась бы посреди ночи.
+     */
+    @Test
+    fun `the ladder is decided by the table and the screen, never by luck`() {
+        repeat(3) {
+            assertEquals(fit(available = 728, seats = 16, answer = true), fit(available = 728, seats = 16, answer = true))
+        }
+    }
+
+    /** Длинная колонка ленты платит той же лестницей, а не отдельным правилом. */
+    @Test
+    fun `a long phase column is paid for by the same ladder`() {
+        val short = fit(available = 700, seats = 16, longestColumn = 2)
+        val long = fit(available = 700, seats = 16, longestColumn = 5)
+
+        assertTrue(short.showWakeVerb)
+        assertFalse(long.showWakeVerb, "лента выросла на 54 — платить пришлось дальше по лестнице")
+    }
+}

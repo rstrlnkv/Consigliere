@@ -119,4 +119,79 @@ object NightRhythm {
         val rows = (seats + columns - 1) / columns
         return tileHeight * rows + TILE_GAP * (rows - 1)
     }
+
+    /** Лента, ужатая до одной строки: только текущая фаза и роль в ней. */
+    val RIBBON_SINGLE_ROW = 36.dp
+
+    /**
+     * Строка «стол не помещается» — две строки `note` по 21. Слот появляется только когда
+     * сжимать больше нечего, и стоит на всех шагах разом: своя высота, а не всплывающая.
+     */
+    val NOTICE_SLOT = 42.dp
+
+    /**
+     * Меньше одного ряда плиток сетку не ужимают. Ниже этого места на экране не остаётся
+     * вовсе, и честнее показать один ряд с прокруткой, чем полосу в четыре пикселя.
+     */
+    val MIN_GRID = 88.dp
+
+    /**
+     * Сколько экрану нужно по вертикали при полном ритме. 16 мест на шаге проверки — 795 dp,
+     * и это не край, а стол, который приложение обещает вести.
+     */
+    fun required(seats: Int, answerSlot: Boolean, longestColumn: Int = 2): Dp =
+        required(GAP_AROUND_GROUP, CUE_SLOT, ribbonHeight(longestColumn), seats, answerSlot)
+
+    private fun required(gap: Dp, cue: Dp, ribbon: Dp, seats: Int, answerSlot: Boolean): Dp =
+        headerAndControls(gap, cue, ribbon) +
+            gridHeight(seats) +
+            if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
+
+    /**
+     * Раскладка, ужатая ровно настолько, насколько не хватило высоты.
+     *
+     * [fits] `false` значит, что не хватило и после третьей ступени. Экран тогда **говорит
+     * об этом**, а не режет: молча резать не разрешается нигде.
+     */
+    data class NightFit(
+        val gapAroundGroup: Dp,
+        val cueSlot: Dp,
+        val ribbon: Dp,
+        val showWakeVerb: Boolean,
+        val ribbonSingleRow: Boolean,
+        val fits: Boolean,
+    )
+
+    /**
+     * Ужимать — **в фиксированном порядке**, шаг за шагом, до первого попадания:
+     *
+     * 1. зазоры вокруг группы 28 → 20, минус 16;
+     * 2. верхняя строка реплики скрывается, остаётся имя группы, минус 38;
+     * 3. лента фаз в одну строку, только текущая фаза, минус 29.
+     *
+     * Порядок фиксирован намеренно: **один и тот же стол на одном и том же телефоне обязан
+     * выглядеть одинаково от партии к партии**, иначе выученная позиция места перестаёт быть
+     * выученной. Поэтому решение принимается по столу и экрану — и никогда по тому, какой шаг
+     * сейчас открыт: [answerSlot] считается по тому, бывают ли в этой ночи шаги проверки,
+     * а не по тому, идёт ли проверка сейчас.
+     */
+    fun fit(available: Dp, seats: Int, answerSlot: Boolean, longestColumn: Int): NightFit {
+        val fullRibbon = ribbonHeight(longestColumn)
+        val ladder = listOf(
+            NightFit(GAP_AROUND_GROUP, CUE_SLOT, fullRibbon, showWakeVerb = true, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, CUE_SLOT, fullRibbon, showWakeVerb = true, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, CUE_ROW, fullRibbon, showWakeVerb = false, ribbonSingleRow = false, fits = true),
+            NightFit(TIGHT_GAP, CUE_ROW, RIBBON_SINGLE_ROW, showWakeVerb = false, ribbonSingleRow = true, fits = true),
+        )
+
+        ladder.forEach { step ->
+            if (required(step.gapAroundGroup, step.cueSlot, step.ribbon, seats, answerSlot) <= available) {
+                return step
+            }
+        }
+        return ladder.last().copy(fits = false)
+    }
+
+    /** Ужатый зазор вокруг группы. Внутренний зазор 8 не трогается: он и есть группировка. */
+    private val TIGHT_GAP = 20.dp
 }

@@ -134,6 +134,16 @@ class NightViewModel(private val session: GameSession) {
             return "остались шаги: " + names.joinToString(", ")
         }
 
+    /**
+     * Бывают ли этой ночью шаги проверки. Раскладка обязана знать это **до** того, как шаг
+     * проверки придёт: слот ответа занимает 96 dp, и решать по текущему шагу значило бы
+     * перестраивать шапку посреди ночи, то есть двигать сетку (спека §7а).
+     */
+    val hasCheckStep: Boolean
+        get() = steps.any { step ->
+            catalog.role(step.roleId).abilities[step.abilityIndex].action == ActionKind.CHECK
+        }
+
     /** Можно ли шагнуть назад — со самого первого носителя самого первого шага некуда. */
     val canGoBack: Boolean get() = draft.index > 0 || actorIndex > 0
 

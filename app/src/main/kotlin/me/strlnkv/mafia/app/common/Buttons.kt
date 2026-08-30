@@ -6,7 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -114,6 +114,7 @@ fun MafiaButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: MafiaButtonSize = MafiaButtonSize.M,
+    maxLines: Int = 1,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -133,13 +134,15 @@ fun MafiaButton(
         ),
         contentPadding = PaddingValues(horizontal = size.padding),
         modifier = modifier
-            .height(size.height)
+            // Высота — минимум, а не жёсткая: при крупном системном шрифте кнопка,
+            // обрезающая собственную подпись, была бы дефектом, а не аккуратностью.
+            .heightIn(min = size.height)
             .then(
                 if (enabled) Modifier else Modifier.border(1.dp, colors.hairline, RoundedCornerShape(radius)),
             )
             .clip(RoundedCornerShape(radius)),
     ) {
-        Text(text = text, style = buttonTextStyle(size, FontWeight.SemiBold), maxLines = 1)
+        Text(text = text, style = buttonTextStyle(size, FontWeight.SemiBold), maxLines = maxLines)
     }
 }
 
@@ -151,6 +154,7 @@ fun MafiaOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: MafiaButtonSize = MafiaButtonSize.M,
+    maxLines: Int = 1,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -168,10 +172,10 @@ fun MafiaOutlinedButton(
         ),
         contentPadding = PaddingValues(horizontal = size.padding),
         modifier = modifier
-            .height(size.height)
+            .heightIn(min = size.height)
             .border(1.dp, if (enabled) colors.border else colors.hairline, RoundedCornerShape(radius))
             .clip(RoundedCornerShape(radius)),
     ) {
-        Text(text = text, style = buttonTextStyle(size, FontWeight.Medium), maxLines = 1)
+        Text(text = text, style = buttonTextStyle(size, FontWeight.Medium), maxLines = maxLines)
     }
 }

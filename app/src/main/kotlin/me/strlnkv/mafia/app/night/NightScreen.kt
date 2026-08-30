@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.em
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.factionColor
@@ -65,6 +67,7 @@ import me.strlnkv.mafia.engine.SeatNo
 fun NightScreen(
     prompt: NightPrompt,
     wakeStack: List<WakeItem>,
+    hasCheckStep: Boolean,
     players: List<PlayerState>,
     catalog: RoleCatalog,
     onChoose: (SeatNo) -> Unit,
@@ -75,28 +78,74 @@ fun NightScreen(
 ) {
     val copy = nightCopy(prompt, catalog)
     val columns = phaseColumns(wakeStack)
-    val ribbon = NightRhythm.ribbonHeight(columns.maxOfOrNull { it.items.size } ?: 0)
+    val longestColumn = columns.maxOfOrNull { it.items.size } ?: 0
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Header(columns = columns, ribbon = ribbon, copy = copy, onRaiseShield = onRaiseShield)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас открыт:
+        // `hasCheckStep` спрашивает, бывают ли в этой ночи проверки, а не идёт ли проверка
+        // сейчас. Иначе шапка перестраивалась бы посреди ночи, а вместе с ней ехала сетка.
+        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn)
 
-        if (copy.answerSlot && prompt is NightPrompt.Individual) {
-            AnswerSlot(prompt = prompt, catalog = catalog)
-            Spacer(Modifier.height(NightRhythm.GAP_UNDER_ANSWER))
+        // Слот ответа держится на всех шагах, когда высоты не хватило: воздуха, который
+        // поглотил бы его появление, там уже нет, и без брони сетка прыгала бы на проверке.
+        val showAnswer = copy.answerSlot && prompt is NightPrompt.Individual
+        val reserveAnswer = showAnswer || (!fit.fits && hasCheckStep)
+        val answerSpace = if (reserveAnswer) NightRhythm.ANSWER_SLOT + NightRhythm.GAP_UNDER_ANSWER else 0.dp
+        val noticeSpace = if (fit.fits) 0.dp else NightRhythm.NOTICE_SLOT + NightRhythm.GAP_INSIDE_GROUP
+
+        // Сетка занимает то, что осталось, но не больше своего полного роста. Прокручивается
+        // она сама: рамка сетки остаётся на месте, едет только её содержимое — поэтому
+        // и на коротком экране сетка стоит там же все шесть шагов ночи.
+        val gridSpace = maxHeight -
+            NightRhythm.headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon) -
+            answerSpace - noticeSpace
+        val gridHeight = NightRhythm.gridHeight(players.size)
+            .coerceAtMost(gridSpace.coerceAtLeast(NightRhythm.MIN_GRID))
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            Header(
+                columns = columns,
+                fit = fit,
+                copy = copy,
+                onRaiseShield = onRaiseShield,
+                modifier = Modifier.weight(1f),
+            )
+
+            if (!fit.fits) {
+                // Короче двух строк `note` на 360 dp: слот 42 dp, и строка, объясняющая, что
+                // ничего не срезано, обрезанной быть не может.
+                ReasonNote(
+                    text = "Стол не помещается целиком. Ничего не срезано — сетка прокручивается.",
+                    modifier = Modifier
+                        .padding(horizontal = NightRhythm.SIDE_PAD)
+                        .height(NightRhythm.NOTICE_SLOT)
+                        .clipToBounds(),
+                )
+                Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
+            }
+
+            if (reserveAnswer) {
+                if (showAnswer) {
+                    AnswerSlot(prompt = prompt as NightPrompt.Individual, catalog = catalog)
+                } else {
+                    Spacer(Modifier.height(NightRhythm.ANSWER_SLOT))
+                }
+                Spacer(Modifier.height(NightRhythm.GAP_UNDER_ANSWER))
+            }
+
+            SeatGrid(
+                tiles = tilesFor(prompt, players, catalog, LocalMafiaColors.current),
+                onTap = onChoose,
+                modifier = Modifier
+                    .padding(horizontal = NightRhythm.SIDE_PAD)
+                    .fillMaxWidth()
+                    .height(gridHeight),
+            )
+
+            Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
+            Controls(hasStep = prompt !is NightPrompt.None, onOpenBoard = onOpenBoard, onNext = onNext)
+            Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
         }
-
-        SeatGrid(
-            tiles = tilesFor(prompt, players, catalog, LocalMafiaColors.current),
-            onTap = onChoose,
-            modifier = Modifier
-                .padding(horizontal = NightRhythm.SIDE_PAD)
-                .fillMaxWidth()
-                .height(NightRhythm.gridHeight(players.size)),
-        )
-
-        Spacer(Modifier.height(NightRhythm.GAP_UNDER_GRID))
-        Controls(hasStep = prompt !is NightPrompt.None, onOpenBoard = onOpenBoard, onNext = onNext)
-        Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
     }
 }
 
@@ -111,16 +160,16 @@ fun NightScreen(
  * вертикальное смахивание по плиткам означало бы «выбрал не то место», а это дороже.
  */
 @Composable
-private fun ColumnScope.Header(
+private fun Header(
     columns: List<PhaseColumn>,
-    ribbon: Dp,
+    fit: NightRhythm.NightFit,
     copy: NightCopy,
     onRaiseShield: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .weight(1f)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, dragAmount -> if (dragAmount > 0f) onRaiseShield() }
             },
@@ -129,11 +178,11 @@ private fun ColumnScope.Header(
 
         PhaseRibbon(
             columns = columns,
-            singleRow = false,
-            modifier = Modifier.fillMaxWidth().height(ribbon),
+            singleRow = fit.ribbonSingleRow,
+            modifier = Modifier.fillMaxWidth().height(fit.ribbon),
         )
 
-        Spacer(Modifier.height(NightRhythm.GAP_AROUND_GROUP))
+        Spacer(Modifier.height(fit.gapAroundGroup))
 
         // Кроссфейд — только по тексту реплики: слоты под ним неподвижны, и переезжать
         // нечему. Ключ — вся реплика целиком, иначе «Просыпается» мигало бы на каждом шаге.
@@ -144,13 +193,13 @@ private fun ColumnScope.Header(
             modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
         ) { shown ->
             Column {
-                CueSlot(shown)
+                CueSlot(shown, slot = fit.cueSlot, showWakeVerb = fit.showWakeVerb)
                 Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
                 ActionSlot(shown)
             }
         }
 
-        Spacer(Modifier.height(NightRhythm.GAP_AROUND_GROUP))
+        Spacer(Modifier.height(fit.gapAroundGroup))
         QuestionSlot(copy)
         Spacer(Modifier.weight(1f))
     }
@@ -164,12 +213,15 @@ private fun ColumnScope.Header(
  * длинное слово реплики («Просыпается», 227 dp при доступных 312) переносов не даёт.
  */
 @Composable
-private fun CueSlot(copy: NightCopy) {
+private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
     val colors = LocalMafiaColors.current
-    Column(modifier = Modifier.fillMaxWidth().height(NightRhythm.CUE_SLOT).clipToBounds()) {
-        if (copy.wakeVerb != null) {
+    // Второй ступенью сжатия уходит именно глагол, а не имя: имя группы — то, ради чего
+    // ведущий поднимает глаза, а «Просыпается» он и так произносит наизусть (§7а).
+    val verb = copy.wakeVerb.takeIf { showWakeVerb }
+    Column(modifier = Modifier.fillMaxWidth().height(slot).clipToBounds()) {
+        if (verb != null) {
             Text(
-                text = copy.wakeVerb,
+                text = verb,
                 style = MafiaType.cue.copy(fontWeight = FontWeight.Normal),
                 color = colors.textDim,
                 maxLines = 1,
@@ -179,7 +231,7 @@ private fun CueSlot(copy: NightCopy) {
             text = copy.who,
             style = MafiaType.cue,
             color = colors.text,
-            maxLines = if (copy.wakeVerb == null) 2 else 1,
+            maxLines = if (verb == null) 1 else 1,
         )
     }
 }
