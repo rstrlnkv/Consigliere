@@ -1,0 +1,239 @@
+package me.strlnkv.mafia.app.night
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.roles.priorityOf
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.GameState
+import me.strlnkv.mafia.engine.NightPlanner
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+
+/**
+ * Доска — конвейер, а не список мест (§8), и весь этот файл про одно: **порядок стадий
+ * принадлежит движку.** Экран, разошедшийся с `NightResolver`, объясняет ведущему одну
+ * ночь, пока движок сводит другую, — и заметить это можно только за столом, когда исход
+ * уже объявлен вслух.
+ */
+class NightPipelineTest {
+
+    private val catalog = RoleCatalog.builtIn()
+
+    /** Стол, где на каждой стадии кто-то стоит: путана, мафия, шериф, доктор. */
+    private val fullTable = listOf(
+        PlayerState(SeatNo(1), "Ира", roleId = BuiltInRoles.COURTESAN),
+        PlayerState(SeatNo(2), "Кирилл", roleId = BuiltInRoles.MAFIA),
+        PlayerState(SeatNo(3), "Аня", roleId = BuiltInRoles.SHERIFF),
+        PlayerState(SeatNo(4), "Даша", roleId = BuiltInRoles.DOCTOR),
+        PlayerState(SeatNo(5), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+    )
+
+    private fun namesOf(players: List<PlayerState>) =
+        SeatNames.of(players.map { Seat(it.seat, it.name) })
+
+    private fun stagesOf(
+        players: List<PlayerState>,
+        draftOf: (NightDraft) -> NightDraft = { it },
+    ): List<BoardStage> {
+        val state = GameState(
+            config = TableConfig(players.mapNotNull { it.roleId }.groupingBy { it }.eachCount()),
+            players = players,
+            phase = Phase.Night(2),
+        )
+        val steps = NightPlanner.plan(state, catalog)
+        return boardStages(players, steps, draftOf(NightDraft(steps)), catalog, namesOf(players))
+    }
+
+    // ── Порядок ──────────────────────────────────────────────────────────────────
+
+    /**
+     * **Порядок стадий сверяется с движком, а не с макетом.** `NightResolver` помечает свои
+     * стадии числами прямо в коде — «10 — блокировка», «20 — проверки», «30 — защита»,
+     * «40 — атаки», — и порядок этих пометок в файле и есть порядок конвейера: сам резолвер
+     * пишет, что приоритеты у него описательные, а очерёдность задана порядком кода.
+     *
+     * Поэтому тест читает исходник движка. Сравнивать экран с константами `Priority` было бы
+     * сравнением двух описаний друг с другом, а разъехаться могут именно они с кодом.
+     */
+    @Test
+    fun `порядок стадий доски — тот же, что в NightResolver`() {
+        val text = resolverSource().readText()
+        val inCode = Regex("""^\s*// (\d+) — """, RegexOption.MULTILINE)
+            .findAll(text)
+            .map { it.groupValues[1].toInt() }
+            .toList()
+
+        assertEquals(
+            listOf(10, 20, 30, 40),
+            inCode,
+            "стадии в NightResolver.kt переставлены или перестали быть подписанными — " +
+                "доска показывает конвейер по этим пометкам",
+        )
+        assertEquals(
+            inCode,
+            PIPELINE.map(::priorityOf),
+            "конвейер доски разошёлся с порядком стадий движка",
+        )
+    }
+
+    /** Четыре стадии стоят всегда, и стоят в этом порядке — даже когда занять их некем. */
+    @Test
+    fun `стадии стоят все четыре, даже на пустом столе`() {
+        val bare = listOf(
+            PlayerState(SeatNo(1), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+            PlayerState(SeatNo(2), "Лена", roleId = BuiltInRoles.CIVILIAN),
+        )
+
+        assertEquals(
+            listOf("Блокировки", "Проверки", "Защита ночью", "Выстрелы"),
+            stagesOf(bare).map { it.title },
+        )
+    }
+
+    // ── Пустая стадия говорит, почему она пуста ──────────────────────────────────
+
+    /**
+     * Мокап называет это одной строкой: «Защищать некому». Отсутствие заявки — тоже
+     * сведение (§8), и если стадия просто исчезнет, ведущий будет гадать, не забыл ли он шаг.
+     */
+    @Test
+    fun `стадия без носителей называет причину и место, которого не хватает`() {
+        val doctorGone = fullTable.map { if (it.seat == SeatNo(4)) it.copy(alive = false) else it }
+        val protect = stagesOf(doctorGone).single { it.action == ActionKind.PROTECT_NIGHT }
+
+        assertTrue(protect.claims.isEmpty())
+        assertEquals("Защищать некому", protect.emptyReason)
+        // Род игрока доске неизвестен, и «мёртв» тут соврал бы на первом женском имени.
+        assertEquals(listOf("4 · Доктор · вне игры"), protect.emptyDetails)
+    }
+
+    /** Потраченная разовая способность — не «некому», а «нечем», и это разные строки. */
+    @Test
+    fun `потраченная разовая способность названа потраченной, а не выбывшей`() {
+        val withSeer = fullTable + PlayerState(
+            SeatNo(6),
+            "Настя",
+            roleId = BuiltInRoles.SEER,
+            usedAbilities = setOf(0),
+        )
+        val checks = stagesOf(withSeer).single { it.action == ActionKind.CHECK }
+
+        // Шериф на столе есть, поэтому стадия не пуста — но заявок в ней нет.
+        assertEquals("Шаг ещё не прошли", checks.emptyReason)
+
+        val onlySeer = listOf(
+            PlayerState(SeatNo(1), "Настя", roleId = BuiltInRoles.SEER, usedAbilities = setOf(0)),
+            PlayerState(SeatNo(2), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+        )
+        val alone = stagesOf(onlySeer).single { it.action == ActionKind.CHECK }
+
+        assertEquals("Проверять некому", alone.emptyReason)
+        assertEquals(listOf("1 · Ясновидящий · способность потрачена"), alone.emptyDetails)
+    }
+
+    /**
+     * Непройденный шаг и пройденный без заявки — разные вещи, и путать их нельзя: первое
+     * значит «ещё спросим», второе — «спросили и ничего не выбрали». Доску открывают
+     * посреди ночи, и она обязана отвечать по состоянию мастера, а не по итогу.
+     */
+    @Test
+    fun `шаг непройденный и шаг пройденный без заявки различаются словами`() {
+        val ahead = stagesOf(fullTable).single { it.action == ActionKind.BLOCK }
+        assertEquals("Шаг ещё не прошли", ahead.emptyReason)
+
+        // Мастер прошёл все шаги, не выбрав ничего: это законный отказ от хода, а не сбой.
+        val passed = stagesOf(fullTable) { draft ->
+            generateSequence(draft) { it.next() }.first { it.finished }
+        }
+        assertTrue(passed.all { it.emptyReason == "Шаг прошли, заявки нет" }, passed.toString())
+    }
+
+    // ── Заявки ───────────────────────────────────────────────────────────────────
+
+    /** Заполненная стадия причину не пишет вовсе: у неё есть что показать. */
+    @Test
+    fun `стадия с заявкой причины не пишет и точку заливает`() {
+        val stages = stagesOf(fullTable) { draft ->
+            val shot = draft.steps.single { it.roleId == BuiltInRoles.MAFIA }
+            draft.choose(shot, SeatNo(2), target = SeatNo(5))
+        }
+        val attack = stages.single { it.action == ActionKind.ATTACK }
+
+        assertEquals(listOf("Мафия стреляет в Глеба"), attack.claims.map { it.text })
+        assertNull(attack.emptyReason)
+        assertTrue(attack.filled, "на стадии есть заявка — точка спины обязана быть залитой")
+        // Место коллективной заявки не называется: стреляет фракция, а не игрок (§8).
+        assertNull(attack.claims.single().actorSeat)
+    }
+
+    /**
+     * **Красотка стоит на двух стадиях одним ходом.** Одна заявка, два следствия: блок
+     * на 10 и защита на 30. Показать её только под блоком значило бы написать «защищать
+     * некому» ровно в ту ночь, когда защита была.
+     */
+    @Test
+    fun `красотка стоит и в блоке, и в защите — одной строкой в каждой`() {
+        val players = listOf(
+            PlayerState(SeatNo(1), "Катя", roleId = BuiltInRoles.BEAUTY),
+            PlayerState(SeatNo(2), "Кирилл", roleId = BuiltInRoles.MAFIA),
+            PlayerState(SeatNo(3), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+        )
+        val stages = stagesOf(players) { draft ->
+            val step = draft.steps.single { it.roleId == BuiltInRoles.BEAUTY }
+            draft.choose(step, SeatNo(1), target = SeatNo(3))
+        }
+
+        val line = "Красотка блокирует и защищает Глеба"
+        assertEquals(listOf(line), stages.single { it.action == ActionKind.BLOCK }.claims.map { it.text })
+        assertEquals(listOf(line), stages.single { it.action == ActionKind.PROTECT_NIGHT }.claims.map { it.text })
+    }
+
+    // ── Защита от изгнания ───────────────────────────────────────────────────────
+
+    /**
+     * `PROTECT_VOTE` в ночном конвейере не участвует — заявку читает голосование назавтра.
+     * Постоянной стадии у неё поэтому нет: она обещала бы ступень, которой в ночи не
+     * существует. Но и потерять заявку нельзя — ведущий её ввёл.
+     */
+    @Test
+    fun `защита от изгнания появляется только вместе со своим шагом`() {
+        assertTrue(stagesOf(fullTable).none { it.action == ActionKind.PROTECT_VOTE })
+
+        val withLawyer = fullTable + PlayerState(SeatNo(6), "Марк", roleId = BuiltInRoles.LAWYER)
+        val stages = stagesOf(withLawyer) { draft ->
+            val step = draft.steps.single { it.roleId == BuiltInRoles.LAWYER }
+            draft.choose(step, SeatNo(6), target = SeatNo(2))
+        }
+
+        assertEquals(
+            listOf("Блокировки", "Проверки", "Защита ночью", "Выстрелы", "Защита от изгнания"),
+            stages.map { it.title },
+            "стадия вне конвейера обязана стоять после него, а не среди его ступеней",
+        )
+        assertEquals(
+            listOf("Адвокат прикрывает Кирилла"),
+            stages.last().claims.map { it.text },
+        )
+    }
+
+    private fun resolverSource(): File {
+        var dir: File? = File(".").absoluteFile
+        while (dir != null && !File(dir, RESOLVER).isFile) dir = dir.parentFile
+        val file = File(dir ?: File("."), RESOLVER)
+        assertTrue(file.isFile, "не найден $RESOLVER — тест смотрит в пустоту")
+        return file
+    }
+
+    private companion object {
+        const val RESOLVER = "engine/src/main/kotlin/me/strlnkv/mafia/engine/NightResolver.kt"
+    }
+}
