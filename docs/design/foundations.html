@@ -72,8 +72,8 @@ body{
 .cue{
   display:block;
   text-decoration:none;
-  color:var(--dim);
-  opacity:.42;
+  color:var(--inert);
+  opacity:1;
   font-size:12px;
   font-weight:500;
   letter-spacing:.02em;
@@ -482,17 +482,19 @@ ul.plain li::marker{color:var(--inert);}
 <!-- 04 ───────────────────────────────────────────────── -->
 <section id="shrift">
   <div class="sec-head"><span class="sec-num">04</span><h2>Шрифт</h2></div>
-  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Десять ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
+  <p class="lede">Golos Text для языка, IBM Plex Mono для цифр. Одиннадцать ступеней, из них две почти одинаковые — шкала шире означает больше решений на каждый экран.</p>
 
   <div class="spec"><div class="tag"><b>cue</b>34 / 38<br>Golos 600</div><div class="t-cue">Чёрные стреляют</div></div>
   <div class="spec"><div class="tag"><b>result</b>44 / 46<br>Golos 600</div><div class="t-result">Погибла Лена</div></div>
-  <div class="spec"><div class="tag"><b>seatNumber</b>28 / 28<br>Plex Mono 500</div><div class="t-seat">7</div></div>
-  <div class="spec"><div class="tag"><b>count</b>22 / 22<br>Plex Mono 500</div><div class="t-count">4</div></div>
+  <div class="spec"><div class="tag"><b>seatNumber</b>13 / 14<br>Plex Mono 500</div><div class="t-seat">7</div></div>
+  <div class="spec"><div class="tag"><b>reveal</b>26 / 30<br>Golos 600</div><div class="t-body" style="font-size:26px;line-height:30px;font-weight:600">Крёстный</div></div>
+    <div class="spec"><div class="tag"><b>count</b>26 / 26<br>Plex Mono 500</div><div class="t-count">4</div></div>
   <div class="spec"><div class="tag"><b>question</b>20 / 26<br>Golos 400</div><div class="t-question">Кого стреляют?</div></div>
   <div class="spec"><div class="tag"><b>body</b>17 / 24<br>Golos 400</div><div class="t-body">Ночью погиб Глеб. Доктор прикрыл Настю.</div></div>
-  <div class="spec"><div class="tag"><b>seatName</b>13 / 16<br>Golos 500</div><div class="t-seatname">Глеб</div></div>
+  <div class="spec"><div class="tag"><b>tileName</b>15 / 19<br>Golos 600</div><div class="t-seatname">Глеб</div></div>
   <div class="spec"><div class="tag"><b>label</b>13 / 16<br>Golos 500 · +2 %</div><div class="t-label">Доктор · место 3 · 1 из 2</div></div>
-  <div class="spec"><div class="tag"><b>micro</b>11 / 14<br>Golos 500</div><div class="t-micro">Ясновидящий</div></div>
+  <div class="spec"><div class="tag"><b>note</b>15 / 21<br>Golos 400</div><div class="t-body" style="font-size:15px;line-height:21px">Шериф проверил Глеба, мафии нет.</div></div>
+    <div class="spec"><div class="tag"><b>micro</b>11 / 14<br>Golos 500</div><div class="t-micro">Ясновидящий</div></div>
 
   <h3>Соответствие ролям M3 Expressive</h3>
   <div class="tw">
@@ -503,7 +505,7 @@ ul.plain li::marker{color:var(--inert);}
       <tr><td class="k">cue</td><td>headlineMediumEmphasized</td><td>34/38, вес 600</td></tr>
       <tr><td class="k">question</td><td>titleLarge</td><td>как есть</td></tr>
       <tr><td class="k">body</td><td>bodyLarge</td><td>17/24 вместо 16/24</td></tr>
-      <tr><td class="k">seatName</td><td>labelMedium</td><td>13/16 вместо 12/16</td></tr>
+      <tr><td class="k">tileName</td><td>labelLarge</td><td>15/19, вес 600</td></tr>
       <tr><td class="k">label</td><td>labelMediumEmphasized</td><td>трекинг +0.26 sp</td></tr>
       <tr><td class="k">micro</td><td>labelSmall</td><td>как есть</td></tr>
       <tr><td class="k">seatNumber, count</td><td>—</td><td>Своя пара. У M3 нет моноширинной роли</td></tr>
@@ -557,7 +559,7 @@ ul.plain li::marker{color:var(--inert);}
 
   <div class="callout">
     <div class="h">Морфинг формы заменяет ripple</div>
-    <p>Умолчание M3 — расходящаяся волна 200–300 мс, расцветающая под пальцем на такт позже нажатия. Ровно то периферийное движение, от которого поворачиваются десять голов. Морфинг круглого в квадратное меняет форму, а не количество света: площадь падает, яркость не растёт. <code>LocalIndication</code> заменяется глобально на морф плюс тактильный отклик.</p>
+    <p>Умолчание M3 — расходящаяся волна 200–300 мс, расцветающая под пальцем на такт позже нажатия. Ровно то периферийное движение, от которого поворачиваются десять голов. Морфинг круглого в квадратное меняет форму, а не количество света: площадь слегка растёт, но яркость не меняется. <code>LocalIndication</code> заменяется глобально на морф плюс тактильный отклик.</p>
   </div>
 
   <p><strong>Две вещи не морфят, и это принципиально.</strong> Плитка места, потому что §5 требует нулевого отклика на выбор, а морф это движение краёв. Карточка показа роли, потому что её нажимает игрок, и любая анимация там читается как задержка, за которую он успевает засомневаться, верно ли нажал.</p>
@@ -850,11 +852,11 @@ ul.plain li::marker{color:var(--inert);}
     <thead><tr><th>Момент</th><th>Спецификация</th></tr></thead>
     <tbody>
       <tr><td class="k">Выбор плитки</td><td><strong>0 мс.</strong> Мгновенная инверсия. Не 100 мс, не кроссфейд — тактильный отклик и пиксель одновременны</td></tr>
-      <tr><td class="k">Нажатие кнопки</td><td>Морфинг формы, <code>fastEffects</code> (~60 мс). Единственная замена ripple</td></tr>
-      <tr><td class="k">Переход шага</td><td><strong>120 мс кроссфейд только текста реплики.</strong> Сетка не двигается. Горизонтальный слайд мастера — умолчание Compose — в точности неверен: палец приходит раньше плитки</td></tr>
-      <tr><td class="k">Ширма</td><td><strong>0 мс вниз, 90 мс вверх.</strong> Вниз — аварийный контрол, кто-то идёт за спиной. В раскрытии срочности нет</td></tr>
+      <tr><td class="k">Нажатие кнопки</td><td>Морфинг формы, <code>fastEffects</code> (138 мс). Единственная замена ripple</td></tr>
+      <tr><td class="k">Переход шага</td><td><strong>кроссфейд <code>fastEffects</code> только текста реплики.</strong> Сетка не двигается. Горизонтальный слайд мастера — умолчание Compose — в точности неверен: палец приходит раньше плитки</td></tr>
+      <tr><td class="k">Ширма</td><td><strong>0 мс вниз, <code>fastEffects</code> вверх.</strong> Вниз — аварийный контрол, кто-то идёт за спиной. В раскрытии срочности нет</td></tr>
       <tr><td class="k">Показ роли</td><td><strong>0 мс туда, 0 мс обратно.</strong> Приёмка — запись 60 fps: ноль кадров между отпусканием и исчезновением</td></tr>
-      <tr><td class="k">Разбор ночи</td><td>Единственный экран с настоящим движением. Секции въезжают с шагом 40 мс, по 160 мс, прозрачность плюс подъём 2 dp, в порядке чтения. Это задаёт темп объявления вслух</td></tr>
+      <tr><td class="k">Разбор ночи</td><td>Единственный экран с настоящим движением. Секции въезжают с шагом 40 мс, по <code>defaultEffects</code>, прозрачность плюс подъём 2 dp, в порядке чтения. Это задаёт темп объявления вслух</td></tr>
       <tr><td class="k">Конец партии</td><td>Один показ победителя, <code>slowEffects</code>. Единственный момент, когда приложению позволено быть театральным — сейчас включат свет</td></tr>
     </tbody>
   </table>
