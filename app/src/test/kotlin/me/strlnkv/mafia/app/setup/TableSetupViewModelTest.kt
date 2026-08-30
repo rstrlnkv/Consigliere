@@ -135,6 +135,7 @@ class TableSetupViewModelTest {
         first.setFirstNightIsIntro(false)
         first.setFirstDayNoVote(true)
         first.setRaiseAllOnTie(false)
+        first.setSkipVoteOnMajority(true)
         first.rememberTable()
 
         val second = TableSetupViewModel.forNewTable(roles, settings)
@@ -145,6 +146,9 @@ class TableSetupViewModelTest {
         assertFalse(second.state.firstNightIsIntro)
         assertTrue(second.state.firstDayNoVote)
         assertFalse(second.state.raiseAllOnTie)
+        // Четвёртый переключатель стола забывался: он есть в состоянии экрана и уезжает
+        // в партию, но в сохранение не попал. Из четырёх запоминались три.
+        assertTrue(second.state.skipVoteOnMajority)
     }
 
     /**

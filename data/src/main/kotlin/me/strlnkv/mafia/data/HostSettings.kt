@@ -10,6 +10,7 @@ data class HostSettings(
     val firstNightIsIntro: Boolean = true,
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
+    val skipVoteOnMajority: Boolean = false,
     val keepScreenOn: Boolean = true,
     /**
      * Разрешает мастеру ночи, раздаче и голосованию игнорировать системный масштаб шрифта.

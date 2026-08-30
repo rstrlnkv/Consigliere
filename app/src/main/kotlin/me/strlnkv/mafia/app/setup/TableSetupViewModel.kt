@@ -114,6 +114,7 @@ class TableSetupViewModel(
                 firstNightIsIntro = state.firstNightIsIntro,
                 firstDayNoVote = state.firstDayNoVote,
                 raiseAllOnTie = state.raiseAllOnTie,
+                skipVoteOnMajority = state.skipVoteOnMajority,
                 lastRoster = state.roster,
             )
         }
@@ -156,6 +157,7 @@ class TableSetupViewModel(
             firstNightIsIntro = saved.firstNightIsIntro,
             firstDayNoVote = saved.firstDayNoVote,
             raiseAllOnTie = saved.raiseAllOnTie,
+            skipVoteOnMajority = saved.skipVoteOnMajority,
             errors = report.errors,
             warnings = report.warnings,
         )
