@@ -118,6 +118,36 @@ class RoleEditorViewModelTest {
         assertTrue(vm.state.custom.isEmpty())
     }
 
+    /**
+     * Копию заводят из открытой карточки роли, а не из строки списка, и копируется то, что
+     * на экране: ведущий правит форму, жмёт «Завести копию» и получает новую роль с этими
+     * правками. Оригинал на диске при этом не меняется — иначе «копия» тихо стала бы
+     * «сохранить и разветвить».
+     */
+    @Test
+    fun `a copy made from the open card carries the unsaved edits and leaves the original alone`() = runTest {
+        val vm = editor()
+        val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
+
+        vm.edit(sheriff)
+        vm.change(vm.draftNow().withName("Комиссар"))
+
+        // Ровно то, что делает экран: копия снимается с черновика, а не с сохранённой роли.
+        vm.duplicate(vm.draftNow().toRole())
+
+        assertEquals("Комиссар", vm.draftNow().name, "копия не унесла правку с экрана")
+        assertNull(vm.draftNow().editing, "копия обязана быть новой ролью, а не правкой старой")
+        assertTrue(vm.draftNow().id != "sheriff", "копия не может занять идентификатор оригинала")
+
+        assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
+        assertEquals("Комиссар", vm.state.custom.single().name)
+        assertEquals(
+            "Шериф",
+            vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name,
+            "оригинал переименовался вслед за копией",
+        )
+    }
+
     @Test
     fun `a built-in role can be copied, and the copy is editable`() = runTest {
         val vm = editor()

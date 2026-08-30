@@ -48,6 +48,7 @@ import me.strlnkv.mafia.app.night.NightSummaryScreen
 import me.strlnkv.mafia.app.night.NightViewModel
 import me.strlnkv.mafia.app.over.GameOverScreen
 import me.strlnkv.mafia.app.roles.RoleEditorScreen
+import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.settings.SettingsScreen
@@ -331,10 +332,6 @@ fun MafiaApp(data: MafiaData) {
                             roleEditorViewModel.edit(role)
                             appState = appState.go(Screen.RoleEditor)
                         },
-                        onDuplicate = { role ->
-                            roleEditorViewModel.duplicate(role)
-                            appState = appState.go(Screen.RoleEditor)
-                        },
                         onDelete = { role -> scope.launch { roleEditorViewModel.delete(role) } },
                         onRevert = { role -> scope.launch { roleEditorViewModel.revert(role) } },
                     )
@@ -362,6 +359,11 @@ fun MafiaApp(data: MafiaData) {
                             onCancel = {
                                 roleEditorViewModel.dismiss()
                                 appState = appState.back()
+                            },
+                            onDuplicate = if (roleCardCopyable(editing)) {
+                                { roleEditorViewModel.duplicate(editing.toRole()) }
+                            } else {
+                                null
                             },
                         )
                     }

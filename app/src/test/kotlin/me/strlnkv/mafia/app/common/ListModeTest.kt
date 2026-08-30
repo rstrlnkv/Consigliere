@@ -4,10 +4,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.club.clubRowSign
+import me.strlnkv.mafia.app.roles.RoleDraft
+import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.roles.roleRowSigns
 import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.engine.BuiltInRoles
 
 /**
  * Утверждение одно: **строка списка не носит управления, пока его не позвали.**
@@ -45,7 +49,40 @@ class ListModeTest {
     fun `«Править» достаёт управление в каждую строку`() {
         assertEquals(RowSign.REMOVE, clubRowSign(active, editing = true))
         assertEquals(RowSign.ADD, clubRowSign(retired, editing = true))
-        assertEquals(listOf(RowSign.ADD, RowSign.REMOVE), roleRowSigns(editing = true, deletable = true))
+        assertEquals(listOf(RowSign.REMOVE), roleRowSigns(editing = true, deletable = true))
+    }
+
+    /**
+     * Копия роли живёт в её карточке, а не в строке списка.
+     *
+     * «+» на строке говорит «прибавить строку в этот список», но в библиотеке ролей его
+     * читают и как «добавить роль за стол», а в правке он вырастает в колонку из двадцати
+     * одинаковых знаков. Действие называют один раз — там, где роль уже открыта.
+     */
+    @Test
+    fun `строка роли не носит «+» ни в каком виде`() {
+        listOf(true, false).forEach { editing ->
+            listOf(true, false).forEach { deletable ->
+                assertTrue(
+                    RowSign.ADD !in roleRowSigns(editing, deletable),
+                    "копия вернулась в строку при editing=$editing, deletable=$deletable",
+                )
+            }
+        }
+    }
+
+    /**
+     * Оборотная сторона того же правила: раз копии нет в строке, она обязана быть в карточке,
+     * и ровно у той роли, которую есть с чего копировать. У новой роли и у самой копии
+     * оригинала на диске ещё нет.
+     */
+    @Test
+    fun `копия предлагается только у сохранённой роли`() {
+        assertTrue(
+            roleCardCopyable(RoleDraft(editing = BuiltInRoles.SHERIFF)),
+            "у открытой сохранённой роли нечего копировать",
+        )
+        assertFalse(roleCardCopyable(RoleDraft()), "новой роли предложили копию себя")
     }
 
     /**

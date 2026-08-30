@@ -58,7 +58,6 @@ fun RoleListScreen(
     state: RolesUiState,
     onCreate: () -> Unit,
     onEdit: (Role) -> Unit,
-    onDuplicate: (Role) -> Unit,
     onDelete: (Role) -> Unit,
     onRevert: (Role) -> Unit,
     modifier: Modifier = Modifier,
@@ -105,7 +104,6 @@ fun RoleListScreen(
                         changed = false,
                         editing = editing,
                         onEdit = { onEdit(role) },
-                        onDuplicate = { onDuplicate(role) },
                         onDelete = { onDelete(role) },
                         onRevert = null,
                     )
@@ -122,7 +120,6 @@ fun RoleListScreen(
                     changed = changed,
                     editing = editing,
                     onEdit = { onEdit(role) },
-                    onDuplicate = { onDuplicate(role) },
                     onDelete = null,
                     // Возврат стоит только у изменённой: у нетронутой возвращать нечего,
                     // и кнопка, ничего не делающая, врёт о состоянии роли.
@@ -138,15 +135,17 @@ fun RoleListScreen(
  * Какие знаки стоят справа в строке роли.
  *
  * В спокойном виде — никаких: строка показывает знак роли, название и то, что роль умеет.
- * «Править» в шапке достаёт «+» (копия) и «−» (удалить). Оба знака говорят про библиотеку:
- * один прибавляет в неё строку, другой убирает. У встроенной роли «−» нет вовсе — §8 обещает,
- * что удалить её нельзя, и список говорит об этом раскладом, а не отказом после нажатия.
+ * «Править» в шапке достаёт «−» (удалить), и только его. У встроенной роли нет и его — §8
+ * обещает, что удалить её нельзя, и список говорит об этом раскладом, а не отказом после
+ * нажатия.
+ *
+ * **Копии здесь нет.** «+» на строке значит «прибавить строку в этот список», но в библиотеке
+ * ролей его читают и как «добавить роль за стол», а в правке он вырастает в колонку из
+ * двадцати одинаковых знаков. Копия ушла в карточку роли, где действие называют один раз
+ * и словом.
  */
-internal fun roleRowSigns(editing: Boolean, deletable: Boolean): List<RowSign> = when {
-    !editing -> emptyList()
-    deletable -> listOf(RowSign.ADD, RowSign.REMOVE)
-    else -> listOf(RowSign.ADD)
-}
+internal fun roleRowSigns(editing: Boolean, deletable: Boolean): List<RowSign> =
+    if (editing && deletable) listOf(RowSign.REMOVE) else emptyList()
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -165,11 +164,11 @@ private fun SectionTitle(text: String) {
  * правятся тоже, то есть «Править» стояло бы на всех двадцати строках сразу — слово,
  * повторённое двадцать раз, перестаёт называть и начинает шуметь (§5).
  *
- * **«Копия» и «Удалить» стали знаками, «Вернуть исходную» осталась словом.** Первые два
- * действия есть у каждой строки, третье — только у изменённой встроенной роли, то есть
- * у одной-двух за всю библиотеку. Слово там, где действие называют; знак там, где оно
- * повторяется в каждой строке. Все три приходят в строку только в виде правки: в спокойном
- * виде строка носит одни данные.
+ * **«Удалить» стало знаком, «Вернуть исходную» осталась словом.** Удаление есть почти
+ * у каждой строки, возврат — только у изменённой встроенной роли, то есть у одной-двух за
+ * всю библиотеку. Слово там, где действие называют; знак там, где оно повторяется в каждой
+ * строке. Оба приходят в строку только в виде правки: в спокойном виде строка носит одни
+ * данные. Копия не приходит вовсе — она живёт в карточке роли.
  *
  * **Обе строки текста — в одну строку каждая.** Высота строки списка не должна зависеть от
  * того, сколько ширины у неё отобрало управление, иначе «Править» в шапке двигает весь список
@@ -182,7 +181,6 @@ private fun RoleRow(
     changed: Boolean,
     editing: Boolean,
     onEdit: () -> Unit,
-    onDuplicate: () -> Unit,
     onDelete: (() -> Unit)?,
     onRevert: (() -> Unit)?,
 ) {
@@ -213,9 +211,6 @@ private fun RoleRow(
             }
             val signs = roleRowSigns(editing, deletable = onDelete != null)
             onRevert?.takeIf { editing }?.let { TextButton(onClick = it) { Text("Вернуть исходную") } }
-            if (RowSign.ADD in signs) {
-                RowSignButton(sign = RowSign.ADD, label = "Копия роли: ${role.name}", onClick = onDuplicate)
-            }
             if (RowSign.REMOVE in signs) {
                 onDelete?.let {
                     RowSignButton(sign = RowSign.REMOVE, label = "Удалить роль: ${role.name}", onClick = it)
