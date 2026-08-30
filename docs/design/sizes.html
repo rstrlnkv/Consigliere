@@ -55,7 +55,7 @@ tr:last-child td{border-bottom:none;}
 .strip .col.on .cl{color:var(--bone);border-bottom-color:var(--outline);}
 .strip .cr{font-size:11px;line-height:18px;font-weight:500;color:var(--dim);white-space:nowrap;}
 .roleline{flex:0 0 20px;height:20px;display:flex;gap:14px;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent 100%);}
-.roleline .grp{display:flex;gap:7px;flex:0 0 auto;}
+.roleline .rgrp{display:flex;gap:7px;flex:0 0 auto;}
 .roleline .rl{font-size:12px;line-height:20px;font-weight:500;color:var(--dim);}
 .roleline .rl.on{color:var(--bone);font-weight:600;}
 .roleline .rl.past{color:var(--inert);}
@@ -208,7 +208,7 @@ tr:last-child td{border-bottom:none;}
     if(p.compact){
       h+='<div class="roleline">';
       cols.forEach(function(c,gi){
-        h+='<span class="grp">';
+        h+='<span class="rgrp">';
         c[1].forEach(function(r,ri){h+='<span class="rl'+((gi===1&&ri===0)?' on':(gi<1?' past':''))+'">'+r+'</span>';});
         h+='</span>';
       });
