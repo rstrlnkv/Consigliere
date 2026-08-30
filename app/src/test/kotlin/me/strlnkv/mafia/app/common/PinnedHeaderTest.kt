@@ -79,11 +79,6 @@ class PinnedHeaderTest {
         Slot(ScaledGameScreen.VOTE, "заголовок круга", VoteRhythm.titles(SEATS)) { step, _, measure ->
             maxOf(measure(sampleRow) * 2, VoteRhythm.titleSlot(step, SEATS, measure))
         },
-        // Строка предупреждения — та самая **появляющаяся** строка: её место занято всегда,
-        // и пустое состояние входит в набор наравне с текстом.
-        Slot(ScaledGameScreen.VOTE, "строка предупреждения", VoteRhythm.warningTexts) { step, _, measure ->
-            VoteRhythm.warningSlot(step, measure)
-        },
         // Лист выбора голосующих открывают по нескольким кандидатам за круг: набор
         // заголовков — это выставленные места, и он заморожен вместе с кругом.
         Slot(ScaledGameScreen.VOTER_PICKER, "заголовок листа", voterPickerTitles) { step, others, measure ->

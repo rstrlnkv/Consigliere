@@ -9,7 +9,6 @@ import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.VoteStep
-import me.strlnkv.mafia.engine.VoteWarning
 
 /**
  * Круг голосования, каким его видит экран, — неизменяемый снимок [VoteController].
@@ -31,7 +30,6 @@ data class VoteUiState(
     val remainingVoters: List<SeatNo>,
     /** Вес голоса каждого живого места: у мэра два. Экран печатает «×2» у голосующего. */
     val weights: Map<SeatNo, Int>,
-    val warnings: List<VoteWarning>,
     /** Лидеры последнего подведённого круга — кого прикрыл адвокат, `Decided` не говорит. */
     val leaders: List<SeatNo>,
     /** Непусто, пока город не ответил «поднимать всех» да или нет. */
@@ -183,7 +181,6 @@ class VoteViewModel(private val session: GameSession) {
         ballots = controller.ballots,
         remainingVoters = controller.remainingVoters,
         weights = controller.alive.associateWith(controller::weightOf),
-        warnings = controller.warnings(),
         leaders = controller.leaders,
         raiseAllCandidates = controller.raiseAllCandidates,
         skipOffered = controller.skipOffered,

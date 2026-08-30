@@ -41,6 +41,56 @@ class VoteControllerTest {
     private fun civilians(n: Int): List<PlayerState> =
         (1..n).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) }
 
+    /**
+     * **Доказательство, а не наблюдение: с экрана `MoreVotesThanPlayers` недостижимо.**
+     *
+     * Оно недостижимо по построению, и построение это такое:
+     * - `castVote` отказывает месту, которого нет среди живых, и месту, уже голосовавшему
+     *   в этом круге, — то есть `cast.keys` это подмножество `alive`, каждое место однажды;
+     * - `tally` складывает `weightOf` по этим самым ключам;
+     * - потолок в `VoteResolver.warnings` — сумма `weightOf` по **всем** живым.
+     *
+     * Сумма по подмножеству не превосходит суммы по множеству, и равенство наступает
+     * ровно тогда, когда проголосовали все. Мэр ничего не ломает: его двойной вес входит
+     * в обе суммы одинаково — потолок считается по весам, а не по головам.
+     *
+     * Проверка перебирает **все** законные раскладки голосов на столе с мэром, включая
+     * неполные, а не одну удобную: недостижимость — утверждение про все входы сразу.
+     *
+     * Это не значит, что проверку можно снять с движка. Там она жива: `Game` читает историю,
+     * которую мог записать кто угодно, и редьюсер обязан терпеть кривой ввод, чтобы отмена
+     * могла переиграть партию. Снимается **слот на экране**, а не защита под ним.
+     */
+    @Test
+    fun `no legal sequence of votes from the screen can outweigh the table`() {
+        val mayorTable = listOf(PlayerState(SeatNo(1), "Мэр", roleId = BuiltInRoles.MAYOR)) +
+            (2..5).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) }
+
+        val seats = (1..5).map { SeatNo(it) }
+        val ceiling = VoteController(state(mayorTable), catalog).let { c -> seats.sumOf(c::weightOf) }
+        assertEquals(6, ceiling, "мэр весит два — иначе перебор ниже проверяет не то")
+
+        var checked = 0
+        // Каждое место либо молчит, либо голосует за одно из пяти: шесть исходов на место.
+        for (code in 0 until 6 * 6 * 6 * 6 * 6) {
+            val controller = VoteController(state(mayorTable), catalog)
+            var rest = code
+            for (voter in seats) {
+                val choice = rest % 6
+                rest /= 6
+                if (choice > 0) controller.castVote(voter, seats[choice - 1])
+            }
+            assertTrue(
+                VoteResolver.warnings(state(mayorTable), catalog, VoteRound(controller.standing, controller.tally))
+                    .isEmpty(),
+                "раскладка $code подала больше веса, чем стол несёт: ${controller.tally}",
+            )
+            assertTrue(controller.tally.values.sum() <= ceiling)
+            checked++
+        }
+        assertEquals(7776, checked, "перебор сжался — проверка смотрит уже не на все раскладки")
+    }
+
     @Test
     fun `the first round starts with all alive standing and nothing voted`() {
         val controller = VoteController(state(civilians(5)), catalog)
@@ -223,7 +273,9 @@ class VoteControllerTest {
         controller.castVote(SeatNo(3), SeatNo(2))
 
         assertTrue(controller.remainingVoters.isEmpty(), "проголосовали все, больше некому")
-        assertTrue(controller.warnings().isEmpty())
+        assertTrue(
+            VoteResolver.warnings(state(players), catalog, VoteRound(controller.standing, controller.tally)).isEmpty(),
+        )
 
         val step = controller.finishRound()
         assertTrue(step is VoteStep.Decided, "предупреждения не блокируют подведение круга")

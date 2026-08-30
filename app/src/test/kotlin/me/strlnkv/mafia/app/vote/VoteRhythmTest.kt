@@ -7,7 +7,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.engine.SeatNo
-import me.strlnkv.mafia.engine.VoteWarning
 
 /**
  * Слоты шапки голосования по отдельности: то, чего реестр `PinnedHeaderTest` показать
@@ -111,37 +110,6 @@ class VoteRhythmTest {
     @Test
     fun `числа в строке счёта набраны табличными цифрами`() {
         assertEquals("tnum", VoteRhythm.scoreStyle.fontFeatureSettings)
-    }
-
-    // ── Строка предупреждения ────────────────────────────────────────────────────
-
-    /**
-     * Пустое состояние входит в набор наравне с текстом: слот стоит и тогда, когда сказать
-     * нечего. Это ровно то правило, которое на ночи знакомства применили к соседней строке
-     * и не применили к этой.
-     */
-    @Test
-    fun `слот предупреждения занят и тогда, когда предупреждать не о чем`() {
-        val empty = VoteRhythm.warningSlot("", measure)
-        val full = VoteRhythm.warningSlot(VoteRhythm.warningText(VoteWarning.MoreVotesThanPlayers), measure)
-
-        assertEquals(full, empty, "место под предупреждение освободилось — сетка уедет вверх")
-        assertTrue(empty > 0.dp)
-    }
-
-    @Test
-    fun `у каждого предупреждения есть своя фраза, и все они в наборе`() {
-        VoteWarning.entries.forEach { warning ->
-            val text = VoteRhythm.warningText(warning)
-            assertTrue(text.isNotBlank(), "$warning нечего сказать ведущему")
-            assertTrue(text in VoteRhythm.warningTexts, "$warning выпало из набора строк слота")
-        }
-        assertTrue("" in VoteRhythm.warningTexts, "пустое состояние обязано входить в набор")
-    }
-
-    @Test
-    fun `нет предупреждений — пустая строка, а не отсутствие слота`() {
-        assertEquals("", VoteRhythm.warningText(emptyList()))
     }
 
     // ── Лист выбора голосующих ───────────────────────────────────────────────────

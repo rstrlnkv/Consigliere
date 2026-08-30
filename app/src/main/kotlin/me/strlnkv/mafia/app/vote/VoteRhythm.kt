@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.Dp
 import me.strlnkv.mafia.app.common.pinnedHeaderSlot
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.SeatNo
-import me.strlnkv.mafia.engine.VoteWarning
 
 /**
  * Шапка дневного голосования: тексты её строк и высоты их слотов.
@@ -105,25 +104,6 @@ object VoteRhythm {
     val scoreStyle: TextStyle = MafiaType.question.copy(fontFeatureSettings = "tnum")
 
     // ── Строка предупреждения круга (11) ─────────────────────────────────────────
-
-    /**
-     * Что сказать про круг — или пустая строка, когда сказать нечего.
-     *
-     * Пустая строка, а не `null`: слот стоит в обоих случаях, и разница между «нечего
-     * сказать» и «нечего показать» кончается на этой функции.
-     */
-    fun warningText(warnings: List<VoteWarning>): String =
-        warnings.firstOrNull()?.let(::warningText).orEmpty()
-
-    fun warningText(warning: VoteWarning): String = when (warning) {
-        VoteWarning.MoreVotesThanPlayers -> "Голосов больше, чем игроков за столом"
-    }
-
-    /** Всё, что строка предупреждения показывает за день, — включая пустоту. */
-    val warningTexts: List<String> = listOf("") + VoteWarning.entries.map(::warningText)
-
-    fun warningSlot(current: String, measure: (String) -> Dp): Dp =
-        pinnedHeaderSlot(current, warningTexts, measure)
 
     // ── Лист выбора голосующих (11b) ─────────────────────────────────────────────
 

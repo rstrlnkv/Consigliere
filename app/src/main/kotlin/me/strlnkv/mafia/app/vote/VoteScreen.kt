@@ -181,7 +181,6 @@ private fun ColumnScope.Round(
         val seats = players.size
         val title = VoteRhythm.title(ui.runoff, ui.standing.size)
         val score = VoteRhythm.scoreLine(ui.votesCast, ui.alive.size, ui.remainingVoters.size)
-        val warning = VoteRhythm.warningText(ui.warnings)
 
         // Пол в два ряда — из макета: заголовок стоит в слоте на две строки независимо
         // от того, занял он одну или две. Рост сверх пола даёт замер: «Перестрелка ·
@@ -195,10 +194,6 @@ private fun ColumnScope.Round(
         val scoreSlot = VoteRhythm.scoreSlot(score, seats) { text ->
             measuredTextHeight(measurer, density, VoteRhythm.scoreStyle, text, maxWidth)
         }
-        val warningSlot = VoteRhythm.warningSlot(warning) { text ->
-            measuredTextHeight(measurer, density, MafiaType.body, text, maxWidth)
-        }
-
         Column(modifier = Modifier.fillMaxWidth()) {
             // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
             // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
@@ -209,19 +204,13 @@ private fun ColumnScope.Round(
             Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = scoreSlot)) {
                 Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
             }
-            // Место под предупреждение занято всегда, даже когда предупреждать не о чем:
-            // иначе появившаяся строка сдвигает сетку под пальцем ведущего, и следующий
-            // тап попадает не в то место.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 16.dp)
-                    .heightIn(min = warningSlot),
-            ) {
-                if (warning.isNotEmpty()) {
-                    Text(text = warning, style = MafiaType.body, color = LocalMafiaColors.current.warn)
-                }
-            }
+            // Слота под предупреждение здесь больше нет. Он держал строку «Голосов больше,
+            // чем игроков за столом», которую с этого экрана **нельзя получить**: голоса
+            // вводят поимённо, `castVote` отказывает не-живому и повторному, и сумма весов
+            // поданных не превосходит суммы весов живых по построению (доказано перебором
+            // всех раскладок в `VoteControllerTest`). Пустой слот стоил высоты на каждом
+            // голосовании ради сообщения, которого не бывает.
+            Spacer(Modifier.height(16.dp))
         }
     }
 

@@ -7,7 +7,6 @@ import me.strlnkv.mafia.engine.VoteEnd
 import me.strlnkv.mafia.engine.VoteResolver
 import me.strlnkv.mafia.engine.VoteRound
 import me.strlnkv.mafia.engine.VoteStep
-import me.strlnkv.mafia.engine.VoteWarning
 
 /**
  * Ход одного дневного голосования, круг за кругом.
@@ -169,10 +168,6 @@ class VoteController(
         check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
         cast.remove(voter)
     }
-
-    /** Предупреждения о текущем, ещё не подведённом круге — не блокируют подведение. */
-    fun warnings(): List<VoteWarning> =
-        VoteResolver.warnings(state, catalog, VoteRound(roundCandidates, tally))
 
     /**
      * Подводит текущий круг и спрашивает резолвер, что дальше.
