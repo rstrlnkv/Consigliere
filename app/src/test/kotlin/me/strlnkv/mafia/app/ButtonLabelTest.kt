@@ -1,0 +1,154 @@
+package me.strlnkv.mafia.app
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Подпись кнопки не пересказывает экран (спека §9г). Предел — **два слова**: подписи в игре
+ * читаются боковым зрением, и третье слово читателя уже не догоняет.
+ *
+ * Отсюда же и то, чего в подписи не бывает: номера ночи и номера дня. «Отменить сведение
+ * ночи 2» повторяло заголовок, который стоял на том же экране в двух сантиметрах выше.
+ *
+ * Числа-счётчики словами не считаются: «Готово · 7» — это одно слово и число, которое
+ * меняется каждым касанием, и оно на кнопке не пересказ, а единственный способ увидеть
+ * итог до нажатия.
+ */
+class ButtonLabelTest {
+
+    /**
+     * Единственное исключение, и оно названное. Подпись у кнопки на отказе масштабирования
+     * — слово в слово подпись переключателя в настройках: ведущий, дошедший до настроек,
+     * должен узнать её, а не гадать, тот ли он выключил. Это и не игровая кнопка: экран
+     * отказа читают целиком и один раз, а не боковым зрением посреди ночи.
+     */
+    private val namedExceptions = mapOf(
+        "Не масштабировать игровые экраны" to "повторяет переключатель настроек слово в слово",
+    )
+
+    private val sourceRoot: File = run {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
+            dir = dir.parentFile
+        }
+        File(dir ?: File("."), SOURCE_PATH)
+    }
+
+    private val labels: List<AppString> by lazy {
+        sourceRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .sortedBy { it.path }
+            .flatMap { file -> labelsOf(file.readText()).map { AppString(file.name, it.first, it.second) } }
+            .toList()
+    }
+
+    @Test
+    fun `the test is actually looking at the buttons`() {
+        assertTrue(sourceRoot.isDirectory, "не найден $SOURCE_PATH — тест смотрит в пустоту")
+        assertTrue(labels.size >= 25, "подписей кнопок нашлось всего ${labels.size} — так не бывает")
+        assertTrue(
+            labels.any { it.text == "Дальше" },
+            "среди подписей нет «Дальше» — разбор кнопок сломался, а не кнопки кончились",
+        )
+    }
+
+    @Test
+    fun `подпись кнопки держится в двух словах`() {
+        val offenders = labels
+            .filter { it.text !in namedExceptions }
+            .filter { wordsOf(it.text) > 2 }
+            .map { "$it → ${wordsOf(it.text)} слова" }
+
+        assertEquals(
+            emptyList(),
+            offenders,
+            "Подпись в игре читается боковым зрением, и предел ей — два слова (§9г):\n" +
+                offenders.joinToString("\n"),
+        )
+    }
+
+    /**
+     * Номер ночи и номер дня в подписи — это заголовок экрана, сказанный второй раз.
+     * Проверка отдельная от счёта слов: «отменить сведение $night» уложилось бы в два слова
+     * и осталось бы пересказом.
+     */
+    @Test
+    fun `подпись не повторяет номер ночи или дня`() {
+        val offenders = labels.filter { NIGHT_OR_DAY.containsMatchIn(it.text) }
+
+        assertEquals(
+            emptyList<AppString>(),
+            offenders,
+            "Какая это ночь и какой день, экран уже сказал заголовком (§9г): $offenders",
+        )
+    }
+
+    /** Подписи, найденные внутри вызова кнопки, — от её открывающей скобки до конца её лямбды. */
+    private fun labelsOf(text: String): List<Pair<Int, String>> {
+        val found = mutableListOf<Pair<Int, String>>()
+        for (match in BUTTON_CALL.findAll(text)) {
+            val open = text.indexOf('(', match.range.last - 1).takeIf { it >= 0 } ?: continue
+            var end = balanced(text, open, '(', ')') ?: continue
+            var after = end
+            while (after < text.length && text[after].isWhitespace()) after++
+            if (after < text.length && text[after] == '{') {
+                end = balanced(text, after, '{', '}') ?: end
+            }
+            val line = text.substring(0, open).count { it == '\n' } + 1
+            LABEL.findAll(text.substring(open, end))
+                .map { it.groupValues[1] }
+                .filter { CYRILLIC.containsMatchIn(it) }
+                .forEach { found += line to it }
+        }
+        return found.distinct()
+    }
+
+    /** Индекс сразу за парной скобкой. Литералы и комментарии внутри в счёт скобок не идут. */
+    private fun balanced(text: String, from: Int, open: Char, close: Char): Int? {
+        var depth = 0
+        var i = from
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                text.startsWith("//", i) -> while (i < text.length && text[i] != '\n') i++
+                text.startsWith("/*", i) -> {
+                    i = text.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: text.length
+                }
+                c == '"' -> {
+                    i++
+                    while (i < text.length && text[i] != '"' && text[i] != '\n') {
+                        i += if (text[i] == '\\') 2 else 1
+                    }
+                    i++
+                }
+                c == '\'' -> {
+                    i++
+                    while (i < text.length && text[i] != '\'') i += if (text[i] == '\\') 2 else 1
+                    i++
+                }
+                c == open -> { depth++; i++ }
+                c == close -> { depth--; i++; if (depth == 0) return i }
+                else -> i++
+            }
+        }
+        return null
+    }
+
+    /** Слова подписи: шаблоны и точка-разделитель словами не считаются. */
+    private fun wordsOf(label: String): Int = label
+        .replace(TEMPLATE, " ")
+        .replace("·", " ")
+        .split(' ', '\n', '\t')
+        .count { token -> token.any { it.isLetter() } }
+
+    private companion object {
+        const val SOURCE_PATH = "app/src/main/kotlin"
+        val BUTTON_CALL = Regex("\\b(?:Mafia)?(?:Outlined|Text|FilledTonal|Elevated)?Button\\s*\\(")
+        val LABEL = Regex("(?:Text\\(|text\\s*=\\s*)\"([^\"\\n]*)\"")
+        val TEMPLATE = Regex("\\$\\{[^}]*}|\\$[A-Za-z_][A-Za-z0-9_]*")
+        val NIGHT_OR_DAY = Regex("(ноч|дня|день|дню)[а-яё]*\\s*\\$")
+        val CYRILLIC = Regex("[а-яёА-ЯЁ]")
+    }
+}

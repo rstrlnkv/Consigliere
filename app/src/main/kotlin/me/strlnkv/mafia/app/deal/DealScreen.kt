@@ -278,6 +278,6 @@ private fun AppDeal(
             onClick = { if (state.isLastSeat) onFinish() else onAdvance() },
             enabled = alreadyShown,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).height(56.dp),
-        ) { Text(if (state.isLastSeat) "Закончить раздачу" else "Передал — дальше") }
+        ) { Text(if (state.isLastSeat) "Закончить раздачу" else "Передал") }
     }
 }

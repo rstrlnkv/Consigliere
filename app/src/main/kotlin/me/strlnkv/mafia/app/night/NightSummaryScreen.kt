@@ -75,7 +75,7 @@ fun NightSummaryScreen(
 
             Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-                    Text("отменить сведение ночи $night", style = MafiaType.label)
+                    Text("отменить сведение", style = MafiaType.label)
                 }
                 Spacer(Modifier.width(12.dp))
                 Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) { Text("Дальше") }

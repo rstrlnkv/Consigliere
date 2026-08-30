@@ -104,7 +104,6 @@ fun VoteScreen(
 
             when {
                 ui.finished -> Outcome(
-                    day = day,
                     ui = ui,
                     players = players,
                     onCancel = onCancel,
@@ -225,7 +224,7 @@ private fun ColumnScope.Round(
             onClick = onAskSkip,
             modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
         ) {
-            Text("Город отказывается голосовать")
+            Text("Не голосовать")
         }
     }
 }
@@ -405,7 +404,6 @@ private fun ColumnScope.RaiseAllQuestion(
  */
 @Composable
 private fun ColumnScope.Outcome(
-    day: Int,
     ui: VoteUiState,
     players: List<PlayerState>,
     onCancel: () -> Unit,
@@ -420,7 +418,7 @@ private fun ColumnScope.Outcome(
     }
     Row(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-            Text("отменить голосование дня $day", style = MafiaType.label)
+            Text("отменить голосование", style = MafiaType.label)
         }
         Spacer(Modifier.width(12.dp))
         Button(onClick = onContinue, modifier = Modifier.weight(1f).height(56.dp)) {

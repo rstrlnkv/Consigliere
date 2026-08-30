@@ -89,7 +89,7 @@ fun TableSetupScreen(
             }
 
             TextButton(onClick = onResetToSuggestion, modifier = Modifier.padding(top = 4.dp)) {
-                Text("Состав по умолчанию")
+                Text("По умолчанию")
             }
         }
 
