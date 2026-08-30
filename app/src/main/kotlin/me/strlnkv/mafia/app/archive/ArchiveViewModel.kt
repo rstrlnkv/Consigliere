@@ -46,14 +46,17 @@ data class ArchiveEntry(
     val playerCount: Int,
     val finished: Boolean,
     val outcome: ArchiveOutcome,
-) {
     /**
-     * Продолжить можно **любую** незакрытую партию, а не только самую свежую — ради этого
-     * архив и заведён: «продолжить партию» на главном экране показывает одну, и вторая
-     * прерванная без архива недостижима вовсе.
+     * Продолжить можно **последнюю** незакрытую партию, и только её. Новая партия за столом
+     * означает, что предыдущую бросили: она уходит в архив недоигранной и остаётся записью
+     * о вечере, а не отложенным ходом. «Продолжить» существует ради закрытого приложения
+     * и перерыва, а не ради возврата за позавчерашний стол.
+     *
+     * Поэтому поле, а не вычисляемое свойство: «последняя» — факт про **список**, и строка
+     * в одиночку его не знает. Считается один раз в [ArchiveViewModel.refresh].
      */
-    val resumable: Boolean get() = !finished && outcome !is ArchiveOutcome.Unreadable
-
+    val resumable: Boolean = false,
+) {
     /**
      * Карточка открывается и у незакрытой партии: разобрать можно и то, что успело
      * случиться, а «открыть только доигранные» отняло бы разбор ровно у тех партий,
@@ -102,7 +105,17 @@ class ArchiveViewModel(
     val state: StateFlow<ArchiveUiState> = _state
 
     suspend fun refresh() {
-        val entries = archive.observeAll().first().map { entryFor(it) }
+        val read = archive.observeAll().first().map { entryFor(it) }
+
+        // Кому достаётся «Продолжить». Незакрытая и самая свежая — и она же должна читаться:
+        // иначе «последняя» тихо превратилась бы в «последняя из читаемых», и ведущий сел бы
+        // доигрывать позавчерашний стол. Главный экран отвечает на этот вопрос так же —
+        // `GameArchive.unfinished()` берёт самую свежую и проверяет, что она читается.
+        val turn = read.filter { !it.finished }
+            .maxByOrNull { it.startedAt }
+            ?.takeIf { it.outcome !is ArchiveOutcome.Unreadable }
+
+        val entries = read.map { it.copy(resumable = it.id == turn?.id) }
         val evenings = entries
             .groupBy { eveningOf(it.startedAt) }
             .map { (date, games) -> ArchiveEvening(date, games.sortedByDescending { it.startedAt }) }

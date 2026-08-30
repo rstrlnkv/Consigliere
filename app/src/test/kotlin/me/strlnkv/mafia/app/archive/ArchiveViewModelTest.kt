@@ -185,11 +185,15 @@ class ArchiveViewModelTest {
     }
 
     /**
-     * Дыра, ради которой заведён архив: незакрытых партий может быть две, и с главного
-     * экрана видна только свежая. Из архива продолжаются обе.
+     * Продолжают **последнюю** незакрытую партию, а не любую. Новая партия за столом
+     * означает, что предыдущую бросили: она уходит в архив недоигранной и остаётся там
+     * записью о вечере, а не отложенным ходом.
+     *
+     * Это же правило главный экран выполняет с самого начала (`GameArchive.unfinished()`
+     * возвращает самую свежую), и до сих пор архив ему противоречил.
      */
     @Test
-    fun `both unfinished games can be continued from the archive`() = runTest {
+    fun `only the newest unfinished game can be continued`() = runTest {
         val archive = FakeArchive()
         val older = stoppedOnNightTwo()
         val newer = game(listOf(BuiltInRoles.MAFIA) + List(4) { BuiltInRoles.CIVILIAN })
@@ -201,15 +205,38 @@ class ArchiveViewModelTest {
 
         val entries = vm.state.value.evenings.flatMap { it.games }
         assertEquals(listOf("newer", "older"), entries.map { it.id })
-        assertTrue(entries.all { it.resumable }, "обе незакрытые партии продолжаются")
+        assertEquals(
+            listOf("newer"),
+            entries.filter { it.resumable }.map { it.id },
+            "продолжается только последняя незакрытая",
+        )
 
-        val restoredOlder = assertNotNull(vm.resume("older"))
-        assertEquals(older.state.phase, restoredOlder.state.value.phase)
-        assertEquals(4, restoredOlder.state.value.players.size)
+        // Разобрать брошенную партию по-прежнему можно: закрыта дверь «доиграть», а не «прочитать».
+        assertTrue(entries.all { it.openable }, "обе партии открываются карточкой")
 
         val restoredNewer = assertNotNull(vm.resume("newer"))
         assertEquals(newer.state.phase, restoredNewer.state.value.phase)
         assertEquals(5, restoredNewer.state.value.players.size)
+    }
+
+    /**
+     * Свежая незакрытая партия записана более новой сборкой — продолжать нечего, и
+     * предыдущая на её место не встаёт. Иначе «последняя» тихо превратилась бы в
+     * «последняя из читаемых», а ведущий доигрывал бы позавчерашний стол.
+     */
+    @Test
+    fun `an unreadable newest unfinished game does not hand the turn to an older one`() = runTest {
+        val archive = FakeArchive()
+        archive.put("older", at(day = 29, hour = 21), stoppedOnNightTwo())
+        archive.put("newer", at(day = 30, hour = 21), stoppedOnNightTwo())
+        archive.recordedByNewerBuild("newer")
+
+        val vm = viewModel(archive)
+        vm.refresh()
+
+        val entries = vm.state.value.evenings.flatMap { it.games }
+        assertEquals(listOf("newer", "older"), entries.map { it.id })
+        assertTrue(entries.none { it.resumable }, "продолжать нечего: свежая запись не читается")
     }
 
     /**
