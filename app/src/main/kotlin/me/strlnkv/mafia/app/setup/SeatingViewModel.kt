@@ -11,8 +11,16 @@ import me.strlnkv.mafia.engine.SeatNo
  * Одно место за столом до того, как оно превратилось в `Seat` движка. Пустое место
  * (`name` пуст) не рассажено, и это нормальное, а не ошибочное состояние — экран
  * заполняется по одному.
+ *
+ * [shortName] — имя под фишкой в виде «Стол», где на колонку отведено 52 dp. У игрока клуба
+ * оно своё (`ClubPlayer.shortName`), у гостя совпадает с полным: гость вводится одним полем,
+ * и придумывать за ведущего сокращение здесь некому. В движок уходит [name], а не оно.
  */
-data class SeatSlot(val name: String = "", val playerId: String? = null) {
+data class SeatSlot(
+    val name: String = "",
+    val playerId: String? = null,
+    val shortName: String = name,
+) {
     val isSeated: Boolean get() = name.isNotBlank()
 }
 
@@ -20,6 +28,8 @@ data class SeatingUiState(
     val slots: List<SeatSlot> = emptyList(),
     val requiredCount: Int = 0,
     val error: String? = null,
+    val view: SeatingView = SeatingView.LIST,
+    val shape: TableShape = TableShape.WITH_HEADS,
 ) {
     val seatedCount: Int get() = slots.count { it.isSeated }
 
@@ -54,13 +64,42 @@ class SeatingViewModel(requiredCount: Int) {
             state = state.copy(error = "«${player.name}» уже сидит за этим столом")
             return
         }
-        setSlot(index, SeatSlot(name = player.name, playerId = player.id))
+        setSlot(index, SeatSlot(name = player.name, playerId = player.id, shortName = player.shortName))
     }
 
     /** Гость клуба не знает: `playerId` не заполняется, и это нормально. Пустое имя освобождает место. */
     fun assignGuest(index: Int, name: String) {
         val trimmed = name.trim()
         setSlot(index, if (trimmed.isEmpty()) SeatSlot() else SeatSlot(name = trimmed))
+    }
+
+    /**
+     * Пересадка двоих на виде «Стол»: за столом пересаживаются **парами**, а не сдвигают
+     * цепочку. Сдвиг ([move]) — жест списка, где человека вставляют между двумя другими;
+     * на схеме такой жест переселил бы половину стола ради одного обмена.
+     *
+     * Слот переезжает целиком — вместе с `playerId` и коротким именем. Иначе клубный игрок,
+     * переехавший на другое место, стал бы гостем, и партия выпала бы из его статистики.
+     * Номера мест не переназначаются: номер — это позиция в списке, меняется только то,
+     * кто на ней сидит.
+     */
+    fun swap(a: Int, b: Int) {
+        if (a == b) return
+        val mutable = state.slots.toMutableList()
+        val keep = mutable[a]
+        mutable[a] = mutable[b]
+        mutable[b] = keep
+        state = state.copy(slots = mutable, error = null)
+    }
+
+    /** Переключение вида ничего не рассаживает заново: это две картинки одного стола. */
+    fun setView(view: SeatingView) {
+        state = state.copy(view = view)
+    }
+
+    /** Форма живёт только в виде «Стол» и людей не двигает — меняется рисунок, не рассадка. */
+    fun setShape(shape: TableShape) {
+        state = state.copy(shape = shape)
     }
 
     fun move(from: Int, to: Int) {

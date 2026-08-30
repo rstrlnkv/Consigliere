@@ -12,6 +12,7 @@ class SeatingViewModelTest {
 
     private val gleb = ClubPlayer(id = "p1", name = "Глеб", active = true)
     private val anna = ClubPlayer(id = "p2", name = "Анна", active = true)
+    private val sasha = ClubPlayer(id = "p3", name = "Александра", shortName = "Саша", active = true)
 
     @Test
     fun `seats number from one with no gaps`() {
@@ -102,5 +103,140 @@ class SeatingViewModelTest {
 
         assertEquals(listOf("Второй", "Третий", "Первый"), vm.seats().map { it.name })
         assertEquals(listOf(1, 2, 3), vm.seats().map { it.no.value })
+    }
+
+    /**
+     * Главное отличие обмена от сдвига цепочки: за столом пересаживаются парами. Сдвиг,
+     * подставленный вместо обмена, прошёл бы любую проверку на «эти двое поменялись» —
+     * ловится он только тем, что все остальные остались на своих местах.
+     */
+    @Test
+    fun `swapping two seats moves exactly those two and leaves everyone else alone`() {
+        val vm = SeatingViewModel(requiredCount = 5)
+        val before = listOf("Первый", "Второй", "Третий", "Четвёртый", "Пятый")
+        before.forEachIndexed { index, name -> vm.assignGuest(index, name) }
+
+        vm.swap(1, 4)
+
+        assertEquals(
+            listOf("Первый", "Пятый", "Третий", "Четвёртый", "Второй"),
+            vm.seats().map { it.name },
+        )
+    }
+
+    @Test
+    fun `swapping is the same whichever of the two is taken first`() {
+        val vm = SeatingViewModel(requiredCount = 4)
+        listOf("А", "Б", "В", "Г").forEachIndexed { index, name -> vm.assignGuest(index, name) }
+
+        vm.swap(3, 0)
+
+        assertEquals(listOf("Г", "Б", "В", "А"), vm.seats().map { it.name })
+    }
+
+    /** Клубный игрок, переехавший на другое место, остаётся клубным — иначе партия выпадет из его статистики. */
+    @Test
+    fun `a club player swapped to another seat keeps their playerId`() {
+        val vm = SeatingViewModel(requiredCount = 3)
+        vm.assignClubPlayer(0, gleb)
+        vm.assignGuest(1, "Гость")
+        vm.assignClubPlayer(2, anna)
+
+        vm.swap(0, 1)
+
+        val seats = vm.seats()
+        assertEquals("Гость", seats[0].name)
+        assertNull(seats[0].playerId, "гость и после пересадки без playerId")
+        assertEquals("Глеб", seats[1].name)
+        assertEquals("p1", seats[1].playerId, "Глеб переехал вместе со своим playerId")
+        assertEquals("p2", seats[2].playerId, "Анну обмен не касался")
+    }
+
+    /** Короткое имя за столом переезжает вместе с человеком, а не остаётся на месте. */
+    @Test
+    fun `the table short name travels with the player`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignClubPlayer(0, sasha)
+        vm.assignGuest(1, "Гость")
+
+        assertEquals("Саша", vm.state.slots[0].shortName, "из клуба берётся короткое имя за столом")
+
+        vm.swap(0, 1)
+
+        assertEquals("Саша", vm.state.slots[1].shortName)
+        assertEquals("Александра", vm.state.slots[1].name, "в списке остаётся полное имя")
+    }
+
+    /** Меняется картинка, кто где сидит, — не нумерация. */
+    @Test
+    fun `a swap does not renumber the seats`() {
+        val vm = SeatingViewModel(requiredCount = 4)
+        listOf("А", "Б", "В", "Г").forEachIndexed { index, name -> vm.assignGuest(index, name) }
+
+        vm.swap(0, 3)
+
+        assertEquals(listOf(1, 2, 3, 4), vm.seats().map { it.no.value })
+        assertEquals(4, vm.state.slots.size, "мест столько же, сколько было")
+    }
+
+    @Test
+    fun `swapping a seat with itself changes nothing`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignClubPlayer(0, gleb)
+        val before = vm.state.slots
+
+        vm.swap(0, 0)
+
+        assertEquals(before, vm.state.slots)
+    }
+
+    /** Пустое место — тоже место: на схему пересаживают и в пустоту. */
+    @Test
+    fun `swapping with an empty seat leaves it empty and moves the player`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignClubPlayer(0, gleb)
+
+        vm.swap(0, 1)
+
+        assertFalse(vm.state.slots[0].isSeated)
+        assertEquals("p1", vm.state.slots[1].playerId)
+    }
+
+    /** Завёл имена списком, перешёл на стол — все на месте. */
+    @Test
+    fun `switching the view keeps everything typed into the list`() {
+        val vm = SeatingViewModel(requiredCount = 3)
+        vm.assignClubPlayer(0, gleb)
+        vm.assignGuest(1, "Гость")
+        val before = vm.state.slots
+
+        vm.setView(SeatingView.TABLE)
+
+        assertEquals(SeatingView.TABLE, vm.state.view)
+        assertEquals(before, vm.state.slots)
+
+        vm.setView(SeatingView.LIST)
+
+        assertEquals(SeatingView.LIST, vm.state.view)
+        assertEquals(before, vm.state.slots, "и обратно тоже ничего не потеряло")
+    }
+
+    /** Форма — картинка стола, а не рассадка: смена формы не двигает людей. */
+    @Test
+    fun `changing the table shape does not move anybody`() {
+        val vm = SeatingViewModel(requiredCount = 3)
+        listOf("А", "Б", "В").forEachIndexed { index, name -> vm.assignGuest(index, name) }
+        val before = vm.state.slots
+
+        vm.setShape(TableShape.FACING_ONLY)
+
+        assertEquals(TableShape.FACING_ONLY, vm.state.shape)
+        assertEquals(before, vm.state.slots)
+    }
+
+    /** Список умолчание: он для того, чтобы завести людей. */
+    @Test
+    fun `the list is the view a fresh table opens in`() {
+        assertEquals(SeatingView.LIST, SeatingViewModel(requiredCount = 10).state.view)
     }
 }
