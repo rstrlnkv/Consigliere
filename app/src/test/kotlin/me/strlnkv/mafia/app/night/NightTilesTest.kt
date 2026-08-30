@@ -225,21 +225,19 @@ class NightTilesTest {
     }
 
     /**
-     * **Приоритет состояний правило не трогает.** Линейка по-прежнему уступает всем четырём
-     * состояниям плитки, и проверяется это на том самом столе, ради которого её вернули:
-     * двое докторов, спрашивают у одного из них, и его же плитка несёт своё состояние.
+     * **Мёртвое и выбранное линейку по-прежнему гасят.** Мёртвый не ходит, а выбранная плитка
+     * инвертирована целиком — полоска на светлом фоне перестаёт читаться полоской.
      *
      * Раздача цвета (`tilesFor`) и разбор приоритета (`seatTileInk`) живут врозь, поэтому
      * утверждение прогоняется через оба: цвет на плитку кладётся, а нарисован не будет.
      */
     @Test
-    fun `мёртвый, выбранный и недопустимый линейки не получают и на шаге двух докторов`() {
+    fun `мёртвый и выбранный линейки не получают и на шаге двух докторов`() {
         val holders = listOf(SeatNo(4), SeatNo(5))
         val cases = mapOf(
             // Себя доктор лечить вправе, поэтому «выбранный» тут и достижим: место остаётся
             // допустимой целью и получает инверсию, а не тусклость.
             "выбранный" to solo(BuiltInRoles.DOCTOR, SeatNo(4), holders, chosen = SeatNo(4), allowed = listOf(SeatNo(4))),
-            "недопустимая цель" to solo(BuiltInRoles.DOCTOR, SeatNo(4), holders, allowed = listOf(SeatNo(3))),
             "мёртвый" to solo(BuiltInRoles.DOCTOR, SeatNo(6), holders + SeatNo(6)),
         )
 
@@ -248,6 +246,44 @@ class NightTilesTest {
             assertFalse(
                 seatTileInk(seatState(tile), colors).ruler,
                 "$name и линейка — два канала на одной плитке",
+            )
+        }
+    }
+
+    /**
+     * **Ради чего линейка и заводилась.** Стол запрещает команде стрелять в своих, и на шаге
+     * мафии все встающие чёрные — недопустимые цели разом. Приоритет «недопустимое бьёт
+     * линейку» гасил тогда подсветку группы **у всех**, то есть отменял её ровно на том
+     * единственном шаге, где имя группы местом не назвать.
+     *
+     * Список целей берётся у планировщика, а не выписан рукой: правило живёт в движке,
+     * и уедет оно — ломаться обязано здесь.
+     *
+     * Проверяется мутацией: вернуть `ruler = true` только у `SeatState.LIVE` обязано уронить
+     * именно этот тест.
+     */
+    @Test
+    fun `на шаге мафии линейку носят все встающие, хотя свои недоступны как цель`() {
+        for (mayShootItsOwn in listOf(false, true)) {
+            val table = state.copy(config = state.config.copy(factionMayShootItsOwn = mayShootItsOwn))
+            val step = steps.first { it.actor == Actor.FACTION }
+            val prompt = NightPrompt.Collective(
+                step = step,
+                faction = Faction.BLACK,
+                action = ActionKind.ATTACK,
+                wakingSeats = step.actorSeats,
+                allowedTargets = NightPlanner.allowedTargets(table, catalog, step, step.actorSeats.first()),
+                chosen = null,
+            )
+
+            val lined = tiles(prompt)
+                .filter { it.actingColor != null && seatTileInk(seatState(it), colors).ruler }
+                .map { it.seatNo }
+
+            assertEquals(
+                step.actorSeats.sorted(),
+                lined.sorted(),
+                "запрет стрелять в своих = $mayShootItsOwn: линейку носят $lined, а встают ${step.actorSeats}",
             )
         }
     }
