@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.roles
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.cadenceLabel
@@ -105,18 +109,9 @@ fun RoleEditorScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
 
-        // Вторая форма стоит вторым полем и тише первого: у большинства ролей она пуста
-        // навсегда — «шериф» женского рода не имеет. Подсказка в пустом поле — «нет»,
-        // а не «введите»: пустота отвечает на вопрос, а не требует ответа.
-        OutlinedTextField(
+        FeminineFormField(
             value = draft.nameFeminine,
             onValueChange = { onChange(draft.withNameFeminine(it)) },
-            label = { Text("Вторая форма имени") },
-            placeholder = { Text("нет", style = MafiaType.body, color = LocalMafiaColors.current.textInert) },
-            supportingText = { Text("мирный → мирная", style = MafiaType.micro) },
-            textStyle = MafiaType.body,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
 
         // У перекрытия встроенной роли служебное имя не своё: им перекрытие и узнаётся.
@@ -212,6 +207,68 @@ fun RoleEditorScreen(
         }
     }
 }
+
+/**
+ * Женская форма названия — второе поле, и оно **намеренно тише первого**.
+ *
+ * Волосяной контур вместо сплошного, 40 dp вместо 48, подпись сбоку, а не сверху.
+ * Причина в данных: у одиннадцати ролей из шестнадцати это поле пусто **навсегда** —
+ * у шерифа, доктора и дона женского рода не бывает, — и пустота там нормальное состояние,
+ * а не незаполненная обязательная строка. Поле, кричащее наравне с «Названием», говорило бы
+ * обратное.
+ *
+ * Отсюда же подсказка «нет», а не «Введите название»: поле **отвечает на вопрос**, а не
+ * требует ответа. Пример «Мирный → мирная» стоит рядом, потому что за одну строку объясняет,
+ * каким ролям форма вообще нужна, — тем, чьё имя прилагательное.
+ *
+ * Собрано на `BasicTextField`, а не на `OutlinedTextField`: у второго высота задаётся его
+ * собственными правилами, и 40 dp из него не выходит без борьбы с чужой раскладкой.
+ */
+@Composable
+private fun FeminineFormField(value: String, onValueChange: (String) -> Unit) {
+    val colors = LocalMafiaColors.current
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(FEMININE_FIELD_HEIGHT)
+                .border(1.dp, colors.hairline, RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = MafiaType.body.copy(color = colors.text),
+                cursorBrush = SolidColor(colors.text),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { field ->
+                    if (value.isEmpty()) {
+                        Text("нет", style = MafiaType.body, color = colors.textInert)
+                    }
+                    field()
+                },
+            )
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Text(
+            text = "Женская форма.\nМирный → мирная",
+            style = MafiaType.micro,
+            color = colors.textDim,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** 40 dp против 48 у «Названия» — разница читается как разница в требовательности. */
+private val FEMININE_FIELD_HEIGHT = 40.dp
 
 @Composable
 private fun AbilityForm(
