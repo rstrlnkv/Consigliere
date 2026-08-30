@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.ChoicePill
+import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -138,15 +141,7 @@ fun RoleEditorScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
 
-        Choices(
-            label = "Фракция",
-            // Слова — из общего словаря, и порядок тоже из него: `Faction.entries` идёт
-            // красные, чёрные, нейтралы. Выписанный рядом список был бы третьей копией —
-            // на этот раз копией порядка.
-            options = Faction.entries.map { it to factionLabel(it) },
-            selected = draft.faction,
-            onSelect = { onChange(draft.withFaction(it)) },
-        )
+        FactionChoice(selected = draft.faction, onSelect = { onChange(draft.withFaction(it)) })
 
         WakeOrderRow(draft = draft, roles = roles, onChange = onChange)
 
@@ -407,6 +402,24 @@ private fun AbilityForm(
 /**
  * Порядок пробуждения — число, но ведущему важно не оно, а соседи: кого будят перед
  * этой ролью и кого после. Число под пальцем, соседи строкой под ним.
+ *
+ * **Это не приоритет, и путать их дорого.** Приоритет — стадия ночного конвейера
+ * (`Priority`: блок 10, проверка 20, защита 30, выстрел 40), и он **выводится из действия**
+ * (`priorityOf`), поэтому поля для него в форме нет и быть не может. `wakeOrder` отвечает
+ * на другой вопрос — **в каком порядке ведущий будит роли за столом**, — и из действия
+ * не выводится ничем: шериф (40), ясновидящий (41) и судья (42) красные, все трое проверяют,
+ * и всё же ведущий будит их по очереди, а очередь эту в `Role` задаёт только это число.
+ *
+ * Читают его трое: `NightPlanner` — порядком шагов ночи; лента фаз (`PhaseRibbon`) — десятками,
+ * которые и есть колонки фаз; знак роли — у ролей с двумя способностями показывается та,
+ * в чьей декаде роль стоит (§5).
+ *
+ * **Разбор макета 06 утверждает, что отдельного поля здесь нет: «своя роль ведущего встаёт
+ * в правильную колонку сама».** Для встроенных ролей это правда — их числа лежат в каталоге.
+ * Для самодельной неправда: `DEFAULT_WAKE_ORDER` равен 70, декада 7 имени не имеет, и своя
+ * «Провидица» уезжает в колонку «Ещё» вместо «Проверок», пока ведущий не переставит число
+ * сам. Счётчик — единственное, чем он может это сделать, и потому он остаётся
+ * (`WakeOrderTest`).
  */
 @Composable
 private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDraft) -> Unit) {
@@ -453,6 +466,50 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
         )
     }
 }
+
+/**
+ * Фракция — **пилюли со знаком**, а не радио-точки (макет 16).
+ *
+ * Разница не в красоте. Редактор — одна из трёх поверхностей, где знак роли **учат** (§5),
+ * и знак этот собирается из двух частей: примитив даёт фракция, модификатор добавляет
+ * способность. Точка радиокнопки на месте выбора фракции говорила «одно из трёх» и молчала
+ * о том, из чего знак роли потом соберётся; пилюля с примитивом показывает первую часть
+ * ровно там, где её выбирают, — и шапка формы тут же пересобирает целый знак.
+ *
+ * Четвёртой поверхности при этом не заводится: пилюля несёт **примитив фракции**
+ * (`FactionGlyph`), а не знак роли, — то же различие, что у ответа по долгому нажатию
+ * на мастере ночи.
+ *
+ * **Ряд переносится, потому что не помещается.** Три пилюли со знаками просят 317.7 dp
+ * с зазорами, а внутри полей 24 dp на телефоне 360 остаётся 312 (`RoleEditorScreenTest`).
+ * `Row` в этом месте не ужимает и не переносит, а рисует за краем и молчит.
+ *
+ * Слова и порядок — из общего словаря: `Faction.entries` идёт красные, чёрные, нейтралы.
+ * Выписанный рядом список был бы копией порядка.
+ */
+@Composable
+private fun FactionChoice(selected: Faction, onSelect: (Faction) -> Unit) {
+    Column(modifier = Modifier.padding(top = 12.dp)) {
+        Text(text = "Фракция", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
+        FlowRow(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(PILL_GAP),
+            horizontalArrangement = Arrangement.spacedBy(PILL_GAP),
+        ) {
+            Faction.entries.forEach { faction ->
+                ChoicePill(
+                    text = factionLabel(faction),
+                    selected = faction == selected,
+                    onClick = { onSelect(faction) },
+                    leading = { FactionGlyph(faction) },
+                )
+            }
+        }
+    }
+}
+
+/** Зазор между пилюлями — тот же 8, что в ряду форм стола. */
+private val PILL_GAP = 8.dp
 
 /**
  * Выбор из нескольких. Не выпадающий список: у формы нет ни одного набора длиннее шести,
