@@ -221,16 +221,15 @@ fun ClubScreen(
             },
             onDismiss = { card = null },
             onDelete = if (clubCardDeletable(editing)) {
-                {
-                    card = null
-                    deleting = player
-                }
+                { deleting = player }
             } else {
                 null
             },
         )
     }
 
+    // Вопрос встаёт **поверх** карточки, а не вместо неё: «Отмена» обязана вернуть ведущего
+    // ровно туда, откуда он пришёл, — в открытую карточку, а не в список.
     deleting?.let { player ->
         DeleteConfirm(
             player = player,
@@ -239,6 +238,7 @@ fun ClubScreen(
             onConfirm = {
                 onDelete(player.id)
                 deleting = null
+                card = null
             },
             onDismiss = { deleting = null },
         )
