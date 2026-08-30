@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.stats
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,22 +83,31 @@ fun StatsScreen(state: StatsUiState, modifier: Modifier = Modifier) {
                     "и записать её кому-то в победу или в поражение было бы выдумкой.",
             )
 
-            else -> LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
-                if (state.notCalled.isNotEmpty()) {
-                    item(key = "заголовок давно не звали") {
-                        SectionTitle(text = "Давно не звали", top = 16.dp)
+            else -> BoxWithConstraints(modifier = Modifier.padding(top = 8.dp)) {
+                // Колонки меряются по содержимому таблицы, а строки таблицы получают одну
+                // ширину и одну прокрутку вбок: шапка и числа обязаны ехать вместе, иначе
+                // «партий» перестаёт стоять над своей колонкой.
+                val columns = rememberStatsColumns(state.table, MafiaType.micro, FIGURE)
+                val tableWidth = StatsColumns.tableWidth(maxWidth, columns.count, columns.rate)
+                val sideways = rememberScrollState()
+
+                LazyColumn {
+                    if (state.notCalled.isNotEmpty()) {
+                        item(key = "заголовок давно не звали") {
+                            SectionTitle(text = "Давно не звали", top = 16.dp)
+                        }
+
+                        items(state.notCalled, key = { "звать ${it.playerId}" }) { player ->
+                            NotCalledRow(player, state.zone, state.today)
+                        }
                     }
 
-                    items(state.notCalled, key = { "звать ${it.playerId}" }) { player ->
-                        NotCalledRow(player, state.zone, state.today)
+                    item(key = "шапка таблицы") { TableHeader(columns, tableWidth, sideways) }
+
+                    items(state.table, key = { it.playerId }) { player ->
+                        PlayerRow(player, columns, tableWidth, sideways)
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
                     }
-                }
-
-                item(key = "шапка таблицы") { TableHeader() }
-
-                items(state.table, key = { it.playerId }) { player ->
-                    PlayerRow(player)
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
         }
@@ -152,9 +165,12 @@ private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate) {
  * они и так узнаются с плиток, а «крас» и «чёрн» в 11 sp читаются хуже круга и ромба.
  */
 @Composable
-private fun TableHeader() {
+private fun TableHeader(columns: StatsColumnWidths, tableWidth: Dp, sideways: ScrollState) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 6.dp),
+        modifier = Modifier
+            .horizontalScroll(sideways)
+            .width(tableWidth)
+            .padding(top = 24.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -163,11 +179,12 @@ private fun TableHeader() {
             color = LocalMafiaColors.current.textInert,
             modifier = Modifier.weight(1f),
         )
-        HeaderCell(text = "партий", width = COUNT_COLUMN, color = LocalMafiaColors.current.textInert)
-        HeaderCell(text = "побед", width = COUNT_COLUMN, color = LocalMafiaColors.current.textInert)
-        HeaderCell(text = RED_SIGN, width = RATE_COLUMN, color = LocalMafiaColors.current.factionRed)
-        HeaderCell(text = BLACK_SIGN, width = RATE_COLUMN, color = LocalMafiaColors.current.factionBlack)
-        HeaderCell(text = NEUTRAL_SIGN, width = RATE_COLUMN, color = LocalMafiaColors.current.factionNeutral)
+        COUNT_HEADERS.forEach { title ->
+            HeaderCell(text = title, width = columns.count, color = LocalMafiaColors.current.textInert)
+        }
+        HeaderCell(text = RED_SIGN, width = columns.rate, color = LocalMafiaColors.current.factionRed)
+        HeaderCell(text = BLACK_SIGN, width = columns.rate, color = LocalMafiaColors.current.factionBlack)
+        HeaderCell(text = NEUTRAL_SIGN, width = columns.rate, color = LocalMafiaColors.current.factionNeutral)
     }
 }
 
@@ -178,7 +195,10 @@ private fun HeaderCell(text: String, width: Dp, color: Color) {
         style = MafiaType.micro,
         color = color,
         textAlign = TextAlign.End,
-        modifier = Modifier.width(width).padding(start = 4.dp),
+        // `maxLines` и `overflow` здесь не стоят намеренно: заголовок, которому не хватило
+        // ширины, обязан её получить, а не превратиться в многоточие. Ширина посчитана
+        // по нему же (`rememberStatsColumns`), так что не хватить её и не может.
+        modifier = Modifier.width(width).padding(start = StatsColumns.GAP),
     )
 }
 
@@ -187,12 +207,20 @@ private fun HeaderCell(text: String, width: Dp, color: Color) {
  * ставят», и это половина вопроса «кого звать сегодня чёрным».
  */
 @Composable
-private fun PlayerRow(player: PlayerStats) {
+private fun PlayerRow(
+    player: PlayerStats,
+    columns: StatsColumnWidths,
+    tableWidth: Dp,
+    sideways: ScrollState,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier
+            .horizontalScroll(sideways)
+            .width(tableWidth)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(end = StatsColumns.GAP)) {
             Text(
                 text = player.name,
                 style = MafiaType.label,
@@ -211,11 +239,11 @@ private fun PlayerRow(player: PlayerStats) {
             }
         }
 
-        Figure(text = "${player.games}", width = COUNT_COLUMN, color = LocalMafiaColors.current.textDim)
-        Figure(text = "${player.wins}", width = COUNT_COLUMN, color = LocalMafiaColors.current.textDim)
-        RateCell(player.red)
-        RateCell(player.black)
-        RateCell(player.neutral)
+        Figure(text = "${player.games}", width = columns.count, color = LocalMafiaColors.current.textDim)
+        Figure(text = "${player.wins}", width = columns.count, color = LocalMafiaColors.current.textDim)
+        RateCell(player.red, columns.rate)
+        RateCell(player.black, columns.rate)
+        RateCell(player.neutral, columns.rate)
     }
 }
 
@@ -225,13 +253,13 @@ private fun PlayerRow(player: PlayerStats) {
  * тише всего: там нет не числа, там нет партий.
  */
 @Composable
-private fun RateCell(record: FactionRecord) {
+private fun RateCell(record: FactionRecord, width: Dp) {
     val color = when {
         record.games == 0 -> LocalMafiaColors.current.textInert
         record.outlier -> LocalMafiaColors.current.text
         else -> LocalMafiaColors.current.textDim
     }
-    Figure(text = percentText(record.winRate), width = RATE_COLUMN, color = color)
+    Figure(text = percentText(record.winRate), width = width, color = color)
 }
 
 @Composable
@@ -241,21 +269,9 @@ private fun Figure(text: String, width: Dp, color: Color) {
         style = FIGURE,
         color = color,
         textAlign = TextAlign.End,
-        modifier = Modifier.width(width).padding(start = 4.dp),
+        modifier = Modifier.width(width).padding(start = StatsColumns.GAP),
     )
 }
 
-/**
- * Фракции — три примитива, и в шапке таблицы стоят они же: круг у красных, ромб у чёрных,
- * треугольник у нейтралов. Здесь это знаки шрифта, а не нарисованные фигуры: проход
- * Material 3 заменит их настоящими, и колонки от этого не сдвинутся.
- */
-private const val RED_SIGN = "●"
-private const val BLACK_SIGN = "◆"
-private const val NEUTRAL_SIGN = "▲"
-
 /** Числа в колонках моноширинные: иначе столбец процентов пляшет от строки к строке. */
 private val FIGURE = MafiaType.micro.copy(fontFamily = FontFamily.Monospace)
-
-private val COUNT_COLUMN = 44.dp
-private val RATE_COLUMN = 44.dp

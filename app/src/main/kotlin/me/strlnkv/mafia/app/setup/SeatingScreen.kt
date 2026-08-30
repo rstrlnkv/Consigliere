@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -40,8 +39,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.strlnkv.mafia.app.common.SeatColumn
+import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.ClubPlayer
@@ -112,13 +114,21 @@ fun SeatingScreen(
             }
         }
 
+        // Столбец номера считается один раз на весь список — по самому широкому номеру
+        // стола и по текущему системному масштабу.
+        val seatColumn = rememberSeatColumn(state.slots.indices.map { it + 1 })
+
         when (state.view) {
             SeatingView.LIST -> LazyColumn(
                 modifier = Modifier.weight(1f).padding(horizontal = 24.dp).padding(top = 16.dp),
             ) {
+                // Строки девять и десять брали разную ширину, пока номер стоял под
+                // `widthIn(min = 32)`: при 28 sp двузначный номер просит 33.6, — и поле
+                // имени переезжало вправо ровно там, где список надо читать вниз.
                 itemsIndexed(state.slots, key = { index, _ -> index }) { index, slot ->
                     SeatRow(
                         seatNo = index + 1,
+                        numberColumn = seatColumn,
                         slot = slot,
                         clubPlayers = clubPlayers,
                         onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
@@ -367,6 +377,7 @@ private fun <T> Segmented(
 @Composable
 private fun SeatRow(
     seatNo: Int,
+    numberColumn: Dp,
     slot: SeatSlot,
     clubPlayers: List<ClubPlayer>,
     onAssignClubPlayer: (ClubPlayer) -> Unit,
@@ -395,9 +406,9 @@ private fun SeatRow(
             text = seatNo.toString(),
             style = MafiaType.seatNumber,
             color = LocalMafiaColors.current.text,
-            modifier = Modifier.widthIn(min = 32.dp),
+            modifier = Modifier.width(numberColumn),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(SeatColumn.GAP))
 
         OutlinedTextField(
             value = name,
