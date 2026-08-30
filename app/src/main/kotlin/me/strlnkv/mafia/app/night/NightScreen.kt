@@ -628,11 +628,19 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
  * на доске, в разборе ночи и на конце партии: доска и разбор — для ведущего, конец партии —
  * для всех.
  *
- * **Линейку получает группа, а не одиночка** (`actingRulerShown`, §6). На шаге телохранителя
- * действующий один, его уже назвала реплика, и линейка сообщала бы то же третий раз — на
- * плитке, которая в этот момент несёт своё состояние: себя не защищают, значит она
- * недопустимая цель. Здесь решается только «кому цвет вообще класть»; спор линейки
- * с состоянием разбирает `seatTileInk`.
+ * **Линейку получает тот, кого реплика не назвала** (`actingRulerShown`, §6). Реплика
+ * произносит имя группы или имя роли, и адресом это слово бывает ровно тогда, когда носитель
+ * у него один: телохранитель на столе один, и линейка сообщала бы тот же факт третий раз — на
+ * плитке, которая в этот момент несёт своё состояние (себя не защищают, значит она недопустимая
+ * цель). Двое докторов носят одно слово на двоих, и тогда линейка — единственное, чем экран
+ * отвечает «у кого спрашивают сейчас».
+ *
+ * Считается поэтому не размер действующей группы, а `namedByCue` — сколько мест носит слово
+ * реплики: у коллективного шага это встающая группа, у одиночного — `total`, то есть все
+ * носители роли на шаге (тот же `step.actorSeats`, что даёт хвосту подписи «2 из 2»).
+ * Линейку при этом получают только `actingSeats` — на одиночном шаге это одно место,
+ * то, у которого спрашивают сейчас. Здесь решается только «кому цвет вообще класть»; спор
+ * линейки с состоянием разбирает `seatTileInk`.
  *
  * `roleName` при этом остаётся: он рисуется только под долгим нажатием и исчезает
  * при отпускании (§5), то есть его показывают, а не оставляют висеть.
@@ -647,6 +655,7 @@ internal fun tilesFor(
     val chosen: SeatNo?
     val actingSeats: List<SeatNo>
     val actingFaction: Faction?
+    val namedByCue: Int
 
     when (prompt) {
         NightPrompt.Empty, NightPrompt.Done -> {
@@ -654,22 +663,28 @@ internal fun tilesFor(
             chosen = null
             actingSeats = emptyList()
             actingFaction = null
+            namedByCue = 0
         }
         is NightPrompt.Collective -> {
             allowed = prompt.allowedTargets
             chosen = prompt.chosen
             actingSeats = prompt.wakingSeats
             actingFaction = prompt.faction
+            // Реплика говорит «Мафия» — имя всей встающей группы, и носят его все её места.
+            namedByCue = prompt.wakingSeats.size
         }
         is NightPrompt.Individual -> {
             allowed = prompt.allowedTargets
             chosen = prompt.chosen
             actingSeats = listOf(prompt.actorSeat)
             actingFaction = catalog.role(prompt.step.roleId).faction
+            // Реплика говорит «Доктор» — имя роли, и носят его все носители на шаге, а не
+            // одно спрашиваемое место. Это то же число, что стоит в хвосте подписи: «2 из 2».
+            namedByCue = prompt.total
         }
     }
 
-    val ruler = actingRulerShown(actingSeats.size)
+    val ruler = actingRulerShown(namedByCue)
 
     return players.sortedBy { it.seat.value }.map { player ->
         val role = player.roleId?.let(catalog::role)
