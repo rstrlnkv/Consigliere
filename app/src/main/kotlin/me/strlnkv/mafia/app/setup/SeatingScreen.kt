@@ -1,5 +1,8 @@
 package me.strlnkv.mafia.app.setup
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +65,10 @@ import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.data.ClubPlayer
 import kotlin.math.abs
 
@@ -239,12 +247,14 @@ private fun TableView(
     onSwap: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spots = remember(shape, slots.size) { TableSchema.spots(shape, slots.size) }
+    val spots = TableSchema.spots(shape, slots.size)
 
-    // Черновик жеста живёт ровно столько же, сколько сама схема, — и по той же причине,
-    // что и черновик ввода в строке списка, ключей здесь нет.
-    var takenIndex by remember { mutableStateOf<Int?>(null) }
-    var pointer by remember { mutableStateOf(Offset.Zero) }
+    // Жест живёт одним объектом, и ключей у `remember` здесь нет — по той же причине,
+    // что и у черновика ввода в строке списка. Причина стала жёстче с возвратом фишки:
+    // возврат это анимация, анимация просится в эффект со своим ключом, а `remember(ключ)`
+    // рядом с бесключевым состоянием разошёлся бы с ним ровно в кадр отпускания пальца.
+    val taken = remember { TakenChip() }
+    val flights = rememberCoroutineScope()
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val scale = minOf(
@@ -260,22 +270,30 @@ private fun TableView(
                     fun design(point: Offset) =
                         Offset(point.x.toDp().value / scale, point.y.toDp().value / scale)
 
+                    // Фишка возвращается на своё место в обоих исходах жеста, а не только
+                    // при отказе: обмен переставляет имена, а номера остаются на позициях,
+                    // и поднятая девятка садится обратно в место 9.
+                    fun putBack() {
+                        val index = taken.index ?: return
+                        taken.release(flights, home(spots, index))
+                    }
+
                     detectDragGestures(
                         onDragStart = { start ->
-                            pointer = design(start)
-                            takenIndex = indexAt(spots, pointer)
+                            val at = design(start)
+                            taken.take(indexAt(spots, at), at)
                         },
                         onDrag = { change, _ ->
                             change.consume()
-                            pointer = design(change.position)
+                            taken.drag(design(change.position))
                         },
                         onDragEnd = {
-                            val from = takenIndex
-                            val to = indexAt(spots, pointer)
+                            val from = taken.index
+                            val to = indexAt(spots, taken.at)
                             if (from != null && to != null) onSwap(from, to)
-                            takenIndex = null
+                            putBack()
                         },
-                        onDragCancel = { takenIndex = null },
+                        onDragCancel = { putBack() },
                     )
                 },
         ) {
@@ -283,25 +301,39 @@ private fun TableView(
 
             spots.forEach { spot ->
                 val index = spot.seatNo - 1
-                val slot = slots.getOrNull(index) ?: return@forEach
+                // Смена формы стола — `defaultSpatial` (§9): экран при свете, и перелёт
+                // тут уместен. Едут координаты схемы, а не пиксели: ужимание схемы под
+                // крупный системный шрифт не движение, и анимировать его нечему.
+                val x by animateFloatAsState(
+                    targetValue = spot.x,
+                    animationSpec = MafiaSpring.DEFAULT_SPATIAL.spec(),
+                    label = "seat-x",
+                )
+                val y by animateFloatAsState(
+                    targetValue = spot.y,
+                    animationSpec = MafiaSpring.DEFAULT_SPATIAL.spec(),
+                    label = "seat-y",
+                )
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .offset(
-                            x = ((spot.x - TableSchema.CELL_WIDTH_DP / 2) * scale).dp,
-                            y = ((spot.y - TableSchema.CELL_HEIGHT_DP / 2) * scale).dp,
+                            x = ((x - TableSchema.CELL_WIDTH_DP / 2) * scale).dp,
+                            y = ((y - TableSchema.CELL_HEIGHT_DP / 2) * scale).dp,
                         )
                         .width((TableSchema.CELL_WIDTH_DP * scale).dp),
                 ) {
                     Chip(
                         seatNo = spot.seatNo,
                         scale = scale,
-                        // Место, откуда фишку взяли, остаётся пунктирным контуром.
-                        source = takenIndex == index,
+                        // Место, откуда фишку взяли, остаётся пунктирным контуром — и
+                        // остаётся им весь возврат, пока фишка не села обратно.
+                        source = taken.index == index,
                     )
                     // Имя под фишкой — целиком или никак: обрезок читается хуже пустого
                     // места и врёт про длину.
-                    TableSchema.nameUnderChip(slot.shortName)?.let { name ->
+                    val name = slots.getOrNull(index)?.let { TableSchema.nameUnderChip(it.shortName) }
+                    if (name != null) {
                         Text(
                             text = name,
                             style = MafiaType.micro.copy(
@@ -320,14 +352,14 @@ private fun TableView(
             // Поднятая фишка. Тени у неё нет, хотя Material её здесь ждёт: тень в M3
             // рисуется осветлением подложки, а у пульта световой бюджет. Подъём читается
             // заливкой — полной инверсией, как у выбранной плитки места.
-            takenIndex?.let { index ->
+            taken.index?.let { index ->
                 Chip(
                     seatNo = index + 1,
                     scale = scale,
                     taken = true,
                     modifier = Modifier.offset(
-                        x = ((pointer.x - TableSchema.CHIP_DP / 2) * scale).dp,
-                        y = ((pointer.y - TableSchema.CHIP_DP / 2) * scale).dp,
+                        x = ((taken.at.x - TableSchema.CHIP_DP / 2) * scale).dp,
+                        y = ((taken.at.y - TableSchema.CHIP_DP / 2) * scale).dp,
                     ),
                 )
             }
@@ -336,19 +368,89 @@ private fun TableView(
 }
 
 /**
+ * Взятая фишка — **одно** состояние на весь жест: какое место поднято, где оно сейчас
+ * и летит ли оно домой.
+ *
+ * Собрано в один объект намеренно. Возврат — это анимация, а анимация просится в эффект
+ * со своим ключом; `remember(ключ)` рядом с бесключевым состоянием жеста разошёлся бы с ним
+ * ровно в тот кадр, когда палец отпустил фишку. Этот корень уже дал зависание голосования
+ * и утечку роли на раздаче — симптомы несравнимые, ошибка одна. Поэтому здесь нет ни ключей,
+ * ни эффектов: полёт живёт задачей, которую следующее взятие отменяет.
+ */
+internal class TakenChip {
+
+    /** Поднятое место: под пальцем или на возврате. `null` — на схеме всё стоит на местах. */
+    var index by mutableStateOf<Int?>(null)
+        private set
+
+    /** Где фишка сейчас, центром, в координатах схемы. */
+    var at by mutableStateOf(Offset.Zero)
+        private set
+
+    private var flight: Job? = null
+
+    /** Палец взял место. Начатый возврат отменяется: фишку перехватили на лету. */
+    fun take(index: Int?, at: Offset) {
+        flight?.cancel()
+        flight = null
+        this.index = index
+        this.at = at
+    }
+
+    /** Палец ведёт. Летящую фишку он не двигает: жест по ней уже кончился. */
+    fun drag(at: Offset) {
+        if (index != null && flight == null) this.at = at
+    }
+
+    /**
+     * Палец отпустил — фишка **возвращается на место, а не исчезает из-под него**.
+     * Возврат идёт `fastSpatial` (§9): экран при свете, и перелёт тут уместен.
+     *
+     * Пока она летит, место под ней остаётся пунктирным, а новое взятие отменяет полёт —
+     * и вместе с ним снятие пунктира, потому что снимает его та же задача.
+     */
+    fun release(scope: CoroutineScope, home: Offset) {
+        val going = index ?: return
+        flight = scope.launch {
+            Animatable(at, Offset.VectorConverter)
+                .animateTo(home, MafiaSpring.FAST_SPATIAL.spec()) { at = value }
+            if (index == going) {
+                index = null
+                flight = null
+            }
+        }
+    }
+}
+
+/**
+ * Куда возвращается поднятая фишка места [index] — **центр лежащей фишки**, а не центр ячейки.
+ * Под фишкой стоит строка имени, и ячейка от этого ниже её на [TableSchema.CHIP_RISE_DP].
+ */
+internal fun home(spots: List<ChipSpot>, index: Int): Offset {
+    val spot = spots.first { it.seatNo == index + 1 }
+    return Offset(spot.x, spot.y - TableSchema.CHIP_RISE_DP)
+}
+
+/**
  * Столешница — волосяной контур между колонками мест: без неё схема читается как два столбика.
  *
  * Числа приходят из [TableSchema.surface], а не стоят здесь: у круга столешница круглая,
- * и «где стол» — такой же вопрос геометрии, как «где места».
+ * и «где стол» — такой же вопрос геометрии, как «где места». Едут они той же пружиной, что
+ * и места: смена формы стола — одно движение, а не фишки отдельно и стол отдельно.
  */
 @Composable
 private fun TableSurface(shape: TableShape, scale: Float) {
-    val top = TableSchema.surface(shape)
+    val target = TableSchema.surface(shape)
+    val x by animateFloatAsState(target.x, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-x")
+    val y by animateFloatAsState(target.y, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-y")
+    val width by animateFloatAsState(target.width, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-w")
+    val height by animateFloatAsState(target.height, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-h")
+    val radius by animateFloatAsState(target.radius, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-r")
     Box(
         modifier = Modifier
-            .offset(x = (top.x * scale).dp, y = (top.y * scale).dp)
-            .size((top.width * scale).dp, (top.height * scale).dp)
-            .border(1.dp, LocalMafiaColors.current.hairline, RoundedCornerShape((top.radius * scale).dp)),
+            .offset(x = (x * scale).dp, y = (y * scale).dp)
+            .size((width * scale).dp, (height * scale).dp)
+            .border(1.dp, LocalMafiaColors.current.hairline, RoundedCornerShape((radius * scale).dp)),
     )
 }
 
