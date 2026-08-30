@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.setup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import me.strlnkv.mafia.data.CustomRoleRepository
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
@@ -39,7 +40,7 @@ data class TableSetupUiState(
  * Сама по себе перерисовка это не вызывает: `setPlayerCount` — не вычисление из состояния
  * экрана, а прямой ответ на нажатие степпера, и recomposition ничего не нажимает.
  */
-class TableSetupViewModel(private val catalog: RoleCatalog) {
+class TableSetupViewModel(val catalog: RoleCatalog) {
 
     var state: TableSetupUiState by mutableStateOf(freshState(DEFAULT_PLAYER_COUNT))
         private set
@@ -108,6 +109,20 @@ class TableSetupViewModel(private val catalog: RoleCatalog) {
     }
 
     companion object {
+
+        /**
+         * Стол собирается тем каталогом, который есть у ведущего сейчас: встроенные роли
+         * плюс заведённые им самим. Иначе роль, сохранённая редактором, до стола не доедет,
+         * и редактор декоративен.
+         *
+         * Каталог снимается **один раз, здесь**, и дальше едет со столом — в раздачу,
+         * в `Game`, в `GameSession`. Перечитывать его посреди партии нельзя: событие
+         * `TableSet` несёт роли целиком именно затем, чтобы ведущий, поправивший роль
+         * в редакторе, не менял исход уже сыгранной партии (см. KDoc `GameEvent.TableSet`).
+         */
+        suspend fun forNewTable(customRoles: CustomRoleRepository): TableSetupViewModel =
+            TableSetupViewModel(customRoles.catalog())
+
         const val DEFAULT_PLAYER_COUNT = 10
         const val MIN_PLAYER_COUNT = 4
         const val MAX_PLAYER_COUNT = 24

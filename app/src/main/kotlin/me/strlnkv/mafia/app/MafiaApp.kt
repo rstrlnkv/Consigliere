@@ -53,7 +53,6 @@ import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
-import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.WinState
 
 /**
@@ -78,8 +77,14 @@ fun MafiaApp(data: MafiaData) {
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
     var gameCard by remember { mutableStateOf<GameCard?>(null) }
-    val catalog = remember { RoleCatalog.builtIn() }
-    val tableSetupViewModel = remember { TableSetupViewModel(catalog) }
+    // Каталог ролей не живёт в этой функции: он снимается с репозитория при «Новой партии»
+    // и дальше едет внутри `TableSetupViewModel` — в раздачу, в `Game`, в `GameSession`.
+    // Держать его тут в `remember` значило бы, что роль, заведённая редактором, доедет до
+    // стола не раньше перезапуска приложения — а самодельная роль, поправленная посреди
+    // партии, ещё и переписала бы идущую партию под себя. Побочно: каждая «Новая партия»
+    // заводит настройку стола заново, с подсказанного состава, а не с того, что осталось
+    // от прошлого раза.
+    var tableSetupViewModel by remember { mutableStateOf<TableSetupViewModel?>(null) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
     var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
@@ -179,7 +184,12 @@ fun MafiaApp(data: MafiaData) {
                                 mainViewModel.resume()?.let { openRestored(it) }
                             }
                         },
-                        onNewGame = { appState = appState.go(Screen.TableSetup) },
+                        onNewGame = {
+                            scope.launch {
+                                tableSetupViewModel = TableSetupViewModel.forNewTable(data.customRoles)
+                                appState = appState.go(Screen.TableSetup)
+                            }
+                        },
                         onClub = { appState = appState.go(Screen.Club) },
                         onArchive = { appState = appState.go(Screen.Archive) },
                     )
@@ -233,27 +243,33 @@ fun MafiaApp(data: MafiaData) {
                     )
                 }
 
-                Screen.TableSetup -> TableSetupScreen(
-                    state = tableSetupViewModel.state,
-                    catalog = catalog,
-                    onPlayerCountChange = tableSetupViewModel::setPlayerCount,
-                    onCountChange = tableSetupViewModel::setCount,
-                    onResetToSuggestion = tableSetupViewModel::resetToSuggestion,
-                    onDealModeChange = tableSetupViewModel::setDealMode,
-                    onFirstNightIsIntroChange = tableSetupViewModel::setFirstNightIsIntro,
-                    onFirstDayNoVoteChange = tableSetupViewModel::setFirstDayNoVote,
-                    onRaiseAllOnTieChange = tableSetupViewModel::setRaiseAllOnTie,
-                    onSkipVoteOnMajorityChange = tableSetupViewModel::setSkipVoteOnMajority,
-                    onNext = {
-                        seatingViewModel = SeatingViewModel(tableSetupViewModel.state.playerCount)
-                        appState = appState.go(Screen.Seating)
-                    },
-                )
+                Screen.TableSetup -> {
+                    val setupVm = checkNotNull(tableSetupViewModel) {
+                        "Настройка стола открыта без каталога ролей — он снимается на «Новой партии»"
+                    }
+                    TableSetupScreen(
+                        state = setupVm.state,
+                        catalog = setupVm.catalog,
+                        onPlayerCountChange = setupVm::setPlayerCount,
+                        onCountChange = setupVm::setCount,
+                        onResetToSuggestion = setupVm::resetToSuggestion,
+                        onDealModeChange = setupVm::setDealMode,
+                        onFirstNightIsIntroChange = setupVm::setFirstNightIsIntro,
+                        onFirstDayNoVoteChange = setupVm::setFirstDayNoVote,
+                        onRaiseAllOnTieChange = setupVm::setRaiseAllOnTie,
+                        onSkipVoteOnMajorityChange = setupVm::setSkipVoteOnMajority,
+                        onNext = {
+                            seatingViewModel = SeatingViewModel(setupVm.state.playerCount)
+                            appState = appState.go(Screen.Seating)
+                        },
+                    )
+                }
 
                 Screen.Seating -> {
                     val seatingVm = checkNotNull(seatingViewModel) {
                         "Рассадка открыта без прохода через настройку стола"
                     }
+                    val setupVm = checkNotNull(tableSetupViewModel)
                     SeatingScreen(
                         state = seatingVm.state,
                         clubPlayers = activeClubPlayers,
@@ -263,9 +279,9 @@ fun MafiaApp(data: MafiaData) {
                         onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
-                                config = tableSetupViewModel.tableConfig(),
-                                catalog = catalog,
-                                mode = tableSetupViewModel.state.dealMode,
+                                config = setupVm.tableConfig(),
+                                catalog = setupVm.catalog,
+                                mode = setupVm.state.dealMode,
                             )
                             appState = appState.go(Screen.Dealing)
                         },
@@ -277,10 +293,13 @@ fun MafiaApp(data: MafiaData) {
                         "Раздача открыта без прохода через рассадку"
                     }
                     val seatingVm = checkNotNull(seatingViewModel)
+                    // Тот же каталог, которым собран стол: роли уже разложены по местам,
+                    // и перечитывать библиотеку на этом шаге нечего.
+                    val setupVm = checkNotNull(tableSetupViewModel)
 
                     DealScreen(
                         state = dealVm.state,
-                        catalog = catalog,
+                        catalog = setupVm.catalog,
                         onMarkSeat = dealVm::markSeat,
                         onNextRole = dealVm::nextRole,
                         onPreviousRole = dealVm::previousRole,
@@ -291,19 +310,19 @@ fun MafiaApp(data: MafiaData) {
                             scope.launch {
                                 val id = UUID.randomUUID().toString()
                                 data.archive.create(id, startedAt = System.currentTimeMillis())
-                                val game = Game(catalog)
-                                val config = tableSetupViewModel.tableConfig()
+                                val game = Game(setupVm.catalog)
+                                val config = setupVm.tableConfig()
                                 game.start(
                                     config,
                                     seatingVm.seats(),
-                                    tableSetupViewModel.state.roster.keys.map(catalog::role),
+                                    setupVm.state.roster.keys.map(setupVm.catalog::role),
                                 )
                                 game.assignRoles(bySeat)
                                 // Собранный стол и розданные роли пишутся в архив сразу, до первой
                                 // ночи: иначе «продолжить партию» после убитого приложения посреди
                                 // раздачи вернуло бы ведущего в пустую настройку, а не туда, где он был.
                                 data.archive.save(id, game, finishedAt = null)
-                                val newSession = GameSession(id, game, catalog, data.archive)
+                                val newSession = GameSession(id, game, setupVm.catalog, data.archive)
                                 session = newSession
                                 boardOpen = false
 
