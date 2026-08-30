@@ -66,10 +66,10 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .q-t{font-size:20px;line-height:26px;color:var(--dim);}
 .b-t{font-size:17px;line-height:24px;}
 .l-t{font-size:13px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--dim);}
-.m-t{font-size:11px;line-height:14px;font-weight:500;color:var(--inert);}
+.m-t{font-size:11px;line-height:14px;font-weight:500;color:var(--dim);}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
 .dimc{color:var(--dim);}
-.inertc{color:var(--inert);}
+.inertc{color:var(--dim);}
 .hr{height:1px;background:var(--hairline);flex:0 0 1px;}
 
 /* кнопки в макетах */
@@ -101,7 +101,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .tile.dead .sn,.tile.dead .nm{color:var(--inert);}
 .tile.dead::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent calc(50% - .5px),rgba(94,88,82,.4) calc(50% - .5px),rgba(94,88,82,.4) calc(50% + .5px),transparent calc(50% + .5px));}
 .tile.no{border-color:var(--hairline);}
-.tile.no .sn,.tile.no .nm{color:var(--inert);}
+.tile.no .sn,.tile.no .nm{color:var(--dim);}
 /* режим голосования */
 .tile.v{justify-content:center;gap:4px;padding:0 2px;}
 .tile.v .top{display:flex;align-items:baseline;justify-content:space-between;width:100%;padding:0 6px;}
@@ -113,27 +113,27 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 @keyframes nmpan{0%,18%{transform:translateX(6px);}82%,100%{transform:translateX(calc(60px - 100%));}}
 @media (prefers-reduced-motion:reduce){.tile.v .nm.pan span{animation:none;}}
 .tile.v .x2{font-size:11px;font-weight:600;color:var(--neutral);align-self:center;}
-.tile .note{font-size:11px;line-height:14px;font-weight:500;color:var(--inert);width:100%;text-align:center;white-space:nowrap;overflow:hidden;}
+.tile .note{font-size:11px;line-height:14px;font-weight:500;color:var(--dim);width:100%;text-align:center;white-space:nowrap;overflow:hidden;}
 .tile.v.busy{border-color:var(--hairline);}
-.tile.v.busy .sn,.tile.v.busy .nm{color:var(--inert);}
+.tile.v.busy .sn,.tile.v.busy .nm{color:var(--dim);}
 .tile.sel .note{color:var(--ground);opacity:.55;}
 .hint{display:flex;align-items:center;gap:9px;border:1px dashed var(--hairline);border-radius:14px;padding:10px 13px;}
-.hint .g{font-size:15px;color:var(--inert);}
+.hint .g{font-size:15px;color:var(--dim);}
 .hint .t{font-size:13px;line-height:17px;color:var(--dim);}
 .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:40px;}
-.ph-r.gone{text-decoration:line-through;opacity:.24;}
+.ph-r.gone{color:var(--inert);text-decoration:line-through;}
 
 /* стопка реплик */
 .tlwrap{position:relative;margin:0 -24px;flex:0 0 auto;}
 .tlwrap::after{content:"";position:absolute;right:0;top:0;bottom:0;width:40px;pointer-events:none;background:linear-gradient(to right,rgba(14,13,12,0),var(--ground));}
 .tl{display:flex;align-items:flex-start;gap:20px;padding:0 24px;overflow:hidden;}
 .ph{flex:0 0 auto;}
-.ph-l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--inert);white-space:nowrap;padding-bottom:7px;border-bottom:1px solid var(--hairline);margin-bottom:8px;}
-.ph.on .ph-l{color:var(--dim);border-bottom-color:var(--outline);}
-.ph-r{font-size:11px;line-height:18px;font-weight:500;color:var(--dim);opacity:.34;white-space:nowrap;}
-.ph-r.now{opacity:1;color:var(--bone);font-weight:600;}
-.ph-r.done{opacity:.34;}
-.ph-r.spent{text-decoration:line-through;}
+.ph-l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);white-space:nowrap;padding-bottom:7px;border-bottom:1px solid var(--hairline);margin-bottom:8px;}
+.ph.on .ph-l{color:var(--bone);border-bottom-color:var(--outline);}
+.ph-r{font-size:11px;line-height:18px;font-weight:500;color:var(--dim);white-space:nowrap;}
+.ph-r.now{color:var(--bone);font-weight:600;}
+.ph-r.done{color:var(--inert);}
+.ph-r.spent{color:var(--inert);text-decoration:line-through;}
 .cueslot{height:76px;flex:0 0 76px;overflow:hidden;}
 .cueslot>*{display:block;width:100%;min-width:0;}
 .cue-do{font-size:34px;line-height:38px;font-weight:400;letter-spacing:-.01em;color:var(--dim);}
@@ -143,7 +143,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .act-l span{color:var(--dim);}
 .ans{font-size:26px;line-height:30px;font-weight:600;letter-spacing:-.005em;}
 .ansbox{border:1px solid var(--outline);border-radius:18px;height:76px;flex:0 0 76px;padding:0 16px;display:flex;flex-direction:column;justify-content:center;gap:7px;margin-bottom:20px;}
-.ansbox .lab{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--inert);}
+.ansbox .lab{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);}
 .ansbox .val{display:flex;align-items:center;gap:13px;}
 .subslot{height:18px;flex:0 0 18px;margin-top:8px;overflow:hidden;}
 .subslot>*{display:block;width:100%;min-width:0;line-height:18px;}
@@ -174,7 +174,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .stage:last-child::before{display:none;}
 .stage>.dot{position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:4px;border:1px solid var(--outline);}
 .stage>.dot.done{background:var(--outline);}
-.stage-l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--inert);margin-bottom:9px;}
+.stage-l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:9px;}
 .ent{display:flex;gap:11px;padding:5px 0;}
 .ent-n{font-family:var(--mono);font-size:17px;line-height:22px;font-weight:500;color:var(--dim);width:22px;flex:0 0 22px;font-variant-numeric:tabular-nums;}
 .ent-a{font-size:17px;line-height:22px;font-weight:500;}
@@ -190,7 +190,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .headline{font-size:44px;line-height:46px;font-weight:600;letter-spacing:-.015em;}
 /* цепочка разрешения в редакторе ролей */
 .chain{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;}
-.chain span{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--inert);}
+.chain span{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);}
 .chain span.on{color:var(--ground);background:var(--bone);border-radius:7px;padding:3px 8px;}
 .chain span.arw{letter-spacing:0;}
 .warnbar{height:20px;flex:0 0 20px;background:var(--amber);color:#0E0D0C;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
@@ -481,12 +481,12 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="hr"></div>
           <div style="overflow:hidden;position:relative;flex:1">
             <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--inert)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
             <div class="row" style="padding:9px 0;background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
             <div class="scroll-hint"></div>
           </div>
@@ -524,12 +524,12 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="hr"></div>
           <div style="overflow:hidden;position:relative;flex:1">
             <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--inert)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
             <div class="row" style="padding:9px 0;background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
             <div class="scroll-hint"></div>
           </div>
@@ -561,12 +561,12 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="hr"></div>
           <div style="overflow:hidden;position:relative;flex:1">
             <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--inert)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
             <div class="row" style="padding:9px 0" style="background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
             <div class="scroll-hint"></div>
           </div>
@@ -598,12 +598,12 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="hr"></div>
           <div style="overflow:hidden;position:relative;flex:1">
             <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--inert)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--inert)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
             <div class="row" style="padding:9px 0" style="background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
             <div class="scroll-hint"></div>
           </div>
@@ -743,7 +743,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>22:07</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
           <div class="subslot"><span class="act-l"><b>Стреляет</b></span></div>
@@ -780,7 +780,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>22:07</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
           <div class="subslot"><span class="act-l"><b>Стреляет</b> <span></span></span></div>
@@ -865,7 +865,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>23:14</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r now">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
           <div class="subslot"><span class="act-l"><b>Стреляет</b> <span></span></span></div>
@@ -902,7 +902,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>22:09</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r">Мафия</div><div class="ph-r">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph on"><div class="ph-l">Защита</div><div class="ph-r now">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r done">Мафия</div><div class="ph-r done">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r done">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph on"><div class="ph-l">Защита</div><div class="ph-r now">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Доктор</div></div>
           <div class="subslot"><span class="act-l"><b>Лечит</b> <span>· место <span class="mono">3</span> · <span class="mono">1 из 2</span></span></span></div>
@@ -939,7 +939,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>22:08</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r">Мафия</div><div class="ph-r">Дон</div></div><div class="ph on"><div class="ph-l">Проверки</div><div class="ph-r now">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r done">Мафия</div><div class="ph-r done">Дон</div></div><div class="ph on"><div class="ph-l">Проверки</div><div class="ph-r now">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Шериф</div></div>
           <div class="subslot"><span class="act-l"><b>Проверяет</b> <span>· один раз за ночь</span></span></div>
@@ -983,7 +983,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>22:08</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r">Мафия</div><div class="ph-r">Дон</div></div><div class="ph on"><div class="ph-l">Проверки</div><div class="ph-r now">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph"><div class="ph-l">Чёрные</div><div class="ph-r done">Мафия</div><div class="ph-r done">Дон</div></div><div class="ph on"><div class="ph-l">Проверки</div><div class="ph-r now">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Шериф</div></div>
           <div class="subslot"><span class="act-l"><b>Проверяет</b> <span>· один раз за ночь</span></span></div>
@@ -1027,7 +1027,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
         <div class="status"><span>22:06</span><span>Ночь 2</span></div>
         <div class="body">
           <div style="height:10px"></div>
-          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r">Мафия</div><div class="ph-r now">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
+          <div class="tlwrap"><div class="tl"><div class="ph"><div class="ph-l">Блок</div><div class="ph-r done">Путана</div></div><div class="ph on"><div class="ph-l">Чёрные</div><div class="ph-r done">Мафия</div><div class="ph-r now">Дон</div></div><div class="ph"><div class="ph-l">Проверки</div><div class="ph-r">Шериф</div><div class="ph-r spent">Ясновидящий</div></div><div class="ph"><div class="ph-l">Защита</div><div class="ph-r">Доктор</div></div></div></div>
           <div style="height:28px"></div>
           <div class="cueslot"><div class="cue-do">Просыпается</div><div class="cue-who">Дон</div></div>
           <div class="subslot"><span class="act-l"><b>Ищет шерифа</b> <span>· один раз за ночь</span></span></div>
@@ -1145,7 +1145,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           </div>
           <div style="padding:12px 0 20px;display:flex;flex-direction:column;gap:10px">
             <button class="b o b-s b-full">Отменить сведение ночи 2</button>
-            <button class="b b-m b-full" style="padding:0">К дню</button>
+            <button class="b o b-m b-full" style="padding:0">Дальше</button>
           </div>
         </div>
       </div>
@@ -1188,7 +1188,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           </div>
           <div style="padding:12px 0 20px;display:flex;flex-direction:column;gap:10px">
             <button class="b o b-s b-full">Отменить сведение ночи 2</button>
-            <button class="b b-m b-full" style="padding:0">К дню</button>
+            <button class="b o b-m b-full" style="padding:0">Дальше</button>
           </div>
         </div>
       </div>
@@ -1233,7 +1233,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <button class="b o b-xs">↶ Отменить голос</button>
           </div>
           <div style="height:16px"></div>
-          <div style="padding-bottom:20px"><button class="b b-m b-full" style="padding:0">Свести голоса</button></div>
+          <div style="padding-bottom:20px"><button class="b b-m b-full" style="padding:0">Подвести круг</button></div>
         </div>
       </div>
       <div class="cap">
@@ -1306,7 +1306,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
           <div class="spacer"></div>
           <div style="display:flex;gap:12px;padding-bottom:20px">
             <button class="b o b-m" style="flex:1;padding:0">Отмена</button>
-            <button class="b b-m" style="flex:1;padding:0">Готово · 4</button>
+            <button class="b b-m" style="flex:1;padding:0">Подвести · 4</button>
           </div>
         </div>
       </div>
@@ -1344,10 +1344,10 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <div style="height:16px"></div>
             <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">1</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t">Аня</div><span class="dimc" style="font-size:15px">Шериф</span></div>
             <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">2</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><div class="grow b-t">Кирилл</div><span class="dimc" style="font-size:15px">Дон</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--inert);font-size:15px">3</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t inertc">Даша</div><span class="inertc" style="font-size:15px">Доктор</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">3</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t dimc">Даша</div><span class="dimc" style="font-size:15px">Доктор</span></div>
             <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">4</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t">Олег</div><span class="dimc" style="font-size:15px">Мирный</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--inert);font-size:15px">5</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t inertc">Настя</div><span class="inertc" style="font-size:15px">Мирная</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--inert);font-size:15px">6</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t inertc">Лена</div><span class="inertc" style="font-size:15px">Мирная</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">5</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t dimc">Настя</div><span class="dimc" style="font-size:15px">Мирная</span></div>
+            <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">6</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF7A5C"/></svg></span><div class="grow b-t dimc">Лена</div><span class="dimc" style="font-size:15px">Мирная</span></div>
             <div class="row" style="padding:9px 0"><span class="mono" style="width:26px;color:var(--dim);font-size:15px">7</span><span style="width:14px"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0 8 4 4 8 0 4Z" fill="#3FA9C9"/></svg></span><div class="grow b-t">Глеб</div><span class="dimc" style="font-size:15px">Крёстный</span></div>
             <div class="scroll-hint"></div>
           </div>
