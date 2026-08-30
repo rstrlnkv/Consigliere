@@ -115,8 +115,10 @@ internal fun buildSections(
             "Проверки",
             outcome.checks.map { check ->
                 // Двоеточие вместо тире: ответ проверки — это её результат, а не второе имя цели.
+                // Словарь тот же, что у мастера ночи, и это не экономия строки: у одного факта
+                // одно имя, иначе ведущий сверяет «Мафии нет» из мастера с «Красным» отсюда (§8).
                 "${roleNameOf(check.checkerSeat)} проверял ${names.accusative(check.target)}: " +
-                    revealedText(check.revealed, catalog)
+                    checkVerdict(check.revealed, catalog)
             },
         )
     }

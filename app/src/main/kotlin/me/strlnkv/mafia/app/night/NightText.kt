@@ -20,8 +20,11 @@ import me.strlnkv.mafia.engine.SeatNo
  *
  * Слово единственного числа, и глагол к нему согласуют `wakeVerb`, `actionLabel` и
  * `factionClaim` через `factionActorIsSingular` — чтобы «Мафия стреляют» не собралось
- * где-нибудь заново. Ответ проверки этим словом
- * не пользуется: там роль называют цветом (`factionNounSingular`).
+ * где-нибудь заново.
+ *
+ * Это **имя группы, которая ходит**, а не ответ на вопрос «кто он». Отвечает [checkVerdict],
+ * и словарь у него свой: там «Мафии нет» стоит против «Мафия», а тут против «Мафия» стоит
+ * «Красные» — потому что красные просыпаются группой и звать её по-другому нечем.
  */
 fun factionActorNoun(faction: Faction): String = when (faction) {
     Faction.RED -> "Красные"
@@ -62,12 +65,6 @@ fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: Se
         actionPhraseWithTargetPlural(action, target, names)
     }
     return "${factionActorNoun(faction)} $phrase"
-}
-
-fun factionNounSingular(faction: Faction): String = when (faction) {
-    Faction.RED -> "Красный"
-    Faction.BLACK -> "Чёрный"
-    Faction.NEUTRAL -> "Нейтрал"
 }
 
 /** Вопрос ведущему на шаге — единственное число, обращение к носителю. */
@@ -137,31 +134,36 @@ fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: Se
 }
 
 /**
- * То же самое, что видит шериф или дон на шаге проверки (спека §6, момент 2): для
- * крёстного `revealed` уже `RevealedInfo.OfFaction(RED)` — движок посчитал маскировку
- * заранее, тут её не перепроверяют и не дописывают правду рядом.
+ * **Как называется фракция игрока — одним словарём на всё приложение.** То, что видит шериф
+ * или дон на шаге проверки, то же самое стоит в разборе ночи и в карточке партии.
+ *
+ * Словарь **выводом, а не цветом** (§8): «Мафия», «Мафии нет», «Нейтрал».
+ *
+ * Одного довода про «десять смотрящих» на это не хватало: он про мастера ночи, который
+ * читают вслух и сразу, и к приватному разбору после факта не применяется. Решают два других.
+ *
+ * Первый: **у одного факта одно имя.** Ведущий учит словарь один раз, и держать «Мафии нет»
+ * в мастере, а «Красный» в разборе — значит заставить его сверять одно с другим в час ночи.
+ *
+ * Второй, и он арифметический: **цветовой словарь не покрывает предметную область.**
+ * У нейтрала цвета, который надо переводить, нет вовсе, и на его месте всё равно стоял бы
+ * вывод. «Мафия / Мафии нет / Нейтрал» отвечает на один вопрос тремя ответами;
+ * «Чёрный / Красный / Нейтрал» смешивает два цвета и один вывод.
+ *
+ * Проверка на **точную роль** сюда не попадает: `RevealedInfo.OfRole` называет роль по имени
+ * и цвета не касается вовсе — переводить там нечего.
+ *
+ * Для крёстного `revealed` уже `RevealedInfo.OfFaction(RED)` — движок посчитал маскировку
+ * заранее (§6, момент 2), тут её не перепроверяют и не дописывают правду рядом.
  */
-fun revealedText(revealed: RevealedInfo, catalog: RoleCatalog): String = when (revealed) {
-    is RevealedInfo.OfFaction -> factionNounSingular(revealed.faction)
+fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog): String = when (revealed) {
+    is RevealedInfo.OfFaction -> factionVerdict(revealed.faction)
     is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
 }
 
-/**
- * Тот же ответ **выводом, а не цветом** — так он стоит в строке вопроса на шаге проверки
- * (§8): «Мафия» и «Мафии нет» вместо «Чёрный» и «Красный».
- *
- * Разница с [revealedText] не косметическая. Ответ мастера ночи читают **вслух и сразу**,
- * при десяти смотрящих: перевод цвета в смысл ведущий делает в уме, и на этой секунде его
- * и читают. Разбор ночи — экран для одного и после факта, и там цвет остаётся записью
- * результата, а не выводом из него.
- *
- * У нейтрала вывод и есть его имя: цвета, который надо переводить, у него нет.
- */
-fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog): String = when (revealed) {
-    is RevealedInfo.OfFaction -> when (revealed.faction) {
-        Faction.RED -> "Мафии нет"
-        Faction.BLACK -> "Мафия"
-        Faction.NEUTRAL -> "Нейтрал"
-    }
-    is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
+/** Три ответа на один вопрос — сам словарь, отдельно от того, что в него попало. */
+fun factionVerdict(faction: Faction): String = when (faction) {
+    Faction.RED -> "Мафии нет"
+    Faction.BLACK -> "Мафия"
+    Faction.NEUTRAL -> "Нейтрал"
 }

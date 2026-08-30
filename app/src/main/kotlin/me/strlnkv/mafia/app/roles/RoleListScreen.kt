@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
+import me.strlnkv.mafia.app.night.factionVerdict
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
@@ -190,11 +191,19 @@ internal fun actionLabel(action: ActionKind): String = when (action) {
     ActionKind.ATTACK -> "выстрел"
 }
 
+/**
+ * Особенность роли словами.
+ *
+ * **Маскировка названа тем самым словом, которое ведущий увидит на проверке**, а не цветом:
+ * `factionVerdict` — один словарь на всё приложение (§8). Пока здесь стояло «проверяется как
+ * красный», список ролей учил ведущего одному имени факта, а мастер ночи показывал другое —
+ * и сверять их приходилось в час ночи.
+ */
 internal fun passiveLabel(passive: Passive): String? = when (passive) {
     Passive.NONE -> null
     Passive.SURVIVES_FIRST_ATTACK -> "переживает первый выстрел"
     Passive.IMMUNE_TO_BLOCK -> "не блокируется"
-    Passive.SHOWS_AS_RED -> "проверяется как красный"
-    Passive.SHOWS_AS_BLACK -> "проверяется как чёрный"
+    Passive.SHOWS_AS_RED -> "проверка покажет «${factionVerdict(Faction.RED)}»"
+    Passive.SHOWS_AS_BLACK -> "проверка покажет «${factionVerdict(Faction.BLACK)}»"
     Passive.DOUBLE_VOTE -> "два голоса"
 }

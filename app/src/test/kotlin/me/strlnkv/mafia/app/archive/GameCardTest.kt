@@ -132,7 +132,7 @@ class GameCardTest {
             linesOf(night, "Заявки"),
         )
         assertEquals(listOf("Вова · выстрел: Мафия"), linesOf(night, "Погибшие"))
-        assertEquals(listOf("Шериф проверял Аню: Чёрный"), linesOf(night, "Проверки"))
+        assertEquals(listOf("Шериф проверял Аню: Мафия"), linesOf(night, "Проверки"))
     }
 
     /** Одна заявка на строку, а не одна на стрелявшего: троих мафиози увела бы в три «Мафия стреляет». */
