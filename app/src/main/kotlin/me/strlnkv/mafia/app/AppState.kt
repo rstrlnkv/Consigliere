@@ -46,6 +46,7 @@ internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.RoleEditor to "role-editor",
     Screen.Archive to "archive",
     Screen.Settings to "settings",
+    Screen.About to "about",
     Screen.Stats to "stats",
     Screen.GameCard to "game-card",
     Screen.TableSetup to "table-setup",
