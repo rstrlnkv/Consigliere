@@ -1,0 +1,88 @@
+package me.strlnkv.mafia.app.night
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.theme.MafiaPalette
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.RevealedInfo
+import me.strlnkv.mafia.engine.RoleCatalog
+
+/**
+ * Ответ проверки — самое опасное чтение приложения (§8). Проверяется здесь не то, как он
+ * выглядит, а то, **чем два исхода отличаются друг от друга**: за столом игроки читают
+ * ведущего по экрану, и любая разница между «нашёл» и «не нашёл», кроме двух слов и формы
+ * значка, — это подсказка десяти людям.
+ */
+class CheckAnswerTest {
+
+    private val colors = MafiaPalette
+    private val catalog = RoleCatalog.builtIn()
+
+    private fun answer(faction: Faction) = CheckAnswer(
+        text = checkVerdict(RevealedInfo.OfFaction(faction), catalog),
+        faction = faction,
+    )
+
+    /**
+     * **Оба исхода — один голос.** Кегль один (`MafiaType.question` не ветвится вовсе),
+     * а вес и светлота считаются из единственного признака «ответ есть», а не из фракции.
+     */
+    @Test
+    fun `оба исхода одинаковы по весу и цвету`() {
+        val red = questionInk(answer(Faction.RED), colors)
+        val black = questionInk(answer(Faction.BLACK), colors)
+        val neutral = questionInk(answer(Faction.NEUTRAL), colors)
+
+        assertEquals(red, black, "исходы проверки различаются яркостью — ведущего прочтут по экрану")
+        assertEquals(red, neutral)
+    }
+
+    /**
+     * И всё же ответ отличим от вопроса: смену состояния несут переход `textDim` → `text`
+     * и появившийся знак, а не размер.
+     */
+    @Test
+    fun `ответ отличается от вопроса светлотой, а не размером`() {
+        val asking = questionInk(null, colors)
+        val answered = questionInk(answer(Faction.RED), colors)
+
+        assertNotEquals(asking, answered)
+        assertEquals(colors.textDim, asking.color)
+        assertEquals(colors.text, answered.color)
+    }
+
+    /**
+     * **Формулировка — выводом, а не цветом** (§8): ведущему не приходится переводить цвет
+     * в смысл при десяти смотрящих.
+     */
+    @Test
+    fun `ответ не называет цвет`() {
+        assertEquals("Мафии нет", checkVerdict(RevealedInfo.OfFaction(Faction.RED), catalog))
+        assertEquals("Мафия", checkVerdict(RevealedInfo.OfFaction(Faction.BLACK), catalog))
+
+        for (faction in Faction.entries) {
+            val said = checkVerdict(RevealedInfo.OfFaction(faction), catalog)
+            assertTrue(
+                listOf("Красн", "Чёрн", "Черн").none { it in said },
+                "ответ «$said» назвал цвет вместо вывода",
+            )
+        }
+    }
+
+    /**
+     * У проверок на точную роль знака нет вовсе — ни на успехе, ни на промахе (§8): иначе
+     * разница между «нашёл» и «не нашёл» видна по площади светлого пятна ещё до того,
+     * как прочтено слово.
+     */
+    @Test
+    fun `у проверки на точную роль знака нет`() {
+        val role = catalog.all.first()
+        val prompt = RevealedInfo.OfRole(role.id)
+
+        assertEquals(role.name, checkVerdict(prompt, catalog))
+        assertNull((prompt as? RevealedInfo.OfFaction)?.faction)
+    }
+}

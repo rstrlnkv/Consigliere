@@ -19,9 +19,18 @@ class NightRhythmTest {
         assertEquals(355.dp, NightRhythm.headerAndControls())
     }
 
+    /**
+     * Резерв под ответ проверки — 26 dp, а не 122: вопрос и ответ занимают одну строку,
+     * потому что это один ход разговора (§7а).
+     */
     @Test
-    fun `the answer slot with its gap is the ninety six of the spec`() {
-        assertEquals(96.dp, NightRhythm.ANSWER_SLOT + NightRhythm.GAP_UNDER_ANSWER)
+    fun `the check answer lives in the question slot and reserves nothing of its own`() {
+        assertEquals(26.dp, NightRhythm.QUESTION_SLOT)
+        assertEquals(
+            NightRhythm.gridSpace(700.dp, NightRhythm.fit(700.dp, seats = 16)),
+            700.dp - NightRhythm.headerAndControls(),
+            "кроме шапки с кнопками, у ритма резервов нет",
+        )
     }
 
     @Test
@@ -105,11 +114,10 @@ class NightRhythmTest {
     fun `the compression ladder sees the vote undo line, it does not learn of it too late`() {
         var differed = false
         for (height in 480..900 step 4) {
-            val plain = NightRhythm.fit(height.dp, seats = 12, answerSlot = true, screenWidth = DRAWN)
+            val plain = NightRhythm.fit(height.dp, seats = 12, screenWidth = DRAWN)
             val undo = NightRhythm.fit(
                 NightRhythm.availableFor(height.dp, voteUndo = true),
                 seats = 12,
-                answerSlot = true,
                 screenWidth = DRAWN,
             )
 

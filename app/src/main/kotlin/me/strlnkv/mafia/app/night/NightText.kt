@@ -145,3 +145,23 @@ fun revealedText(revealed: RevealedInfo, catalog: RoleCatalog): String = when (r
     is RevealedInfo.OfFaction -> factionNounSingular(revealed.faction)
     is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
 }
+
+/**
+ * Тот же ответ **выводом, а не цветом** — так он стоит в строке вопроса на шаге проверки
+ * (§8): «Мафия» и «Мафии нет» вместо «Чёрный» и «Красный».
+ *
+ * Разница с [revealedText] не косметическая. Ответ мастера ночи читают **вслух и сразу**,
+ * при десяти смотрящих: перевод цвета в смысл ведущий делает в уме, и на этой секунде его
+ * и читают. Разбор ночи — экран для одного и после факта, и там цвет остаётся записью
+ * результата, а не выводом из него.
+ *
+ * У нейтрала вывод и есть его имя: цвета, который надо переводить, у него нет.
+ */
+fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog): String = when (revealed) {
+    is RevealedInfo.OfFaction -> when (revealed.faction) {
+        Faction.RED -> "Мафии нет"
+        Faction.BLACK -> "Мафия"
+        Faction.NEUTRAL -> "Нейтрал"
+    }
+    is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
+}

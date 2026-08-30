@@ -29,22 +29,20 @@ class NightFitTest {
     private fun fit(
         available: Int,
         seats: Int,
-        answer: Boolean = false,
         screen: Int = 360,
-    ) = NightRhythm.fit(available.dp, seats, answerSlot = answer, screenWidth = screen.dp)
+    ) = NightRhythm.fit(available.dp, seats, screenWidth = screen.dp)
 
     /** Плитка, которую в итоге получит сетка на этом экране: то, что нарисует `SeatGrid`. */
     private fun tile(
         available: Int,
         seats: Int,
-        answer: Boolean = false,
         screen: Int = 360,
     ): Dp {
-        val fit = fit(available, seats, answer, screen)
+        val fit = fit(available, seats, screen)
         val columns = SeatGridMetrics.columns(seats)
         return SeatGridMetrics.tileHeight(
             tileWidth = SeatGridMetrics.tileWidthOnScreen(screen.dp, columns),
-            gridHeight = NightRhythm.gridSpace(available.dp, answer, fit),
+            gridHeight = NightRhythm.gridSpace(available.dp, fit),
             rows = SeatGridMetrics.rows(seats, columns),
         )
     }
@@ -75,30 +73,23 @@ class NightFitTest {
     }
 
     /**
-     * Тот же экран на шаге проверки: 46.8 — ниже пола 56. Отказ **посчитан**, а не получен
-     * обрезкой, и лестница до него доходит честно, шаг за шагом.
+     * **Ответ проверки перестал стоить экрану уплотнения.** Отдельная карточка резервировала
+     * 122 dp на всю ночь — слот вопроса 26, карточка 76 и отступ 20, — и на 411 × 731 стол
+     * на шестнадцать платил за неё зазорами шапки. Слитый слот стоит те же 26, что стоял
+     * вопрос, и тот же экран не платит ничем.
+     *
+     * Это и есть довод §7а «тихий ответ сохраняет больше информации, чем громкий»:
+     * 96 сэкономленных dp — больше, чем даёт вся лестница уплотнения.
      */
     @Test
-    fun `на шаге проверки там же плитка уходит под пол, и лестница добирает ей высоту`() {
-        // Без уплотнения бюджет ряда даёт 46.8 — ровно то число, которым §7а объявляет отказ.
-        val untouched = NightRhythm.gridSpace(
-            683.dp,
-            answerSlot = true,
-            fit = NightRhythm.fit(1000.dp, seats = 16, answerSlot = true, screenWidth = 411.dp),
-        )
-        assertDp(
-            52f,
-            SeatGridMetrics.tileHeight(SeatGridMetrics.tileWidthOnScreen(411.dp), untouched, rows = 4),
-            "плитка до уплотнения",
-        )
+    fun `ночь с проверками стоит ровно столько же, сколько ночь без них`() {
+        val fit = fit(available = 683, seats = 16, screen = 411)
 
-        val fit = fit(available = 683, seats = 16, answer = true, screen = 411)
-
-        assertEquals(20.dp, fit.gapAroundGroup)
-        assertTrue(fit.showWakeVerb, "одной ступени хватило")
-        assertFalse(fit.ribbonSingleRow, "лента цела — платить ею не пришлось")
+        assertEquals(28.dp, fit.gapAroundGroup, "за проверку шапкой больше не платят")
+        assertTrue(fit.showWakeVerb)
+        assertFalse(fit.ribbonSingleRow)
         assertTrue(fit.fits)
-        assertTrue(tile(683, 16, answer = true, screen = 411) >= SeatGridMetrics.TARGET)
+        assertDp(76f, tile(available = 683, seats = 16, screen = 411))
     }
 
     // ── Лестница: порядок фиксирован ─────────────────────────────────────────────
@@ -116,7 +107,7 @@ class NightFitTest {
     /** Первым платят зазором вокруг группы: 28 → 20, минус 16. Реплика и лента целы. */
     @Test
     fun `первыми платят зазоры вокруг группы`() {
-        val fit = fit(available = 690, seats = 16, answer = true)
+        val fit = fit(available = 595, seats = 16)
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertTrue(fit.showWakeVerb, "верхняя строка реплики дороже зазоров")
@@ -127,7 +118,7 @@ class NightFitTest {
     /** Вторым — верхняя строка реплики: остаётся имя группы, минус 38. */
     @Test
     fun `вторым уходит глагол, имя группы остаётся`() {
-        val fit = fit(available = 660, seats = 16, answer = true)
+        val fit = fit(available = 560, seats = 16)
 
         assertEquals(20.dp, fit.gapAroundGroup)
         assertFalse(fit.showWakeVerb)
@@ -138,7 +129,7 @@ class NightFitTest {
     /** Третьим — лента в одну строку, только текущая фаза: минус 18, а не 29. */
     @Test
     fun `лента ужимается последней`() {
-        val fit = fit(available = 635, seats = 16, answer = true)
+        val fit = fit(available = 540, seats = 16)
 
         assertTrue(fit.ribbonSingleRow)
         assertTrue(fit.fits)
@@ -150,7 +141,7 @@ class NightFitTest {
      */
     @Test
     fun `короткий экран доходит до конца лестницы и говорит об этом`() {
-        val fit = fit(available = 600, seats = 16, answer = true)
+        val fit = fit(available = 500, seats = 16)
 
         assertFalse(fit.fits)
         assertEquals(20.dp, fit.gapAroundGroup, "ужато всё, что можно ужать")
@@ -161,7 +152,7 @@ class NightFitTest {
     /** На большом экране тот же стол не ужимается ничем. */
     @Test
     fun `на высоком телефоне тот же стол сохраняет всё`() {
-        val fit = fit(available = 820, seats = 16, answer = true, screen = 393)
+        val fit = fit(available = 820, seats = 16, screen = 393)
 
         assertEquals(28.dp, fit.gapAroundGroup)
         assertTrue(fit.showWakeVerb)
@@ -176,7 +167,7 @@ class NightFitTest {
     @Test
     fun `лестница решается столом и экраном, а не удачей`() {
         repeat(3) {
-            assertEquals(fit(available = 660, seats = 16, answer = true), fit(available = 660, seats = 16, answer = true))
+            assertEquals(fit(available = 560, seats = 16), fit(available = 560, seats = 16))
         }
     }
 
@@ -188,14 +179,14 @@ class NightFitTest {
      */
     @Test
     fun `режим навигации меняет плитку, значит доступное меряется, а не угадывается`() {
-        val device = 800
+        val device = 700
         val gestures = device - 24 - 24
         val threeButton = device - 24 - 48
 
         assertEquals(24, gestures - threeButton, "цена трёх кнопок — 24 dp")
 
-        val withGestures = tile(gestures, seats = 16, answer = true)
-        val withButtons = tile(threeButton, seats = 16, answer = true)
+        val withGestures = tile(gestures, seats = 16)
+        val withButtons = tile(threeButton, seats = 16)
 
         assertTrue(withGestures > withButtons, "три кнопки обязаны стоить плитке высоты")
         assertTrue(withButtons >= SeatGridMetrics.TARGET, "и всё же стол ведут в обоих режимах")
@@ -207,8 +198,8 @@ class NightFitTest {
      */
     @Test
     fun `на границе режим навигации расходится и лестницей`() {
-        val withGestures = fit(available = 690, seats = 16, answer = true)
-        val withButtons = fit(available = 666, seats = 16, answer = true)
+        val withGestures = fit(available = 595, seats = 16)
+        val withButtons = fit(available = 571, seats = 16)
 
         assertTrue(withGestures.showWakeVerb)
         assertFalse(withButtons.showWakeVerb)
@@ -289,8 +280,8 @@ class NightFitTest {
         val drawn = NightRhythm.SlotRows(cueRow = 40.dp, action = 16.dp, question = 24.dp)
         val scaled = NightRhythm.SlotRows(cueRow = 60.dp, action = 24.dp, question = 36.dp)
 
-        val at1 = NightRhythm.fit(650.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = drawn)
-        val scaledFit = NightRhythm.fit(650.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = scaled)
+        val at1 = NightRhythm.fit(550.dp, seats = 16, screenWidth = 411.dp, rows = drawn)
+        val scaledFit = NightRhythm.fit(550.dp, seats = 16, screenWidth = 411.dp, rows = scaled)
 
         assertTrue(at1.fits, "на масштабе 1.0 этот стол ведут")
         assertFalse(scaledFit.fits, "крупный системный шрифт его отбирает")
@@ -305,40 +296,30 @@ class NightFitTest {
     fun `виноват телефон — тогда, когда и без масштаба не помещается`() {
         val drawn = NightRhythm.SlotRows(cueRow = 40.dp, action = 16.dp, question = 24.dp)
 
-        assertFalse(NightRhythm.fit(568.dp, seats = 16, answerSlot = true, rows = drawn).fits)
+        assertFalse(NightRhythm.fit(500.dp, seats = 16, rows = drawn).fits)
     }
 
     /**
-     * **Слот ответа резервируется ночью, а не шагом.**
+     * **Отдельного слота у ответа нет — и в исходнике его тоже нет.**
      *
-     * `fit` всегда считал бюджет по `hasCheckStep` — «бывают ли в этой ночи проверки», —
-     * а рисовал экран слот только на самом шаге проверки. Пока плитка была фиксированной,
-     * расхождение пряталось в прокрутке; со второй половиной формулы §7а оно вылезло наружу:
-     * на 411 × 731 на шагах дона и шерифа плитка ужималась с 78 до 57, и первый ряд уезжал
-     * на 84 dp вниз — та самая **сетка, съехавшая между шагами**, которой §7 не разрешает.
+     * Прежняя карточка стояла на всех шагах ночи, где проверки бывают, и пустовала, пока
+     * цель не выбрана: иначе сетка ехала между шагами. Резерв на это — 122 dp, больше, чем
+     * даёт вся лестница уплотнения. Слитый слот снимает и резерв, и сам вопрос «на каком
+     * шаге стоять»: расширяться ему больше не от чего, и ехать сетке не от чего тоже.
      *
      * Проверяется исходный текст: на скриншоте одного шага съехавшая сетка выглядит просто
-     * как сетка.
+     * как сетка, а вернувшаяся карточка — просто как карточка.
      */
     @Test
-    fun `слот ответа резервирует ночь, а не шаг`() {
+    fun `у ответа проверки нет своего слота`() {
         val night = File(sourceRoot, "me/strlnkv/mafia/app/night/NightScreen.kt")
         assertTrue(night.isFile, "не найден ${night.path} — тест смотрит в пустоту")
 
-        val line = night.readLines().firstOrNull { it.trimStart().startsWith("val reserveAnswer") }
+        val text = night.readText()
 
-        assertEquals(
-            "val reserveAnswer = hasCheckStep",
-            line?.trim(),
-            "резерв слота ответа снова зависит от текущего шага — сетка поедет между шагами",
-        )
-
-        assertEquals(
-            96.dp,
-            NightRhythm.gridSpace(700.dp, answerSlot = false, fit = fit(700, 16, answer = true)) -
-                NightRhythm.gridSpace(700.dp, answerSlot = true, fit = fit(700, 16, answer = true)),
-            "и цена этого резерва — те самые 96 dp, которые считает ритм",
-        )
+        assertFalse("ANSWER_SLOT" in text, "слот ответа вернулся в вёрстку мастера ночи")
+        assertFalse("hasCheckStep" in text, "раскладка снова спрашивает, бывают ли в ночи проверки")
+        assertEquals(26.dp, NightRhythm.QUESTION_SLOT, "ответ живёт в строке вопроса — и в его 26 dp")
     }
 
     private val sourceRoot: File = run {

@@ -5,9 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,21 +18,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -99,7 +95,6 @@ import me.strlnkv.mafia.engine.SeatNo
 fun NightScreen(
     prompt: NightPrompt,
     wakeStack: List<WakeItem>,
-    hasCheckStep: Boolean,
     players: List<PlayerState>,
     names: SeatNames,
     catalog: RoleCatalog,
@@ -119,10 +114,10 @@ fun NightScreen(
     val columns = phaseColumns(wakeStack)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас открыт:
-        // `hasCheckStep` спрашивает, бывают ли в этой ночи проверки, а не идёт ли проверка
-        // сейчас. Иначе шапка перестраивалась бы посреди ночи, а вместе с ней ехала сетка.
-        // Вместимость слота считается **по измеренной высоте текста**, а не по кеглю,
+        // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас
+        // открыт: иначе шапка перестраивалась бы посреди ночи, а вместе с ней ехала сетка.
+        // Ответ проверки живёт в строке вопроса и своего слота не имеет (§7а), поэтому
+        // спрашивать про состав ночи тут больше нечего. Вместимость слота считается **по измеренной высоте текста**, а не по кеглю,
         // умноженному на масштаб (§7): до Android 14 масштаб линеен, с Android 14 крупные
         // кегли растут медленнее мелких, и число, верное на одной стороне границы, ложно
         // на другой. Замер верен на обеих — и он же, а не константа, входит в ритм.
@@ -135,7 +130,7 @@ fun NightScreen(
         // на сетку молча. Внутри ночи величина не меняется — до «Закончить ночь» партия
         // стоит на месте, — поэтому и раскладка на всех шагах ночи одна и та же.
         val available = NightRhythm.availableFor(maxHeight, undoVoteDay != null)
-        val fit = NightRhythm.fit(available, players.size, hasCheckStep, maxWidth, rows)
+        val fit = NightRhythm.fit(available, players.size, maxWidth, rows)
 
         // Отказ с выходом показывается **только когда виноват системный масштаб**: тот же
         // расчёт прогоняется на масштабе 1.0, и если там стол помещается, кнопка «не
@@ -143,7 +138,7 @@ fun NightScreen(
         // и там — виноват телефон, а не шрифт, и врать ведущему кнопкой нельзя: он получит
         // строку «стол не помещается» и прокручиваемую сетку.
         val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f))
-        val fitsUnscaled = NightRhythm.fit(available, players.size, hasCheckStep, maxWidth, unscaled).fits
+        val fitsUnscaled = NightRhythm.fit(available, players.size, maxWidth, unscaled).fits
         if (!fit.fits && fitsUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",
@@ -159,13 +154,6 @@ fun NightScreen(
             return@BoxWithConstraints
         }
 
-        // Слот ответа держится на **всех** шагах ночи, в которой проверки бывают, — и пустует,
-        // пока шаг не проверка. Иначе сетка едет между шагами: ровно это и показал прогон
-        // на 411 × 731, где на шагах дона и шерифа плитка ужималась с 78 до 57, а первый ряд
-        // уезжал на 84 dp вниз. Ритм это уже считал так (`fit` берёт `hasCheckStep`, а не
-        // «идёт ли проверка сейчас») — расходилась только отрисовка.
-        val showAnswer = copy.answerSlot && prompt is NightPrompt.Individual
-        val reserveAnswer = hasCheckStep
         // Слот строки «не помещается» считается по её содержимому и ширине экрана: на 320 dp
         // та же фраза встаёт в три ряда вместо двух (§7а).
         val noticeSpace = if (fit.fits) {
@@ -178,7 +166,7 @@ fun NightScreen(
         // ширину задаёт экран, высоту — остаток (§7а). Пока правило стояло в двух местах,
         // оно разошлось на широком экране, а разъехавшись, дало сетку, съехавшую между
         // шагами, — то единственное, чего §7 не разрешает.
-        val gridSpace = (NightRhythm.gridSpace(available, reserveAnswer, fit) - noticeSpace)
+        val gridSpace = (NightRhythm.gridSpace(available, fit) - noticeSpace)
             .coerceAtLeast(NightRhythm.MIN_GRID)
         val grid = seatGridForm(players.size, maxWidth - NightRhythm.SIDE_PAD * 2, gridSpace)
 
@@ -187,6 +175,7 @@ fun NightScreen(
                 columns = columns,
                 fit = fit,
                 copy = copy,
+                answer = checkAnswer(prompt, copy, catalog),
                 undoVoteDay = undoVoteDay,
                 onUndoVote = onUndoVote,
                 onRaiseShield = onRaiseShield,
@@ -202,15 +191,6 @@ fun NightScreen(
                     modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
                 )
                 Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
-            }
-
-            if (reserveAnswer) {
-                if (showAnswer) {
-                    AnswerSlot(prompt = prompt as NightPrompt.Individual, catalog = catalog, names = names)
-                } else {
-                    Spacer(Modifier.height(NightRhythm.ANSWER_SLOT))
-                }
-                Spacer(Modifier.height(NightRhythm.GAP_UNDER_ANSWER))
             }
 
             SeatGrid(
@@ -274,6 +254,7 @@ private fun Header(
     columns: List<PhaseColumn>,
     fit: NightRhythm.NightFit,
     copy: NightCopy,
+    answer: CheckAnswer?,
     undoVoteDay: Int?,
     onUndoVote: () -> Unit,
     onRaiseShield: () -> Unit,
@@ -322,7 +303,7 @@ private fun Header(
         }
 
         Spacer(Modifier.height(fit.gapAroundGroup))
-        QuestionSlot(copy, slot = fit.questionSlot)
+        QuestionSlot(copy = copy, answer = answer, slot = fit.questionSlot)
 
         // Отмена голосования стоит в воздухе под вопросом, а не в нижнем ряду: внизу
         // «Дальше», и палец идёт туда вслепую весь мастер. Она же и не исчезает между
@@ -408,77 +389,88 @@ private fun ActionSlot(copy: NightCopy, slot: Dp) {
     }
 }
 
+/**
+ * **Вопрос и ответ проверки — одна строка**, слот 26 dp (§7а, §8).
+ *
+ * Отдельная карточка ответа стоила 122 dp резерва на всю ночь: появляющаяся карточка
+ * сдвигает сетку между шагами, а сетка обязана стоять на месте все шесть шагов. Слитый
+ * слот стоит 26 — те же, что стоял вопрос, — и сдвигать ему нечего.
+ *
+ * **Ответ не повышает голос.** Первая редакция слитого слота оставила от карточки её кегль,
+ * 26 sp полужирным, и это неверно дважды: по световому бюджету §2 и по §8, где ответ обязан
+ * быть **одинаковым для обоих исходов**, чтобы игроки не читали ведущего по яркости экрана.
+ * Ответ говорит тем же голосом, что и вопрос: тот же кегль, та же гарнитура, та же высота
+ * строки. Смену состояния несут две тихие вещи — **появляется знак**, которого у вопроса
+ * нет, и текст переходит с `textDim` на `text`.
+ *
+ * Имя проверенного в ответе не повторяется: ведущий только что нажал плитку, и она
+ * инвертирована. Ответ говорит ровно то, чего в сетке нет.
+ */
 @Composable
-private fun QuestionSlot(copy: NightCopy, slot: Dp) {
-    Text(
-        text = copy.question,
-        style = MafiaType.question.pinnedToSlot(),
-        color = LocalMafiaColors.current.textDim,
-        maxLines = 1,
+private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
+    val colors = LocalMafiaColors.current
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = slot)
             .padding(horizontal = NightRhythm.SIDE_PAD),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // У проверок на точную роль знака нет вовсе (§8): иначе разница между «нашёл»
+        // и «не нашёл» видна по площади светлого пятна ещё до того, как прочтено слово.
+        if (answer?.faction != null) {
+            FactionGlyph(
+                faction = answer.faction,
+                color = factionColor(answer.faction),
+                glyphSize = ANSWER_GLYPH,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
+        val ink = questionInk(answer, colors)
+        Text(
+            text = answer?.text ?: copy.question,
+            style = MafiaType.question.copy(fontWeight = ink.weight).pinnedToSlot(),
+            color = ink.color,
+            maxLines = 1,
+        )
+    }
 }
 
-/**
- * Ответ проверки — самое опасное чтение приложения (§8).
- *
- * Карточка **идентична для обоих исходов**: та же высота, тот же кегль, та же задержка,
- * тот же тактильный отклик; отличаются два слова и форма значка. Игроки читают ведущего
- * по времени, а не по словам, поэтому вспышки, звука и второго цвета здесь нет.
- *
- * Слот стоит на всех шагах `CHECK`, включая те, где цель ещё не выбрана: карточка,
- * приезжающая снизу вместе с ответом, сдвинула бы сетку ровно в тот момент, когда
- * ведущий на неё смотрит.
- *
- * Для крёстного `revealed` уже приходит `RevealedInfo.OfFaction(RED)` — экран не дописывает
- * «на самом деле чёрный»: врать убедительно это работа ведущего, а лишняя строка — ещё одна
- * вещь, на которую он среагирует.
- */
-@Composable
-private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog, names: SeatNames) {
-    val colors = LocalMafiaColors.current
-    val revealed = prompt.checkResult
+/** Знак фракции в строке ответа — 12 dp против 10 на плитке (§7а). */
+private val ANSWER_GLYPH = 12.dp
 
-    Column(
-        modifier = Modifier
-            .padding(horizontal = NightRhythm.SIDE_PAD)
-            .fillMaxWidth()
-            .height(NightRhythm.ANSWER_SLOT)
-            .border(1.dp, colors.border, RoundedCornerShape(18.dp))
-            .padding(horizontal = 16.dp)
-            .clipToBounds(),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        if (revealed != null && prompt.chosen != null) {
-            Text(
-                // §9г: проверенного называют именем, а не координатой — «Шериф проверил
-                // Глеба». Номер сетка и так показывает выбранной плиткой.
-                text = "${prompt.roleName} проверил ${names.accusative(prompt.chosen)}".uppercase(),
-                style = MafiaType.micro.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.16.em),
-                color = colors.textDim,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(7.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (revealed is RevealedInfo.OfFaction) {
-                    FactionGlyph(
-                        faction = revealed.faction,
-                        color = factionColor(revealed.faction),
-                        modifier = Modifier.padding(end = 13.dp),
-                    )
-                }
-                Text(
-                    text = revealedText(revealed, catalog),
-                    style = MafiaType.answer,
-                    color = colors.text,
-                    maxLines = 1,
-                )
-            }
-        }
+/**
+ * Голос строки: вес и светлота.
+ *
+ * Считается **из одного признака — есть ответ или нет**, и это не оптимизация, а само
+ * требование §8: ответ обязан быть одинаковым для обоих исходов, чтобы игроки не читали
+ * ведущего по яркости экрана. Пока решение жило двумя тернарными выражениями в вёрстке,
+ * добавить туда `when (faction)` стоило одной строки и никем не ловилось.
+ */
+internal data class QuestionInk(val weight: FontWeight, val color: Color)
+
+internal fun questionInk(answer: CheckAnswer?, colors: MafiaColors): QuestionInk =
+    if (answer == null) {
+        QuestionInk(FontWeight.Normal, colors.textDim)
+    } else {
+        QuestionInk(FontWeight.Medium, colors.text)
     }
+
+/**
+ * Ответ проверки: слово и знак — или `null`, пока цель не выбрана и в строке стоит вопрос.
+ *
+ * Отдельным типом, а не парой веток в вёрстке: строка одна, и разводить её по веткам значит
+ * однажды дать одной ветке другой кегль — ровно то, чем ответ и выдал бы ведущего (§8).
+ */
+internal data class CheckAnswer(val text: String, val faction: Faction?)
+
+internal fun checkAnswer(prompt: NightPrompt, copy: NightCopy, catalog: RoleCatalog): CheckAnswer? {
+    if (!copy.answerSlot || prompt !is NightPrompt.Individual) return null
+    val revealed = prompt.checkResult ?: return null
+    return CheckAnswer(
+        text = checkVerdict(revealed, catalog),
+        faction = (revealed as? RevealedInfo.OfFaction)?.faction,
+    )
 }
 
 /**

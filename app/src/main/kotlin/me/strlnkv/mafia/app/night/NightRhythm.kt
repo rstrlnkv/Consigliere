@@ -18,10 +18,8 @@ import me.strlnkv.mafia.app.common.SeatGridMetrics
  *   8   отступ внутри группы
  *  18   подпись действия
  *  28   отступ вокруг группы
- *  26   вопрос
+ *  26   вопрос — и ответ проверки в нём же
  *   ∞   воздух
- * [76]  ответ проверки — только на шагах CHECK
- *  20   отступ под ним
  * 256   сетка мест
  *  20   отступ
  *  56   кнопки
@@ -72,12 +70,16 @@ object NightRhythm {
     val QUESTION_SLOT = 26.dp
 
     /**
-     * Ответ проверки — 76, не 88: карточка ровно такая же, как нарисована в §8 и в макете.
-     * Слот стоит всегда, когда шаг — проверка, и пустует, пока цель не выбрана: иначе сетка
-     * поехала бы вниз ровно в тот момент, когда ведущий на неё смотрит.
+     * **Отдельного слота у ответа проверки нет.** Карточка стоила 122 dp резерва — слот
+     * вопроса 26, сама карточка 76 и отступ 20, — и резервировать их приходилось на всю
+     * ночь: появляющаяся карточка сдвигает сетку между шагами, а сетка обязана стоять
+     * на месте все шесть шагов (§7). Сто двадцать два зарезервированных dp — больше,
+     * чем даёт вся лестница уплотнения.
+     *
+     * Вопрос и ответ — **один ход разговора и занимают одну строку**: [QUESTION_SLOT]
+     * держит и то, и другое, смену состояния несут появление знака и переход `textDim`
+     * → `text`, а не размер (§7а, §8). Резерв упал со 122 dp до 26.
      */
-    val ANSWER_SLOT = 76.dp
-    val GAP_UNDER_ANSWER = 20.dp
 
     val GAP_UNDER_GRID = 20.dp
 
@@ -273,28 +275,6 @@ object NightRhythm {
     val DRAWN_WIDTH = 360.dp
 
     /**
-     * Сколько экрану нужно по вертикали при полном ритме. 16 мест на шаге проверки — 795 dp
-     * на нарисованных 360, и это не край, а стол, который приложение обещает вести.
-     */
-    fun required(
-        seats: Int,
-        answerSlot: Boolean,
-        screenWidth: Dp = DRAWN_WIDTH,
-    ): Dp = required(GAP_AROUND_GROUP, CUE_SLOT, RIBBON, seats, answerSlot, screenWidth)
-
-    private fun required(
-        gap: Dp,
-        cue: Dp,
-        ribbon: Dp,
-        seats: Int,
-        answerSlot: Boolean,
-        screenWidth: Dp,
-    ): Dp =
-        headerAndControls(gap, cue, ribbon) +
-            gridHeight(seats, screenWidth) +
-            if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
-
-    /**
      * Раскладка, ужатая ровно настолько, насколько не хватило высоты.
      *
      * [fits] `false` значит, что не хватило и после третьей ступени. Экран тогда **говорит
@@ -321,8 +301,8 @@ object NightRhythm {
      * Порядок фиксирован намеренно: **один и тот же стол на одном и том же телефоне обязан
      * выглядеть одинаково от партии к партии**, иначе выученная позиция места перестаёт быть
      * выученной. Поэтому решение принимается по столу и экрану — и никогда по тому, какой шаг
-     * сейчас открыт: [answerSlot] считается по тому, бывают ли в этой ночи шаги проверки,
-     * а не по тому, идёт ли проверка сейчас.
+     * сейчас открыт. Со слотом ответа, слитым в строку вопроса, спрашивать про шаг
+     * стало и нечего: расширяться слоту больше не от чего.
      *
      * **Попадание считается по плитке, а не по сумме слотов.** Лестница даёт фиксированные
      * 72 dp, а дефицит фиксированным не является: плитка растёт с шириной, ряды растут
@@ -333,7 +313,6 @@ object NightRhythm {
     fun fit(
         available: Dp,
         seats: Int,
-        answerSlot: Boolean,
         screenWidth: Dp = DRAWN_WIDTH,
         rows: SlotRows = SlotRows(),
     ): NightFit {
@@ -349,7 +328,7 @@ object NightRhythm {
         )
 
         ladder.forEach { step ->
-            if (tile(step, available, seats, answerSlot, screenWidth) >= SeatGridMetrics.TARGET) {
+            if (tile(step, available, seats, screenWidth) >= SeatGridMetrics.TARGET) {
                 return step
             }
         }
@@ -382,7 +361,7 @@ object NightRhythm {
         ceiling: Int,
         rows: SlotRows = SlotRows(),
     ): Int = (ceiling downTo 1).firstOrNull { seats ->
-        fit(available, seats, answerSlot = false, screenWidth, rows).fits
+        fit(available, seats, screenWidth, rows).fits
     } ?: 0
 
     /**
@@ -392,24 +371,21 @@ object NightRhythm {
      */
     fun gridSpace(
         available: Dp,
-        answerSlot: Boolean,
         fit: NightFit,
     ): Dp = available -
-        headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot) -
-        if (answerSlot) ANSWER_SLOT + GAP_UNDER_ANSWER else 0.dp
+        headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot)
 
     /** Плитка, которую просит этот шаг лестницы, — до пола: по ней и решают, попал ли шаг. */
     private fun tile(
         fit: NightFit,
         available: Dp,
         seats: Int,
-        answerSlot: Boolean,
         screenWidth: Dp,
     ): Dp {
         val columns = SeatGridMetrics.columns(seats)
         return SeatGridMetrics.tileHeight(
             tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns),
-            gridHeight = gridSpace(available, answerSlot, fit),
+            gridHeight = gridSpace(available, fit),
             rows = SeatGridMetrics.rows(seats, columns),
         )
     }

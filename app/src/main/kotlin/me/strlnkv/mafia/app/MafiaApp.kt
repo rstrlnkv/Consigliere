@@ -521,7 +521,6 @@ fun MafiaApp(data: MafiaData) {
                         NightScreen(
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
-                            hasCheckStep = vm.hasCheckStep,
                             players = s.state.value.players,
                             names = seatNames,
                             catalog = s.catalog,
