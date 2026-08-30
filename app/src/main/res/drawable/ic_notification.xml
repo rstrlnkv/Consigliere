@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значок уведомления. Перенос docs/design/icon-notification.svg: только ромб —
+     обводка кольца 6 dp на холсте 24 превращается в волосок. Android рисует значок
+     силуэтом по альфе и цвет игнорирует, поэтому заливка белая (§06 icon.html);
+     в SVG она `bone` #E8E2D6, на экран это не влияет.
+     Холст оставлен 108, как нарисовано, — размер задан 24dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,26 L82,54 L54,82 L26,54 Z" />
+</vector>
