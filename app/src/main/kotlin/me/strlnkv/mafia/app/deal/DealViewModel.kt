@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlin.random.Random
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.IntroSlot
 import me.strlnkv.mafia.engine.NightPlanner
@@ -108,6 +109,13 @@ class DealViewModel(
      * ещё одного способа посеять партию временем.
      */
     private val random: Random = Random.Default,
+    /**
+     * Имена мест для строк ошибок. По умолчанию — имена самой рассадки: вторая форма
+     * в них выведена правилом, а не взята из карточки клуба. Настоящему столу это значение
+     * подставляет корень приложения, у которого клуб под рукой; умолчание существует
+     * для стола, у которого клуба нет вовсе, — и оно ровно то же, что достаётся гостю.
+     */
+    private val names: SeatNames = SeatNames.of(seats),
 ) {
 
     private val roster: Map<RoleId, Int> = config.roster
@@ -173,8 +181,11 @@ class DealViewModel(
             held == question.roleId ->
                 state = state.copy(manualAssignments = state.manualAssignments - seat, error = null)
 
+            // Кого именно уже назвали — именем: ведущий держит в голове человека, а не
+            // координату, и переводить номер обратно в человека посреди раздачи ему незачем
+            // (§9г). Глагол безличный («назвали», не «назван») — рода строка не знает.
             held != null ->
-                state = state.copy(error = "Место ${seat.value} уже назвали: ${catalog.role(held).name}")
+                state = state.copy(error = "${names.accusative(seat)} уже назвали: ${catalog.role(held).name}")
 
             state.markedNow.size >= question.count ->
                 state = state.copy(

@@ -260,7 +260,9 @@ private fun AppDeal(
                 else ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                         Text(
-                            text = "Игрок ${seat.no.value}${seat.name.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""}, возьми телефон",
+                            // К человеку обращаются по имени, и номер места тут не второе имя,
+                            // а замена ему: «Игрок 3» остаётся только пустому стулу (§9г).
+                            text = seat.name.ifBlank { "Игрок ${seat.no.value}" } + ", возьми телефон",
                             style = MafiaType.question,
                             color = LocalMafiaColors.current.text,
                         )

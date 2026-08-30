@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.NightAction
@@ -22,19 +23,25 @@ import me.strlnkv.mafia.engine.SeatNo
 data class Section(val title: String, val lines: List<String>)
 
 /**
- * Строка заявки: «Мафия стреляет в место 6», «Шериф проверяет место 3».
+ * Строка заявки: «Мафия стреляет в Лену», «Шериф проверяет Глеба».
  *
  * Одна на доску, где заявку ещё правят, и на карточку партии, где её читают годы спустя.
  * `Actor.FACTION` называется фракцией, `SOLO` — своей ролью: у коллективного выстрела нет
  * одной руки, сколько бы мафиози ни подало заявку.
  */
-internal fun claimText(roleId: RoleId, abilityIndex: Int, target: SeatNo, catalog: RoleCatalog): String {
+internal fun claimText(
+    roleId: RoleId,
+    abilityIndex: Int,
+    target: SeatNo,
+    catalog: RoleCatalog,
+    names: SeatNames,
+): String {
     val role = catalog.role(roleId)
     val ability = role.abilities[abilityIndex]
     return if (ability.actor == Actor.FACTION) {
-        factionClaim(role.faction, ability.action, target)
+        factionClaim(role.faction, ability.action, target, names)
     } else {
-        role.name + " " + actionPhraseWithTargetSingular(ability.action, target)
+        role.name + " " + actionPhraseWithTargetSingular(ability.action, target, names)
     }
 }
 
@@ -47,8 +54,8 @@ internal fun buildSections(
     actions: List<NightAction>,
     players: List<PlayerState>,
     catalog: RoleCatalog,
+    names: SeatNames,
 ): List<Section> {
-    fun name(seat: SeatNo): String = players.firstOrNull { it.seat == seat }?.name.orEmpty()
     fun roleNameOf(seat: SeatNo): String =
         players.firstOrNull { it.seat == seat }?.roleId?.let { catalog.role(it).name } ?: "?"
 
@@ -84,16 +91,21 @@ internal fun buildSections(
         sections += Section(
             "Погибшие",
             outcome.deaths.map { death ->
-                // Названы стрелявшие, а не место: номер здесь только у погибшего.
-                // Атаки одновременны — если их было несколько, чья долетела, не знает
-                // никто, поэтому перечисляются все, а не выбирается одна.
+                // Названы стрелявшие, а не место. Атаки одновременны — если их было
+                // несколько, чья долетела, не знает никто, поэтому перечисляются все,
+                // а не выбирается одна.
+                //
+                // Строка начинается с имени и на этом кончает про погибшего: «Погиб игрок 6
+                // — Лена» называло человека дважды, номером и именем, а заголовок раздела
+                // и так говорит «Погибшие». Глагола тут нет и по второй причине: «погиб»
+                // и «погибла» разошлись бы с родом, которого строка не знает.
                 val attackers = attackersOn(death.seat)
                 val by = when (attackers.size) {
                     0 -> ""
-                    1 -> " — выстрел: ${attackers.single()}"
-                    else -> " — выстрелы: ${attackers.joinToString(", ")}"
+                    1 -> " · выстрел: ${attackers.single()}"
+                    else -> " · выстрелы: ${attackers.joinToString(", ")}"
                 }
-                "Погиб игрок ${death.seat.value} — ${name(death.seat)}$by"
+                names.nominative(death.seat) + by
             },
         )
     }
@@ -102,7 +114,9 @@ internal fun buildSections(
         sections += Section(
             "Проверки",
             outcome.checks.map { check ->
-                "${roleNameOf(check.checkerSeat)} проверял ${check.target.value} — ${revealedText(check.revealed, catalog)}"
+                // Двоеточие вместо тире: ответ проверки — это её результат, а не второе имя цели.
+                "${roleNameOf(check.checkerSeat)} проверял ${names.accusative(check.target)}: " +
+                    revealedText(check.revealed, catalog)
             },
         )
     }
@@ -110,7 +124,7 @@ internal fun buildSections(
     if (outcome.absorbed.isNotEmpty()) {
         sections += Section(
             "Поглощённые атаки",
-            outcome.absorbed.map { a -> "${roleNameOf(a.by)} закрыл ${a.target.value}" },
+            outcome.absorbed.map { a -> "${roleNameOf(a.by)} закрыл ${names.accusative(a.target)}" },
         )
     }
 
@@ -120,7 +134,10 @@ internal fun buildSections(
             outcome.blocked.sortedBy { it.value }.map { target ->
                 val actor = actorFor(ActionKind.BLOCK, target)
                 val who = actor?.let { roleNameOf(it) } ?: "Кто-то"
-                "$who ходила к ${target.value}"
+                // «Блокировал», а не «ходил к»: с именем это был бы дательный падеж, а второй
+                // формы имени, кроме винительного, у игрока нет (см. `SeatNames`). Заодно ушло
+                // женское «ходила», которое стояло тут при любой роли, включая «Вор».
+                "$who блокировал ${names.accusative(target)}"
             },
         )
     }
@@ -128,7 +145,9 @@ internal fun buildSections(
     if (outcome.immortalitySpent.isNotEmpty()) {
         sections += Section(
             "Потраченное бессмертие",
-            outcome.immortalitySpent.sortedBy { it.value }.map { seat -> "У ${seat.value} сгорело бессмертие" },
+            // Одно имя в строке: «у Глеба» — родительный падеж, которого у имени нет,
+            // а заголовок раздела и так сказал, что именно сгорело.
+            outcome.immortalitySpent.sortedBy { it.value }.map { seat -> names.nominative(seat) },
         )
     }
 
@@ -138,7 +157,7 @@ internal fun buildSections(
             outcome.voteProtected.sortedBy { it.value }.map { target ->
                 val actor = actorFor(ActionKind.PROTECT_VOTE, target)
                 val who = actor?.let { roleNameOf(it) } ?: "Кто-то"
-                "$who прикрыл ${target.value} на завтра"
+                "$who прикрыл ${names.accusative(target)} на завтра"
             },
         )
     }

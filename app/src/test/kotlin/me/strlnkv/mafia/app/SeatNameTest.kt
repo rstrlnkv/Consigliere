@@ -1,0 +1,173 @@
+package me.strlnkv.mafia.app
+
+import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.night.buildSections
+import me.strlnkv.mafia.app.night.claimText
+import me.strlnkv.mafia.app.vote.VoteOutcome
+import me.strlnkv.mafia.app.vote.outcomeTitle
+import me.strlnkv.mafia.data.ClubPlayer
+import me.strlnkv.mafia.engine.AttackAbsorbed
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.CheckResult
+import me.strlnkv.mafia.engine.Death
+import me.strlnkv.mafia.engine.DeathCause
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.NightOutcome
+import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.RevealedInfo
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.VoteEnd
+import me.strlnkv.mafia.engine.VoteStep
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Имя вместо места, когда имя известно (спека §9г).
+ *
+ * Место — координата, и сетка её уже сообщает позицией. «Шериф проверил место 7» заставляет
+ * ведущего перевести номер в человека, хотя человек и есть ответ.
+ *
+ * Проверка двусторонняя, и это не педантизм: правило, проверенное только с одной стороны,
+ * ловится обнулением. Строка, в которой никогда нет ни имени, ни номера, прошла бы половину
+ * теста, а за живым столом оставила бы ведущего без цели вовсе. Поэтому:
+ *
+ * - есть имя → в строке имя и **нет** слова «место»;
+ * - имени нет → в строке **есть** «место N», и это не ошибка: гость мог сесть без карточки,
+ *   а стул мог остаться пустым.
+ */
+class SeatNameTest {
+
+    private val catalog = RoleCatalog.builtIn()
+
+    private val players = listOf(
+        PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF),
+        PlayerState(SeatNo(2), "Боря", roleId = BuiltInRoles.DOCTOR),
+        PlayerState(SeatNo(3), "Вова", roleId = BuiltInRoles.MAFIA),
+        PlayerState(SeatNo(4), "Лена", roleId = BuiltInRoles.CIVILIAN),
+        PlayerState(SeatNo(5), "Глеб", roleId = BuiltInRoles.CIVILIAN),
+    )
+
+    private val named = SeatNames.of(players.map { Seat(it.seat, it.name) })
+
+    /** Тот же стол, на котором ни одно место не назвали: все пятеро остаются номерами. */
+    private val nameless = SeatNames.NONE
+
+    private val outcome = NightOutcome(
+        deaths = listOf(Death(SeatNo(4), DeathCause.NIGHT_ATTACK)),
+        checks = listOf(CheckResult(SeatNo(1), SeatNo(3), RevealedInfo.OfFaction(Faction.BLACK))),
+        blocked = setOf(SeatNo(5)),
+        absorbed = listOf(AttackAbsorbed(target = SeatNo(5), by = SeatNo(2))),
+        immortalitySpent = setOf(SeatNo(2)),
+        voteProtected = setOf(SeatNo(3)),
+    )
+
+    private val actions = listOf(
+        NightAction(SeatNo(3), BuiltInRoles.MAFIA, abilityIndex = 0, target = SeatNo(4)),
+        NightAction(SeatNo(1), BuiltInRoles.SHERIFF, abilityIndex = 0, target = SeatNo(3)),
+        NightAction(SeatNo(2), BuiltInRoles.DOCTOR, abilityIndex = 0, target = SeatNo(5)),
+    )
+
+    private fun breakdown(names: SeatNames): List<String> =
+        buildSections(outcome, actions, players, catalog, names).flatMap { it.lines }
+
+    private fun claims(names: SeatNames): List<String> =
+        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
+
+    private fun voteTitles(names: SeatNames): List<String> = listOf(
+        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names),
+        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(emptyList(), VoteEnd.PROTECTED)), listOf(SeatNo(3)), names),
+    )
+
+    private fun everything(names: SeatNames): List<String> =
+        breakdown(names) + claims(names) + voteTitles(names)
+
+    @Test
+    fun `где имя известно, в строке стоит имя и нет слова «место»`() {
+        val lines = everything(named)
+
+        assertTrue(lines.size >= 10, "строк набралось всего ${lines.size} — тест смотрит не туда")
+        assertEquals(
+            emptyList(),
+            lines.filter { "мест" in it.lowercase() },
+            "имя известно — координате в строке места нет (§9г): $lines",
+        )
+        assertTrue(
+            lines.all { line -> players.any { it.name in line || it.name.dropLast(1) in line } },
+            "в каждой строке про место обязан стоять человек: $lines",
+        )
+    }
+
+    @Test
+    fun `где имени нет, в строке остаётся номер места`() {
+        val lines = everything(nameless)
+
+        assertEquals(
+            emptyList(),
+            lines.filterNot { "мест" in it.lowercase() },
+            "имени нет — единственное честное имя стула это его номер: $lines",
+        )
+    }
+
+    /** Ровно те строки §9г, которые спека называет поимённо. */
+    @Test
+    fun `разбор и заявки говорят именами в нужном падеже`() {
+        assertEquals(
+            listOf("Мафия стреляет в Лену", "Шериф проверяет Вову", "Доктор защищает Глеба"),
+            claims(named),
+        )
+        assertEquals(
+            listOf(
+                "Лена · выстрел: Мафия",
+                "Шериф проверял Вову: Чёрный",
+                "Доктор закрыл Глеба",
+                // Автора блокировки и защиты голосования исход не несёт, а заявки на них
+                // тут нет — потому «Кто-то». Цель при этом названа именем в обоих случаях.
+                "Кто-то блокировал Глеба",
+                "Боря",
+                "Кто-то прикрыл Вову на завтра",
+            ),
+            breakdown(named),
+        )
+        assertEquals(listOf("Уходит Лена", "Под защитой: Вова"), voteTitles(named))
+    }
+
+    /**
+     * Вторая форма имени берётся из карточки клуба, а не выводится правилом заново.
+     *
+     * Правило намеренно грубое: «Пётр» оно превращает в «Пётра», а верно «Петра». Ради этой
+     * одной правки поле и заведено — и если бы строки склоняли имя у себя, правка не доехала
+     * бы ни до одной из них, а ведущий читал бы «проверяет Пётра» вслух за столом.
+     */
+    @Test
+    fun `правленая руками форма имени доезжает до строки`() {
+        val seats = listOf(Seat(SeatNo(1), "Аня", playerId = "a"), Seat(SeatNo(3), "Пётр", playerId = "p"))
+        val club = listOf(
+            ClubPlayer(id = "a", name = "Аня", accusative = "Аню", active = true),
+            ClubPlayer(id = "p", name = "Пётр", accusative = "Петра", active = true),
+        )
+
+        val fromClub = SeatNames.of(seats, club)
+        assertEquals("Петра", fromClub.accusative(SeatNo(3)))
+
+        // Без карточки остаётся правило — и оно ошибается ровно так, как обещано.
+        val byRule = SeatNames.of(seats)
+        assertEquals("Пётра", byRule.accusative(SeatNo(3)), "правило грубое, и это его известная цена")
+    }
+
+    /** Гость садится за стол без карточки клуба, и это нормальное состояние, а не пробел. */
+    @Test
+    fun `гость без карточки клуба назван именем, а пустой стул — номером`() {
+        val names = SeatNames.of(listOf(Seat(SeatNo(1), "Лена"), Seat(SeatNo(2), "")))
+
+        assertTrue(names.named(SeatNo(1)), "гость сел под своим именем — его и надо звать")
+        assertEquals("Лену", names.accusative(SeatNo(1)))
+
+        assertTrue(!names.named(SeatNo(2)), "за пустым стулом имени нет")
+        assertEquals("место 2", names.nominative(SeatNo(2)))
+        assertEquals("место 2", names.accusative(SeatNo(2)), "у «места» винительный совпадает с именительным")
+    }
+}

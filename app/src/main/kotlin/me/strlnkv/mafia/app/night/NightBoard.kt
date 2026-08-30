@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatColumn
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -62,6 +63,7 @@ fun RolesOpenBand(modifier: Modifier = Modifier) {
 fun NightBoard(
     night: Int,
     players: List<PlayerState>,
+    names: SeatNames,
     catalog: RoleCatalog,
     steps: List<NightStep>,
     draft: NightDraft,
@@ -103,7 +105,7 @@ fun NightBoard(
 
             LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
                 items(players.sortedBy { it.seat.value }, key = { it.seat.value }) { player ->
-                    BoardSeatRow(player, catalog, claimsFor(player, steps, draft, catalog), numberColumn)
+                    BoardSeatRow(player, catalog, claimsFor(player, steps, draft, catalog, names), numberColumn)
                 }
             }
 
@@ -167,11 +169,17 @@ private fun BoardSeatRow(
  * Список, а не одна заявка: у дона в один и тот же ход два разных действия — общий
  * выстрел и личная проверка, — и доска обязана показать оба, а не только первое найденное.
  */
-internal fun claimsFor(player: PlayerState, steps: List<NightStep>, draft: NightDraft, catalog: RoleCatalog): List<String> =
+internal fun claimsFor(
+    player: PlayerState,
+    steps: List<NightStep>,
+    draft: NightDraft,
+    catalog: RoleCatalog,
+    names: SeatNames,
+): List<String> =
     steps.mapNotNull { step ->
         if (player.seat !in step.actorSeats) return@mapNotNull null
         val target = draft.choiceFor(step, player.seat) ?: return@mapNotNull null
         // Сама фраза собирается в одном месте на всё приложение (`claimText`): доска
         // показывает заявку, пока её правят, карточка партии — ту же заявку годы спустя.
-        claimText(step.roleId, step.abilityIndex, target, catalog)
+        claimText(step.roleId, step.abilityIndex, target, catalog, names)
     }

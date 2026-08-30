@@ -35,6 +35,7 @@ import me.strlnkv.mafia.app.club.ClubViewModel
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.Shield
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
@@ -108,6 +109,10 @@ fun MafiaApp(data: MafiaData) {
     var tableSetupViewModel by remember { mutableStateOf<TableSetupViewModel?>(null) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
+    // А для имён — весь клуб, вместе с отставленными: человек, ушедший из клуба после партии,
+    // в той партии всё равно сидел, и карточка обязана назвать его именем, а не номером.
+    // Отсюда же берётся вторая форма имени, правленная руками (`SeatNames`).
+    val clubRoster by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
     var dealViewModel by remember { mutableStateOf<DealViewModel?>(null) }
     var nightViewModel by remember { mutableStateOf<NightViewModel?>(null) }
@@ -122,6 +127,11 @@ fun MafiaApp(data: MafiaData) {
     var nightOutcomeActions by remember { mutableStateOf<List<NightAction>>(emptyList()) }
     var nightOutcomeNumber by remember { mutableStateOf(0) }
     val activity = LocalContext.current as? Activity
+    // Имена стола собираются один раз на партию: рассадка внутри партии не меняется,
+    // а клуб между кадрами меняется редко.
+    val seatNames = remember(session, clubRoster) {
+        session?.let { SeatNames.of(it.seats, clubRoster) } ?: SeatNames.NONE
+    }
 
     fun returnToMain() {
         session = null
@@ -262,7 +272,7 @@ fun MafiaApp(data: MafiaData) {
                         // что успело случиться.
                         onOpen = { entry ->
                             scope.launch {
-                                archiveViewModel.open(entry)?.let {
+                                archiveViewModel.open(entry, clubRoster)?.let {
                                     gameCard = it
                                     appState = appState.go(Screen.GameCard)
                                 }
@@ -392,6 +402,7 @@ fun MafiaApp(data: MafiaData) {
                         onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
+                                names = SeatNames.of(seatingVm.seats(), clubRoster),
                                 config = setupVm.tableConfig(),
                                 catalog = setupVm.catalog,
                                 mode = setupVm.state.dealMode,
@@ -477,6 +488,7 @@ fun MafiaApp(data: MafiaData) {
                         NightBoard(
                             night = vm.night,
                             players = s.state.value.players,
+                            names = seatNames,
                             catalog = s.catalog,
                             steps = vm.steps,
                             draft = vm.draft,
@@ -511,6 +523,7 @@ fun MafiaApp(data: MafiaData) {
                             wakeStack = vm.wakeStack,
                             hasCheckStep = vm.hasCheckStep,
                             players = s.state.value.players,
+                            names = seatNames,
                             catalog = s.catalog,
                             canGoBack = vm.canGoBack,
                             undoVoteDay = votedDay?.day,
@@ -554,6 +567,7 @@ fun MafiaApp(data: MafiaData) {
                             outcome = outcome,
                             actions = nightOutcomeActions,
                             players = s.state.value.players,
+                            names = seatNames,
                             catalog = s.catalog,
                             onCancel = {
                                 scope.launch {
@@ -594,6 +608,7 @@ fun MafiaApp(data: MafiaData) {
                             day = vm.day,
                             ui = vm.ui,
                             players = vm.players,
+                            names = seatNames,
                             onSetVoters = vm::setVoters,
                             onFinishRound = { vm.finishRound() },
                             onAnswerRaiseAll = { vm.answerRaiseAll(it) },

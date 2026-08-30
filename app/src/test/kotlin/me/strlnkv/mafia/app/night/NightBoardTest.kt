@@ -44,16 +44,20 @@ class NightBoardTest {
             .choose(shot, SeatNo(1), target = SeatNo(3))
             .choose(check, SeatNo(1), target = SeatNo(4))
 
-        val donClaims = claimsFor(players[0], steps, draft, catalog)
+        val names = me.strlnkv.mafia.app.common.SeatNames.of(
+            players.map { me.strlnkv.mafia.engine.Seat(it.seat, it.name) },
+        )
+        val donClaims = claimsFor(players[0], steps, draft, catalog, names)
 
         assertEquals(2, donClaims.size, "у дона этой ночью два разных действия — заявки не должны терять одну из них")
+        // Цель названа именем, а не номером (§9г): «Мирный2» на месте 4, «Мирный1» на месте 3.
         assertTrue(
-            donClaims.any { it.contains("Дон") && it.contains("4") },
-            "личная проверка дона на месте 4 обязана быть видна на доске: $donClaims",
+            donClaims.any { it.contains("Дон") && it.contains("Мирный2") },
+            "личная проверка дона обязана быть видна на доске: $donClaims",
         )
         assertTrue(
-            donClaims.any { it.contains("Мафия") && it.contains("3") },
-            "коллективный выстрел в место 3 обязан остаться видимым рядом с проверкой: $donClaims",
+            donClaims.any { it.contains("Мафия") && it.contains("Мирный1") },
+            "коллективный выстрел обязан остаться видимым рядом с проверкой: $donClaims",
         )
     }
 }

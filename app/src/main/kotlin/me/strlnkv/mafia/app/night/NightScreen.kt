@@ -43,6 +43,7 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.PinnedSlot
 import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatGrid
+import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
@@ -99,6 +100,7 @@ fun NightScreen(
     wakeStack: List<WakeItem>,
     hasCheckStep: Boolean,
     players: List<PlayerState>,
+    names: SeatNames,
     catalog: RoleCatalog,
     canGoBack: Boolean,
     /** День, голосование которого ещё можно снять, — или `null`, когда снимать нечего. */
@@ -112,7 +114,7 @@ fun NightScreen(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = nightCopy(prompt, catalog)
+    val copy = nightCopy(prompt, catalog, names)
     val columns = phaseColumns(wakeStack)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -202,7 +204,7 @@ fun NightScreen(
 
             if (reserveAnswer) {
                 if (showAnswer) {
-                    AnswerSlot(prompt = prompt as NightPrompt.Individual, catalog = catalog)
+                    AnswerSlot(prompt = prompt as NightPrompt.Individual, catalog = catalog, names = names)
                 } else {
                     Spacer(Modifier.height(NightRhythm.ANSWER_SLOT))
                 }
@@ -433,7 +435,7 @@ private fun QuestionSlot(copy: NightCopy, slot: Dp) {
  * вещь, на которую он среагирует.
  */
 @Composable
-private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog) {
+private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog, names: SeatNames) {
     val colors = LocalMafiaColors.current
     val revealed = prompt.checkResult
 
@@ -449,7 +451,9 @@ private fun AnswerSlot(prompt: NightPrompt.Individual, catalog: RoleCatalog) {
     ) {
         if (revealed != null && prompt.chosen != null) {
             Text(
-                text = "${prompt.roleName} проверил место ${prompt.chosen.value}".uppercase(),
+                // §9г: проверенного называют именем, а не координатой — «Шериф проверил
+                // Глеба». Номер сетка и так показывает выбранной плиткой.
+                text = "${prompt.roleName} проверил ${names.accusative(prompt.chosen)}".uppercase(),
                 style = MafiaType.micro.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.16.em),
                 color = colors.textDim,
                 maxLines = 1,
@@ -553,7 +557,7 @@ internal data class NightCopy(
  * действий правда не было, во второй ведущий только что ввёл заявки, доска их показывает,
  * и они ждут «Закончить ночь».
  */
-internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
+internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, names: SeatNames): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
         who = "Действий этой ночью нет",
@@ -591,8 +595,9 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
             who = prompt.roleName,
             action = actionLabel(action, singular = true),
             actionTail = buildString {
-                append("место ")
-                append(prompt.actorSeat.value)
+                // Кто именно из носителей роли встал сейчас — имя, а не номер (§9г):
+                // где он сидит, сетка под репликой показывает подсвеченной плиткой.
+                append(names.nominative(prompt.actorSeat))
                 if (prompt.total > 1) {
                     append(" · ")
                     append(prompt.position)

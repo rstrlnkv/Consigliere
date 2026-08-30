@@ -45,7 +45,11 @@ class GameCardTest {
                 firstDayNoVote = firstDayNoVote,
                 skipVoteOnMajority = skipVoteOnMajority,
             ),
-            roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "Игрок ${i + 1}") },
+            // Имена, а не «Игрок N»: карточка называет игроков по именам (§9г), и вторая
+            // форма («увели Борю») выводится правилом из первой. Все десять кончаются
+            // на гласную, где правило точно, — крупность правила проверяет `AccusativeTest`,
+            // а не этот тест.
+            roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), NAMES[i]) },
             roster.keys.map(catalog::role),
         )
         game.assignRoles(roles.mapIndexed { i, role -> SeatNo(i + 1) to role }.toMap())
@@ -124,11 +128,11 @@ class GameCardTest {
         val night = phase(interrupted(game), "Ночь 1")
 
         assertEquals(
-            listOf("Мафия стреляет в место 3", "Шериф проверяет место 1"),
+            listOf("Мафия стреляет в Вову", "Шериф проверяет Аню"),
             linesOf(night, "Заявки"),
         )
-        assertEquals(listOf("Погиб игрок 3 — Игрок 3 — выстрел: Мафия"), linesOf(night, "Погибшие"))
-        assertEquals(listOf("Шериф проверял 1 — Чёрный"), linesOf(night, "Проверки"))
+        assertEquals(listOf("Вова · выстрел: Мафия"), linesOf(night, "Погибшие"))
+        assertEquals(listOf("Шериф проверял Аню: Чёрный"), linesOf(night, "Проверки"))
     }
 
     /** Одна заявка на строку, а не одна на стрелявшего: троих мафиози увела бы в три «Мафия стреляет». */
@@ -143,7 +147,7 @@ class GameCardTest {
         )
 
         assertEquals(
-            listOf("Мафия стреляет в место 5"),
+            listOf("Мафия стреляет в Диму"),
             linesOf(phase(interrupted(game), "Ночь 1"), "Заявки"),
         )
     }
@@ -162,12 +166,12 @@ class GameCardTest {
 
         assertEquals(
             listOf(
-                "круг 1: место 2 — 2 голоса, место 3 — 2 голоса",
-                "круг 2: место 2 — 3 голоса, место 3 — 0 голосов",
+                "круг 1: Боря — 2 голоса, Вова — 2 голоса",
+                "круг 2: Боря — 3 голоса, Вова — 0 голосов",
             ),
             linesOf(day, "Голосование"),
         )
-        assertEquals(listOf("Изгнан 2 — Игрок 2"), linesOf(day, "Итог дня"))
+        assertEquals(listOf("Увели Борю"), linesOf(day, "Итог дня"))
     }
 
     /**
@@ -267,7 +271,12 @@ class GameCardTest {
         val seating = card.phases.first()
 
         assertEquals("Рассадка", seating.title)
-        assertEquals("1 — Игрок 1", seating.lines.first())
+        // Рассадка — та самая фаза, где место и есть предмет разговора: номер тут остаётся.
+        assertEquals("1 — Аня", seating.lines.first())
         assertEquals(10, seating.lines.size)
+    }
+
+    private companion object {
+        val NAMES = listOf("Аня", "Боря", "Вова", "Гена", "Дима", "Женя", "Зина", "Клава", "Лена", "Мила")
     }
 }
