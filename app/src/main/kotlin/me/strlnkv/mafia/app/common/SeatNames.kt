@@ -24,6 +24,13 @@ import me.strlnkv.mafia.engine.SeatNo
  * но **один раз здесь**, а не в каждой строке. Одно место на приложение, где грубость правила
  * может проявиться, — это место, которое можно назвать в отчёте.
  *
+ * **Нерусское имя не склоняется вовсе.** Правило приписывает «а» всему, что не кончается
+ * на «а» или «я», и на латинице это даёт «стреляет в Annaa» и «проверил Dana» — приёмка
+ * на телефоне показала ровно это. У имени, написанного другим алфавитом, русских падежей
+ * нет, и приложение произносит его как написано. Правленую руками форму это не трогает:
+ * ведущий, поставивший «Ева» второй формой к «Eve», получит «Еву» — карточка отличается
+ * от догадки, и тогда права она.
+ *
  * Короткого имени тут нет намеренно. Оно живёт под фишкой на виде «Стол», где на колонку
  * отведено 52 dp; строки ночи и голосования ведущий произносит вслух, и сокращать имя
  * в них значит просить его самого догадаться, кого он назвал.
@@ -63,13 +70,25 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
                     .filter { it.name.isNotBlank() }
                     .associate { seat ->
                         val card = seat.playerId?.let(cards::get)
-                        seat.no to Forms(
-                            nominative = seat.name,
-                            accusative = card?.accusative?.takeIf { it.isNotBlank() }
-                                ?: accusativeOf(seat.name),
-                        )
+                        seat.no to Forms(nominative = seat.name, accusative = accusativeFor(seat, card))
                     },
             )
         }
+
+        /**
+         * Карточка права там, где её правили руками. «Правили» значит «не совпадает
+         * с догадкой»: догадку карточке подставляет то же правило при заведении игрока,
+         * и повторить её здесь — не выбор ведущего, а тот же промах во второй раз.
+         */
+        private fun accusativeFor(seat: Seat, card: ClubPlayer?): String {
+            val byHand = card?.accusative?.takeIf { it.isNotBlank() && it != accusativeOf(card.name) }
+            return byHand ?: declined(seat.name)
+        }
+
+        /** Русское правило — русскому имени. Остальное произносится как написано. */
+        private fun declined(name: String): String =
+            if (CYRILLIC.containsMatchIn(name)) accusativeOf(name) else name
+
+        private val CYRILLIC = Regex("[а-яёА-ЯЁ]")
     }
 }

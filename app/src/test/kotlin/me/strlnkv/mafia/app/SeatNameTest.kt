@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app
 
+import me.strlnkv.mafia.app.club.accusativeOf
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
@@ -156,6 +157,39 @@ class SeatNameTest {
         // Без карточки остаётся правило — и оно ошибается ровно так, как обещано.
         val byRule = SeatNames.of(seats)
         assertEquals("Пётра", byRule.accusative(SeatNo(3)), "правило грубое, и это его известная цена")
+    }
+
+    /**
+     * Нерусское имя не склоняется вовсе, и это не придирка: клуб владельца записан латиницей,
+     * и на приёмке доска читала «Мафия стреляет в Evea», а мастер — «Дон проверил Dana».
+     * Правило приписывает «а» всему, что не кончилось на «а» или «я», а у имени, написанного
+     * другим алфавитом, русских падежей нет.
+     */
+    @Test
+    fun `нерусское имя произносится как написано`() {
+        val seats = listOf(
+            Seat(SeatNo(1), "Anna", playerId = "a"),
+            Seat(SeatNo(2), "Eve", playerId = "e"),
+            Seat(SeatNo(3), "Gleb"),
+        )
+        // Догадка правила подставлена самим правилом, а не переписана сюда руками: разница
+        // между «Anna» и его догадкой — одна кириллическая «а» в конце латинского слова,
+        // и в исходнике она неотличима от латинской. Списанная глазами, она сделала бы
+        // проверку зелёной по другой причине, чем нужно.
+        val guess = accusativeOf("Anna")
+        assertEquals("Anna\u0430", guess, "правило приписывает латинскому имени кириллическую «а»")
+
+        // Догадка в карточке — не выбор ведущего: она совпадает с правилом.
+        // «Ева» у Eve выбрана руками, и её строка обязана взять и склонить.
+        val club = listOf(
+            ClubPlayer(id = "a", name = "Anna", accusative = guess, active = true),
+            ClubPlayer(id = "e", name = "Eve", accusative = "Ева", active = true),
+        )
+        val names = SeatNames.of(seats, club)
+
+        assertEquals("Anna", names.accusative(SeatNo(1)), "догадка правила на латинице не повторяется")
+        assertEquals("Ева", names.accusative(SeatNo(2)), "правленая руками форма права всегда")
+        assertEquals("Gleb", names.accusative(SeatNo(3)), "гость на латинице тоже не склоняется")
     }
 
     /** Гость садится за стол без карточки клуба, и это нормальное состояние, а не пробел. */
