@@ -148,7 +148,7 @@ private fun LazyListScope.phaseSpine(card: GameCard) {
     if (!card.finished) {
         item {
             Text(
-                text = "здесь партию оставили — она не доиграна",
+                text = "здесь партию оставили: она не доиграна",
                 style = MafiaType.micro,
                 color = LocalMafiaColors.current.warn,
                 modifier = Modifier.padding(start = 32.dp, bottom = 8.dp),

@@ -207,7 +207,7 @@ class GameCardTest {
 
         val day = phase(interrupted(game), "День 1")
         assertEquals(emptyList(), day.sections.map { it.title })
-        assertEquals(listOf("первый день без голосования — так собран стол"), day.lines)
+        assertEquals(listOf("первый день без голосования: так собран стол"), day.lines)
     }
 
     /**

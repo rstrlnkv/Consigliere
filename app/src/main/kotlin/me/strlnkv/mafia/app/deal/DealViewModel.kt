@@ -189,8 +189,8 @@ class DealViewModel(
 
             state.markedNow.size >= question.count ->
                 state = state.copy(
-                    error = "«${catalog.role(question.roleId).name}» в составе ${question.count} — " +
-                        "сними отметку, если ошибся местом",
+                    error = "«${catalog.role(question.roleId).name}» в составе ${question.count}. " +
+                        "Сними отметку, если ошибся местом",
                 )
 
             else ->

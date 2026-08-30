@@ -365,7 +365,7 @@ fun MafiaApp(data: MafiaData) {
 
                 Screen.TableSetup -> {
                     val setupVm = checkNotNull(tableSetupViewModel) {
-                        "Настройка стола открыта без каталога ролей — он снимается на «Новой партии»"
+                        "Настройка стола открыта без каталога ролей: он снимается на «Новой партии»"
                     }
                     TableSetupScreen(
                         state = setupVm.state,

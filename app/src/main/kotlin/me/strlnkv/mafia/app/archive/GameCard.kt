@@ -172,7 +172,7 @@ private fun phaseOf(
         title = "День ${event.day}",
         lines = listOf(
             if (event.day == 1 && config.firstDayNoVote) {
-                "первый день без голосования — так собран стол"
+                "первый день без голосования: так собран стол"
             } else {
                 "голосования не было"
             },
