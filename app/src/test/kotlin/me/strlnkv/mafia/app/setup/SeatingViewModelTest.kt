@@ -261,4 +261,121 @@ class SeatingViewModelTest {
     fun `the list is the view a fresh table opens in`() {
         assertEquals(SeatingView.LIST, SeatingViewModel(requiredCount = 10).state.view)
     }
+
+    // ── «Заполнить из клуба» ─────────────────────────────────────────────────────
+
+    private val club = listOf(gleb, anna, sasha)
+
+    @Test
+    fun `filling from the club seats everyone it can, top down`() {
+        val vm = SeatingViewModel(requiredCount = 4)
+
+        vm.fillFromClub(club)
+
+        assertEquals(listOf("Глеб", "Анна", "Александра", ""), vm.state.slots.map { it.name })
+        assertEquals(listOf("p1", "p2", "p3"), vm.state.slots.mapNotNull { it.playerId })
+        assertEquals("Саша", vm.state.slots[2].shortName, "имя за столом приезжает вместе с человеком")
+    }
+
+    /**
+     * **Единственное место экрана, где ведущий мог бы потерять набранное.** Потерять нечего
+     * по устройству: занятое место пропускается, и проверка ловит именно это — гость,
+     * набранный руками, стоит на своём месте после заполнения.
+     */
+    @Test
+    fun `filling from the club never overwrites what the host typed`() {
+        val vm = SeatingViewModel(requiredCount = 4)
+        vm.assignGuest(0, "Гость")
+        vm.assignGuest(2, "Пётр")
+
+        vm.fillFromClub(club)
+
+        assertEquals(listOf("Гость", "Глеб", "Пётр", "Анна"), vm.state.slots.map { it.name })
+        assertNull(vm.state.slots[0].playerId, "гость остался гостем")
+        assertNull(vm.state.slots[2].playerId)
+    }
+
+    /** За столом человек один: кто уже сидит, того заполнение не сажает во второй раз. */
+    @Test
+    fun `filling from the club skips club members already seated`() {
+        val vm = SeatingViewModel(requiredCount = 3)
+        vm.assignClubPlayer(2, anna)
+
+        vm.fillFromClub(club)
+
+        assertEquals(listOf("Глеб", "Александра", "Анна"), vm.state.slots.map { it.name })
+        assertEquals(1, vm.state.slots.count { it.playerId == anna.id })
+    }
+
+    /** Клуб короче стола — сажает скольких может: «рассажено 3 из 6» это работа, а не отказ. */
+    @Test
+    fun `a club shorter than the table leaves the rest of the seats empty`() {
+        val vm = SeatingViewModel(requiredCount = 6)
+
+        vm.fillFromClub(club)
+
+        assertEquals(3, vm.state.seatedCount)
+        assertEquals(6, vm.state.slots.size)
+        assertFalse(vm.state.canProceed, "недозаполненный стол дальше не пускает")
+    }
+
+    /** Стол занят целиком — заполнять нечего, и трогать тоже. */
+    @Test
+    fun `filling a full table changes nothing`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignGuest(0, "Первый")
+        vm.assignGuest(1, "Второй")
+        val before = vm.state.slots
+
+        vm.fillFromClub(club)
+
+        assertEquals(before, vm.state.slots)
+    }
+
+    /** Клуб целиком за столом — второго прохода не происходит. */
+    @Test
+    fun `filling twice does not seat anybody twice`() {
+        val vm = SeatingViewModel(requiredCount = 6)
+        vm.fillFromClub(club)
+        val once = vm.state.slots
+
+        vm.fillFromClub(club)
+
+        assertEquals(once, vm.state.slots)
+    }
+
+    @Test
+    fun `filling from an empty club changes nothing`() {
+        val vm = SeatingViewModel(requiredCount = 3)
+        vm.assignGuest(0, "Гость")
+        val before = vm.state.slots
+
+        vm.fillFromClub(emptyList())
+
+        assertEquals(before, vm.state.slots)
+    }
+
+    /** Случайно набранный пробел место не запирает: `assignGuest` его подрезает, и место пусто. */
+    @Test
+    fun `a seat holding only spaces counts as empty`() {
+        val vm = SeatingViewModel(requiredCount = 2)
+        vm.assignGuest(0, "   ")
+
+        vm.fillFromClub(club)
+
+        assertEquals(listOf("Глеб", "Анна"), vm.state.slots.map { it.name })
+    }
+
+    /** Заполнение — успех, а не вторая половина неудачной попытки посадить кого-то. */
+    @Test
+    fun `filling from the club clears a stale error`() {
+        val vm = SeatingViewModel(requiredCount = 3)
+        vm.assignClubPlayer(0, gleb)
+        vm.assignClubPlayer(1, gleb)
+        assertNotNull(vm.state.error)
+
+        vm.fillFromClub(club)
+
+        assertNull(vm.state.error)
+    }
 }
