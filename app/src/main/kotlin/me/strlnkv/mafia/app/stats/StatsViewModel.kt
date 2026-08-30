@@ -27,7 +27,9 @@ data class StatsUiState(
     /** Пояс, в котором экран печатает дату последней партии. */
     val zone: ZoneId = ZoneId.systemDefault(),
     /** Сегодняшний день — от него отсчитываются «сегодня» и «вчера» в подписях. */
-    val today: LocalDate = LocalDate.EPOCH,
+    // `LocalDate.EPOCH` — Java 9, а на Android она появилась только в API 36.
+    // При `minSdk 26` обращение к ней роняет приложение на старте: поля просто нет.
+    val today: LocalDate = LocalDate.ofEpochDay(0),
     /** false — архив ещё не читали. Пустой экран и пустая статистика это разные вещи. */
     val loaded: Boolean = false,
 )

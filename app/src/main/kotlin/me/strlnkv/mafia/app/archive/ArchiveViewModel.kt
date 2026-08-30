@@ -68,7 +68,9 @@ data class ArchiveUiState(
     val evenings: List<ArchiveEvening> = emptyList(),
     val total: Int = 0,
     val unreadable: Int = 0,
-    val today: LocalDate = LocalDate.EPOCH,
+    // `LocalDate.EPOCH` — Java 9, а на Android она появилась только в API 36.
+    // При `minSdk 26` обращение к ней роняет приложение на старте: поля просто нет.
+    val today: LocalDate = LocalDate.ofEpochDay(0),
     /** Пояс, в котором считались вечера — им же экран печатает время начала. */
     val zone: ZoneId = ZoneId.systemDefault(),
     /** false — архив ещё не читали. Пустой экран и пустой архив это разные вещи. */
