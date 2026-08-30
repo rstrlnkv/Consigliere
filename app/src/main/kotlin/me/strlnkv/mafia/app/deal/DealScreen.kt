@@ -290,7 +290,7 @@ private fun AppDeal(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(top = 24.dp)
-                .background(LocalMafiaColors.current.raised, RoundedCornerShape(12.dp))
+                .background(LocalMafiaColors.current.raised, RoundedCornerShape(CARD_RADIUS))
                 .pointerInput(seat.no) {
                     detectTapGestures(
                         onPress = {
@@ -353,6 +353,18 @@ private fun AppDeal(
  * строки инструкции — у `roleBriefing`, вывод проверки внутри «Знай» — у того же словаря,
  * которым ведущий ответит на проверку ночью. Второй словарь тут разошёлся бы с первым молча.
  */
+/**
+ * Радиус карточки показа роли — **28**, число §4, где она стоит в одной строке с листом
+ * и диалогом. В коде было 12, то есть радиус поля ввода: разница не в аккуратности, а в том,
+ * что карточка — поверхность, на которую смотрят, а не элемент, в который вводят.
+ *
+ * Заливку она при этом получает и в покое, и это не спор с §2: `raised` — приподнятая
+ * поверхность, а не костяная заливка кнопки, и света у единственной залитой кнопки экрана
+ * она не отнимает. Правило «не морфит и заливки не получает» из макета 05 — **про нажатие**,
+ * и оно держится отдельным тестом.
+ */
+private val CARD_RADIUS = 28.dp
+
 @Composable
 private fun RoleCard(role: Role, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current

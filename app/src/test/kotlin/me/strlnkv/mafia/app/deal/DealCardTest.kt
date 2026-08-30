@@ -216,4 +216,36 @@ class DealCardTest {
     private companion object {
         const val SCREEN = "app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt"
     }
+
+    /**
+     * Радиус карточки читается **из §4**, а не повторяется здесь числом: она стоит там
+     * в одной строке с листом и диалогом, и разойтись с ними ей нечем.
+     *
+     * До этого стояло 12 — радиус поля ввода. Разница не в аккуратности: карточка это
+     * поверхность, на которую смотрят, а не элемент, в который вводят.
+     */
+    @Test
+    fun `радиус карточки равен тому, что §4 даёт листу и диалогу`() {
+        val row = Regex("""\|\s*Лист, диалог, карточка показа роли\s*\|\s*(\d+)\s*\|""")
+            .find(spec())
+        assertTrue(row != null, "§4 больше не называет радиус карточки показа роли")
+
+        val drawn = Regex("""CARD_RADIUS = (\d+)\.dp""").find(source)
+        assertTrue(drawn != null, "радиус карточки перестал быть названной величиной")
+
+        assertEquals(
+            row!!.groupValues[1].toInt(),
+            drawn!!.groupValues[1].toInt(),
+            "§4 обещает радиус ${row.groupValues[1]}, карточка рисует ${drawn.groupValues[1]}",
+        )
+    }
+
+    private fun spec(): String {
+        var dir: java.io.File? = java.io.File(".").absoluteFile
+        val rel = "docs/superpowers/specs/2026-08-30-visual-system.md"
+        while (dir != null && !java.io.File(dir, rel).isFile) dir = dir.parentFile
+        val file = java.io.File(dir ?: java.io.File("."), rel)
+        assertTrue(file.isFile, "не найдена спека — тест смотрит в пустоту")
+        return file.readText()
+    }
 }
