@@ -200,6 +200,9 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
 .seg{display:flex;border:1px solid var(--outline);border-radius:999px;overflow:hidden;height:36px;}
 .seg div{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:var(--dim);}
 .seg div.on{background:var(--hairline);color:var(--bone);border-radius:12px;}
+.viewseg{display:flex;border:1px solid var(--outline);border-radius:999px;overflow:hidden;height:32px;flex:0 0 auto;}
+.viewseg div{padding:0 14px;display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--dim);}
+.viewseg div.on{background:var(--hairline);color:var(--bone);border-radius:12px;}
 .scroll-hint{position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(to top,var(--ground),transparent);pointer-events:none;}
 .spacer{flex:1;min-height:0;}
 
@@ -230,7 +233,7 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
   <a class="cue" href="#glavnaya"><span class="n">01</span>Главная</a>
   <a class="cue" href="#klub"><span class="n">02</span>Клуб игроков</a>
   <a class="cue" href="#stol"><span class="n">03</span>Настройка стола</a>
-  <a class="cue" href="#rassadka"><span class="n">04</span>Рассадка · стол</a>
+  <a class="cue" href="#rassadka"><span class="n">04</span>Рассадка · вид</a>
   <a class="cue" href="#settings"><span class="n">17</span>Настройки</a>
   <div class="rail-head later">Партия</div>
   <a class="cue" href="#deal"><span class="n">05</span>Раздача ролей</a>
@@ -456,15 +459,49 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
       </div>
     </div>
 
-    <!-- 04 Рассадка — прямоугольный стол -->
+    <!-- 04 Рассадка — список -->
     <div class="plate" id="rassadka">
       <div class="phone">
         <div class="status"><span>21:48</span><span>Мафия</span></div>
         <div class="body">
           <div style="height:22px"></div>
-          <div style="display:flex;align-items:center;gap:14px">
+          <div style="display:flex;align-items:center;gap:12px">
             <span style="font-size:20px;color:var(--dim)">←</span>
-            <span style="font-size:22px;font-weight:600">Рассадка</span>
+            <span style="font-size:22px;font-weight:600;flex:1">Рассадка</span>
+            <div class="viewseg"><div class="on">Список</div><div class="">Стол</div></div>
+          </div>
+          <div class="l-t" style="margin-top:7px">Порядок мест замораживается до конца партии</div>
+          <div style="height:14px"></div>
+          <div style="overflow:hidden;position:relative;flex:1">
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0;background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
+            <div class="row" style="padding:10px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">8</span><div class="grow b-t">Марк</div><span style="color:var(--dim)">≡</span></div>
+            <div class="scroll-hint"></div>
+          </div>
+          <div style="padding:12px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
+        </div>
+      </div>
+      <div class="cap">
+        <div class="t">04 · Рассадка — список</div>
+        <div class="d"><b>Вид и форма стола — разные вещи, и переключаются они разными контролами.</b> Вид живёт в шапке, справа от заголовка: он есть всегда. Форма стола появляется только в виде «Стол» — в списке ей нечего задавать.<br><br>Список — умолчание и самый быстрый способ завести стол: имена вводятся сверху вниз, порядок правится перетаскиванием за ручку. Ради этого он и первый: заводят чаще, чем сверяют.<br><br>Номер места — <code>count</code> 22 sp моноширинной, тот же кегль и та же гарнитура, что на плитке при голосовании. Одно число об одном и том же во всём приложении выглядит одинаково.</div>
+      </div>
+    </div>
+
+    <!-- 04b Рассадка — стол -->
+    <div class="plate" id="table">
+      <div class="phone">
+        <div class="status"><span>21:48</span><span>Мафия</span></div>
+        <div class="body">
+          <div style="height:22px"></div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:20px;color:var(--dim)">←</span>
+            <span style="font-size:22px;font-weight:600;flex:1">Рассадка</span>
+            <div class="viewseg"><div class="">Список</div><div class="on">Стол</div></div>
           </div>
           <div class="l-t" style="margin-top:7px">Порядок мест замораживается до конца партии</div>
           <div style="height:14px"></div>
@@ -475,144 +512,79 @@ h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0
             <span class="pill">Только напротив</span>
             <div class="circ" style="width:32px;height:32px;border-radius:16px;flex:0 0 32px;font-size:14px;margin-left:auto">⟳</div>
           </div>
-          <div style="height:12px"></div>
-          <svg viewBox="0 0 312 200" width="312" height="200" aria-hidden="true"><rect x="62" y="54" width="188" height="92" rx="18" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="105" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="64" y="9" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="81" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text></g><g><rect x="114" y="9" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="131" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text></g><g><rect x="164" y="9" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="181" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text></g><g><rect x="214" y="9" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="231" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text></g><g><rect x="266" y="83" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="283" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text></g><g><rect x="214" y="157" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="231" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text></g><g><rect x="164" y="157" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="181" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text></g><g><rect x="114" y="157" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="131" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text></g><g><rect x="64" y="157" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="81" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text></g><g><rect x="12" y="83" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="29" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text></g></svg>
-          <div style="height:8px"></div>
-          <div class="hr"></div>
-          <div style="overflow:hidden;position:relative;flex:1">
-            <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0;background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
-            <div class="scroll-hint"></div>
-          </div>
-          <div style="padding:10px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
+          <div style="height:14px"></div>
+          <svg viewBox="0 0 312 260" width="312" height="260" aria-hidden="true"><rect x="70" y="78" width="172" height="104" rx="18" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="130" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="61" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="78" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text><text x="78" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Аня</text></g><g><rect x="113" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="130" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text><text x="130" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Кирилл</text></g><g><rect x="165" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="182" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text><text x="182" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Даша</text></g><g><rect x="217" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="234" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text><text x="234" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Олег</text></g><g><rect x="255" y="108" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="272" y="131" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text><text x="272" y="156" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Настя</text></g><g><rect x="217" y="205" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="234" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text><text x="234" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Лена</text></g><g><rect x="165" y="205" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="182" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text><text x="182" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Глеб</text></g><g><rect x="113" y="205" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="130" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text><text x="130" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Марк</text></g><g><rect x="61" y="205" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="78" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text><text x="78" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Ира</text></g><g><rect x="23" y="108" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="40" y="131" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text><text x="40" y="156" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Пётр</text></g></svg>
+          <div class="spacer"></div>
+          <div style="padding:12px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
         </div>
       </div>
       <div class="cap">
-        <div class="t">04 · Рассадка — форма стола</div>
-        <div class="d">Форма стола выбирается здесь и живёт <b>только на этом экране</b>. Длинный — умолчание: составленный стол в баре, ведущий во главе. Схема нужна ровно для одного — перетащить человека туда, где он реально сидит, не переводя в уме «место 7» в «третий слева». Плитка места 7 подсвечена и в схеме, и в списке: <b>это один и тот же объект в двух проекциях.</b></div>
+        <div class="t">04b · Рассадка — стол</div>
+        <div class="d"><b>Схема с именами под местами.</b> Имя 11 sp под фишкой — не украшение: без него схема отвечает «где место 7», а нужно «где Глеб». Ведущий смотрит на реальный стол и ищет человека, а не число.<br><br>Имя рисуется целиком или не рисуется вовсе — то же правило, что на плитке. В колонку 52 dp помещается «Кирилл» (37), не помещается «Александра» (60): такому месту остаётся номер, а полное имя живёт в списке.<br><br>Форма и её опции стоят над схемой, потому что относятся к ней одной. Переключатель вида — в шапке, потому что относится ко всему экрану. <b>Контрол стоит там, где кончается его власть.</b></div>
       </div>
     </div>
 
-    <!-- 04b Рассадка — длинный стол, поворот -->
-    <div class="plate">
+    <!-- 04c Рассадка — перетаскивание -->
+    <div class="plate" id="drag">
       <div class="phone">
         <div class="status"><span>21:48</span><span>Мафия</span></div>
         <div class="body">
           <div style="height:22px"></div>
-          <div style="display:flex;align-items:center;gap:14px">
+          <div style="display:flex;align-items:center;gap:12px">
             <span style="font-size:20px;color:var(--dim)">←</span>
-            <span style="font-size:22px;font-weight:600">Рассадка</span>
+            <span style="font-size:22px;font-weight:600;flex:1">Рассадка</span>
+            <div class="viewseg"><div class="">Список</div><div class="on">Стол</div></div>
           </div>
           <div class="l-t" style="margin-top:7px">Порядок мест замораживается до конца партии</div>
           <div style="height:14px"></div>
           <div class="seg"><div class="on">Длинный</div><div>Квадрат</div><div>Круг</div></div>
           <div style="height:10px"></div>
           <div style="display:flex;gap:8px;align-items:center">
-            <span class="pill">С торцами</span>
-            <span class="pill sel">Только напротив</span>
+            <span class="pill sel">С торцами</span>
+            <span class="pill">Только напротив</span>
             <div class="circ" style="width:32px;height:32px;border-radius:16px;flex:0 0 32px;font-size:14px;margin-left:auto">⟳</div>
           </div>
-          <div style="height:12px"></div>
-          <svg viewBox="0 0 312 200" width="312" height="200" aria-hidden="true"><rect x="118" y="26" width="76" height="148" rx="18" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="105" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="47" y="9" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="64" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text></g><g><rect x="47" y="46" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="64" y="69" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text></g><g><rect x="47" y="83" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="64" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text></g><g><rect x="47" y="120" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="64" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text></g><g><rect x="47" y="157" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="64" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text></g><g><rect x="231" y="157" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="248" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text></g><g><rect x="231" y="120" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="248" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text></g><g><rect x="231" y="83" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="248" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text></g><g><rect x="231" y="46" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="248" y="69" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text></g><g><rect x="231" y="9" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="248" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text></g></svg>
-          <div style="height:8px"></div>
-          <div class="hr"></div>
-          <div style="overflow:hidden;position:relative;flex:1">
-            <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0;background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
-            <div class="scroll-hint"></div>
-          </div>
-          <div style="padding:10px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
+          <div style="height:14px"></div>
+          <svg viewBox="0 0 312 260" width="312" height="260" aria-hidden="true"><rect x="70" y="78" width="172" height="104" rx="18" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="130" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="61" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="78" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text><text x="78" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Аня</text></g><g><rect x="113" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="130" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text><text x="130" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Кирилл</text></g><g><rect x="165" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="182" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text><text x="182" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Даша</text></g><g><rect x="217" y="15" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="234" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text><text x="234" y="63" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Олег</text></g><g><rect x="255" y="108" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="272" y="131" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text><text x="272" y="156" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Настя</text></g><g><rect x="217" y="205" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="234" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text><text x="234" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Лена</text></g><g><rect x="165" y="205" width="34" height="34" rx="11" fill="none" stroke="#2A2724" stroke-width="1" stroke-dasharray="3 3"/></g><g><rect x="113" y="205" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="130" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text><text x="130" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Марк</text></g><g><rect x="61" y="205" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="78" y="228" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text><text x="78" y="253" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Ира</text></g><g><rect x="23" y="108" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="40" y="131" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text><text x="40" y="156" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Пётр</text></g><g><rect x="133" y="151" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="150" y="174" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text><text x="150" y="199" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#E8E2D6">Глеб</text></g></svg>
+          <div class="spacer"></div>
+          <div style="padding:12px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
         </div>
       </div>
       <div class="cap">
-        <div class="t">04b · Поворот и «только напротив»</div>
-        <div class="d">Две опции длинного стола, показанные вместе. <b>⟳ разворачивает схему на 90°:</b> в узкой комнате стол стоит вдоль стены, ведущий сидит с торца, и горизонтальная схема на вертикальном экране заставляет его каждый раз переводить «слева от меня» в «сверху на телефоне». Поворот снимает этот перевод насовсем.<br><br><b>«Только напротив» убирает торцевые места:</b> так садятся за составленными столами и в большинстве баров — два ряда лицом к лицу, никто не сидит в голове. Десять мест раскладываются 5 + 5 вместо 4 + 1 + 4 + 1. Раскладка считается из числа игроков, вручную ничего не двигают.<br><br>Номера мест <b>не переназначаются</b> ни от поворота, ни от смены опции — меняется только картинка. Место 7 остаётся седьмым и в списке, и в ночной сетке. У круга и квадрата обе опции недоступны: торцов нет, поворачивать нечего.</div>
+        <div class="t">04c · Перетаскивание по столу</div>
+        <div class="d"><b>Места двигаются прямо по схеме.</b> Взятая фишка инвертируется — та же полная инверсия, что у выбранной плитки, один язык на всё приложение. Место, откуда её взяли, остаётся <b>пунктирным контуром</b>: ведущий видит, откуда он тянет, и может передумать, вернув фишку назад.<br><br><b>Тени под поднятой фишкой нет</b>, хотя Material её здесь и ждёт. Тень в M3 рисуется осветлением подложки, и подъём читается заливкой: у поднятой фишки она есть, у остальных нет.<br><br>Отпускание меняет фишки местами, а не сдвигает всю цепочку: за столом люди меняются местами парами, а не пересаживаются по кругу. Номера при этом остаются на своих позициях — <b>переезжают имена, а не места.</b></div>
       </div>
     </div>
 
-    <!-- 04c Рассадка — круглый стол -->
-    <div class="plate">
+    <!-- 04d Рассадка — круглый стол -->
+    <div class="plate" id="round">
       <div class="phone">
         <div class="status"><span>21:48</span><span>Мафия</span></div>
         <div class="body">
           <div style="height:22px"></div>
-          <div style="display:flex;align-items:center;gap:14px">
+          <div style="display:flex;align-items:center;gap:12px">
             <span style="font-size:20px;color:var(--dim)">←</span>
-            <span style="font-size:22px;font-weight:600">Рассадка</span>
+            <span style="font-size:22px;font-weight:600;flex:1">Рассадка</span>
+            <div class="viewseg"><div class="">Список</div><div class="on">Стол</div></div>
           </div>
           <div class="l-t" style="margin-top:7px">Порядок мест замораживается до конца партии</div>
           <div style="height:14px"></div>
           <div class="seg"><div>Длинный</div><div>Квадрат</div><div class="on">Круг</div></div>
-          <div style="height:12px"></div>
-          <svg viewBox="0 0 312 200" width="312" height="200" aria-hidden="true"><circle cx="156" cy="100" r="56" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="105" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="139" y="5" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="156" y="28" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text></g><g><rect x="188" y="20" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="205" y="43" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text></g><g><rect x="219" y="59" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="236" y="82" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text></g><g><rect x="219" y="107" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="236" y="130" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text></g><g><rect x="188" y="146" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="205" y="169" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text></g><g><rect x="139" y="161" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="156" y="184" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text></g><g><rect x="90" y="146" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="107" y="169" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text></g><g><rect x="59" y="107" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="76" y="130" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text></g><g><rect x="59" y="59" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="76" y="82" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text></g><g><rect x="90" y="20" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="107" y="43" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text></g></svg>
-          <div style="height:8px"></div>
-          <div class="hr"></div>
-          <div style="overflow:hidden;position:relative;flex:1">
-            <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0" style="background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
-            <div class="scroll-hint"></div>
+          <div style="height:10px"></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="pill" style="opacity:.4">С торцами</span>
+            <span class="pill" style="opacity:.4">Только напротив</span>
+            <div class="circ dead" style="width:32px;height:32px;border-radius:16px;flex:0 0 32px;font-size:14px;margin-left:auto">⟳</div>
           </div>
-          <div style="padding:10px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
-        </div>
-      </div>
-      <div class="cap">
-        <div class="t">04c · Круглый стол</div>
-        <div class="d">Круг тематически верен и практически бесполезен <b>во время партии</b> — он тратит центр, даёт большому пальцу цели под неудобным углом и переставляет место 7 при каждом изменении числа игроков. Но здесь партия ещё не идёт, ведущий смотрит на схему двумя руками при свете, и совпадение с реальным столом важнее скорости попадания. <b>Ночная сетка от этого выбора не меняется вовсе:</b> она остаётся четырьмя колонками в порядке рассадки.</div>
-      </div>
-    </div>
-
-    <!-- 04d Рассадка — квадратный стол -->
-    <div class="plate">
-      <div class="phone">
-        <div class="status"><span>21:48</span><span>Мафия</span></div>
-        <div class="body">
-          <div style="height:22px"></div>
-          <div style="display:flex;align-items:center;gap:14px">
-            <span style="font-size:20px;color:var(--dim)">←</span>
-            <span style="font-size:22px;font-weight:600">Рассадка</span>
-          </div>
-          <div class="l-t" style="margin-top:7px">Порядок мест замораживается до конца партии</div>
           <div style="height:14px"></div>
-          <div class="seg"><div>Длинный</div><div class="on">Квадрат</div><div>Круг</div></div>
-          <div style="height:12px"></div>
-          <svg viewBox="0 0 312 200" width="312" height="200" aria-hidden="true"><rect x="86" y="42" width="140" height="116" rx="18" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="105" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="93" y="5" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="110" y="28" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text></g><g><rect x="139" y="5" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="156" y="28" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text></g><g><rect x="185" y="5" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="202" y="28" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text></g><g><rect x="233" y="61" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="250" y="84" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text></g><g><rect x="233" y="105" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="250" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text></g><g><rect x="185" y="161" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="202" y="184" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text></g><g><rect x="139" y="161" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="156" y="184" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text></g><g><rect x="93" y="161" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="110" y="184" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text></g><g><rect x="45" y="105" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="62" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text></g><g><rect x="45" y="61" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="62" y="84" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text></g></svg>
-          <div style="height:8px"></div>
-          <div class="hr"></div>
-          <div style="overflow:hidden;position:relative;flex:1">
-            <div style="height:6px"></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">1</span><div class="grow b-t">Аня</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">2</span><div class="grow b-t">Кирилл</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">3</span><div class="grow b-t">Даша</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">4</span><div class="grow b-t">Олег</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">5</span><div class="grow b-t">Настя</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0"><span class="mono" style="font-size:22px;width:28px;color:var(--dim)">6</span><div class="grow b-t">Лена</div><span style="color:var(--dim)">≡</span></div>
-            <div class="row" style="padding:9px 0" style="background:var(--hairline);border-radius:12px;padding-left:10px;padding-right:10px;border-bottom-color:transparent"><span class="mono" style="font-size:22px;width:28px;color:var(--bone)">7</span><div class="grow b-t">Глеб</div><span style="color:var(--dim)">≡</span></div>
-            <div class="scroll-hint"></div>
-          </div>
-          <div style="padding:10px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
+          <svg viewBox="0 0 312 260" width="312" height="260" aria-hidden="true"><circle cx="156" cy="125" r="46" fill="none" stroke="#2A2724" stroke-width="1"/><text x="156" y="130" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.6" fill="#5E5852">СТОЛ</text><g><rect x="139" y="24" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="156" y="47" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">1</text><text x="156" y="72" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Аня</text></g><g><rect x="193" y="40" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="210" y="63" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">2</text><text x="210" y="88" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Кирилл</text></g><g><rect x="226" y="82" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="243" y="105" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">3</text><text x="243" y="130" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Даша</text></g><g><rect x="226" y="134" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="243" y="157" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">4</text><text x="243" y="182" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Олег</text></g><g><rect x="193" y="176" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="210" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">5</text><text x="210" y="224" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Настя</text></g><g><rect x="139" y="192" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="156" y="215" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">6</text><text x="156" y="240" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Лена</text></g><g><rect x="85" y="176" width="34" height="34" rx="11" fill="#E8E2D6" stroke="#E8E2D6" stroke-width="1"/><text x="102" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0E0D0C">7</text><text x="102" y="224" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Глеб</text></g><g><rect x="52" y="134" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="69" y="157" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">8</text><text x="69" y="182" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Марк</text></g><g><rect x="52" y="82" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="69" y="105" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">9</text><text x="69" y="130" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Ира</text></g><g><rect x="85" y="40" width="34" height="34" rx="11" fill="none" stroke="#666059" stroke-width="1"/><text x="102" y="63" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#E8E2D6">10</text><text x="102" y="88" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" fill="#9A938A">Пётр</text></g></svg>
+          <div class="spacer"></div>
+          <div style="padding:12px 0 20px"><button class="b b-m b-full">Раздать роли</button></div>
         </div>
       </div>
       <div class="cap">
-        <div class="t">04d · Квадратный стол</div>
-        <div class="d">Третья форма для домашних игр: составленные столы, по трое с длинных сторон и по двое с торцов. Раскладка мест по сторонам считается из их числа, вручную ничего не двигают. Если игроков больше, чем помещается по периметру, форма честно говорит об этом и предлагает длинный.</div>
+        <div class="t">04d · Круглый стол</div>
+        <div class="d">Круг тематически верен и <b>практически бесполезен во время партии</b> — он тратит центр, даёт большому пальцу цели под неудобным углом и переставляет место 7 при каждом изменении числа игроков. Но здесь партия ещё не идёт: ведущий смотрит на схему двумя руками при свете, и совпадение с реальным столом важнее скорости попадания.<br><br><b>Ночная сетка от этого выбора не меняется вовсе</b> — она остаётся четырьмя колонками в порядке рассадки.<br><br>У круга опции «с торцами» и поворот выключены: торцов нет, поворачивать нечего. Выключены, а не спрятаны — иначе при возврате к длинному столу ведущий не найдёт, куда они делись. Квадрат ведёт себя так же и отличается только раскладкой мест по сторонам.</div>
       </div>
     </div>
 
