@@ -299,13 +299,31 @@ private fun SkipPicker(
             val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
                 measuredTextHeight(measurer, density, VoteRhythm.scoreStyle, text, maxWidth)
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 16.dp)
-                    .heightIn(min = scoreSlot),
-            ) {
-                Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
+            val ruleSlot = measuredTextHeight(measurer, density, MafiaType.micro, VoteRhythm.SKIP_RULE, maxWidth)
+            Column {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .heightIn(min = scoreSlot),
+                ) {
+                    Text(text = score, style = VoteRhythm.scoreStyle, color = LocalMafiaColors.current.textDim)
+                }
+                // Строка стоит всегда и не зависит ни от одного состояния листа, поэтому слот
+                // у неё — просто её собственный замер: расти ей неоткуда, кроме системного
+                // масштаба, а под ним она вырастет вместе со слотом.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, bottom = 16.dp)
+                        .heightIn(min = ruleSlot),
+                ) {
+                    Text(
+                        text = VoteRhythm.SKIP_RULE,
+                        style = MafiaType.micro,
+                        color = LocalMafiaColors.current.textDim,
+                    )
+                }
             }
         }
 

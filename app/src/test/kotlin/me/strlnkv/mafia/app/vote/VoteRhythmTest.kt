@@ -4,9 +4,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.FakeTextLayout
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.GameState
+import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.VoteResolver
 
 /**
  * Слоты шапки голосования по отдельности: то, чего реестр `PinnedHeaderTest` показать
@@ -111,6 +118,54 @@ class VoteRhythmTest {
     fun `числа в строке счёта набраны табличными цифрами`() {
         assertEquals("tnum", VoteRhythm.scoreStyle.fontFeatureSettings)
     }
+
+    /**
+     * Подпись под счётом обязана говорить **то же самое**, что считает движок, а не похожее.
+     *
+     * Слово «строго» здесь не украшение: `votesFor * 2 > alive` на четверых живых означает,
+     * что двух голосов **не хватает**, — ровно половина порог не берёт. Подпись без «строго»
+     * читалась бы как «половины достаточно», и ведущий узнал бы правду из отказа.
+     *
+     * Поэтому проверка не сверяет строку с константой, а гоняет обе границы через движок:
+     * разойдутся — упадёт та сторона, которая соврала.
+     */
+    @Test
+    fun `подпись порога говорит то же, что считает движок`() {
+        assertTrue("больше половины" in VoteRhythm.SKIP_RULE, "порог не назван словами")
+        assertTrue("строго" in VoteRhythm.SKIP_RULE, "без «строго» ровная половина читается как достаточная")
+        assertTrue("мэр весит один" in VoteRhythm.SKIP_RULE, "правило мэра стоит только в отказе движка")
+
+        val four = skipTable(alive = 4)
+        assertFalse(VoteResolver.skipCarries(four, 2), "ровно половина порог не берёт — «строго» правдиво")
+        assertTrue(VoteResolver.skipCarries(four, 3), "больше половины порог берёт")
+
+        val five = skipTable(alive = 5)
+        assertFalse(VoteResolver.skipCarries(five, 2))
+        assertTrue(VoteResolver.skipCarries(five, 3), "на нечётном столе половина не целая, и три её проходят")
+    }
+
+    /**
+     * Мэр весит два в голосовании и **один** в отказе — считаются головы. Если это перестанет
+     * быть правдой, подпись начнёт врать, а сегодняшний код молча пройдёт мимо.
+     */
+    @Test
+    fun `в отказе мэр весит одну голову, как и обещает подпись`() {
+        val withMayor = GameState(
+            config = TableConfig(roster = emptyMap()),
+            players = listOf(PlayerState(SeatNo(1), "Мэр", roleId = BuiltInRoles.MAYOR)) +
+                (2..4).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) },
+            phase = Phase.Vote(1),
+        )
+
+        assertFalse(VoteResolver.skipCarries(withMayor, 2), "мэр весит два — порог взяли не тем весом")
+        assertTrue(VoteResolver.skipCarries(withMayor, 3))
+    }
+
+    private fun skipTable(alive: Int) = GameState(
+        config = TableConfig(roster = emptyMap()),
+        players = (1..alive).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) },
+        phase = Phase.Vote(1),
+    )
 
     // ── Лист выбора голосующих ───────────────────────────────────────────────────
 
