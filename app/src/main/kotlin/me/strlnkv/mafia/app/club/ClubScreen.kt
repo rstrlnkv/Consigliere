@@ -2,6 +2,8 @@ package me.strlnkv.mafia.app.club
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,19 +26,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.archive.plural
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaFab
+import me.strlnkv.mafia.app.common.MafiaFabSize
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
+import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.PlexMono
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
 
@@ -81,84 +90,105 @@ fun ClubScreen(
     // с делом, ради которого её открыли.
     var editing by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Игроки",
-                style = MafiaType.cue,
-                color = LocalMafiaColors.current.text,
-                modifier = Modifier.weight(1f),
-            )
-            // Пустому клубу править нечего, и переключатель там был бы дверью в пустую комнату.
-            if (state.players.isNotEmpty()) {
-                ListModeButton(editing = editing, onClick = { editing = !editing })
-            }
-        }
-
-        MafiaButton(
-            text = "Добавить игрока",
-            onClick = { adding = true },
-            modifier = Modifier.padding(top = 24.dp),
-        )
-
-        state.error?.let { message ->
-            Text(
-                text = message,
-                style = MafiaType.body,
-                color = LocalMafiaColors.current.warn,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-
-        // Пока клуб не прочитан, здесь молчание: список, ещё не пришедший из базы,
-        // ничем не отличается от пустого, а ответ на него нужен другой — никакого.
-        if (state.loaded) {
-            LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
-                // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
-                // на этом экране никуда не денется.
-                if (state.guests.isNotEmpty()) {
-                    item(key = "гости") { GuestsHeader() }
-
-                    items(state.guests, key = { "гость $it" }) { name ->
-                        GuestRow(
-                            name = name,
-                            sign = guestRowSign(clubEditing = editing),
-                            onAdmit = { onAdmit(name) },
-                        )
-                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
-                    }
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Игроки",
+                    style = MafiaType.cue,
+                    color = LocalMafiaColors.current.text,
+                    modifier = Modifier.weight(1f),
+                )
+                // Пустому клубу править нечего, и переключатель там был бы дверью в пустую комнату.
+                if (state.players.isNotEmpty()) {
+                    ListModeButton(editing = editing, onClick = { editing = !editing })
                 }
+            }
 
-                if (state.players.isEmpty()) {
-                    item(key = "пусто") { EmptyClubNote() }
-                } else {
-                    // Заголовок у клубной части появляется только тогда, когда над ней
-                    // стоит чужая секция: подпись существует, чтобы отделять, и над
-                    // единственным списком экрана она называла бы то, что уже названо
-                    // в шапке.
+            // Сколько людей в клубе — один раз на экран. Когда над списком стоит секция
+            // гостей, число уезжает в её подпись («В клубе · 14 человек»): сказанное дважды
+            // на одном экране заставляет сверять два числа вместо того, чтобы прочитать одно.
+            val counted = state.loaded && state.players.isNotEmpty() && state.guests.isEmpty()
+            if (counted) {
+                SectionTitle(text = clubCount(state.players.size), top = 16.dp)
+            }
+
+            state.error?.let { message ->
+                Text(
+                    text = message,
+                    style = MafiaType.body,
+                    color = LocalMafiaColors.current.warn,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+
+            // Пока клуб не прочитан, здесь молчание: список, ещё не пришедший из базы,
+            // ничем не отличается от пустого, а ответ на него нужен другой — никакого.
+            if (state.loaded) {
+                // Отступ от шапки один и тот же, кто бы ни стоял первым: подпись со счётом
+                // уже отбила своё сверху, и второй отступ под ней оторвал бы число от списка,
+                // который оно считает.
+                LazyColumn(
+                    modifier = Modifier.padding(top = if (counted) 0.dp else 16.dp),
+                    // Запас под плавающую кнопку: она стоит поверх списка, и без него
+                    // последняя строка клуба остаётся закрытой ею навсегда.
+                    contentPadding = PaddingValues(bottom = MafiaFabSize.RESERVE),
+                ) {
+                    // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
+                    // на этом экране никуда не денется.
                     if (state.guests.isNotEmpty()) {
-                        item(key = "в клубе") {
-                            SectionTitle(
-                                text = "В клубе · ${state.players.size} " +
-                                    plural(state.players.size, "человек", "человека", "человек"),
-                                top = 24.dp,
+                        item(key = "гости") { GuestsHeader() }
+
+                        items(state.guests, key = { "гость $it" }) { name ->
+                            GuestRow(
+                                name = name,
+                                sign = guestRowSign(clubEditing = editing),
+                                onAdmit = { onAdmit(name) },
                             )
+                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
                         }
                     }
 
-                    items(state.players, key = { it.id }) { player ->
-                        ClubPlayerRow(
-                            player = player,
-                            sign = clubRowSign(player, editing),
-                            onOpen = { card = player },
-                            onRetire = { onRetire(player.id) },
-                            onUnretire = { onUnretire(player.id) },
-                        )
-                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    if (state.players.isEmpty()) {
+                        item(key = "пусто") { EmptyClubNote() }
+                    } else {
+                        // Заголовок у клубной части появляется только тогда, когда над ней
+                        // стоит чужая секция: подпись существует, чтобы отделять, и над
+                        // единственным списком экрана она называла бы то, что уже названо
+                        // в шапке.
+                        if (state.guests.isNotEmpty()) {
+                            item(key = "в клубе") {
+                                SectionTitle(text = "В клубе · ${clubCount(state.players.size)}", top = 24.dp)
+                            }
+                        }
+
+                        items(state.players, key = { it.id }) { player ->
+                            ClubPlayerRow(
+                                player = player,
+                                record = state.records[player.id],
+                                sign = clubRowSign(player, editing),
+                                onOpen = { card = player },
+                                onRetire = { onRetire(player.id) },
+                                onUnretire = { onUnretire(player.id) },
+                            )
+                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                        }
                     }
                 }
             }
         }
+
+        // Единственная плавающая кнопка приложения (§4) — и единственная залитая на этом
+        // экране. Стоит она поверх списка, а не в потоке над ним: поле ввода наверху
+        // занимало место постоянно ради действия, которое случается раз в вечер.
+        //
+        // На пустом клубе она не подсвечивается и не подпрыгивает: пустой экран и так
+        // указывает на неё тем, что больше указывать не на что.
+        MafiaFab(
+            label = "Добавить игрока",
+            onClick = { adding = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(MafiaFabSize.INSET),
+        )
     }
 
     if (adding) {
@@ -309,7 +339,17 @@ internal fun clubRowSign(player: ClubPlayer, editing: Boolean): RowSign? = when 
 }
 
 /**
- * Строка клуба: имя, вторая строка мелким и знак справа.
+ * Строка клуба: кто это, сколько сыграл и знак справа.
+ *
+ * **Строки две, и делят они не размер, а вопрос.** Верхняя — про человека: имя, как его
+ * зовут за столом, ушёл ли он в отставку. Нижняя — про его счёт, и в ней **только числа**,
+ * потому что она моноширинная: партии выстраиваются в колонку вдоль списка, и клуб виден
+ * таблицей, не читаясь словами (макет §02). Слово, попавшее в эту колонку, ломает ровно то,
+ * ради чего она заведена.
+ *
+ * Вторая форма имени («потерял кого») из строки ушла вместе со старой второй строкой:
+ * её правят в карточке и там же видят, а в списке она занимала место счёта, ради которого
+ * клуб и открывают перед вечером.
  *
  * **Карточка открывается тапом по строке, а не кнопкой «Карточка».** Действие тут одно
  * на строку и повторяется во всех четырнадцати; слово, повторённое четырнадцать раз, перестаёт
@@ -323,6 +363,8 @@ internal fun clubRowSign(player: ClubPlayer, editing: Boolean): RowSign? = when 
 @Composable
 private fun ClubPlayerRow(
     player: ClubPlayer,
+    /** Свод по игроку. `null` — клуб прочитан, а архив ещё не свёрнут: строки счёта нет. */
+    record: PlayerStats?,
     sign: RowSign?,
     onOpen: () -> Unit,
     onRetire: () -> Unit,
@@ -337,23 +379,16 @@ private fun ClubPlayerRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = player.name,
+                text = playerLine(player, LocalMafiaColors.current.textDim),
                 style = MafiaType.body,
                 color = if (player.active) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Короткое имя показывается только когда оно и правда короче: строка «Глеб · Глеб»
-            // сообщала бы ведущему ровно ничего.
-            val second = listOfNotNull(
-                player.shortName.takeIf { it != player.name },
-                player.accusative.takeIf { it != player.name },
-                "в отставке".takeIf { !player.active },
-            )
-            if (second.isNotEmpty()) {
+            clubRecord(record)?.let { line ->
                 Text(
-                    text = second.joinToString(" · "),
-                    style = MafiaType.micro,
+                    text = line,
+                    style = RECORD,
                     color = LocalMafiaColors.current.textDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -371,6 +406,39 @@ private fun ClubPlayerRow(
         }
     }
 }
+
+/**
+ * Первая строка: имя, а за ним приглушённым — то, что уточняет, кто это.
+ *
+ * Короткое имя показывается только когда оно и правда другое: строка «Глеб · Глеб» сообщала
+ * бы ведущему ровно ничего. Отставка стоит здесь же, а не в строке счёта: партии отставленного
+ * никуда не делись, и приписывать их к слову «в отставке» значило бы сказать, что счёт
+ * закрыт.
+ *
+ * Приглушённая часть — [SpanStyle] в одной строке, а не второй `Text`: обе половины обязаны
+ * подрезаться одним многоточием, иначе длинное имя вытолкнуло бы уточнение за край экрана
+ * целиком.
+ */
+private fun playerLine(player: ClubPlayer, dim: Color) = buildAnnotatedString {
+    append(player.name)
+    val aside = listOfNotNull(
+        player.shortName.takeIf { it != player.name },
+        "в отставке".takeIf { !player.active },
+    )
+    if (aside.isNotEmpty()) {
+        withStyle(SpanStyle(color = dim)) { append(" · " + aside.joinToString(" · ")) }
+    }
+}
+
+/**
+ * Кегль строки счёта — тот же, что у подписей секций (§3, ступень `label`), гарнитура —
+ * Plex Mono. Цифры у него табличные по природе, и колонка партий не едет от строки к строке;
+ * ради этого строка и заведена.
+ *
+ * Своя ступень в шкале §3 под это не нужна: шкала задаёт кегли, а не пары «кегль плюс
+ * гарнитура», и мономер уже стоит на трёх её ступенях.
+ */
+private val RECORD = MafiaType.label.copy(fontFamily = PlexMono)
 
 /**
  * Одна форма на заведение и на правку. Короткое имя и вторая форма подставляются от имени,

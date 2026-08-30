@@ -55,22 +55,42 @@ private fun causeLine(ending: GameEnding): String = when (ending.cause) {
     EndingCause.NO_ONE_ALIVE -> "живых не осталось"
 }
 
-/** Первая строка: когда началась, сколько играло и чем кончилось. */
-fun gameLine(entry: ArchiveEntry, zone: ZoneId): String = buildString {
-    append(timeText(entry.startedAt, zone))
-    append(" · ")
-    append(playersText(entry.playerCount))
-    val ended = entry.outcome as? ArchiveOutcome.Ended ?: return@buildString
-    append(" · ")
-    append(winnerText(ended.ending.winner))
-}
+/**
+ * Первая строка: когда началась и сколько играло.
+ *
+ * **Победителя здесь больше нет, и это не потеря.** Его называет фракционный знак, ведущий
+ * строку: три силуэта дают списку опору для беглого взгляда — вечер, где три ромба подряд,
+ * виден не читая, а слово «победила мафия», повторённое вдоль всего архива, читать
+ * приходится. Словами победитель по-прежнему назван — подписью знака для TalkBack
+ * ([winnerText]) и в карточке партии, куда за подробностями и идут.
+ */
+fun gameLine(entry: ArchiveEntry, zone: ZoneId): String =
+    "${timeText(entry.startedAt, zone)} · ${playersText(entry.playerCount)}"
 
-/** Незакрытая партия стоит в списке без знака победителя — ради неё архив и затевался. */
+/**
+ * Кто победил, словами. Подпись фракционного знака в строке архива и строка карточки партии.
+ *
+ * Незакрытая партия победителя не имеет вовсе — ради неё архив и затевался; `null` здесь
+ * значит ничью: живых не осталось, партия сыграна, победы нет ни у кого.
+ */
 fun winnerText(winner: Faction?): String = when (winner) {
     Faction.RED -> "победил город"
     Faction.BLACK -> "победила мафия"
     Faction.NEUTRAL -> "победил нейтрал"
     null -> "ничья"
+}
+
+/**
+ * Подпись фракционного знака в строке — та самая, которую прочитает TalkBack.
+ *
+ * У партии без победителя знака нет, а подпись есть: строка, у которой слот знака молчит,
+ * прочиталась бы вслух так, будто про её исход неизвестно ничего. Слова здесь короткие
+ * и про строку целиком — подробности живут во второй строке, и повторять их знаку незачем.
+ */
+fun markLabel(outcome: ArchiveOutcome): String = when (outcome) {
+    is ArchiveOutcome.Ended -> winnerText(outcome.ending.winner)
+    is ArchiveOutcome.Interrupted -> "не доиграна"
+    is ArchiveOutcome.Unreadable -> "не открывается"
 }
 
 fun playersText(count: Int): String = "$count ${plural(count, "игрок", "игрока", "игроков")}"
@@ -107,7 +127,17 @@ fun cardCounters(seats: Int, nights: Int, events: Int): String = listOf(
 /** «3 голоса» — в круге голосования и в отказе города голосовать. */
 fun votesText(count: Int): String = "$count ${plural(count, "голос", "голоса", "голосов")}"
 
-/** Заголовок вечера. [today] — вечер, идущий прямо сейчас, а не календарное «сегодня». */
+/**
+ * Заголовок вечера в списке: когда это было и сколько партий тогда сыграли.
+ *
+ * Число стоит здесь, а не в строке партии, потому что вечер — та единица, которой ведущий
+ * помнит свою историю: мафию играют вечерами по три-четыре партии, и «31 партия» в шапке
+ * на этот вопрос не отвечает.
+ */
+fun eveningHeading(date: LocalDate, today: LocalDate, games: Int): String =
+    "${eveningTitle(date, today)} · $games ${plural(games, "партия", "партии", "партий")}"
+
+/** Сам заголовок без счёта. [today] — вечер, идущий прямо сейчас, а не календарное «сегодня». */
 fun eveningTitle(date: LocalDate, today: LocalDate): String = when (date) {
     today -> "Сегодня"
     today.minusDays(1) -> "Вчера"
