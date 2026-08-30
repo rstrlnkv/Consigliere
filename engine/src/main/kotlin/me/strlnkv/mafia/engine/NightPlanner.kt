@@ -21,6 +21,13 @@ data class NightStep(
     val actorSeats: List<SeatNo>,
 )
 
+/**
+ * Роль состава, которую ведущий записывает в ночь знакомства, и число мест под ней.
+ *
+ * Это не шаг мастера: шаг знает места, а здесь их ещё нет — их-то ведущий и узнаёт.
+ */
+data class IntroSlot(val roleId: RoleId, val count: Int)
+
 private sealed interface StepKey
 private data class FactionKey(val faction: Faction, val action: ActionKind) : StepKey
 private data class SoloKey(val roleId: RoleId, val abilityIndex: Int) : StepKey
@@ -33,6 +40,33 @@ private data class Slot(
 )
 
 object NightPlanner {
+
+    /**
+     * Единственный в движке порядок пробуждения: `wakeOrder`, а при равенстве — идентификатор,
+     * чтобы две роли с одним порядком не менялись местами от ночи к ночи.
+     *
+     * Им сортируется и ночной план, и ночь знакомства. Двух копий этого сравнения быть не
+     * должно: разойдясь, они заставят ведущего записывать роли в одном порядке, а будить
+     * в другом, и заметить это можно будет только за столом.
+     */
+    private val byWakeOrder: Comparator<Role> = compareBy({ it.wakeOrder }, { it.id.value })
+
+    /**
+     * Кого будят ночью знакомства и в каком порядке — по одному составу стола, без единой
+     * розданной роли. [plan] здесь не годится: он читает роли из мест, а ручной режим их
+     * не знает — карты розданы физически, и ведущий узнаёт расклад как раз этой ночью.
+     *
+     * Роль без единой ночной способности в список не попадает: её носители ночью не встают,
+     * ведущий их не видит, и спрашивать о них некого. Мест под ними остаётся ровно остаток.
+     */
+    fun introOrder(config: TableConfig, catalog: RoleCatalog): List<IntroSlot> =
+        config.roster
+            .filterValues { it > 0 }
+            .keys
+            .map(catalog::role)
+            .filter { it.abilities.isNotEmpty() }
+            .sortedWith(byWakeOrder)
+            .map { IntroSlot(it.id, config.roster.getValue(it.id)) }
 
     fun plan(state: GameState, catalog: RoleCatalog): List<NightStep> {
         // Спрашивать план не ночью — ошибка вызывающего, а не пустая ночь.
@@ -62,7 +96,7 @@ object NightPlanner {
         }
 
         // Порядок и представитель определены полностью: wakeOrder, затем id, затем номер способности.
-        val byWake = compareBy<Slot>({ it.role.wakeOrder }, { it.role.id.value }, { it.abilityIndex })
+        val byWake = compareBy<Slot, Role>(byWakeOrder) { it.role }.thenBy { it.abilityIndex }
 
         return groups.values
             .map { group ->
@@ -74,13 +108,7 @@ object NightPlanner {
                     actorSeats = group.map { it.seat }.distinct().sorted(),
                 )
             }
-            .sortedWith(
-                compareBy(
-                    { catalog.role(it.roleId).wakeOrder },
-                    { it.roleId.value },
-                    { it.abilityIndex },
-                )
-            )
+            .sortedWith(compareBy<NightStep, Role>(byWakeOrder) { catalog.role(it.roleId) }.thenBy { it.abilityIndex })
     }
 
     /**

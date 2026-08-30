@@ -7,6 +7,15 @@ import kotlin.test.assertTrue
 
 class NightPlannerTest {
 
+    /** Спортивная десятка: дон, две мафии, шериф, доктор и пятеро мирных. */
+    private val sportClassic = mapOf(
+        BuiltInRoles.DON to 1,
+        BuiltInRoles.MAFIA to 2,
+        BuiltInRoles.SHERIFF to 1,
+        BuiltInRoles.DOCTOR to 1,
+        BuiltInRoles.CIVILIAN to 5,
+    )
+
     @Test
     fun `steps follow wake order`() {
         val state = gameWith(listOf(BuiltInRoles.SHERIFF, BuiltInRoles.DOCTOR, BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA))
@@ -88,6 +97,66 @@ class NightPlannerTest {
             BuiltInRoles.MAFIA, BuiltInRoles.SHERIFF, BuiltInRoles.CIVILIAN),
             table = config(mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.SHERIFF to 1, BuiltInRoles.CIVILIAN to 1), firstNightIsIntro = true))
         assertEquals(emptyList(), NightPlanner.plan(state, catalog))
+    }
+
+    @Test
+    fun `the roster alone says who wakes and in what order`() {
+        val order = NightPlanner.introOrder(config(sportClassic), catalog)
+
+        assertEquals(
+            listOf(
+                IntroSlot(BuiltInRoles.MAFIA, count = 2),
+                IntroSlot(BuiltInRoles.DON, count = 1),
+                IntroSlot(BuiltInRoles.SHERIFF, count = 1),
+                IntroSlot(BuiltInRoles.DOCTOR, count = 1),
+            ),
+            order,
+        )
+    }
+
+    @Test
+    fun `a role that never wakes is not asked about`() {
+        val order = NightPlanner.introOrder(config(sportClassic), catalog)
+        assertTrue(order.none { it.roleId == BuiltInRoles.CIVILIAN })
+    }
+
+    /**
+     * Ночь знакомства идёт по составу, ночной мастер — по розданным ролям, и порядок у них
+     * обязан быть один. Разойдись он — ведущий записал бы мафию первой, а будил бы её второй.
+     */
+    @Test
+    fun `the intro order is the same order the night wizard wakes them in`() {
+        val state = gameWith(
+            listOf(
+                BuiltInRoles.DON, BuiltInRoles.MAFIA, BuiltInRoles.COURTESAN,
+                BuiltInRoles.SHERIFF, BuiltInRoles.DOCTOR, BuiltInRoles.CIVILIAN,
+            ),
+        )
+
+        val introduced = NightPlanner.introOrder(state.config, catalog).map { it.roleId }
+        // Дон стреляет вместе с мафией и проверяет отдельно — в плане он появляется дважды,
+        // в знакомстве один раз. Сравниваются последовательности ролей, а не их числа.
+        val woken = NightPlanner.plan(state, catalog).map { it.roleId }.distinct()
+
+        assertEquals(woken, introduced)
+    }
+
+    @Test
+    fun `roles sharing a wake order keep the same tie-break as the night plan`() {
+        val early = Role(
+            id = RoleId("aardvark"), name = "Аардварк", faction = Faction.RED,
+            abilities = listOf(catalog.role(BuiltInRoles.SHERIFF).abilities.single()),
+            passive = Passive.NONE, wakeOrder = 45, builtIn = false,
+        )
+        val late = early.copy(id = RoleId("zebra"), name = "Зебра")
+        val extended = catalog.withCustom(listOf(early, late))
+
+        val order = NightPlanner.introOrder(
+            config(mapOf(late.id to 1, early.id to 1, BuiltInRoles.MAFIA to 1)),
+            extended,
+        )
+
+        assertEquals(listOf(BuiltInRoles.MAFIA, early.id, late.id), order.map { it.roleId })
     }
 
     @Test
