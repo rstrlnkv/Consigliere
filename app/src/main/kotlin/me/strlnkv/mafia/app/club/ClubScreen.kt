@@ -41,6 +41,11 @@ import me.strlnkv.mafia.data.Gender
  * раз за вечер). Отставка — без диалога подтверждения: она обратима по смыслу,
  * и лишний диалог на каждое маленькое действие только утомляет.
  *
+ * **Два вида одного списка, и переключаются они в шапке.** Клуб читают чаще, чем правят:
+ * спокойный вид показывает только данные, «Править» достаёт знак в каждую строку. Карточка
+ * при этом открывается тапом по строке в обоих видах — прятать её за режим значило бы
+ * потерять действие, которым клуб и правят по-настоящему.
+ *
  * Заведение и правка — одна и та же карточка: имя, короткое имя за столом, вторая форма имени
  * и род. Отдельного «переименовать» больше нет — короткое имя и падеж живут рядом с именем,
  * и открывать их по разным дверям значило бы прятать половину человека.
@@ -58,10 +63,31 @@ fun ClubScreen(
     modifier: Modifier = Modifier,
 ) {
     var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<ClubPlayer?>(null) }
+    var card by remember { mutableStateOf<ClubPlayer?>(null) }
+    // Клуб читают чаще, чем правят: спокойный вид показывает только данные, а управление
+    // приходит по зову. Вид не переживает уход с экрана — намеренно: правка кончается вместе
+    // с делом, ради которого её открыли.
+    var editing by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(text = "Игроки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Игроки",
+                style = MafiaType.cue,
+                color = LocalMafiaColors.current.text,
+                modifier = Modifier.weight(1f),
+            )
+            // Пустому клубу править нечего, и переключатель там был бы дверью в пустую комнату.
+            if (state.players.isNotEmpty()) {
+                TextButton(onClick = { editing = !editing }) {
+                    Text(
+                        text = ListRow.modeLabel(editing),
+                        style = MafiaType.body,
+                        color = LocalMafiaColors.current.text,
+                    )
+                }
+            }
+        }
 
         Button(
             onClick = { adding = true },
@@ -105,7 +131,8 @@ fun ClubScreen(
                 items(state.players, key = { it.id }) { player ->
                     ClubPlayerRow(
                         player = player,
-                        onOpen = { editing = player },
+                        sign = clubRowSign(player, editing),
+                        onOpen = { card = player },
                         onRetire = { onRetire(player.id) },
                         onUnretire = { onUnretire(player.id) },
                     )
@@ -128,18 +155,34 @@ fun ClubScreen(
         )
     }
 
-    editing?.let { player ->
+    card?.let { player ->
         PlayerCard(
             title = "Карточка игрока",
             initial = PlayerDraft.of(player),
             isReady = { it.readyToEdit },
             onConfirm = { draft ->
                 onEdit(player.id, draft)
-                editing = null
+                card = null
             },
-            onDismiss = { editing = null },
+            onDismiss = { card = null },
         )
     }
+}
+
+/**
+ * Что стоит справа в строке клуба.
+ *
+ * В спокойном виде — ничего: клуб читают чаще, чем правят, и «−» на каждой из четырнадцати
+ * строк был бы той же текстурой, что «В отставку» словом. «Править» в шапке достаёт знак
+ * в каждую строку, и он говорит про список: «−» убирает из него человека, «+» возвращает.
+ *
+ * Отставка при этом не удаление: партии игрока остаются в архиве, и вернуть его — то же
+ * одно касание. Поэтому у знака нет ни диалога подтверждения, ни красного.
+ */
+internal fun clubRowSign(player: ClubPlayer, editing: Boolean): RowSign? = when {
+    !editing -> null
+    player.active -> RowSign.REMOVE
+    else -> RowSign.ADD
 }
 
 /**
@@ -157,6 +200,7 @@ fun ClubScreen(
 @Composable
 private fun ClubPlayerRow(
     player: ClubPlayer,
+    sign: RowSign?,
     onOpen: () -> Unit,
     onRetire: () -> Unit,
     onUnretire: () -> Unit,
@@ -193,12 +237,14 @@ private fun ClubPlayerRow(
                 )
             }
         }
-        // «−» убирает из клуба, «+» возвращает. Отставка обратима по смыслу — партии
-        // игрока остаются в архиве, — поэтому диалога подтверждения у знака нет.
-        if (player.active) {
-            RowSignButton(sign = RowSign.REMOVE, label = "В отставку: ${player.name}", onClick = onRetire)
-        } else {
-            RowSignButton(sign = RowSign.ADD, label = "Вернуть в клуб: ${player.name}", onClick = onUnretire)
+        // Знака нет в спокойном виде, и высота строки от этого не меняется: пол строки
+        // не ниже цели касания знака, а тексты стоят в одну строку каждый.
+        sign?.let {
+            RowSignButton(
+                sign = it,
+                label = if (player.active) "В отставку: ${player.name}" else "Вернуть в клуб: ${player.name}",
+                onClick = if (player.active) onRetire else onUnretire,
+            )
         }
     }
 }

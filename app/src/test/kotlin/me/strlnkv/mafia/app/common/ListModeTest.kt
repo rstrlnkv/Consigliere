@@ -1,0 +1,138 @@
+package me.strlnkv.mafia.app.common
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.club.clubRowSign
+import me.strlnkv.mafia.app.roles.roleRowSigns
+import me.strlnkv.mafia.data.ClubPlayer
+
+/**
+ * Утверждение одно: **строка списка не носит управления, пока его не позвали.**
+ *
+ * Списки разведены не по типу экрана, а по тому, читают их или правят. Клуб и библиотеку
+ * ролей читают чаще, чем правят: спокойный вид показывает только данные, «Править» в шапке
+ * достаёт знак в каждую строку. Состав стола и рассадка держат управление всегда — там оно
+ * и есть содержание, и проверять там нечего.
+ *
+ * Вторая половина утверждения — про высоту: **список не имеет права поехать под пальцем**
+ * оттого, что ведущий позвал управление. Держится это не аккуратностью вёрстки, а двумя
+ * числами: пол строки не ниже цели касания знака, а тексты строки стоят в одну строку каждый
+ * (за второе отвечает `ListRowTest`).
+ */
+class ListModeTest {
+
+    private val active = ClubPlayer(id = "1", name = "Глеб", active = true)
+    private val retired = ClubPlayer(id = "2", name = "Лена", active = false)
+
+    // ── Управление приходит по зову ──────────────────────────────────────────────
+
+    @Test
+    fun `спокойный вид показывает только данные`() {
+        assertEquals(null, clubRowSign(active, editing = false), "в клубе появился знак без зова")
+        assertEquals(null, clubRowSign(retired, editing = false), "у отставленного появился знак без зова")
+        assertEquals(
+            emptyList(),
+            roleRowSigns(editing = false, deletable = true),
+            "в библиотеке ролей появился знак без зова",
+        )
+        assertEquals(emptyList(), roleRowSigns(editing = false, deletable = false))
+    }
+
+    @Test
+    fun `«Править» достаёт управление в каждую строку`() {
+        assertEquals(RowSign.REMOVE, clubRowSign(active, editing = true))
+        assertEquals(RowSign.ADD, clubRowSign(retired, editing = true))
+        assertEquals(listOf(RowSign.ADD, RowSign.REMOVE), roleRowSigns(editing = true, deletable = true))
+    }
+
+    /**
+     * §8 обещает, что встроенную роль удалить нельзя. Обещание держится раскладом строки,
+     * а не отказом после нажатия, — и ни один вид списка его не отменяет.
+     */
+    @Test
+    fun `встроенной роли знак «−» не достаётся ни в каком виде`() {
+        listOf(true, false).forEach { editing ->
+            assertTrue(
+                RowSign.REMOVE !in roleRowSigns(editing, deletable = false),
+                "встроенной роли достался знак удаления при editing=$editing",
+            )
+        }
+    }
+
+    /**
+     * Подпись переключателя называет вид, **в который он ведёт**. «Готово», а не «Отмена»:
+     * правка в списке применяется сразу, и выход из вида ничего не отменяет.
+     */
+    @Test
+    fun `подпись переключателя называет вид, в который он ведёт`() {
+        assertEquals("Править", ListRow.modeLabel(editing = false))
+        assertEquals("Готово", ListRow.modeLabel(editing = true))
+    }
+
+    // ── Высота строки от вида не зависит ─────────────────────────────────────────
+
+    /**
+     * Замерщик тот же, что у закреплённых слотов игровых экранов: числа не нужны, нужно
+     * поведение — ряд растёт вместе с системным масштабом. Строка списка занимает два ряда:
+     * `body` 24 и `micro` 14, и оба стоят в одну строку.
+     */
+    private fun textHeight(scale: Float): Dp =
+        FakeTextLayout(ROW_WIDTH, scale, rowHeight = 24.dp).height(SHORT) +
+            FakeTextLayout(ROW_WIDTH, scale, rowHeight = 14.dp).height(SHORT)
+
+    @Test
+    fun `знак в строке не меняет её высоту`() {
+        val offenders = SCALES.mapNotNull { scale ->
+            val text = textHeight(scale)
+            val calm = ListRow.height(text, sign = false)
+            val editing = ListRow.height(text, sign = true)
+            if (calm == editing) null else "масштаб $scale: спокойный $calm, правка $editing"
+        }
+
+        assertEquals(
+            emptyList(),
+            offenders,
+            "список поедет под пальцем ведущего в тот момент, когда он нажмёт «Править»: $offenders",
+        )
+    }
+
+    /**
+     * **Канарейка.** Утверждение выше держится ровно на одном: пол строки не ниже цели
+     * касания знака. Стоит полу опуститься — и появление знака начинает двигать строку.
+     * Тест обязан это увидеть, иначе он проверяет не правило, а два случайно совпавших числа.
+     */
+    @Test
+    fun `опущенный пол строки ломает равенство высот`() {
+        val lowFloor = ListRow.SLOT - 8.dp
+        fun height(text: Dp, sign: Boolean): Dp = maxOf(lowFloor, text, if (sign) ListRow.SLOT else 0.dp)
+
+        val moved = SCALES.filter { scale ->
+            val text = textHeight(scale)
+            height(text, sign = false) != height(text, sign = true)
+        }
+
+        assertTrue(
+            moved.isNotEmpty(),
+            "с полом ниже цели касания высоты обязаны разойтись хотя бы на одном масштабе — " +
+                "проверка выше ничего не проверяет",
+        )
+        assertTrue(
+            ListRow.FLOOR >= ListRow.SLOT,
+            "пол строки ${ListRow.FLOOR} ниже цели касания ${ListRow.SLOT} — знак начнёт двигать строку",
+        )
+    }
+
+    private companion object {
+        /** Ширина контента на нарисованных 360 dp: поля 24 с каждой стороны. */
+        val ROW_WIDTH = 360.dp - 48.dp
+
+        /** Те же четыре масштаба, на которых принимается §7, плюс двойной — предел системы. */
+        val SCALES = listOf(1f, 1.15f, 1.3f, 1.5f, 2f)
+
+        /** Короткое слово: строка списка не переносится, и мерить надо ровно один ряд. */
+        const val SHORT = "Аня"
+    }
+}
