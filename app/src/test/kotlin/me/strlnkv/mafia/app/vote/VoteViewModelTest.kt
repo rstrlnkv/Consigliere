@@ -268,6 +268,73 @@ class VoteViewModelTest {
         assertFalse(s.state.value.player(SeatNo(6)).alive, "уходит тот, кого назвал второй подсчёт")
     }
 
+    /**
+     * Настоящий случай отмены — не «передумал на экране», а **записал неверный подсчёт
+     * и ушёл в ночь**: ошибку за столом замечают через минуту, когда ведущий уже в мастере.
+     * Модель того дня к этому времени жива только затем, чтобы её было чем снять, и мастер
+     * ночи спрашивает у неё ровно [VoteViewModel.committed].
+     */
+    @Test
+    fun `a vote already recorded is offered back from the night that followed it`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+        vm.commit()
+
+        assertTrue(vm.committed, "по этому флагу мастер ночи и решает, предлагать ли отмену")
+        assertEquals(Phase.Night(2), s.state.value.phase, "ведущий уже ушёл в ночь")
+
+        vm.cancel()
+
+        assertEquals(Phase.Day(1), s.state.value.phase, "партия вернулась в тот же день")
+        assertTrue(s.state.value.player(SeatNo(7)).alive, "уведённый снова за столом")
+        assertTrue(s.events.none { it is GameEvent.VoteResolved }, "событие снято")
+        assertFalse(vm.committed, "снимать больше нечего — второй отмены ночь не предложит")
+    }
+
+    /**
+     * Отказ города — **другое событие** (`VoteSkipped`, не `VoteResolved`), и починить один
+     * путь, забыв второй, ничего не стоит. Отсюда та же проверка целиком для отказа.
+     */
+    @Test
+    fun `a skip already recorded comes back from the night the same way`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+        vm.putSkipToTheCity((1..4).map(::SeatNo).toSet())
+        vm.commit()
+
+        assertTrue(vm.committed)
+        assertEquals(Phase.Night(2), s.state.value.phase, "ведущий уже ушёл в ночь")
+
+        vm.cancel()
+
+        assertEquals(Phase.Day(1), s.state.value.phase, "партия вернулась в тот же день")
+        assertTrue(s.events.none { it is GameEvent.VoteSkipped }, "событие отказа снято")
+        assertFalse(vm.committed)
+    }
+
+    /**
+     * И день, снятый из ночи, снова годится в дело: ошибочный подсчёт в партии не остаётся,
+     * а на его месте оказывается тот, который ведущий записал вторым.
+     */
+    @Test
+    fun `a day taken back from the night is voted again from scratch`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+        vm.putSkipToTheCity((1..4).map(::SeatNo).toSet())
+        vm.commit()
+        vm.cancel()
+
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        vm.finishRound()
+        vm.commit()
+
+        assertTrue(s.events.none { it is GameEvent.VoteSkipped }, "ошибочный отказ в партии не остался")
+        assertFalse(s.state.value.player(SeatNo(7)).alive, "уходит тот, кого назвал второй подсчёт")
+        assertEquals(Phase.Night(2), s.state.value.phase)
+    }
+
     @Test
     fun `taking back a vote that was never committed leaves the game untouched`() = runTest {
         val s = session()

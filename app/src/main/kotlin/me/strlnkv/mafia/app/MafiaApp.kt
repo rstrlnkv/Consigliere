@@ -496,6 +496,14 @@ fun MafiaApp(data: MafiaData) {
                             },
                         )
                     } else {
+                        // Голосование, записанное перед этой ночью, — то самое, где ведущий
+                        // мог ошибиться в подсчёте: ошибку замечают за столом через минуту,
+                        // когда он уже здесь. Модель того дня жива всю ночь именно за этим,
+                        // и снимает она записанное событие (`VoteViewModel.cancel`), а не
+                        // круг на экране. Пока ночь не сведена, партия не меняется — значит
+                        // голосование так и стоит последним событием, и предложение верно
+                        // на любом шаге мастера.
+                        val votedDay = voteViewModel?.takeIf { it.committed }
                         GameScreenScale(ScaledGameScreen.NIGHT_MASTER) {
                         NightScreen(
                             prompt = vm.prompt,
@@ -504,12 +512,26 @@ fun MafiaApp(data: MafiaData) {
                             players = s.state.value.players,
                             catalog = s.catalog,
                             canGoBack = vm.canGoBack,
+                            undoVoteDay = votedDay?.day,
                             onChoose = vm::choose,
                             onNext = vm::next,
                             // Шаг назад по черновику и только по нему: до «Закончить ночь»
                             // в партии не меняется ничего, откатывать нечего (§9в).
                             onBack = vm::previous,
                             onOpenBoard = { boardOpen = true },
+                            // Партия возвращается в тот день, а мастер этой ночи отбрасывается:
+                            // ночь ещё не началась, и черновик, собранный по столу, в котором
+                            // жив другой набор игроков, был бы черновиком не этой ночи.
+                            onUndoVote = {
+                                votedDay?.let { voteVm ->
+                                    scope.launch {
+                                        voteVm.cancel()
+                                        nightViewModel = null
+                                        boardOpen = false
+                                        appState = appState.go(Screen.Vote)
+                                    }
+                                }
+                            },
                             onRaiseShield = { appState = appState.shield(true) },
                             // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
                             // Выход из отказа один: снять масштабирование с игровых экранов.
@@ -578,11 +600,14 @@ fun MafiaApp(data: MafiaData) {
                             onContinue = {
                                 scope.launch {
                                     vm.commit()
-                                    voteViewModel = null
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
+                                        voteViewModel = null
                                         appState = appState.finishGame()
                                     } else {
+                                        // Модель дня едет в ночь живой: ошибку в подсчёте
+                                        // замечают уже оттуда, и снять записанное
+                                        // голосование больше нечем (см. `Screen.Night`).
                                         nightViewModel = NightViewModel(s)
                                         boardOpen = false
                                         appState = appState.go(Screen.Night)
