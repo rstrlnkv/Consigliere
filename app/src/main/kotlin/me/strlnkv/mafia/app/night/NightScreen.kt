@@ -104,7 +104,6 @@ fun NightScreen(
 ) {
     val copy = nightCopy(prompt, catalog)
     val columns = phaseColumns(wakeStack)
-    val longestColumn = columns.maxOfOrNull { it.items.size } ?: 0
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас открыт:
@@ -117,7 +116,7 @@ fun NightScreen(
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val rows = slotRows(measurer, density)
-        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn, maxWidth, rows)
+        val fit = NightRhythm.fit(maxHeight, players.size, hasCheckStep, maxWidth, rows)
 
         // Отказ с выходом показывается **только когда виноват системный масштаб**: тот же
         // расчёт прогоняется на масштабе 1.0, и если там стол помещается, кнопка «не
@@ -125,8 +124,7 @@ fun NightScreen(
         // и там — виноват телефон, а не шрифт, и врать ведущему кнопкой нельзя: он получит
         // строку «стол не помещается» и прокручиваемую сетку.
         val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f))
-        val fitsUnscaled =
-            NightRhythm.fit(maxHeight, players.size, hasCheckStep, longestColumn, maxWidth, unscaled).fits
+        val fitsUnscaled = NightRhythm.fit(maxHeight, players.size, hasCheckStep, maxWidth, unscaled).fits
         if (!fit.fits && fitsUnscaled) {
             GameFontScaleRefusal(
                 title = "Мастер ночи не помещается",

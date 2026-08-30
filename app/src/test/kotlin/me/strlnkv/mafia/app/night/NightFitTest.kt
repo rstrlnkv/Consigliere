@@ -30,19 +30,17 @@ class NightFitTest {
         available: Int,
         seats: Int,
         answer: Boolean = false,
-        longestColumn: Int = 2,
         screen: Int = 360,
-    ) = NightRhythm.fit(available.dp, seats, answerSlot = answer, longestColumn = longestColumn, screenWidth = screen.dp)
+    ) = NightRhythm.fit(available.dp, seats, answerSlot = answer, screenWidth = screen.dp)
 
     /** Плитка, которую в итоге получит сетка на этом экране: то, что нарисует `SeatGrid`. */
     private fun tile(
         available: Int,
         seats: Int,
         answer: Boolean = false,
-        longestColumn: Int = 2,
         screen: Int = 360,
     ): Dp {
-        val fit = fit(available, seats, answer, longestColumn, screen)
+        val fit = fit(available, seats, answer, screen)
         return SeatGridMetrics.wantedTile(
             gridWidth = screen.dp - NightRhythm.SIDE_PAD * 2,
             gridHeight = NightRhythm.gridSpace(available.dp, answer, fit),
@@ -84,7 +82,7 @@ class NightFitTest {
         val untouched = NightRhythm.gridSpace(
             683.dp,
             answerSlot = true,
-            fit = NightRhythm.fit(1000.dp, seats = 16, answerSlot = true, longestColumn = 2, screenWidth = 411.dp),
+            fit = NightRhythm.fit(1000.dp, seats = 16, answerSlot = true, screenWidth = 411.dp),
         )
         assertDp(
             46.8f,
@@ -135,10 +133,10 @@ class NightFitTest {
         assertTrue(fit.fits)
     }
 
-    /** Третьим — лента в одну строку, только текущая фаза. */
+    /** Третьим — лента в одну строку, только текущая фаза: минус 18, а не 29. */
     @Test
     fun `лента ужимается последней`() {
-        val fit = fit(available = 650, seats = 16, answer = true)
+        val fit = fit(available = 660, seats = 16, answer = true)
 
         assertTrue(fit.ribbonSingleRow)
         assertTrue(fit.fits)
@@ -216,24 +214,58 @@ class NightFitTest {
     }
 
     /**
-     * **Слот вмещает столько, сколько намерено.** Одна строка реплики в Golos Text при 34 sp
-     * занимает 40 dp, а не заданные интерлиньяжем 38: шрифту нужно больше под выносные
-     * элементы. Раньше разницу молча срезал `clipToBounds`; теперь она входит в ритм.
+     * **Лента закреплена на двух строках, и «помещается ли стол» больше не зависит
+     * от редактора ролей.** Пока лента росла за самой длинной колонкой, ведущий заводил
+     * шестую чёрную роль — и стол, помещавшийся вчера, сегодня нет, без единой видимой
+     * причины. Отладить это по жалобе нельзя: причина не на том экране, где симптом.
      */
     @Test
-    fun `a measured row grows its slot instead of being cut by it`() {
+    fun `состав ролей не решает, помещается ли стол`() {
+        assertEquals(65.dp, NightRhythm.RIBBON)
+        assertEquals(36.dp, NightRhythm.RIBBON_ROLES_HEIGHT, "две строки по 18 — и ни строкой больше")
+        assertEquals(47.dp, NightRhythm.RIBBON_SINGLE_ROW, "третий шаг лестницы — минус 18, а не 29")
+    }
+
+    /** Лестница даёт 72 dp — 16 + 38 + 18, — а не 83: третий шаг был описан неверно. */
+    @Test
+    fun `лестница целиком стоит 72 dp`() {
+        val full = NightRhythm.headerAndControls()
+        val tightest = NightRhythm.headerAndControls(
+            gapAroundGroup = 20.dp,
+            cueSlot = NightRhythm.CUE_ROW,
+            ribbon = NightRhythm.RIBBON_SINGLE_ROW,
+        )
+
+        assertEquals(72.dp, full - tightest)
+    }
+
+    // ── Замер входит в ритм ──────────────────────────────────────────────────────
+
+    /**
+     * **Слот вмещает столько, сколько намерено.** Одна строка реплики в Golos Text при 34 sp
+     * занимает 40 dp, а не заданные интерлиньяжем 38: шрифту нужно больше под выносные
+     * элементы. Раньше разницу молча срезал `clipToBounds`.
+     *
+     * Замер не отменяет ритм, а входит в него: слот растёт, шапка выше, сетке меньше.
+     */
+    @Test
+    fun `померенная строка растит слот, а не режется об него`() {
         val drawn = NightRhythm.SlotRows()
         val real = NightRhythm.SlotRows(cueRow = 40.dp)
 
         assertEquals(76.dp, drawn.cueTwoRows)
         assertEquals(80.dp, real.cueTwoRows, "две строки по 40 — это 80, и они не срезаются до 76")
         assertEquals(355.dp, NightRhythm.headerAndControls())
-        assertEquals(359.dp, NightRhythm.headerAndControls(cueSlot = real.cueTwoRows))
+        assertEquals(
+            359.dp,
+            NightRhythm.headerAndControls(cueSlot = real.cueTwoRows),
+            "шапка выросла на замер, а не осталась при своём числе",
+        )
     }
 
     /** Слот никогда не меньше нарисованного: ритм задаёт пол, замер — рост. */
     @Test
-    fun `a measurement smaller than the drawn slot never shrinks it`() {
+    fun `замер меньше нарисованного слот не ужимает`() {
         val tiny = NightRhythm.SlotRows(cueRow = 10.dp, action = 4.dp, question = 6.dp)
 
         assertEquals(NightRhythm.CUE_SLOT, tiny.cueTwoRows)
@@ -243,38 +275,35 @@ class NightFitTest {
     }
 
     /**
-     * Отказ с кнопкой «не масштабировать игровые экраны» показывается ровно тогда, когда
-     * кнопка правда чинит экран: при системном масштабе стол не помещается, **а без него
-     * помещается**. Числа замера подставлены прямо — проверяется правило, а не кривая
-     * масштабирования конкретной версии Android.
+     * Ровно тот случай, ради которого отказ показывается с кнопкой: при системном масштабе
+     * стол не помещается, **а без него помещается**. Тогда «не масштабировать игровые экраны»
+     * действительно чинит экран, и предлагать её — не враньё.
+     *
+     * Числа замера линейны только на API 33 и ниже; здесь они подставлены прямо, потому что
+     * проверяется правило, а не кривая масштабирования конкретной версии Android.
      */
     @Test
-    fun `the scale is to blame only when the table fits without it`() {
+    fun `виноват масштаб — тогда, когда без него стол помещается`() {
         val drawn = NightRhythm.SlotRows(cueRow = 40.dp, action = 16.dp, question = 24.dp)
         val scaled = NightRhythm.SlotRows(cueRow = 60.dp, action = 24.dp, question = 36.dp)
 
-        assertTrue(NightRhythm.fit(660.dp, 16, answerSlot = true, longestColumn = 2, rows = drawn).fits)
-        assertFalse(NightRhythm.fit(660.dp, 16, answerSlot = true, longestColumn = 2, rows = scaled).fits)
+        val at1 = NightRhythm.fit(675.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = drawn)
+        val scaledFit = NightRhythm.fit(675.dp, seats = 16, answerSlot = true, screenWidth = 411.dp, rows = scaled)
+
+        assertTrue(at1.fits, "на масштабе 1.0 этот стол ведут")
+        assertFalse(scaledFit.fits, "крупный системный шрифт его отбирает")
     }
 
     /**
      * И обратный случай: короткий экран не помещает стол **и без всякого масштаба**. Кнопка
-     * там ничего не чинит, и показывать её было бы враньём.
+     * «не масштабировать» там ничего не чинит, и показывать её было бы враньём — экран
+     * говорит «стол не помещается» и прокручивает сетку.
      */
     @Test
-    fun `the phone is to blame when it does not fit unscaled either`() {
+    fun `виноват телефон — тогда, когда и без масштаба не помещается`() {
         val drawn = NightRhythm.SlotRows(cueRow = 40.dp, action = 16.dp, question = 24.dp)
 
-        assertFalse(NightRhythm.fit(568.dp, 16, answerSlot = true, longestColumn = 2, rows = drawn).fits)
-    }
-
-    /** Длинная колонка ленты платит той же лестницей, а не отдельным правилом. */
-    @Test
-    fun `длинная колонка ленты платит той же плиткой`() {
-        val short = tile(available = 700, seats = 16, longestColumn = 2)
-        val long = tile(available = 700, seats = 16, longestColumn = 5)
-
-        assertTrue(long < short, "пять чёрных в колонке отнимают у плитки высоту")
+        assertFalse(NightRhythm.fit(568.dp, seats = 16, answerSlot = true, rows = drawn).fits)
     }
 
     /**

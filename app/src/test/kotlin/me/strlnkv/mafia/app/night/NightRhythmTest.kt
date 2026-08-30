@@ -94,12 +94,18 @@ class NightRhythmTest {
         val DRAWN = NightRhythm.DRAWN_WIDTH
     }
 
-    /** Лента ровно 65 на столе из макета — заголовок и две роли в самой длинной колонке. */
+    /**
+     * **Лента закреплена на двух строках**, и высота шапки перестала зависеть от содержимого
+     * редактора ролей — а вместе с ней перестал зависеть и ответ на вопрос «помещается ли».
+     *
+     * Колонка выше двух ролей прокручивается внутри себя: пять чёрных (мафия, дон, адвокат,
+     * тихушник, крёстный) добавляли бы к шапке 54 dp, которых на этом экране нет.
+     */
     @Test
-    fun `the drawn ribbon is the floor, not the ceiling`() {
-        assertEquals(65.dp, NightRhythm.ribbonHeight(2))
-        assertEquals(65.dp, NightRhythm.ribbonHeight(1))
-        assertTrue(NightRhythm.ribbonHeight(5) > 65.dp, "пять чёрных в одной колонке обрезать нельзя")
-        assertEquals(NightRhythm.ribbonHeight(2) + 18.dp, NightRhythm.ribbonHeight(3))
+    fun `the ribbon is two rows tall whatever the roster holds`() {
+        assertEquals(65.dp, NightRhythm.RIBBON)
+        assertEquals(2, NightRhythm.RIBBON_ROLES)
+        assertEquals(NightRhythm.RIBBON_ROW * 2, NightRhythm.RIBBON_ROLES_HEIGHT)
+        assertEquals(NightRhythm.RIBBON - NightRhythm.RIBBON_ROW, NightRhythm.RIBBON_SINGLE_ROW)
     }
 }
