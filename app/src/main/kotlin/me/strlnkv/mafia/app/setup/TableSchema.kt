@@ -69,6 +69,21 @@ enum class TableShape {
 data class ChipSpot(val seatNo: Int, val x: Float, val y: Float)
 
 /**
+ * Столешница схемы — прямоугольник со скруглением [radius].
+ *
+ * Круг записан здесь тем же прямоугольником с радиусом в половину стороны, а не отдельной
+ * фигурой. Так у всех четырёх столов одна форма записи, и смена формы — это переезд пяти
+ * чисел, а не подмена одного рисунка другим.
+ */
+data class TableTop(
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val height: Float,
+    val radius: Float,
+)
+
+/**
  * Геометрия вида «Стол» — чистые числа, отдельно от рисования.
  *
  * **Стол лежит длиной по высоте экрана, и поворота нет.** Поворот был заплаткой на неверную
@@ -103,6 +118,20 @@ object TableSchema {
 
     /** Зазор между торцевой ячейкой и первой боковой. */
     private const val HEAD_GAP_DP = 8f
+
+    /**
+     * Радиус кольца мест у круга и половина стороны у квадрата — **одно число на обе формы**.
+     *
+     * Ограничивает кольцо не окружность, а **ячейка на ней**: имя под фишкой шире фишки,
+     * и упираться в край схемы должен именно он.
+     */
+    private val RING_DP = min(WIDTH_DP - CELL_WIDTH_DP, HEIGHT_DP - CELL_HEIGHT_DP) / 2
+
+    /**
+     * Зазор между столешницей и кольцом мест: **ячейка целиком плюс просвет**. Меньше —
+     * и имя под фишкой легло бы на столешницу, то есть на линию, а не на фон.
+     */
+    private const val TOP_GAP_DP = CELL_HEIGHT_DP + 16f
 
     /**
      * Средняя ширина знака имени под фишкой. Не измерение шрифта, а его замена: точную ширину
@@ -161,6 +190,36 @@ object TableSchema {
         return true
     }
 
+    /**
+     * Столешница под форму [shape].
+     *
+     * Без неё схема читается как два столбика фишек, а не как стол. У длинных форм это
+     * полоса между колонками; у круга и квадрата — фигура внутри кольца мест, отступившая
+     * от него на целую ячейку ([TOP_GAP_DP]), чтобы имена ложились на фон, а не на линию.
+     *
+     * **Круглый стол обязан читаться кругом.** Пока круг до переключателя не доходил, под
+     * ним рисовалась та же длинная полоса, что и под длинным столом, — и это было незаметно
+     * ровно потому, что до него было не дотянуться.
+     */
+    fun surface(shape: TableShape): TableTop = when (shape) {
+        TableShape.WITH_HEADS -> TableTop(x = 70f, y = 72f, width = 220f, height = 326f, radius = 24f)
+        TableShape.FACING_ONLY -> TableTop(x = 70f, y = 30f, width = 220f, height = 410f, radius = 24f)
+        TableShape.SQUARE -> square(radius = 24f)
+        TableShape.CIRCLE -> square(radius = RING_DP - TOP_GAP_DP)
+    }
+
+    /** Фигура, вписанная в кольцо мест: та же для квадрата и круга, разное только скругление. */
+    private fun square(radius: Float): TableTop {
+        val half = RING_DP - TOP_GAP_DP
+        return TableTop(
+            x = WIDTH_DP / 2 - half,
+            y = HEIGHT_DP / 2 - half,
+            width = half * 2,
+            height = half * 2,
+            radius = radius,
+        )
+    }
+
     private fun withHeads(seatCount: Int): List<ChipSpot> {
         val middle = WIDTH_DP / 2
         val headTopY = CELL_HEIGHT_DP / 2 + 4f
@@ -208,9 +267,7 @@ object TableSchema {
     private fun aroundCircle(seatCount: Int): List<ChipSpot> {
         val cx = WIDTH_DP / 2
         val cy = HEIGHT_DP / 2
-        // Радиус ограничивает не окружность, а **ячейка на ней**: имя под фишкой шире фишки,
-        // и упираться в край схемы должен именно он.
-        val radius = min(WIDTH_DP - CELL_WIDTH_DP, HEIGHT_DP - CELL_HEIGHT_DP) / 2
+        val radius = RING_DP
 
         return List(seatCount) { i ->
             val angle = -PI / 2 + 2 * PI * i / seatCount
@@ -230,8 +287,7 @@ object TableSchema {
      * верхняя сторона видна первой, и лишнее место логичнее посадить туда, чем в угол обзора.
      */
     private fun aroundSquare(seatCount: Int): List<ChipSpot> {
-        val side = min(WIDTH_DP - CELL_WIDTH_DP, HEIGHT_DP - CELL_HEIGHT_DP)
-        val half = side / 2
+        val half = RING_DP
         val cx = WIDTH_DP / 2
         val cy = HEIGHT_DP / 2
 

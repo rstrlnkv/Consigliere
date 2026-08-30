@@ -335,16 +335,20 @@ private fun TableView(
     }
 }
 
-/** Столешница — волосяной контур между колонками мест: без неё схема читается как два столбика. */
+/**
+ * Столешница — волосяной контур между колонками мест: без неё схема читается как два столбика.
+ *
+ * Числа приходят из [TableSchema.surface], а не стоят здесь: у круга столешница круглая,
+ * и «где стол» — такой же вопрос геометрии, как «где места».
+ */
 @Composable
 private fun TableSurface(shape: TableShape, scale: Float) {
-    val top = if (shape == TableShape.WITH_HEADS) 72f else 30f
-    val bottom = if (shape == TableShape.WITH_HEADS) 398f else 440f
+    val top = TableSchema.surface(shape)
     Box(
         modifier = Modifier
-            .offset(x = (70f * scale).dp, y = (top * scale).dp)
-            .size((220f * scale).dp, ((bottom - top) * scale).dp)
-            .border(1.dp, LocalMafiaColors.current.hairline, RoundedCornerShape((24f * scale).dp)),
+            .offset(x = (top.x * scale).dp, y = (top.y * scale).dp)
+            .size((top.width * scale).dp, (top.height * scale).dp)
+            .border(1.dp, LocalMafiaColors.current.hairline, RoundedCornerShape((top.radius * scale).dp)),
     )
 }
 
