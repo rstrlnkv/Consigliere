@@ -65,6 +65,7 @@ import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Cadence
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.NightStep
@@ -813,9 +814,16 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
             actionTail = buildString {
                 // Частота, а не имя действующего: имя реплика над подписью уже назвала,
                 // а «один раз за партию» ведущий иначе держит в голове весь вечер (§7).
-                append(cadenceLabel(ability.cadence))
+                //
+                // **`EVERY_NIGHT` не печатается вовсе.** Хвост заводился ради новости, а
+                // «каждую ночь» ночью — умолчание: оно ничего не сообщает и занимает одну
+                // из двух секунд, которые ведущий тратит на подпись. Соседние шаги от этого
+                // выглядели набранными по разным правилам — «Стреляет» против «Проверяет ·
+                // каждую ночь». Правило не новое: `AbilityText.cadenceSentence` вывел его
+                // для карточки роли раньше и теми же словами.
+                if (ability.cadence != Cadence.EVERY_NIGHT) append(cadenceLabel(ability.cadence))
                 if (prompt.total > 1) {
-                    append(" · ")
+                    if (isNotEmpty()) append(" · ")
                     append(prompt.position)
                     append(" из ")
                     append(prompt.total)
