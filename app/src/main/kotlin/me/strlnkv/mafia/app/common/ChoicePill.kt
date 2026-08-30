@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -72,7 +73,7 @@ fun ChoicePill(
     val pressed by interactionSource.collectIsPressedAsState()
     val radius by animateDpAsState(
         targetValue = if (pressed) PRESSED_RADIUS else HEIGHT / 2,
-        animationSpec = MafiaSpring.FAST_EFFECTS.spec(),
+        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
         label = "pill-morph",
     )
 

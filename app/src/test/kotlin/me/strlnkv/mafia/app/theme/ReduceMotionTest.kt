@@ -1,0 +1,111 @@
+package me.strlnkv.mafia.app.theme
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * §9: **всё мгновенно при `reduceMotion`.**
+ *
+ * Приложение не соблюдало этого нигде — ни одного упоминания во всём модуле, — а движение
+ * у него живое: шесть пружин, лестница появления разбора, маятник имени, кроссфейды экранов,
+ * морф кнопок, полёт фишки.
+ *
+ * Держать это честным словом нельзя: экран, зовущий `MafiaSpring.spec()` напрямую, обходит
+ * правило и выглядит при этом совершенно обычно. Поэтому реестр — той же формы, что запрет
+ * на сырые кнопки Material: **не «не зовите», а «зовите вот это»**.
+ */
+class ReduceMotionTest {
+
+    private val sources: List<File> by lazy {
+        var dir: File? = File(".").absoluteFile
+        while (dir != null && !File(dir, ROOT).isDirectory) dir = dir.parentFile
+        val root = File(dir ?: File("."), ROOT)
+        assertTrue(root.isDirectory, "не найдены исходники $ROOT — тест смотрит в пустоту")
+        root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    }
+
+    /** Комментарии не считаются: упоминание в KDoc — это объяснение, а не вызов. */
+    private fun codeOf(file: File): String = file.readText()
+        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
+        .lines().joinToString("\n") { it.substringBefore("//") }
+
+    @Test
+    fun `тест смотрит на настоящие исходники`() {
+        assertTrue(sources.size >= 40, "файлов нашлось ${sources.size} — так не бывает")
+    }
+
+    /**
+     * Единственная дверь. `MafiaSpring.spec()` зовут два места, и оба — сама дверь и её
+     * обход для тех контекстов, которые не композаблы: `transitionSpec` у `AnimatedContent`
+     * и объект жеста перетаскивания. Оба получают флаг параметром и обязаны его учитывать —
+     * это проверяется отдельно ниже.
+     */
+    @Test
+    fun `пружину зовут только через ворота, которые знают про reduceMotion`() {
+        // Ищется форма вызова, а не имя перечисления: пружину зовут и через переменную
+        // (`motion.spring.spec()`), и такой вызов обошёл бы проверку по слову `MafiaSpring`.
+        val callers = sources.filter { ".spec()" in codeOf(it) }.map { it.name }.toSet()
+
+        assertEquals(
+            setOf("ReduceMotion.kt", "ScreenTransitions.kt"),
+            callers,
+            "пружину позвали мимо `motionSpec` — при выключенных анимациях это движение останется: $callers",
+        )
+    }
+
+    /**
+     * Два обхода — не лазейка, а необходимость: `transitionSpec` и объект жеста **не
+     * композаблы**, и спросить `LocalReduceMotion` изнутри них нечем. Значит флаг обязан
+     * приходить к ним параметром, и здесь проверяется, что он приходит и используется.
+     */
+    @Test
+    fun `оба места вне композиции получают флаг параметром и учитывают его`() {
+        val transitions = codeOf(sources.single { it.name == "ScreenTransitions.kt" })
+        assertTrue("reduced: Boolean" in transitions, "переход экрана перестал принимать флаг")
+        assertTrue(
+            transitions.count { it == '\n' } > 0 && "if (reduced) snap()" in transitions,
+            "переход экрана принимает флаг и не смотрит на него",
+        )
+
+        val seating = codeOf(sources.single { it.name == "SeatingScreen.kt" })
+        assertTrue(
+            "flightSpec: AnimationSpec<Offset>" in seating,
+            "возврат фишки перестал принимать пружину снаружи",
+        )
+        assertTrue(
+            "motionSpec<Offset>(MafiaSpring.FAST_SPATIAL)" in seating,
+            "возврат фишки берёт пружину мимо ворот",
+        )
+    }
+
+    /**
+     * Флаг раздаётся **один раз**, из темы. Второй провайдер значил бы, что часть дерева
+     * живёт с чужим ответом — и заметить это можно было бы только записью экрана.
+     */
+    @Test
+    fun `флаг раздаётся ровно из одного места`() {
+        val providers = sources.filter { "LocalReduceMotion provides" in codeOf(it) }.map { it.name }
+        assertEquals(listOf("Theme.kt"), providers, "reduceMotion раздают из нескольких мест: $providers")
+    }
+
+    /**
+     * Умолчание `false` — это **«мы не спрашивали систему»**, а не «анимации включены».
+     * Разница важна для превью и подделок: они получают честное «не спрашивали», а не
+     * выдуманный ответ за пользователя.
+     */
+    @Test
+    fun `умолчание значит «не спрашивали», а не «включено»`() {
+        val gate = codeOf(sources.single { it.name == "ReduceMotion.kt" })
+        assertTrue("compositionLocalOf { false }" in gate, "умолчание флага изменилось")
+        assertTrue(
+            "ANIMATOR_DURATION_SCALE" in gate,
+            "флаг перестал спрашивать систему — тогда он всегда false и правило мертво",
+        )
+    }
+
+    private companion object {
+        const val ROOT = "app/src/main/kotlin/me/strlnkv/mafia/app"
+    }
+}

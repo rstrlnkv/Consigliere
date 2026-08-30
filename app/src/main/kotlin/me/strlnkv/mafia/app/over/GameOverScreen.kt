@@ -26,6 +26,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -84,7 +85,7 @@ fun GameOverScreen(
     LaunchedEffect(Unit) { revealed = true }
     val appear by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = MafiaSpring.SLOW_EFFECTS.spec(),
+        animationSpec = motionSpec(MafiaSpring.SLOW_EFFECTS),
         label = "winner",
     )
 

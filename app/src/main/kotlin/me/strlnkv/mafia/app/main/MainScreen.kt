@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -277,7 +278,7 @@ private fun MenuCell(
     val radius by animateDpAsState(
         targetValue = if (pressed) MainMenu.CELL_PRESSED_RADIUS else MainMenu.CELL_RADIUS,
         // `fastEffects` (§9): форма приходит к цели и встаёт, ничего не обещая переехать.
-        animationSpec = MafiaSpring.FAST_EFFECTS.spec(),
+        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
         label = "cell-morph",
     )
     val shape = RoundedCornerShape(radius)

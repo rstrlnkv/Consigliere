@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 
@@ -32,7 +33,7 @@ fun Shield(visible: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = visible,
         enter = EnterTransition.None,
-        exit = fadeOut(animationSpec = MafiaSpring.FAST_EFFECTS.spec()),
+        exit = fadeOut(animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS)),
         modifier = modifier,
     ) {
         Box(

@@ -30,6 +30,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 import me.strlnkv.mafia.app.theme.MafiaSpring
@@ -206,8 +207,8 @@ private fun AnimatedSection(section: Section, delayMillis: Int) {
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(MafiaSpring.DEFAULT_EFFECTS.spec()) +
-            slideInVertically(MafiaSpring.DEFAULT_EFFECTS.spec()) { it / MafiaMotionSteps.DEBRIEF_RISE },
+        enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
+            slideInVertically(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) { it / MafiaMotionSteps.DEBRIEF_RISE },
     ) {
         Column(modifier = Modifier.padding(bottom = 20.dp)) {
             Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)

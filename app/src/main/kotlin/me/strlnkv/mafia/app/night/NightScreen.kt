@@ -59,6 +59,7 @@ import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.pinnedToSlot
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
@@ -413,11 +414,14 @@ private fun Header(
 
         // Кроссфейд — только по тексту реплики: слоты под ним неподвижны, и переезжать
         // нечему. Ключ — вся реплика целиком, иначе «Просыпается» мигало бы на каждом шаге.
+        //
+        // Пружина снимается снаружи: `transitionSpec` не композабл, и спросить оттуда
+        // `LocalReduceMotion` нечем. Значение берётся один раз на композицию — оно и меняется
+        // не чаще, чем пересоздаётся активность.
+        val cueSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
         AnimatedContent(
             targetState = copy,
-            transitionSpec = {
-                fadeIn(MafiaSpring.FAST_EFFECTS.spec()) togetherWith fadeOut(MafiaSpring.FAST_EFFECTS.spec())
-            },
+            transitionSpec = { fadeIn(cueSpec) togetherWith fadeOut(cueSpec) },
             label = "night-cue",
             modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
         ) { shown ->

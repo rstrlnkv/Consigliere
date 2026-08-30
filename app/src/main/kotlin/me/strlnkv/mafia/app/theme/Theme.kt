@@ -284,6 +284,10 @@ fun MafiaTheme(content: @Composable () -> Unit) {
     ) {
         CompositionLocalProvider(
             LocalMafiaColors provides MafiaPalette,
+            // Спрашивается один раз и здесь: §9 обещает «всё мгновенно при `reduceMotion`»,
+            // а спросить систему из каждого экрана значило бы завести столько же мест,
+            // где про неё можно забыть.
+            LocalReduceMotion provides rememberReduceMotion(),
             LocalIndication provides MafiaIndication,
             // Компоненты Material зашивают `indication = ripple()` мимо `LocalIndication`
             // (`Surface`, `IconButton`, `DropdownMenuItem`, `Checkbox`, `RadioButton`).

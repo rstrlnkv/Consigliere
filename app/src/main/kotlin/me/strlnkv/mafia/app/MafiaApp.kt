@@ -68,6 +68,7 @@ import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.Game
@@ -257,9 +258,10 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 val density = LocalDensity.current
+                val reduced = LocalReduceMotion.current
                 AnimatedContent(
                     targetState = appState.screen,
-                    transitionSpec = { transitionFor(motion, density).using(SizeTransform(clip = false)) },
+                    transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
                     label = "экран",
                 ) { currentScreen ->
                 when (currentScreen) {

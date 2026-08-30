@@ -2,6 +2,8 @@ package me.strlnkv.mafia.app.common
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,8 +36,12 @@ internal val PHASE_LIFT = 8.dp
 fun AnimatedContentTransitionScope<*>.transitionFor(
     motion: ScreenMotion,
     density: Density,
+    reduced: Boolean,
 ): ContentTransform {
-    val spring = motion.spring.spec<Float>()
+    // `transitionSpec` не композабл, спросить `LocalReduceMotion` оттуда нечем — флаг
+    // приходит параметром. §9: при выключенных анимациях всё мгновенно, и переход экрана
+    // не исключение: он самое заметное движение в приложении.
+    val spring: FiniteAnimationSpec<Float> = if (reduced) snap() else motion.spring.spec()
     val fade = fadeIn(animationSpec = spring) togetherWith fadeOut(animationSpec = spring)
 
     return when (motion) {
@@ -44,14 +50,14 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
 
         ScreenMotion.PHASE -> {
             val lift = with(density) { PHASE_LIFT.roundToPx() }
-            slideInVertically(animationSpec = motion.spring.spec()) { lift } + fadeIn(animationSpec = spring) togetherWith
+            slideInVertically(animationSpec = if (reduced) snap() else motion.spring.spec()) { lift } + fadeIn(animationSpec = spring) togetherWith
                 fadeOut(animationSpec = spring)
         }
 
         ScreenMotion.FORWARD, ScreenMotion.BACKWARD -> {
             val shift = with(density) { AXIS_SHIFT.roundToPx() }
             val from = if (motion == ScreenMotion.FORWARD) shift else -shift
-            slideInHorizontally(animationSpec = motion.spring.spec()) { from } + fadeIn(animationSpec = spring) togetherWith
+            slideInHorizontally(animationSpec = if (reduced) snap() else motion.spring.spec()) { from } + fadeIn(animationSpec = spring) togetherWith
                 fadeOut(animationSpec = spring)
         }
     }

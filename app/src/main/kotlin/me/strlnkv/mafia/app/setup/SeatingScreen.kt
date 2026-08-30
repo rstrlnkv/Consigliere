@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.setup
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -63,6 +64,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.rememberSeatColumn
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import kotlinx.coroutines.CoroutineScope
@@ -256,6 +258,10 @@ private fun TableView(
     val taken = remember { TakenChip() }
     val flights = rememberCoroutineScope()
 
+    // Пружина возврата снимается здесь: жест — объект, а не композабл, и спросить
+    // `LocalReduceMotion` изнутри него нечем.
+    val chipFlightSpec = motionSpec<Offset>(MafiaSpring.FAST_SPATIAL)
+
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val scale = minOf(
             1f,
@@ -266,6 +272,7 @@ private fun TableView(
         Box(
             modifier = Modifier
                 .size((TableSchema.WIDTH_DP * scale).dp, (TableSchema.HEIGHT_DP * scale).dp)
+            // Пружина возврата снимается здесь: жест — объект, а не композабл.
                 .pointerInput(spots, scale) {
                     fun design(point: Offset) =
                         Offset(point.x.toDp().value / scale, point.y.toDp().value / scale)
@@ -275,7 +282,7 @@ private fun TableView(
                     // и поднятая девятка садится обратно в место 9.
                     fun putBack() {
                         val index = taken.index ?: return
-                        taken.release(flights, home(spots, index))
+                        taken.release(flights, home(spots, index), chipFlightSpec)
                     }
 
                     detectDragGestures(
@@ -306,12 +313,12 @@ private fun TableView(
                 // крупный системный шрифт не движение, и анимировать его нечему.
                 val x by animateFloatAsState(
                     targetValue = spot.x,
-                    animationSpec = MafiaSpring.DEFAULT_SPATIAL.spec(),
+                    animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
                     label = "seat-x",
                 )
                 val y by animateFloatAsState(
                     targetValue = spot.y,
-                    animationSpec = MafiaSpring.DEFAULT_SPATIAL.spec(),
+                    animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
                     label = "seat-y",
                 )
                 Column(
@@ -409,11 +416,16 @@ internal class TakenChip {
      * Пока она летит, место под ней остаётся пунктирным, а новое взятие отменяет полёт —
      * и вместе с ним снятие пунктира, потому что снимает его та же задача.
      */
-    fun release(scope: CoroutineScope, home: Offset) {
+    /**
+     * [flightSpec] приходит снаружи, а не берётся у `MafiaSpring`: спросить `LocalReduceMotion`
+     * отсюда нечем — это не композабл, а объект жеста. §9 обещает мгновенность при выключенных
+     * анимациях, и возврат фишки не исключение.
+     */
+    fun release(scope: CoroutineScope, home: Offset, flightSpec: AnimationSpec<Offset>) {
         val going = index ?: return
         flight = scope.launch {
             Animatable(at, Offset.VectorConverter)
-                .animateTo(home, MafiaSpring.FAST_SPATIAL.spec()) { at = value }
+                .animateTo(home, flightSpec) { at = value }
             if (index == going) {
                 index = null
                 flight = null
@@ -441,11 +453,11 @@ internal fun home(spots: List<ChipSpot>, index: Int): Offset {
 @Composable
 private fun TableSurface(shape: TableShape, scale: Float) {
     val target = TableSchema.surface(shape)
-    val x by animateFloatAsState(target.x, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-x")
-    val y by animateFloatAsState(target.y, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-y")
-    val width by animateFloatAsState(target.width, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-w")
-    val height by animateFloatAsState(target.height, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-h")
-    val radius by animateFloatAsState(target.radius, MafiaSpring.DEFAULT_SPATIAL.spec(), label = "top-r")
+    val x by animateFloatAsState(target.x, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-x")
+    val y by animateFloatAsState(target.y, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-y")
+    val width by animateFloatAsState(target.width, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-w")
+    val height by animateFloatAsState(target.height, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-h")
+    val radius by animateFloatAsState(target.radius, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-r")
     Box(
         modifier = Modifier
             .offset(x = (x * scale).dp, y = (y * scale).dp)

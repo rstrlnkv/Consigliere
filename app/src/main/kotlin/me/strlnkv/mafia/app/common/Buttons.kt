@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -145,7 +146,7 @@ private fun pressRadius(
         targetValue = if (pressed) size.pressedRadius else size.restRadius,
         // `fastEffects` (§9): 138 мс, критическое затухание. Форма — не позиция и не размер,
         // и пружина без перелёта ничего не обещает переехать: она приходит к цели и встаёт.
-        animationSpec = MafiaSpring.FAST_EFFECTS.spec(),
+        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
         label = "press-morph",
     )
     return radius

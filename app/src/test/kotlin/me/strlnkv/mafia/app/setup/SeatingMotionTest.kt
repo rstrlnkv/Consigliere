@@ -28,7 +28,7 @@ class SeatingMotionTest {
     private suspend fun fly(chip: TakenChip, frames: Int = 120): List<Offset> {
         val clock = BroadcastFrameClock()
         val track = mutableListOf<Offset>()
-        chip.release(CoroutineScope(kotlin.coroutines.coroutineContext + clock), home)
+        chip.release(CoroutineScope(kotlin.coroutines.coroutineContext + clock), home, MafiaSpring.FAST_SPATIAL.spec())
         var nanos = 0L
         repeat(frames) {
             nanos += 16_000_000L
@@ -79,7 +79,7 @@ class SeatingMotionTest {
         val chip = TakenChip()
         chip.take(8, from)
         val clock = BroadcastFrameClock()
-        chip.release(CoroutineScope(kotlin.coroutines.coroutineContext + clock), home)
+        chip.release(CoroutineScope(kotlin.coroutines.coroutineContext + clock), home, MafiaSpring.FAST_SPATIAL.spec())
         clock.sendFrame(16_000_000L)
         kotlinx.coroutines.yield()
 
@@ -99,7 +99,7 @@ class SeatingMotionTest {
         val chip = TakenChip()
         chip.take(8, from)
         val clock = BroadcastFrameClock()
-        chip.release(CoroutineScope(kotlin.coroutines.coroutineContext + clock), home)
+        chip.release(CoroutineScope(kotlin.coroutines.coroutineContext + clock), home, MafiaSpring.FAST_SPATIAL.spec())
         clock.sendFrame(16_000_000L)
         kotlinx.coroutines.yield()
         val inFlight = chip.at
