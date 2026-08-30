@@ -201,11 +201,10 @@ class NightPipelineTest {
 
     /**
      * `PROTECT_VOTE` в ночном конвейере не участвует — заявку читает голосование назавтра.
-     * Постоянной стадии у неё поэтому нет: она обещала бы ступень, которой в ночи не
-     * существует. Но и потерять заявку нельзя — ведущий её ввёл.
+     * Поэтому стадия стоит **под** конвейером, отдельным блоком, а не среди его ступеней.
      */
     @Test
-    fun `защита от изгнания появляется только вместе со своим шагом`() {
+    fun `защита от изгнания стоит под конвейером, а не среди его ступеней`() {
         assertTrue(stagesOf(fullTable).none { it.action == ActionKind.PROTECT_VOTE })
 
         val withLawyer = fullTable + PlayerState(SeatNo(6), "Марк", roleId = BuiltInRoles.LAWYER)
@@ -222,6 +221,44 @@ class NightPipelineTest {
         assertEquals(
             listOf("Адвокат прикрывает Кирилла"),
             stages.last().claims.map { it.text },
+        )
+    }
+
+    /**
+     * **Блок считается по составу стола, а не по заявке этой ночи.**
+     *
+     * Различение стоит дороже, чем кажется: отсутствие блока значит «в этой партии такого
+     * не бывает», а пустой блок — «бывает, но сегодня никто не ходил». Если бы блок исчезал
+     * вместе с заявкой, он был бы **неотличим от роли, которой в партии нет**, — и вёл бы
+     * себя не так, как четыре соседние стадии, которые пустыми остаются на месте.
+     *
+     * Проверка ходит по трём состояниям одного стола подряд, потому что утверждение здесь
+     * про **постоянство**, а не про одну ночь.
+     */
+    @Test
+    fun `блок защиты от изгнания стоит по составу стола, а не по заявке ночи`() {
+        val lawyer = PlayerState(SeatNo(6), "Марк", roleId = BuiltInRoles.LAWYER)
+        val withLawyer = fullTable + lawyer
+
+        fun hasStage(players: List<PlayerState>, draftOf: (NightDraft) -> NightDraft = { it }) =
+            stagesOf(players, draftOf).any { it.action == ActionKind.PROTECT_VOTE }
+
+        assertTrue(hasStage(withLawyer), "адвокат за столом, а блока нет — партия выглядит без него")
+
+        val dead = fullTable + lawyer.copy(alive = false)
+        assertTrue(
+            hasStage(dead),
+            "адвокат выбыл, и блок исчез — доска соврала, что такой роли в партии не было",
+        )
+        assertEquals(
+            "Прикрывать некому",
+            stagesOf(dead).last().emptyReason,
+            "пустая стадия обязана назвать причину, а не молчать",
+        )
+
+        assertTrue(
+            stagesOf(fullTable).none { it.action == ActionKind.PROTECT_VOTE },
+            "адвоката в составе нет — блока быть не должно",
         )
     }
 
