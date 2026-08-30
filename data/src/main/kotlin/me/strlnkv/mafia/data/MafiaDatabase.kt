@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [PlayerEntity::class, GameEntity::class, CustomRoleEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 internal abstract class MafiaDatabase : RoomDatabase() {

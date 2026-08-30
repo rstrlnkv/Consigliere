@@ -15,6 +15,12 @@ data class PlayerDraft(
     val name: String = "",
     val shortName: String = "",
     val accusative: String = "",
+    /**
+     * Фамилия. Правилу она не принадлежит вовсе — ни падежному, ни какому ещё: её либо
+     * знают, либо не спрашивали, и подставить на её место нечего. Поэтому пары `byHand`
+     * у неё нет: подставлять было бы некому.
+     */
+    val surname: String = "",
     val gender: Gender? = null,
     val shortNameByHand: Boolean = false,
     val accusativeByHand: Boolean = false,
@@ -38,6 +44,13 @@ data class PlayerDraft(
 
     fun withAccusative(value: String): PlayerDraft = copy(accusative = value, accusativeByHand = true)
 
+    /**
+     * Фамилия меняется одна. Ни короткого имени, ни второй формы она не трогает — и это
+     * не забывчивость: за столом фамилию не произносят, а падежное правило однажды уже
+     * испортило семь записей из девяти на имени.
+     */
+    fun withSurname(value: String): PlayerDraft = copy(surname = value)
+
     fun withGender(value: Gender?): PlayerDraft = copy(gender = value)
 
     companion object {
@@ -45,6 +58,7 @@ data class PlayerDraft(
             name = player.name,
             shortName = player.shortName,
             accusative = player.accusative,
+            surname = player.surname,
             gender = player.gender,
             shortNameByHand = true,
             accusativeByHand = true,

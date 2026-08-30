@@ -93,6 +93,47 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
 }
 
 /**
+ * 3 → 4: у игрока клуба появляется фамилия.
+ *
+ * Таблица пересоздаётся, а не расширяется через `ALTER TABLE ADD COLUMN`, — по той же
+ * причине, что и в [MIGRATION_1_2]: у добавленной колонки `NOT NULL` обязан быть `DEFAULT`,
+ * и он остался бы в схеме навсегда. Мигрированная база перестала бы совпадать с новой,
+ * а проверка «мигрированная неотличима от новой» — единственное, чем эта дорога держится.
+ *
+ * Колонку можно было бы завести и `NULL`-евой, и тогда `ALTER TABLE` хватило бы. Но тогда
+ * «фамилии нет» получило бы **два разных написания** — `NULL` у старых записей и пустая
+ * строка у новых, — и каждое место, которое фамилию читает, обязано было бы знать про оба.
+ * Пустая строка одна, и означает она ровно то же, что означала бы `NULL`: не спрашивали.
+ *
+ * Чем заполняются старые записи: пустой строкой, и это не заглушка, а ответ. Фамилии
+ * у заведённых до сегодня взяться неоткуда — ни из имени, ни из архива, — и вывести её
+ * правилом значило бы выдумать данные о людях. Ровно так же поступила [MIGRATION_1_2]
+ * с родом.
+ *
+ * **Правило падежа сюда не заходит.** Оно однажды уже испортило семь записей из девяти
+ * (см. [MIGRATION_2_3]), и фамилия — первое, что напрашивалось бы просклонять. Вторая форма
+ * имени остаётся тем, чем была: формой **имени**. Фамилию за столом не произносят вовсе.
+ */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `players_v4` (" +
+                "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `shortName` TEXT NOT NULL, " +
+                "`accusative` TEXT NOT NULL, `surname` TEXT NOT NULL, `gender` TEXT, " +
+                "`active` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        connection.execSQL(
+            "INSERT INTO `players_v4` " +
+                "(`id`, `name`, `shortName`, `accusative`, `surname`, `gender`, `active`) " +
+                "SELECT `id`, `name`, `shortName`, `accusative`, '', `gender`, `active` " +
+                "FROM `players`",
+        )
+        connection.execSQL("DROP TABLE `players`")
+        connection.execSQL("ALTER TABLE `players_v4` RENAME TO `players`")
+    }
+}
+
+/**
  * Старая ошибочная формула, воспроизведённая дословно: `‑а → ‑у`, `‑я → ‑ю`, иначе `+а`.
  * Ровно так её писали `club/Accusative.kt` и [MIGRATION_1_2] — обрезая пробелы и глядя только
  * на последнюю букву.

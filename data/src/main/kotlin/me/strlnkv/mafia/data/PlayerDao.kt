@@ -19,9 +19,16 @@ internal interface PlayerDao {
 
     @Query(
         "UPDATE players SET name = :name, shortName = :shortName, accusative = :accusative, " +
-            "gender = :gender WHERE id = :id",
+            "surname = :surname, gender = :gender WHERE id = :id",
     )
-    suspend fun edit(id: String, name: String, shortName: String, accusative: String, gender: String?)
+    suspend fun edit(
+        id: String,
+        name: String,
+        shortName: String,
+        accusative: String,
+        surname: String,
+        gender: String?,
+    )
 
     @Query("UPDATE players SET active = 0 WHERE id = :id")
     suspend fun retire(id: String)
