@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -97,14 +98,33 @@ fun phaseTitle(decade: Int): String = when (decade) {
     else -> "Ещё"
 }
 
-/** Заголовок колонки: 11 sp, прописные, разрядка 15 %, волосяная линия под ним (§7). */
-private val PhaseTitleStyle = MafiaType.micro.copy(
+/**
+ * Заголовок колонки: 11 sp, прописные, разрядка 15 %, волосяная линия под ним (§7).
+ *
+ * Публичный внутри модуля, потому что высота ленты снимается **с этого самого стиля**:
+ * слот, померенный одним стилем и нарисованный другим, — два слота.
+ */
+internal val RibbonTitleStyle = MafiaType.micro.copy(
     fontWeight = FontWeight.SemiBold,
     letterSpacing = 0.15.em,
 )
 
-/** Строка роли: тот же кегль, но строка 18 dp — из неё и собран рост ленты. */
-private val PhaseRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
+/**
+ * Строка роли: тот же кегль, строка 18 dp — **и это пол, а не высота полосы**.
+ *
+ * Высоту даёт замер (`NightRhythm.SlotRows.ribbonRow`), потому что 18 sp при системном
+ * масштабе 1.5 занимают около 27 dp, а не 18: `sp → dp` с Android 14 идёт через
+ * `FontScaleConverter` и пропорцией быть перестало.
+ *
+ * `pinnedToSlot` тут нет намеренно, в отличие от закреплённых слотов шапки. Строка ленты
+ * рисуется обычным `Text` и своим интерлиньяжем: 18 sp при кегле 11 — это 5 dp воздуха,
+ * которые §7 и нарисовал. Обрезав их у замера, полосу пришлось бы мерить одним, а рисовать
+ * другим — то есть завести ровно ту рассогласованность, против которой замер и введён.
+ */
+internal val RibbonRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
+
+/** Образец строки: буква с выносным элементом вверх и вниз — строка полной высоты. */
+internal const val RIBBON_SAMPLE = "Ару"
 
 /**
  * Лента фаз — то, что стоит на месте левого жёлоба. Жёлоб забирал 44 dp ширины на всю высоту
@@ -144,6 +164,7 @@ private val PhaseRoleStyle = MafiaType.micro.copy(lineHeight = 18.sp)
 fun PhaseRibbon(
     columns: List<PhaseColumn>,
     headsOnly: Boolean,
+    rolesHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMafiaColors.current
@@ -162,7 +183,7 @@ fun PhaseRibbon(
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             items(columns.size, key = { columns[it].title }) { index ->
-                PhaseColumnView(column = columns[index], headsOnly = headsOnly)
+                PhaseColumnView(column = columns[index], headsOnly = headsOnly, rolesHeight = rolesHeight)
             }
         }
 
@@ -180,7 +201,7 @@ fun PhaseRibbon(
 }
 
 @Composable
-private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean) {
+private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean, rolesHeight: Dp) {
     val colors = LocalMafiaColors.current
     val current = column.items.any { it.status == WakeStatus.CURRENT }
     val rule = if (current) colors.border else colors.hairline
@@ -188,7 +209,7 @@ private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean) {
     Column {
         Text(
             text = column.title.uppercase(),
-            style = PhaseTitleStyle,
+            style = RibbonTitleStyle,
             color = if (current) colors.text else colors.textDim,
             maxLines = 1,
             // Линейка рисуется под текстом, а не отдельным элементом: ширина колонки задана
@@ -209,9 +230,14 @@ private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean) {
             Spacer(Modifier.height(8.dp))
             // Две строки — и прокрутка внутри колонки, а не рост ленты. Прокрутка, а не обрез:
             // роль, выпавшая из ленты насовсем, — это молчаливая обрезка, которой нет нигде.
+            //
+            // Высота приходит замером, а не числом: 36 dp были верны ровно при масштабе 1.0,
+            // а на 1.5 строка занимает около 27, и вторая роль выглядела срезанной пополам.
+            // Что колонка при этом прокручивается, ведущему не видно, и разницы между
+            // «обрезано» и «выглядит обрезанным» для него нет.
             Column(
                 modifier = Modifier
-                    .height(NightRhythm.RIBBON_ROLES_HEIGHT)
+                    .height(rolesHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
                 rows.forEach { item -> RoleLine(item) }
@@ -225,7 +251,7 @@ private fun RoleLine(item: WakeItem) {
     val colors = LocalMafiaColors.current
     Text(
         text = item.label,
-        style = PhaseRoleStyle,
+        style = RibbonRoleStyle,
         fontWeight = if (item.status == WakeStatus.CURRENT) FontWeight.SemiBold else FontWeight.Medium,
         color = when (item.status) {
             WakeStatus.CURRENT -> colors.text

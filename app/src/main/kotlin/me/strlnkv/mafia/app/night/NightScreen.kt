@@ -46,6 +46,7 @@ import me.strlnkv.mafia.app.common.ShieldButton
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.measuredRowsHeight
+import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.pinnedToSlot
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
@@ -127,7 +128,7 @@ fun NightScreen(
         // высота до вычета строки отмены голосования: шкала — свойство экрана, а не ночи,
         // и меняться от того, есть ли что отменять, она не должна.
         val scale = GameTypeScale.forAvailableHeight(maxHeight)
-        val rows = slotRows(measurer, density, scale)
+        val rows = slotRows(measurer, density, scale, maxWidth)
         // Строка «отменить голосование» снимается с экрана **до** расчёта, а не
         // вычитается потом у одной сетки: иначе на низком экране лестница и строка
         // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
@@ -143,7 +144,7 @@ fun NightScreen(
         // масштабировать игровые экраны» действительно чинит экран. Если плитка зажата
         // полом и без масштаба — виноват телефон, а не шрифт, и врать ведущему кнопкой
         // нельзя: он получит прокручиваемую сетку, а не отказ.
-        val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f), scale)
+        val unscaled = slotRows(measurer, Density(density.density, fontScale = 1f), scale, maxWidth)
         val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
         if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
@@ -165,6 +166,7 @@ fun NightScreen(
                 Header(
                     columns = columns,
                     fit = layout.fit,
+                    ribbonRoles = rows.ribbonRoles,
                     copy = copy,
                     answer = checkAnswer(prompt, copy, catalog),
                     undoVoteDay = undoVoteDay,
@@ -209,12 +211,22 @@ private fun slotRows(
     measurer: TextMeasurer,
     density: Density,
     scale: GameTypeScale,
+    width: Dp,
 ): NightRhythm.SlotRows =
     NightRhythm.SlotRows(
         scale = scale,
         cueRow = measuredRowsHeight(measurer, density, scale.cue, rows = 1),
         action = measuredRowsHeight(measurer, density, scale.label, rows = 1),
         question = measuredRowsHeight(measurer, density, scale.question, rows = 1),
+        // Лента меряется тем же замерщиком и в тот же расчёт: её высота была числом 36,
+        // то есть двумя строками по 18 **при масштабе 1.0**. На 1.5 строка занимает около 27,
+        // и вторая роль выглядела срезанной пополам — хотя формально колонка прокручивалась.
+        // `measuredTextHeight`, а не `measuredRowsHeight`: второй меряет **закреплённый** слот
+        // и снимает у стиля добавочные поля шрифта. Строка ленты закреплённой не является —
+        // она рисуется обычным `Text` со своим интерлиньяжем, и мерить её надо так же,
+        // как рисуют, иначе полоса ужмётся на те самые пять dp воздуха, что нарисованы в §7.
+        ribbonHeadRow = measuredTextHeight(measurer, density, RibbonTitleStyle, RIBBON_SAMPLE, width),
+        ribbonRow = measuredTextHeight(measurer, density, RibbonRoleStyle, RIBBON_SAMPLE, width),
     )
 
 /**
@@ -239,6 +251,7 @@ private fun slotRows(
 private fun Header(
     columns: List<PhaseColumn>,
     fit: NightRhythm.NightFit,
+    ribbonRoles: Dp,
     copy: NightCopy,
     answer: CheckAnswer?,
     undoVoteDay: Int?,
@@ -262,6 +275,7 @@ private fun Header(
             PhaseRibbon(
                 columns = columns,
                 headsOnly = fit.ribbonHeadsOnly,
+                rolesHeight = ribbonRoles,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             // Поле 24 — то же, что у всей шапки; свои 12 кнопка добирает сама, и «Скрыть»

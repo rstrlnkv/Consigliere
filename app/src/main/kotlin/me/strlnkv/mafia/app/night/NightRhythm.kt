@@ -47,10 +47,17 @@ object NightRhythm {
 
     val TOP_PAD = 10.dp
 
-    /** Заголовок колонки с линейкой под ним: 14 текста, 7 до линии, 8 после. */
-    private val RIBBON_HEAD = 29.dp
+    /** Строка заголовка колонки — нарисованная. Настоящую высоту снимает замер (см. [SlotRows]). */
+    val RIBBON_HEAD_ROW = 14.dp
 
-    /** Строка роли в колонке. */
+    /** Волосяная линия под заголовком: 7 до неё, 8 после. Числа ритма, а не текста. */
+    private val RIBBON_HEAD_RULE = 7.dp
+    private val RIBBON_HEAD_GAP = 8.dp
+
+    /** Заголовок колонки с линейкой под ним: 14 текста, 7 до линии, 8 после. */
+    val RIBBON_HEAD = RIBBON_HEAD_ROW + RIBBON_HEAD_RULE + RIBBON_HEAD_GAP
+
+    /** Строка роли в колонке — нарисованная. Пол, а не ответ: настоящую даёт замер. */
     val RIBBON_ROW = 18.dp
 
     /**
@@ -67,6 +74,19 @@ object NightRhythm {
      * крёстный), и полный набор добавлял бы 54 dp к и без того не помещающемуся экрану.
      */
     val RIBBON_ROLES = 2
+
+    /**
+     * Две строки **по нарисованным восемнадцати** — пол ленты и ничего больше.
+     *
+     * Числом высота полосы была ровно один раз, и это была ошибка: на системном масштабе 1.5
+     * строка роли занимает около 27 dp, две — около 54, а полоса держала 36. Формально
+     * не обрезка — колонка прокручивается внутри себя, — но **ведущему не видно, что она
+     * прокручивается**, и «Дон» под «Мафией» выглядит срезанным пополам. Разницы между
+     * «обрезано» и «выглядит обрезанным» для него нет.
+     *
+     * Настоящая высота снимается замером ([SlotRows.ribbonRoles]) тем же `TextMeasurer`,
+     * которым лента потом и рисуется.
+     */
     val RIBBON_ROLES_HEIGHT = RIBBON_ROW * RIBBON_ROLES
     val RIBBON = RIBBON_HEAD + RIBBON_ROLES_HEIGHT
 
@@ -181,17 +201,37 @@ object NightRhythm {
         val cueRow: Dp = cueRow(scale),
         val action: Dp = actionSlot(scale),
         val question: Dp = questionSlot(scale),
+        val ribbonHeadRow: Dp = RIBBON_HEAD_ROW,
+        val ribbonRow: Dp = RIBBON_ROW,
     ) {
         /** Слот никогда не меньше нарисованного: ритм задаёт пол, замер — рост. */
         val cueTwoRows: Dp get() = maxOf(cueSlot(scale), cueRow * 2)
         val cueOneRow: Dp get() = maxOf(cueRow(scale), cueRow)
         val actionSlot: Dp get() = maxOf(actionSlot(scale), action)
         val questionSlot: Dp get() = maxOf(questionSlot(scale), question)
+
+        /** Заголовок колонки с линейкой под ним — по замеру строки заголовка. */
+        val ribbonHead: Dp get() = maxOf(RIBBON_HEAD_ROW, ribbonHeadRow) + RIBBON_HEAD_RULE + RIBBON_HEAD_GAP
+
+        /**
+         * **Полоса ролей ровно в две измеренные строки.** Пол — по строке, а не по полосе:
+         * иначе замер 27 дал бы полосу max(36, 54) — верно случайно, — а замер 17 дал бы
+         * max(36, 34) = 36, то есть строку с половиной чужого воздуха.
+         */
+        val ribbonRoles: Dp get() = maxOf(RIBBON_ROW, ribbonRow) * RIBBON_ROLES
+
+        /** Вся лента: заголовок и две строки под ним. */
+        val ribbon: Dp get() = ribbonHead + ribbonRoles
     }
 
     /**
      * **Лента до заголовков: колонки все, имена ролей уходят.** Третья ступень лестницы,
-     * минус [RIBBON_ROLES_HEIGHT] — 36 dp, вдвое больше прежних восемнадцати.
+     * минус полоса ролей — 36 dp при масштабе 1.0, вдвое больше прежних восемнадцати.
+     *
+     * Число тут нарисованное; ступень считается по [SlotRows.ribbonRoles], и на масштабе 1.5
+     * она стоит около 54 dp. Оттого третья ступень и включается **по замеру**: две строки
+     * выросли, места им не хватило — лента переходит к заголовкам. К высоте экрана это
+     * отношения не имеет.
      *
      * Прежняя третья ступень была «лента в одну строку, только текущая фаза», и это
      * **худший из возможных разменов**: лента существует, чтобы ведущий видел форму ночи
@@ -344,11 +384,15 @@ object NightRhythm {
         val one = rows.cueOneRow
         val act = rows.actionSlot
         val ask = rows.questionSlot
+        // Лента идёт за замером на всех ступенях, включая третью: **на неё переходят потому,
+        // что двум измеренным строкам не хватило места**, а не потому, что экран низкий.
+        val full = rows.ribbon
+        val heads = rows.ribbonHead
         return listOf(
-            NightFit(0, GAP_AROUND_GROUP, two, RIBBON, act, ask, showWakeVerb = true, ribbonHeadsOnly = false),
-            NightFit(1, TIGHT_GAP, two, RIBBON, act, ask, showWakeVerb = true, ribbonHeadsOnly = false),
-            NightFit(2, TIGHT_GAP, one, RIBBON, act, ask, showWakeVerb = false, ribbonHeadsOnly = false),
-            NightFit(3, TIGHT_GAP, one, RIBBON_HEADS_ONLY, act, ask, showWakeVerb = false, ribbonHeadsOnly = true),
+            NightFit(0, GAP_AROUND_GROUP, two, full, act, ask, showWakeVerb = true, ribbonHeadsOnly = false),
+            NightFit(1, TIGHT_GAP, two, full, act, ask, showWakeVerb = true, ribbonHeadsOnly = false),
+            NightFit(2, TIGHT_GAP, one, full, act, ask, showWakeVerb = false, ribbonHeadsOnly = false),
+            NightFit(3, TIGHT_GAP, one, heads, act, ask, showWakeVerb = false, ribbonHeadsOnly = true),
         )
     }
 
