@@ -43,8 +43,24 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
 
     override suspend fun roleById(id: RoleId): Role? = dao.byId(id.value)?.let(::decodeOrNull)
 
-    override suspend fun catalog(): RoleCatalog =
-        RoleCatalog.builtIn().withCustom(dao.all().mapNotNull(::decodeOrNull))
+    /**
+     * Спорную роль каталог отбрасывает, а не наследует её отказ.
+     *
+     * `RoleCatalog.withCustom` бросает, когда самодельная роль заняла идентификатор
+     * встроенной, и правильно делает: §8 обещает, что встроенную роль нельзя подменить.
+     * Но отказ этот — про каталог, а не про экран. `save` такую роль сегодня не пустит;
+     * заведёт её будущая сборка, добавив встроенную роль с идентификатором, который
+     * ведущий уже занял своим. Тогда запись, давно лежащая в базе, начала бы ронять
+     * «Новую партию» — единственную дорогу к столу, без обхода.
+     *
+     * Поэтому встроенная роль выигрывает, а спорная просто не играет. Из базы она при этом
+     * **не удаляется**: ведущий увидит её в списке ролей и переименует. Молча потерять
+     * роль ведущего так же неправильно, как уронить экран.
+     */
+    override suspend fun catalog(): RoleCatalog {
+        val builtIn = RoleCatalog.builtIn()
+        return builtIn.withCustom(dao.all().mapNotNull(::decodeOrNull).filterNot { builtIn.contains(it.id) })
+    }
 
     /** Роль, записанную сборкой с незнакомой способностью, лучше не показать, чем не дать начать партию. */
     private fun decodeOrNull(entity: CustomRoleEntity): Role? =

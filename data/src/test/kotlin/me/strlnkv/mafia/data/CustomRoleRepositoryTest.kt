@@ -165,4 +165,48 @@ class CustomRoleRepositoryTest {
 
         assertEquals(17, repo.catalog().all.size, "16 встроенных плюс одна читаемая самодельная")
     }
+
+    /**
+     * `save` роль с идентификатором встроенной не пустит — но встроенная роль с таким
+     * идентификатором может появиться позже, уже поверх записи, давно лежащей в базе.
+     * `RoleCatalog.withCustom` в этом случае бросает намеренно (§8: встроенную роль нельзя
+     * подменить), и каталог, собранный напрямую из него, уронил бы «Новую партию» навсегда —
+     * обхода у ведущего нет. Встроенная роль выигрывает, каталог собирается без спорной.
+     */
+    @Test
+    fun `a role clashing with a built-in id degrades the catalog rather than bricking it`() = runTest {
+        val db = testDatabase()
+        db.customRoles().upsert(
+            CustomRoleEntity(
+                BuiltInRoles.SHERIFF.value,
+                RoleJson.encode(guard.copy(id = BuiltInRoles.SHERIFF, name = "Мой шериф")),
+            )
+        )
+        val repo = RoomCustomRoleRepository(db.customRoles())
+
+        val catalog = repo.catalog()
+
+        assertEquals(16, catalog.all.size, "спорная роль не играет, но и каталога не отменяет")
+        assertEquals("Шериф", catalog.role(BuiltInRoles.SHERIFF).name, "встроенная роль выигрывает")
+    }
+
+    /**
+     * Отброшенная каталогом — не удалённая: запись ведущего цела, он увидит её в списке ролей
+     * и переименует. Молча потерять роль ведущего так же неправильно, как уронить экран.
+     */
+    @Test
+    fun `a clashing role stays in the base, to be renamed`() = runTest {
+        val db = testDatabase()
+        db.customRoles().upsert(
+            CustomRoleEntity(
+                BuiltInRoles.SHERIFF.value,
+                RoleJson.encode(guard.copy(id = BuiltInRoles.SHERIFF, name = "Мой шериф")),
+            )
+        )
+        val repo = RoomCustomRoleRepository(db.customRoles())
+
+        repo.catalog()
+
+        assertEquals(listOf("Мой шериф"), repo.observeAll().first().map { it.name })
+    }
 }
