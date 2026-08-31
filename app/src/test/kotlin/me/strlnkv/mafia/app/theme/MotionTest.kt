@@ -72,35 +72,51 @@ class MotionTest {
     }
 
     /**
-     * Разрешённое на игровых экранах — ровно те три, что не умеют промахиваться. Список
-     * выведен из затухания, а не выписан: пружина, добавленная в схему завтра, попадёт
-     * в него сама, если и только если она критически задемпфирована.
+     * **Пространственные — ровно те три, что перелетают.** Деление выведено из затухания,
+     * а не выписано: пружина, добавленная в схему завтра, попадёт в свою половину сама.
+     *
+     * Перелёт читается как масса, и в этом весь смысл деления: позиция и размер массу имеют,
+     * прозрачность — нет, и перелёт по ней читается миганием.
      */
     @Test
-    fun `игровым экранам разрешено то, что не перелетает`() {
+    fun `пространственные пружины — ровно те, что перелетают`() {
         assertEquals(
-            listOf(MafiaSpring.FAST_EFFECTS, MafiaSpring.DEFAULT_EFFECTS, MafiaSpring.SLOW_EFFECTS),
-            GAME_SCREEN_SPRINGS,
+            listOf(MafiaSpring.FAST_SPATIAL, MafiaSpring.DEFAULT_SPATIAL, MafiaSpring.SLOW_SPATIAL),
+            SPATIAL_SPRINGS,
         )
-        assertTrue(GAME_SCREEN_SPRINGS.none { overshootPercent(it) > 0.0 })
+        assertTrue(SPATIAL_SPRINGS.all { overshootPercent(it) > 0.0 })
+        assertTrue((MafiaSpring.entries - SPATIAL_SPRINGS.toSet()).none { overshootPercent(it) > 0.0 })
     }
 
     // ── Экраны ───────────────────────────────────────────────────────────────────
 
     /**
-     * **Ни один игровой экран не использует пружину с перелётом.** Проверяется исходный
-     * текст, потому что нарушение выглядит одной строкой, которая в диффе читается как
-     * «сделал переход живее»: `DEFAULT_SPATIAL` вместо `DEFAULT_EFFECTS` — это два символа.
+     * **Прозрачность не ездит пространственной пружиной.**
+     *
+     * Правило, стоявшее здесь прежде, запрещало перелёт на игровых экранах: «в темноте
+     * ведущий движение пережидает». Владелец его снял, и снял верно — ведущий не зритель,
+     * а навигатор: движение показывает ему, откуда пришло и куда уйдёт. Осталось деление
+     * самой схемы, и оно **уже, а не строже**: перелёт читается как масса, а у прозрачности
+     * массы нет.
+     *
+     * Проверяется соседство в тексте: `fadeIn`/`fadeOut`/`alpha` рядом с пространственной
+     * пружиной в одной строке — это и есть мигание.
      */
     @Test
-    fun `на игровых экранах нет пружины с перелётом`() {
-        val overshooting = MafiaSpring.entries.filter { it.overshoots }.map { it.name }
-        val offenders = gameScreens.flatMap { file ->
-            val text = file.readText()
-            overshooting.filter { it in text }.map { "${file.name}: $it" }
+    fun `прозрачность не ездит пространственной пружиной`() {
+        val spatial = SPATIAL_SPRINGS.map { it.name }
+        val blinking = sources.flatMap { file ->
+            file.readText().lines()
+                .filter { line -> Regex("fade(In|Out)\\(|\\.alpha\\(").containsMatchIn(line) }
+                .filter { line -> spatial.any { it in line } }
+                .map { "${file.name}: ${it.trim()}" }
         }
 
-        assertEquals(emptyList(), offenders, "перелёт приехал на игровой экран: $offenders")
+        assertEquals(
+            emptyList(),
+            blinking,
+            "прозрачность едет пружиной с перелётом — она мигнёт, а не проявится: $blinking",
+        )
     }
 
     /**

@@ -208,8 +208,11 @@ private fun AnimatedSection(section: Section, delayMillis: Int) {
     }
     AnimatedVisibility(
         visible = visible,
+        // Прозрачность эффектной, подъём пространственной: секция приезжает, а приезд
+        // с массой оседает. Одна пружина на оба ставила секцию как вкопанную — движение
+        // было, а приезда не читалось.
         enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
-            slideInVertically(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) { it / MafiaMotionSteps.DEBRIEF_RISE },
+            slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it / MafiaMotionSteps.DEBRIEF_RISE },
     ) {
         Column(modifier = Modifier.padding(bottom = 20.dp)) {
             Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)

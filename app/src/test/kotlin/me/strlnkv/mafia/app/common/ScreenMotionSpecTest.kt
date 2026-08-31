@@ -37,7 +37,7 @@ class ScreenMotionSpecTest {
     @Test
     fun `переходы вне партии идут пружиной, которую называет спека`() {
         assertTrue(
-            "Shared axis X, `defaultSpatial`" in section,
+            "Shared axis X `defaultSpatial`" in section,
             "§9б перестала называть общую ось X для экранов при свете",
         )
         assertEquals(MafiaSpring.DEFAULT_SPATIAL, ScreenMotion.FORWARD.spring)
@@ -51,11 +51,34 @@ class ScreenMotionSpecTest {
             "§9б перестала называть кроссфейд на входе в партию",
         )
         assertTrue(
-            "плюс кроссфейд, `defaultEffects`" in section,
+            "Сдвиг вверх на 8 dp `defaultSpatial`" in section,
             "§9б перестала называть пружину смены фазы",
         )
         assertEquals(MafiaSpring.DEFAULT_EFFECTS, ScreenMotion.INTO_DARK.spring)
-        assertEquals(MafiaSpring.DEFAULT_EFFECTS, ScreenMotion.PHASE.spring)
+        assertEquals(MafiaSpring.DEFAULT_SPATIAL, ScreenMotion.PHASE.spring)
+    }
+
+    /**
+     * **Лист приезжает пружиной, которую называет спека, — и это та проверка, которой
+     * не было.** §9б говорит про доску прямо: «снизу `defaultSpatial`». Первая редакция
+     * листа взяла `defaultEffects` на всё, и разошлась с документом молча: приёмка была
+     * на глаз, и глаз увидел это только на телефоне владельца.
+     */
+    @Test
+    fun `лист доски приезжает пружиной, которую называет спека`() {
+        assertTrue(
+            "Снизу `defaultSpatial`, подложка `defaultEffects`" in section,
+            "§9б перестала называть пружины листа",
+        )
+        val sheet = AppSourceTree.file(SHEET).readText()
+        assertTrue(
+            "motionSpec<IntOffset>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
+            "лист приезжает не той пружиной, которую называет спека",
+        )
+        assertTrue(
+            "motionSpec<Float>(MafiaSpring.DEFAULT_EFFECTS)" in sheet,
+            "подложка гаснет не той пружиной, которую называет спека",
+        )
     }
 
     /**
@@ -88,27 +111,23 @@ class ScreenMotionSpecTest {
     }
 
     /**
-     * Обещание §9 про тёмную половину: **разрешено ровно то, что не умеет промахиваться мимо
-     * цели.** Здесь оно проверяется не на списке пружин, а на самих переходах — так новый
-     * переход, добавленный тёмной стороне с пространственной пружиной, упадёт сам.
+     * **Единственный переход без движения — вход в темноту, и он единственный эффектный.**
+     *
+     * Проверяется соответствие «есть сдвиг ⟺ пружина с массой», а не список: переход,
+     * добавленный завтра, попадёт под правило сам. Прежнее правило — «в темноте без
+     * перелёта» — снято владельцем: ведущему движение помогает вести, а не мешает.
      */
     @Test
-    fun `ни один переход тёмной половины не перелетает цель`() {
-        val dark = listOf(ScreenMotion.INTO_DARK, ScreenMotion.PHASE)
-        for (motion in dark) {
-            assertTrue(
-                motion.allowedInTheDark,
-                "$motion идёт пружиной ${motion.spring}, а она перелетает цель",
-            )
-        }
+    fun `эффектной пружиной идёт ровно тот переход, который ничего не двигает`() {
         assertEquals(
-            dark.toSet(),
-            ScreenMotion.entries.filter { it.allowedInTheDark }.toSet(),
-            "список переходов, разрешённых в темноте, разошёлся с тем, что выводится из физики",
+            setOf(ScreenMotion.INTO_DARK),
+            ScreenMotion.entries.filterNot { it.spring.overshoots }.toSet(),
+            "эффектная пружина досталась переходу, который двигает экран, — он встанет как вкопанный",
         )
     }
 
     private companion object {
         const val SPEC = "docs/superpowers/specs/2026-08-30-visual-system.md"
+        const val SHEET = "app/src/main/kotlin/me/strlnkv/mafia/app/common/RisingSheet.kt"
     }
 }

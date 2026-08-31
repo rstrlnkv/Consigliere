@@ -10,6 +10,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import androidx.compose.ui.unit.dp
 
 /**
@@ -40,8 +42,15 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
     // `transitionSpec` не композабл, спросить `LocalReduceMotion` оттуда нечем — флаг
     // приходит параметром. §9: при выключенных анимациях всё мгновенно, и переход экрана
     // не исключение: он самое заметное движение в приложении.
-    val spring: FiniteAnimationSpec<Float> = if (reduced) snap() else motion.spring.spec()
-    val fade = fadeIn(animationSpec = spring) togetherWith fadeOut(animationSpec = spring)
+    //
+    // **Прозрачность и сдвиг едут разными пружинами.** Схема делит их не по вкусу: перелёт
+    // читается как масса, а у прозрачности массы нет — по ней он читается миганием. Одна
+    // пружина на оба даёт либо мигающий кроссфейд, либо сдвиг, вставший как вкопанный.
+    val fadeSpring: FiniteAnimationSpec<Float> =
+        if (reduced) snap() else MafiaSpring.DEFAULT_EFFECTS.spec()
+    val moveSpring: FiniteAnimationSpec<IntOffset> =
+        if (reduced) snap() else motion.spring.spec()
+    val fade = fadeIn(animationSpec = fadeSpring) togetherWith fadeOut(animationSpec = fadeSpring)
 
     return when (motion) {
         // Кроссфейд через фон: это момент, когда гасят лампы. Обратно — тем же движением.
@@ -49,15 +58,15 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
 
         ScreenMotion.PHASE -> {
             val lift = with(density) { PHASE_LIFT.roundToPx() }
-            slideInVertically(animationSpec = if (reduced) snap() else motion.spring.spec()) { lift } + fadeIn(animationSpec = spring) togetherWith
-                fadeOut(animationSpec = spring)
+            slideInVertically(animationSpec = moveSpring) { lift } + fadeIn(animationSpec = fadeSpring) togetherWith
+                fadeOut(animationSpec = fadeSpring)
         }
 
         ScreenMotion.FORWARD, ScreenMotion.BACKWARD -> {
             val shift = with(density) { AXIS_SHIFT.roundToPx() }
             val from = if (motion == ScreenMotion.FORWARD) shift else -shift
-            slideInHorizontally(animationSpec = if (reduced) snap() else motion.spring.spec()) { from } + fadeIn(animationSpec = spring) togetherWith
-                fadeOut(animationSpec = spring)
+            slideInHorizontally(animationSpec = moveSpring) { from } + fadeIn(animationSpec = fadeSpring) togetherWith
+                fadeOut(animationSpec = fadeSpring)
         }
     }
 }
