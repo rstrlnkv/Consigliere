@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пульт ведущего — двенадцать правок</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --ground:#0E0D0C; --raised:#161412; --hairline:#2A2724; --outline:#666059;
+  --bone:#E8E2D6; --dim:#9A938A; --inert:#5E5852;
+  --red:#FF7A5C; --black:#3FA9C9; --neutral:#F2D98C; --amber:#D98E2B;
+  --good:#7FB98B;
+  --sans:"Golos Text","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --rail:224px; --col:min(980px,100%);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--ground);color:var(--bone);font-family:var(--sans);
+  font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+.wrap{display:grid;grid-template-columns:var(--rail) 1fr;gap:0;max-width:1500px;margin:0 auto;padding:0 40px 160px;}
+
+/* ── рейка ─────────────────────────────────────────────── */
+.rail{position:sticky;top:0;align-self:start;height:100vh;padding:60px 0 40px;
+  display:flex;flex-direction:column;gap:1px;overflow-y:auto;}
+.rail-head{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--inert);margin:0 0 14px;padding-left:14px;}
+.rail-head.later{margin-top:22px;}
+.cue{display:block;text-decoration:none;color:var(--inert);font-size:12px;font-weight:500;
+  padding:6px 0 6px 14px;border-left:1px solid transparent;transition:color .12s linear,border-color .12s linear;}
+.cue:hover{color:var(--dim);}
+.cue.on{color:var(--bone);border-left-color:var(--bone);}
+.cue .n{font-family:var(--mono);font-size:10px;color:var(--inert);margin-right:8px;}
+.cue.on .n{color:var(--bone);}
+.cue:focus-visible{outline:2px solid var(--bone);outline-offset:2px;}
+
+/* ── шапка ─────────────────────────────────────────────── */
+main{padding:60px 0 0 56px;min-width:0;max-width:var(--col);}
+h1{font-size:clamp(36px,4.6vw,54px);line-height:1.05;font-weight:600;letter-spacing:-.02em;
+  margin:0 0 20px;text-wrap:balance;}
+.standfirst{font-size:19px;line-height:1.6;color:var(--dim);max-width:62ch;margin:0 0 26px;}
+.standfirst b{color:var(--bone);font-weight:600;}
+.meta{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--inert);display:flex;flex-wrap:wrap;gap:22px;padding-top:22px;border-top:1px solid var(--hairline);}
+
+/* ── акты ──────────────────────────────────────────────── */
+.actsec{padding-top:96px;scroll-margin-top:30px;}
+.act-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;}
+.act-num{font-family:var(--mono);font-size:12px;color:var(--inert);letter-spacing:.08em;}
+.act-head h2{font-size:30px;font-weight:600;letter-spacing:-.01em;margin:0;}
+.lede{font-size:17px;line-height:1.65;color:var(--dim);max-width:64ch;margin:14px 0 0;}
+.lede b{color:var(--bone);font-weight:600;}
+.lede code,p code,li code,td code{font-family:var(--mono);font-size:.86em;color:var(--neutral);}
+
+/* ── плиты ─────────────────────────────────────────────── */
+.plates{display:flex;flex-wrap:wrap;gap:40px;padding-top:32px;align-items:flex-start;}
+.item{padding-top:52px;scroll-margin-top:24px;}
+.item-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap;}
+.item-n{font-family:var(--mono);font-size:12px;color:var(--inert);}
+.item-head h3{font-size:21px;font-weight:600;margin:0;letter-spacing:-.01em;}
+.tag{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid currentColor;border-radius:4px;padding:2px 6px;line-height:1.3;}
+.tag.p1{color:var(--red);} .tag.p2{color:var(--amber);} .tag.p3{color:var(--dim);}
+.tag.fork{color:var(--neutral);} .tag.new{color:var(--good);}
+.item .d{font-size:15px;line-height:1.6;color:var(--dim);max-width:64ch;margin:10px 0 0;}
+.item .d b{color:var(--bone);font-weight:600;}
+
+/* пара «сейчас / стало» */
+.ab{display:flex;gap:32px;flex-wrap:wrap;padding-top:22px;align-items:flex-start;}
+.ab .col{flex:0 0 auto;min-width:0;}
+.ablabel{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.ablabel.now{color:var(--inert);} .ablabel.now::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--inert);}
+.ablabel.next{color:var(--good);} .ablabel.next::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);}
+
+/* ── телефон и фрагмент ────────────────────────────────── */
+.phone{width:360px;height:780px;background:var(--ground);outline:1px solid var(--hairline);
+  border-radius:22px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:17px;}
+.phone.sm{height:520px;}
+.phone *{min-width:0;}
+.status{height:26px;flex:0 0 26px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;font-family:var(--mono);font-size:10px;color:var(--inert);letter-spacing:.04em;}
+.body{flex:1;min-height:0;padding:0 24px;display:flex;flex-direction:column;overflow:hidden;}
+.frag{width:360px;background:var(--ground);outline:1px solid var(--hairline);border-radius:16px;
+  padding:18px 20px;display:flex;flex-direction:column;}
+.frag.w{width:460px;}
+
+/* ── детали экранов ────────────────────────────────────── */
+.cue-do{font-size:34px;line-height:38px;font-weight:400;letter-spacing:-.01em;color:var(--dim);}
+.cue-who{font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.01em;}
+.q{font-size:20px;line-height:26px;color:var(--bone);}
+.sub{font-size:18px;line-height:18px;color:var(--dim);}
+.sub b{color:var(--bone);font-weight:600;}
+.sechead{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);}
+.hair{height:1px;background:var(--hairline);flex:0 0 1px;}
+.b{font-family:var(--sans);font-weight:600;border:none;display:flex;align-items:center;
+  justify-content:center;background:var(--bone);color:var(--ground);flex:0 0 auto;}
+.b.o{background:transparent;color:var(--bone);border:1px solid var(--outline);}
+.b.dead{background:transparent;color:var(--inert);border:1px solid var(--hairline);}
+.b-m{height:56px;border-radius:28px;padding:0 24px;font-size:16px;}
+.b-s{height:40px;border-radius:20px;padding:0 18px;font-size:14px;}
+.b-xs{height:32px;border-radius:16px;padding:0 14px;font-size:13px;}
+.grid{display:grid;grid-template-columns:repeat(5,60px);gap:8px;}
+.tile{position:relative;width:60px;height:67px;border-radius:14px;border:1px solid var(--outline);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}
+.tile .sn{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:11px;color:var(--dim);}
+.tile .nm{font-size:13px;font-weight:600;color:var(--bone);}
+.tile.sel{background:var(--bone);border-color:var(--bone);}
+.tile.sel .sn{color:var(--ground);opacity:.5;} .tile.sel .nm{color:var(--ground);}
+.tile.no{border-color:var(--hairline);} .tile.no .sn{color:var(--inert);} .tile.no .nm{color:var(--dim);}
+.ribbon{display:flex;gap:14px;font-size:11px;line-height:14px;}
+.ribbon .c{display:flex;flex-direction:column;gap:2px;}
+.ribbon .h{color:var(--inert);font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;}
+.ribbon .r{color:var(--inert);}
+.ribbon .r.on{color:var(--bone);font-weight:600;}
+.ribbon .r.spent{color:var(--inert);text-decoration:line-through;}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;}
+.row .grow{flex:1;min-width:0;}
+.row .nm{font-size:16px;font-weight:600;}
+.row .sub2{font-size:13px;color:var(--dim);}
+.sign{width:32px;height:32px;border-radius:16px;border:1px solid var(--outline);display:flex;
+  align-items:center;justify-content:center;color:var(--dim);font-size:16px;flex:0 0 32px;}
+.pill{border:1px solid var(--outline);border-radius:16px;padding:5px 12px;font-size:13px;color:var(--dim);}
+.pill.on{background:var(--bone);border-color:var(--bone);color:var(--ground);font-weight:600;}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+
+/* ── выноски ───────────────────────────────────────────── */
+.callout{border-left:2px solid var(--outline);padding:2px 0 2px 20px;margin:26px 0 0;max-width:64ch;}
+.callout .h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--inert);margin-bottom:8px;}
+.callout p{margin:0;font-size:16px;line-height:1.6;color:var(--dim);}
+.callout b{color:var(--bone);font-weight:600;}
+.callout.amber{border-left-color:var(--amber);} .callout.amber .h{color:var(--amber);}
+.callout.good{border-left-color:var(--good);} .callout.good .h{color:var(--good);}
+
+/* ── ведомости ─────────────────────────────────────────── */
+table{border-collapse:collapse;width:100%;margin-top:24px;font-size:14px;}
+th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--inert);font-weight:500;padding:0 12px 10px 0;border-bottom:1px solid var(--hairline);}
+th.r,td.r{text-align:right;}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--hairline);color:var(--dim);vertical-align:top;}
+td.k{color:var(--bone);}
+td .mono{font-size:13px;}
+.pos{color:var(--amber);} .neg{color:var(--good);}
+
+/* полоса света */
+.ledger{margin-top:28px;display:flex;flex-direction:column;gap:2px;}
+.lrow{display:grid;grid-template-columns:250px 1fr 92px;align-items:center;gap:14px;
+  padding:9px 0;border-bottom:1px solid var(--hairline);}
+.lrow .lname{font-size:14px;color:var(--bone);}
+.lbar{position:relative;height:16px;}
+.lbar::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--hairline);}
+.lbar i{position:absolute;top:3px;height:10px;border-radius:2px;display:block;}
+.lval{font-family:var(--mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums;}
+
+/* бюджет касаний */
+.taps{margin-top:26px;}
+.tapbar{display:flex;height:34px;border-radius:6px;overflow:hidden;font-family:var(--mono);font-size:10px;}
+.tapbar span{display:flex;align-items:center;justify-content:center;color:var(--ground);font-weight:600;
+  letter-spacing:.04em;overflow:hidden;white-space:nowrap;}
+.taplabel{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin:0 0 8px;}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12px;color:var(--dim);}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;}
+
+@media (max-width:1180px){
+  .wrap{grid-template-columns:1fr;padding:0 24px 120px;}
+  .rail{display:none;}
+  main{padding:48px 0 0;}
+  .ab{gap:24px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="rail" aria-label="Разделы">
+  <p class="rail-head">Лучше</p>
+  <a class="cue" href="#p1"><span class="n">01</span>Доска в масштабе</a>
+  <a class="cue" href="#p2"><span class="n">02</span>Третье состояние</a>
+  <a class="cue" href="#p3"><span class="n">03</span>Один жест снова</a>
+  <a class="cue" href="#p4"><span class="n">04</span>Роль спрашивает</a>
+  <a class="cue" href="#p5"><span class="n">05</span>Сброс часов</a>
+  <a class="cue" href="#p6"><span class="n">06</span>Видимая дверь</a>
+  <a class="cue" href="#p7"><span class="n">07</span>Молчащий контрол</a>
+  <p class="rail-head later">Эффективнее</p>
+  <a class="cue" href="#budget"><span class="n">—</span>Бюджет вечера</a>
+  <a class="cue" href="#p8"><span class="n">08</span>Развилка голосования</a>
+  <p class="rail-head later">Красивее</p>
+  <a class="cue" href="#light"><span class="n">—</span>Цена в свете</a>
+  <a class="cue" href="#p9"><span class="n">09</span>Итог как стол</a>
+  <a class="cue" href="#p10"><span class="n">10</span>Знак победителя</a>
+  <a class="cue" href="#p11"><span class="n">11</span>Доля полоской</a>
+  <a class="cue" href="#p12"><span class="n">12</span>Потраченное</a>
+  <p class="rail-head later">Итог</p>
+  <a class="cue" href="#vedomost"><span class="n">—</span>Ведомость</a>
+  <a class="cue" href="#nezn"><span class="n">—</span>Чего стенд не знает</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>Двенадцать правок</h1>
+  <p class="standfirst">Семь исправлений, одна развилка и четыре предложения — по следам описи семнадцати
+  экранов и UX-оценки. Правки взвешены двумя линейками сразу: <b>сколько касаний за вечер</b> они
+  стоят ведущему и <b>сколько света</b> излучают в тёмную комнату. Вторая линейка — валюта этого
+  проекта, и она даёт итог, обратный ожиданию: <b>две правки «красивее» из четырёх свет не тратят,
+  а экономят</b> — и настолько, что весь набор выходит темнее нынешнего приложения
+  на 1.1&nbsp;% площади экрана.</p>
+  <div class="meta">
+    <span>Правки · 31.08.2026</span>
+    <span>360 × 780 dp · 1 px = 1 dp</span>
+    <span>Свет — % площади в пересчёте на костяной</span>
+  </div>
+</header>
+
+<!-- ═══ АКТ I ═══════════════════════════════════════════ -->
+<section class="actsec" id="akt1">
+  <div class="act-head"><span class="act-num">Акт I</span><h2>Лучше</h2></div>
+  <p class="lede">Семь мест, где приложение делает не то, что обещало. Все семь найдены сверкой
+  экранов с кодом, все проверены по строкам. Порядок — по цене вечера, а не по тяжести: правка,
+  которую ведущий встречает восемь раз за партию, стоит дороже той, что видна однажды.</p>
+
+  <!-- 01 ───────────────────────────────────────────────── -->
+  <div class="item" id="p1">
+    <div class="item-head"><span class="item-n">01</span><h3>Доска встаёт в тот же масштаб, что мастер</h3><span class="tag p1">P1 · 8 раз за вечер</span></div>
+    <p class="d"><code>GameScreenScale(NIGHT_MASTER)</code> открывается на <code>MafiaApp.kt:653</code>
+    и закрывается на <b>684</b>. <code>RisingSheet</code> с доской стоит на <b>845</b> — снаружи.
+    Ведущий включил «Не масштабировать игровые экраны», потому что при системном шрифте 1.5 мастер
+    не помещался. Мастер послушался. Доска — нет, и поднимается <b>поверх видимого мастера</b>
+    в полтора раза крупнее: ряд из трёх пилюль просит 385 dp при 272 доступных и ломается в два этажа.
+    Это единственное место, где настройка, включённая ведущим, на части экрана не работает —
+    и видно это одновременно, а не по памяти.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · шрифт системы 1.5</div>
+        <div class="phone">
+          <div class="status"><span>01:14</span><span>Мафия</span></div>
+          <div class="body" style="padding-top:14px">
+            <div class="ribbon" style="opacity:.5">
+              <div class="c"><span class="h">Блок</span><span class="r">Путана</span></div>
+              <div class="c"><span class="h">Чёрные</span><span class="r on">Мафия</span></div>
+              <div class="c"><span class="h">Проверки</span><span class="r">Шериф</span></div>
+              <div class="c"><span class="h">Защита</span><span class="r">Доктор</span></div>
+            </div>
+            <div style="height:20px"></div>
+            <div style="opacity:.5"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
+          </div>
+          <!-- лист -->
+          <div style="flex:0 0 570px;background:var(--raised);border-radius:22px 22px 0 0;
+                      border-top:1px solid var(--hairline);padding:16px 24px 24px;display:flex;flex-direction:column">
+            <div style="width:32px;height:3px;border-radius:2px;background:var(--hairline);align-self:center;margin-bottom:16px"></div>
+            <div style="font-size:30px;font-weight:600;line-height:34px">Ночь 2</div>
+            <div style="height:16px"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <span class="pill on" style="font-size:19px;padding:8px 18px">Ночь</span>
+              <span class="pill" style="font-size:19px;padding:8px 18px">Голоса</span>
+              <span class="pill" style="font-size:19px;padding:8px 18px">Все места</span>
+            </div>
+            <div style="height:20px"></div>
+            <div style="font-size:25px;line-height:31px;color:var(--bone)">Блокировки</div>
+            <div style="font-size:23px;line-height:30px;color:var(--dim)">Путана блокирует Олега</div>
+            <div style="height:12px"></div>
+            <div style="font-size:25px;line-height:31px;color:var(--bone)">Проверки</div>
+            <div style="font-size:23px;line-height:30px;color:var(--dim)">Шериф проверяет Глеба&nbsp;— Мафии нет</div>
+            <div style="flex:1"></div>
+            <div class="b b-m" style="height:74px;border-radius:37px;font-size:23px">Закончить ночь</div>
+          </div>
+        </div>
+        <div class="callout amber" style="margin-top:16px;max-width:360px">
+          <div class="h">что видно</div>
+          <p>Три пилюли в два этажа, «Закончить ночь» ростом 74 вместо 56, и весь этот текст —
+          рядом с мастером, набранным нормально. Разница читается в одном взгляде.</p>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="ablabel next">стало · та же настройка</div>
+        <div class="phone">
+          <div class="status"><span>01:14</span><span>Мафия</span></div>
+          <div class="body" style="padding-top:14px">
+            <div class="ribbon" style="opacity:.5">
+              <div class="c"><span class="h">Блок</span><span class="r">Путана</span></div>
+              <div class="c"><span class="h">Чёрные</span><span class="r on">Мафия</span></div>
+              <div class="c"><span class="h">Проверки</span><span class="r">Шериф</span></div>
+              <div class="c"><span class="h">Защита</span><span class="r">Доктор</span></div>
+            </div>
+            <div style="height:20px"></div>
+            <div style="opacity:.5"><div class="cue-do">Просыпается</div><div class="cue-who">Мафия</div></div>
+          </div>
+          <div style="flex:0 0 570px;background:var(--raised);border-radius:22px 22px 0 0;
+                      border-top:1px solid var(--hairline);padding:16px 24px 24px;display:flex;flex-direction:column">
+            <div style="width:32px;height:3px;border-radius:2px;background:var(--hairline);align-self:center;margin-bottom:16px"></div>
+            <div class="q" style="font-size:20px;font-weight:600">Ночь 2</div>
+            <div style="height:14px"></div>
+            <div style="display:flex;gap:8px">
+              <span class="pill on">Ночь</span><span class="pill">Голоса</span><span class="pill">Все места</span>
+            </div>
+            <div style="height:18px"></div>
+            <div style="font-size:17px;color:var(--bone)">Блокировки</div>
+            <div style="font-size:15px;color:var(--dim);margin-top:2px">Путана блокирует Олега</div>
+            <div style="height:14px"></div>
+            <div style="font-size:17px;color:var(--bone)">Проверки</div>
+            <div style="font-size:15px;color:var(--dim);margin-top:2px">Шериф проверяет Глеба&nbsp;— Мафии нет</div>
+            <div style="height:14px"></div>
+            <div style="font-size:17px;color:var(--bone)">Защита ночью</div>
+            <div style="font-size:15px;color:var(--dim);margin-top:2px">Доктор защищает Аню</div>
+            <div style="height:14px"></div>
+            <div style="font-size:17px;color:var(--bone)">Выстрелы</div>
+            <div style="font-size:15px;color:var(--dim);margin-top:2px">Мафия стреляет в Лену</div>
+            <div style="flex:1"></div>
+            <div class="b b-m" style="width:100%">Закончить ночь</div>
+          </div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">починка</div>
+          <p>Обернуть доску своим <code>GameScreenScale(NIGHT_BOARD)</code> — ровно так, как это
+          уже делают листы голосования (<code>VOTER_PICKER</code>, <code>CITY_SKIP</code>).
+          Дерево не трогается. <b>В тот же масштаб просятся разбор ночи, итог партии и лист фолов</b>
+          — они тоже игровые и тоже снаружи.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 ───────────────────────────────────────────────── -->
+  <div class="item" id="p2">
+    <div class="item-head"><span class="item-n">02</span><h3>Главный экран получает третье состояние</h3><span class="tag p1">P1 · каждый запуск</span></div>
+    <p class="d">Состояния загрузки нет вовсе. Пока <code>resumable</code> не прочитан, рисуется
+    раскладка «продолжать нечего»: <b>«Новая партия» во всю ширину, залитая</b>. Приходит чтение —
+    строка становится двумя клетками, кнопка ужимается вдвое и теряет заливку. Под большим пальцем,
+    у единственного залитого элемента экрана, тем позже, чем медленнее диск.</p>
+    <p class="d" style="color:var(--inert);font-size:13px">Рамки ниже — <b style="color:var(--dim)">нижние две
+    строки сетки</b>, не экран целиком: «Игроки клуба» и «Роли» стоят выше и в скачке не участвуют.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · первый кадр</div>
+        <div class="phone sm">
+          <div class="status"><span>21:40</span><span>Мафия</span></div>
+          <div class="body" style="padding-top:34px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:34px;font-weight:600">Мафия</div>
+              <div class="sign" style="width:44px;height:44px;border-radius:22px;flex:0 0 44px">≋</div>
+            </div>
+            <div style="flex:1"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Архив партий</div></div>
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Статистика</div></div>
+            </div>
+            <div style="height:8px"></div>
+            <div style="height:78px;background:var(--bone);border-radius:16px;padding:12px;grid-column:1/3">
+              <div style="font-size:14px;color:var(--ground);font-weight:600;margin-top:22px">Новая партия</div></div>
+            <div style="flex:1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel now">сейчас · когда ответил диск</div>
+        <div class="phone sm">
+          <div class="status"><span>21:40</span><span>Мафия</span></div>
+          <div class="body" style="padding-top:34px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:34px;font-weight:600">Мафия</div>
+              <div class="sign" style="width:44px;height:44px;border-radius:22px;flex:0 0 44px">≋</div>
+            </div>
+            <div style="flex:1"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Архив партий</div></div>
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Статистика</div></div>
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Новая партия</div></div>
+              <div style="height:78px;background:var(--bone);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--ground);font-weight:600;margin-top:8px">Продолжить партию</div></div>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+        </div>
+        <div class="callout amber" style="margin-top:16px;max-width:360px">
+          <div class="h">что происходит</div>
+          <p>Кнопка, на которую ведущий уже целится, <b>меняет ширину, место и заливку</b> —
+          и уезжает из-под пальца в соседнюю клетку.</p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало · оба кадра одинаковы</div>
+        <div class="phone sm">
+          <div class="status"><span>21:40</span><span>Мафия</span></div>
+          <div class="body" style="padding-top:34px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:34px;font-weight:600">Мафия</div>
+              <div class="sign" style="width:44px;height:44px;border-radius:22px;flex:0 0 44px">≋</div>
+            </div>
+            <div style="flex:1"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Архив партий</div></div>
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Статистика</div></div>
+              <div style="height:78px;border:1px solid var(--outline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--dim);margin-top:22px">Новая партия</div></div>
+              <div style="height:78px;border:1px dashed var(--hairline);border-radius:16px;padding:12px">
+                <div style="font-size:14px;color:var(--inert);margin-top:22px">&nbsp;</div></div>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">починка</div>
+          <p>Держать раскладку двух клеток, а место «Продолжить» оставлять <b>пустым слотом</b>,
+          пока не пришёл ответ. Приём в приложении уже есть: <code>AboutScreen</code> так держит
+          место под число ролей, пока читается каталог (<code>AboutFacts.kt:44</code>).
+          Заливка при этом не переезжает — она достаётся «Новой партии» только тогда, когда
+          известно, что продолжать нечего.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 ───────────────────────────────────────────────── -->
+  <div class="item" id="p3">
+    <div class="item-head"><span class="item-n">03</span><h3>Долгое нажатие снова значит одно</h3><span class="tag p2">P2 · каждый день партии</span></div>
+    <p class="d"><code>SeatGrid.kt:388</code> отдаёт долгое нажатие показу роли только тогда, когда
+    экран не занял его под своё. Занимает ровно один экран — голосование, под лист фолов
+    (<code>VoteScreen.kt:413</code>). Значит ночью жест показывает роль, а <b>днём на том же месте
+    той же плитки даёт фол</b>. Визуальная §9а звала это «один договор о приватности на всё
+    приложение, выучивается один раз». День — единственная фаза, когда ведущий смотрит на живых
+    и вспоминает, кто есть кто; договор нарушен ровно там, где нужнее.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас</div>
+        <div class="frag w">
+          <div style="display:flex;gap:26px;align-items:flex-start">
+            <div style="flex:1">
+              <div class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:10px">ночь · держу палец</div>
+              <div class="tile" style="width:96px;height:107px;border-radius:16px">
+                <div class="sn">7</div><div class="nm">Глеб</div>
+                <div style="position:absolute;top:5px;left:6px;background:var(--raised);border:1px solid var(--outline);
+                            border-radius:6px;padding:1px 5px;font-size:11px;color:var(--bone)">Мафия</div>
+              </div>
+              <div style="font-size:13px;color:var(--dim);margin-top:10px">роль показана</div>
+            </div>
+            <div style="width:1px;align-self:stretch;background:var(--hairline)"></div>
+            <div style="flex:1">
+              <div class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:10px">день · держу палец</div>
+              <div class="tile" style="width:96px;height:107px;border-radius:16px">
+                <div class="sn">7</div><div class="nm">Глеб</div>
+              </div>
+              <div style="font-size:13px;color:var(--amber);margin-top:10px">открылся лист фолов</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag w">
+          <div class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:12px">жест один на все фазы, фол — знаком</div>
+          <div style="display:flex;gap:26px;align-items:flex-start">
+            <div>
+              <div class="tile" style="width:96px;height:107px;border-radius:16px">
+                <div class="sn">7</div><div class="nm">Глеб</div>
+                <div style="position:absolute;top:5px;left:6px;background:var(--raised);border:1px solid var(--outline);
+                            border-radius:6px;padding:1px 5px;font-size:11px;color:var(--bone)">Мафия</div>
+              </div>
+              <div style="font-size:13px;color:var(--dim);margin-top:10px">и днём тоже</div>
+            </div>
+            <div style="flex:1">
+              <div class="row" style="min-height:44px;border-bottom:1px solid var(--hairline)">
+                <div class="grow"><div class="nm" style="font-size:15px">7 · Глеб</div>
+                  <div class="sub2">фолов 2 из 4</div></div>
+                <div class="sign" style="width:28px;height:28px;flex:0 0 28px;font-size:14px;color:var(--amber);border-color:var(--amber)">!</div>
+              </div>
+              <div style="font-size:13px;color:var(--dim);margin-top:10px">фол — знаком в строке листа мест,
+              там же, где он уже считается</div>
+            </div>
+          </div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:460px">
+          <div class="h">три выхода, выбор за владельцем</div>
+          <p>Увести фолы на знак в строке — нарисовано слева. Либо оставить как есть <b>и сказать
+          словами</b>, что днём роли не показываются. Либо развести по длительности удержания —
+          названо для полноты и плохо: две команды на одном жесте, различимые секундой, ведущий
+          в темноте не отмерит.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 ───────────────────────────────────────────────── -->
+  <div class="item" id="p4">
+    <div class="item-head"><span class="item-n">04</span><h3>Своя роль спрашивает перед удалением</h3><span class="tag p2">P2 · необратимо</span></div>
+    <p class="d">Знак «−» уходит прямо в <code>roleEditorViewModel.delete(role)</code>
+    (<code>MafiaApp.kt:450</code>). Диалога нет. Соседи за то же действие спрашивают: клуб строит
+    предупреждение по числу партий и роду, архив пишет «Отменить это нельзя». Роль, на которую
+    ведущий потратил пять минут в редакторе — фракция, порядок пробуждения, две способности,
+    особенность, — исчезает от одного касания знака 48 dp.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас</div>
+        <div class="frag">
+          <div class="row" style="border-bottom:1px solid var(--hairline)">
+            <div style="width:22px;height:22px;flex:0 0 22px;display:flex;align-items:center;justify-content:center">
+              <svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 1.5 18.5 10 10 18.5 1.5 10Z" fill="none" stroke="#3FA9C9" stroke-width="1.5"/></svg></div>
+            <div class="grow"><div class="nm">Ликвидатор</div>
+              <div class="sub2">чёрные · выстрел · не блокируется</div></div>
+            <div class="sign">−</div>
+          </div>
+          <div style="font-size:13px;color:var(--amber);margin-top:12px">одно касание — и роли нет</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag">
+          <div class="sechead" style="font-size:11px">Удалить роль</div>
+          <div style="height:10px"></div>
+          <div style="font-size:17px;line-height:1.5;color:var(--bone)">«Ликвидатор» стоит в составе
+          сегодняшнего стола. Убери её оттуда, иначе стол не соберётся.</div>
+          <div style="height:10px"></div>
+          <div style="font-size:15px;line-height:1.5;color:var(--dim)">Роль исчезнет из библиотеки.
+          Сыгранные партии её сохранят. Отменить это нельзя.</div>
+          <div style="height:18px"></div>
+          <div style="display:flex;gap:10px;justify-content:flex-end">
+            <div class="b b-s o">Отмена</div><div class="b b-s">Удалить</div>
+          </div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">что говорит текст</div>
+          <p>Тот же <code>AlertDialog</code>, что в клубе, но <b>текст называет, что именно теряется</b>:
+          стоит ли роль в текущем составе стола — это приложение знает и молчит об этом.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 05 ───────────────────────────────────────────────── -->
+  <div class="item" id="p5">
+    <div class="item-head"><span class="item-n">05</span><h3>Часы речи сбрасываются</h3><span class="tag p2">P2 · каждая речь</span></div>
+    <p class="d">KDoc <code>SpeechTimer.kt:47</code> обещает: «Одно касание — пуск и остановка,
+    <b>долгое — сброс к полной минуте</b>». В коде на 77 стоит <code>.clickable(</code>,
+    и <code>combinedClickable</code> не импортирован вовсе. Фактически сбросить можно, только
+    досидев до нуля. <b>Прервать речь на середине и начать её заново нельзя</b> — а это ровно тот
+    случай, ради которого сброс и задумывался: игрок сбился, стол попросил начать сначала.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас</div>
+        <div class="frag">
+          <div style="display:flex;align-items:center;gap:16px">
+            <div class="mono" style="font-size:30px;color:var(--bone)">0:23</div>
+            <div style="font-size:14px;color:var(--dim)">тап — пауза и пуск</div>
+          </div>
+          <div style="height:14px"></div>
+          <div style="font-size:13px;color:var(--amber)">вернуть минуту можно только досидев до 0:00</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag">
+          <div style="display:flex;align-items:center;gap:16px">
+            <div class="mono" style="font-size:30px;color:var(--bone)">1:00</div>
+            <div style="font-size:14px;color:var(--dim)">тап — пауза и пуск<br>долгое — снова минута</div>
+          </div>
+          <div style="height:14px"></div>
+          <div style="font-size:13px;color:var(--dim)">одна строка: <code>combinedClickable</code>
+          вместо <code>clickable</code>, отдача 25&nbsp;мс на сброс</div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">или</div>
+          <p>Убрать обещание из KDoc. Но первое дешевле и возвращает то, что уже описано
+          как поведение приложения.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 06 ───────────────────────────────────────────────── -->
+  <div class="item" id="p6">
+    <div class="item-head"><span class="item-n">06</span><h3>С раздачи видно дверь</h3><span class="tag p2">P2 · раз за партию</span></div>
+    <p class="d"><code>DealScreen</code> — единственный экран приложения <b>без параметра
+    <code>onBack</code> вообще</b>: ни <code>BottomRow</code>, ни <code>BackArrow</code>, ни кнопки.
+    При этом <code>inGame</code> здесь ещё <code>false</code>, и системное «назад» исправно
+    возвращает на состав стола. Дверь есть и не нарисована. Ведущий, заметивший на раздаче ошибку
+    в составе, видит экран без выхода — а два соседа по ряду, рассадка и состав стола,
+    оба несут стрелку в нижнем ряду.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас</div>
+        <div class="frag">
+          <div class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:12px">нижний ряд раздачи</div>
+          <div style="display:flex;gap:10px">
+            <div class="b b-m" style="flex:1">Передал</div>
+          </div>
+          <div style="font-size:13px;color:var(--amber);margin-top:12px">выхода не видно</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag">
+          <div class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:12px">тот же <code>BottomRow</code>, что у двух соседей</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="b b-m o" style="width:56px;padding:0;border-radius:28px">←</div>
+            <div class="b b-m" style="flex:1">Передал</div>
+          </div>
+          <div style="font-size:13px;color:var(--dim);margin-top:12px">стрелка ведёт на состав стола —
+          туда же, куда уже ведёт системное «назад»</div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">либо честно закрыть</div>
+          <p>Если возврат с раздачи нежелателен — роли уже показаны части стола, — то запретить
+          и системное «назад» тоже, и <b>сказать словами почему</b>. Сейчас выбрано худшее из трёх:
+          дверь работает, но её не видно.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 07 ───────────────────────────────────────────────── -->
+  <div class="item" id="p7">
+    <div class="item-head"><span class="item-n">07</span><h3>Молчащий контрол объясняется</h3><span class="tag p3">P3 · раз за большой стол</span></div>
+    <p class="d"><code>SeatingScreen.kt:137</code>: если стол не несёт ни одна форма, ряд
+    «Список»&nbsp;/&nbsp;«Стол» не рисуется вовсе, вид принудительно списком. В коде это оговорено:
+    «спрятанный контрол молчит, но мёртвый обещал бы». Рассуждение верное, вывод половинчатый:
+    молчащий контрол не обещает, но и <b>не объясняет</b>. Ведущий, добавивший семнадцатое место,
+    видит, как со стола пропала схема, и причины нет нигде.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · 17 мест</div>
+        <div class="frag">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="font-size:22px;font-weight:600">Рассадка</div>
+            <div style="font-size:14px;color:var(--dim)">занято 14 из 17</div>
+          </div>
+          <div style="height:18px"></div>
+          <div class="hair"></div>
+          <div style="height:18px"></div>
+          <div class="row" style="min-height:44px"><div class="grow"><span style="font-size:15px;color:var(--dim)">Мест</span></div>
+            <div style="display:flex;gap:8px;align-items:center"><div class="sign">−</div>
+              <span class="mono" style="font-size:17px">17</span><div class="sign">+</div></div></div>
+          <div style="font-size:13px;color:var(--amber);margin-top:6px">переключатель вида исчез без слова</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="font-size:22px;font-weight:600">Рассадка</div>
+            <div style="font-size:14px;color:var(--dim)">занято 14 из 17</div>
+          </div>
+          <div style="height:18px"></div>
+          <div class="hair"></div>
+          <div style="height:18px"></div>
+          <div class="row" style="min-height:44px"><div class="grow"><span style="font-size:15px;color:var(--dim)">Мест</span></div>
+            <div style="display:flex;gap:8px;align-items:center"><div class="sign">−</div>
+              <span class="mono" style="font-size:17px">17</span><div class="sign">+</div></div></div>
+          <div style="font-size:13px;color:var(--dim);border-left:2px solid var(--outline);padding-left:12px;margin-top:8px">
+            Схема стола есть до шестнадцати мест. Дальше — только список.</div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">одна строка</div>
+          <p><code>ReasonLine</code> под счётчиком мест — компонент уже есть и уже применён
+          на восьми экранах. <b>Стоит 0.19&nbsp;% света</b> — дороже, чем кажется, но снимает вопрос, который иначе
+          задают приложению вслух.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ АКТ II ══════════════════════════════════════════ -->
+<section class="actsec" id="akt2">
+  <div class="act-head"><span class="act-num">Акт II</span><h2>Эффективнее</h2></div>
+  <p class="lede">Список экранов — плохая линейка: он даёт равный вес шагу ночи, который видят
+  двадцать раз, и составу стола, который видят один. Поэтому всё выше взвешено <b>бюджетом
+  касаний за вечер</b>. Стол на десять, партия до паритета на четвёртой ночи, ведущий не ошибается
+  ни разу.</p>
+
+  <div id="budget" style="padding-top:34px;scroll-margin-top:24px">
+    <div class="taps">
+      <div class="taplabel"><span>Как есть · 112 касаний</span><span>100 %</span></div>
+      <div class="tapbar" style="width:100%">
+        <span style="width:6.25%;background:var(--inert)">7</span>
+        <span style="width:17.86%;background:var(--outline)">20</span>
+        <span style="width:39.29%;background:var(--dim)">44</span>
+        <span style="width:3.57%;background:var(--hairline);color:var(--dim)">4</span>
+        <span style="width:32.14%;background:var(--amber)">36</span>
+        <span style="width:0.89%;background:var(--inert)"></span>
+      </div>
+      <div style="height:18px"></div>
+      <div class="taplabel"><span>С развилкой 08 · 88 касаний</span><span>79 %</span></div>
+      <div class="tapbar" style="width:78.57%">
+        <span style="width:7.95%;background:var(--inert)">7</span>
+        <span style="width:22.73%;background:var(--outline)">20</span>
+        <span style="width:50%;background:var(--dim)">44</span>
+        <span style="width:4.55%;background:var(--hairline);color:var(--dim)">4</span>
+        <span style="width:13.64%;background:var(--amber)">12</span>
+        <span style="width:1.14%;background:var(--inert)"></span>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--inert)"></i>подготовка и архив · 8</span>
+        <span><i style="background:var(--outline)"></i>раздача ролей · 20</span>
+        <span><i style="background:var(--dim)"></i>ночи ×4 · 44</span>
+        <span><i style="background:var(--hairline)"></i>разборы ×4 · 4</span>
+        <span><i style="background:var(--amber)"></i>голосования ×3 · 36</span>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:30px">
+      <div class="h">что читается с полосы</div>
+      <p><b>Семьдесят один процент вечера — ночь и голосование.</b> Одно сэкономленное касание
+      в шаге ночи стоит двадцати за вечер; одно на экране состава стола — одного. И второе:
+      голосование — единственное место, где цена <b>растёт со столом</b>. Ночь стоит по числу ролей,
+      раздача по числу игроков однажды, а голосование — по числу голосующих каждый круг.
+      На шестнадцати вечер становится не 112 касаний, а около 150, и почти весь прирост там.</p>
+    </div>
+  </div>
+
+  <!-- 08 ───────────────────────────────────────────────── -->
+  <div class="item" id="p8">
+    <div class="item-head"><span class="item-n">08</span><h3>Голосование: поимённо или счётом</h3><span class="tag fork">Развилка · решение владельца</span></div>
+    <p class="d">Круг стоит двенадцать касаний при восьми голосующих и трёх кандидатах. Шесть
+    из двенадцати — <b>вход в лист и выход из него</b>, а не запись голосов. Соблазн «сцепить листы»
+    ничего не даёт: кандидата всё равно надо назвать, а называют его тапом по плитке, который лист
+    и открывает. <b>Цена неснижаема, пока приложение записывает, кто именно голосовал.</b>
+    Значит вопрос не к интерфейсу, а к продукту.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">как есть · 12 касаний за круг</div>
+        <div class="frag w">
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="mono" style="font-size:11px;color:var(--amber);width:26px">×3</span>
+              <span style="font-size:14px;color:var(--dim)">тап по плитке кандидата — открылся лист</span></div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="mono" style="font-size:11px;color:var(--bone);width:26px">×8</span>
+              <span style="font-size:14px;color:var(--bone)">отметки поднятых рук</span></div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="mono" style="font-size:11px;color:var(--amber);width:26px">×3</span>
+              <span style="font-size:14px;color:var(--dim)">«Готово&nbsp;·&nbsp;N» — лист закрылся</span></div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="mono" style="font-size:11px;color:var(--dim);width:26px">×1</span>
+              <span style="font-size:14px;color:var(--dim)">«Подвести круг»</span></div>
+          </div>
+          <div style="height:16px"></div>
+          <div class="hair"></div>
+          <div style="height:14px"></div>
+          <div style="font-size:13px;color:var(--dim)"><b style="color:var(--amber)">Шесть касаний из двенадцати</b>
+          — это открыть лист и закрыть его. Полезной работы в них нет.</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">режим «только счёт» · 4 касания</div>
+        <div class="frag w">
+          <div style="display:flex;gap:8px;margin-bottom:14px">
+            <div class="tile" style="width:78px;height:86px"><div class="sn">3</div>
+              <span class="mono" style="font-size:24px;color:var(--bone)">4</span>
+              <div class="nm" style="font-size:12px">Настя</div></div>
+            <div class="tile" style="width:78px;height:86px"><div class="sn">7</div>
+              <span class="mono" style="font-size:24px;color:var(--bone)">3</span>
+              <div class="nm" style="font-size:12px">Глеб</div></div>
+            <div class="tile no" style="width:78px;height:86px"><div class="sn">9</div>
+              <span class="mono" style="font-size:24px;color:var(--inert)">—</span>
+              <div class="nm" style="font-size:12px">Ира</div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="mono" style="font-size:11px;color:var(--bone);width:26px">×3</span>
+              <span style="font-size:14px;color:var(--bone)">тап по плитке добавляет руку</span></div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="mono" style="font-size:11px;color:var(--dim);width:26px">×1</span>
+              <span style="font-size:14px;color:var(--dim)">«Подвести круг»</span></div>
+          </div>
+          <div style="height:16px"></div>
+          <div class="hair"></div>
+          <div style="height:14px"></div>
+          <div style="font-size:13px;color:var(--dim)">Листов нет вовсе. Счёт стоит на месте номера —
+          <b>плитка уже так устроена</b> (<code>SeatGrid</code>, режим голосования).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <div class="h">что теряется — и это главное в развилке</div>
+      <p>Поимённая запись читается ровно в двух местах: сегмент «Голоса» на доске и карточка партии
+      в архиве. <b>Статистика её не использует вовсе.</b> То есть треть вечера покупает данные,
+      которые нигде не считаются. Это может быть правильной покупкой — клубный ведущий, разбирающий
+      партию потом, за неё и платит. Но покупка должна быть осознанной, а не унаследованной:
+      <b>переключатель в «Умолчаниях стола», рядом с «Раздаёт приложение»</b>, и вечер садится
+      со 112 касаний до 88.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ АКТ III ═════════════════════════════════════════ -->
+<section class="actsec" id="akt3">
+  <div class="act-head"><span class="act-num">Акт III</span><h2>Разнообразнее и красивее</h2></div>
+  <p class="lede">Приложение однообразно намеренно: один язык — волосяные линии, плитки, воздух, —
+  ни хрома, ни фактур. Это верно, и просить «больше разного» здесь значило бы просить больше света.
+  <b>Разнообразие должно быть заработано смыслом:</b> форма меняется там, где меняется, кто и зачем
+  смотрит на экран. Таких мест нашлось одно крупное и три мелких.</p>
+
+  <div id="light" style="padding-top:40px;scroll-margin-top:24px">
+    <div class="sechead">Линейка: цена в свете</div>
+    <p class="lede" style="margin-top:12px">Спека §2 меряет световой бюджет «в процентах площади
+    экрана в пересчёте на костяной». Здесь взята та же формула — площадь × яркость ÷ яркость
+    костяного, — и для текста добавлено покрытие краской: буквы не заливают кегль. Покрытие замерено
+    отрисовкой (сумма альфы на канве): <span class="mono">0.35</span> на 34&nbsp;sp полужирного
+    и <span class="mono">0.27</span> на 13&nbsp;sp обычного.</p>
+
+    <div class="callout good">
+      <div class="h">линейка проверена, а не назначена</div>
+      <p>Модель воспроизводит три числа, которые спека посчитала сама: выбранная плитка
+      72&nbsp;×&nbsp;80 даёт <b>2.05&nbsp;%</b> при заявленных «~2&nbsp;%»; приподнятая поверхность
+      против фона — <b>0.00715 против 0.00408</b>, слово в слово; отношение <b>1.752</b> при
+      заявленном «на 75&nbsp;% ярче». Собранный по этой формуле мастер ночи на соло-шаге выходит
+      <b>7.75&nbsp;%</b> — спека говорит 8.0&nbsp;%. Расхождение 3&nbsp;% на числе, которое
+      считалось независимо и другим человеком.</p>
+    </div>
+
+    <div class="ledger">
+      <div class="lrow" style="border-bottom:1px solid var(--outline)">
+        <span class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert)">Правка</span>
+        <span class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);text-align:center">темнее ← 0 → светлее · шкала ±1.4 %</span>
+        <span class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);text-align:right">Δ света</span>
+      </div>
+      <div class="lrow"><span class="lname">09 · Итог партии — стол</span>
+        <span class="lbar"><i style="right:50%;width:45.9%;background:var(--good)"></i></span>
+        <span class="lval neg">−1.284 %</span></div>
+      <div class="lrow"><span class="lname">11 · Статистика — полоска</span>
+        <span class="lbar"><i style="right:50%;width:3.2%;background:var(--good)"></i></span>
+        <span class="lval neg">−0.090 %</span></div>
+      <div class="lrow"><span class="lname">12 · Потраченное зачёркнуто</span>
+        <span class="lbar"><i style="left:50%;width:1px;background:var(--amber)"></i></span>
+        <span class="lval pos">+0.002 %</span></div>
+      <div class="lrow"><span class="lname">10 · Знак фракции у победителя</span>
+        <span class="lbar"><i style="left:50%;width:3.4%;background:var(--amber)"></i></span>
+        <span class="lval pos">+0.096 %</span></div>
+      <div class="lrow"><span class="lname">07 · Строка причины на рассадке</span>
+        <span class="lbar"><i style="left:50%;width:6.7%;background:var(--amber)"></i></span>
+        <span class="lval pos">+0.188 %</span></div>
+      <div class="lrow" style="border-bottom:none;border-top:1px solid var(--outline);margin-top:4px">
+        <span class="lname" style="font-weight:600">Все пять вместе</span>
+        <span class="lbar"><i style="right:50%;width:38.9%;background:var(--good)"></i></span>
+        <span class="lval neg" style="font-weight:600">−1.088 %</span></div>
+    </div>
+
+    <div class="callout" style="margin-top:26px">
+      <div class="h">итог линейки</div>
+      <p><b>Весь набор светит меньше, чем то, что он заменяет.</b> Так вышло не из ловкости:
+      картинка часто дешевле подписи. Полоска доли побед стоит меньше числа «58&nbsp;%», а стол —
+      <b>на четверть меньше того же списка</b>, потому что тридцать слов роли, имени и судьбы это
+      куда больше краски, чем десять колец и десять слов. В комнате со свечами это не эстетический довод,
+      а инженерный.</p>
+    </div>
+  </div>
+
+  <!-- 09 ───────────────────────────────────────────────── -->
+  <div class="item" id="p9">
+    <div class="item-head"><span class="item-n">09</span><h3>Итог партии — стол, а не список</h3><span class="tag new">−1.28 % света</span></div>
+    <p class="d">Это единственное крупное место, где смысл меняется, а форма — нет.
+    <b>Итог партии — единственный экран приложения, который смотрят все, а не ведущий.</b>
+    Партия кончилась, ведущий говорит «открываю роли» и поворачивает телефон к столу. И показывает
+    прокручиваемый список из десяти строк, набранный для одного читателя с расстояния вытянутой руки.</p>
+    <p class="d">Стол ведущий уже рассадил — форму выбрал сам, номера расставил сам, схема лежит
+    в <code>TableSchema</code> и рисуется на рассадке. Тот же рисунок с раскрытыми ролями читается
+    <b>одним взглядом и с любой стороны стола</b>: каждый ищет своё место, а не свою строку.</p>
+    <p class="d"><b>Имени на столе нет, и это не экономия, а правило.</b> За столом каждый знает свой
+    номер — имя ему нужно не здесь. Оно возвращается в карточке партии в архиве, где читатель один
+    и ищет человека, а не место. Фракцию несёт <b>сам кружок</b>: обводка красится ею, и отдельный
+    знак рядом становится лишним — один элемент вместо двух, и вся фракционная картина стола
+    читается по кольцу.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · список для одного</div>
+        <div class="phone">
+          <div class="status"><span>23:20</span><span>Партия окончена</span></div>
+          <div class="body" style="padding-top:22px">
+            <div class="mono" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert)">Партия окончена</div>
+            <div style="height:10px"></div>
+            <div style="font-size:44px;line-height:46px;font-weight:600;color:var(--black)">Победили чёрные</div>
+            <div style="height:22px"></div>
+            <div class="sechead">Все роли</div>
+            <div style="height:12px"></div>
+            <div style="flex:1;overflow:hidden">
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">1</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#FF7A5C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Шериф</span>
+                <span style="font-size:13px;color:var(--dim)">Аня</span>
+                <span style="font-size:13px;color:var(--dim);width:96px;text-align:right">жива</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">2</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#FF7A5C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Мирный</span>
+                <span style="font-size:13px;color:var(--dim)">Кирилл</span>
+                <span style="font-size:13px;color:var(--inert);width:96px;text-align:right">убит в ночь 2</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">3</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.2 10.8 6 6 10.8 1.2 6Z" fill="none" stroke="#3FA9C9" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Мафия</span>
+                <span style="font-size:13px;color:var(--dim)">Даша</span>
+                <span style="font-size:13px;color:var(--inert);width:96px;text-align:right">изгнана в день 3</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">4</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#FF7A5C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Мирный</span>
+                <span style="font-size:13px;color:var(--dim)">Олег</span>
+                <span style="font-size:13px;color:var(--dim);width:96px;text-align:right">жив</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">5</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#FF7A5C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Мирная</span>
+                <span style="font-size:13px;color:var(--dim)">Настя</span>
+                <span style="font-size:13px;color:var(--inert);width:96px;text-align:right">изгнана в день 1</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">6</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#FF7A5C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Доктор</span>
+                <span style="font-size:13px;color:var(--dim)">Лена</span>
+                <span style="font-size:13px;color:var(--inert);width:96px;text-align:right">убита в ночь 3</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">7</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.2 10.8 6 6 10.8 1.2 6Z" fill="none" stroke="#3FA9C9" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Мафия</span>
+                <span style="font-size:13px;color:var(--dim)">Глеб</span>
+                <span style="font-size:13px;color:var(--dim);width:96px;text-align:right">жив</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">8</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#FF7A5C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Мирный</span>
+                <span style="font-size:13px;color:var(--dim)">Марк</span>
+                <span style="font-size:13px;color:var(--inert);width:96px;text-align:right">убит в ночь 1</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">9</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.6 10.3 9H1.7Z" fill="none" stroke="#F2D98C" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Путана</span>
+                <span style="font-size:13px;color:var(--dim)">Ира</span>
+                <span style="font-size:13px;color:var(--dim);width:96px;text-align:right">жива</span></div>
+              <div style="display:flex;align-items:center;gap:9px;height:44px;border-bottom:1px solid var(--hairline)">
+                <span class="mono" style="font-size:15px;color:var(--dim);width:20px;text-align:right">10</span>
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.2 10.8 6 6 10.8 1.2 6Z" fill="none" stroke="#3FA9C9" stroke-width="1.3"/></svg>
+                <span style="flex:1;font-size:17px;font-weight:600">Дон</span>
+                <span style="font-size:13px;color:var(--dim)">Пётр</span>
+                <span style="font-size:13px;color:var(--dim);width:96px;text-align:right">жив</span></div>
+            </div>
+            <div style="height:14px"></div>
+            <div class="b b-m" style="width:100%">В архив</div>
+            <div style="height:10px"></div>
+            <div class="b b-m o" style="width:100%">Ещё партия</div>
+            <div style="height:20px"></div>
+          </div>
+        </div>
+        <div class="callout amber" style="margin-top:16px;max-width:360px">
+          <div class="h">почему это не годится столу</div>
+          <p>Роль набрана 17&nbsp;sp, имя 13, судьба 13 — читается с 30&nbsp;см. Десять строк
+          в порядке номеров, но <b>стол сидит не в столбик</b>: чтобы найти себя, каждый считает
+          строки сверху. И список прокручивается — значит показать его целиком нельзя.</p>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="ablabel next">стало · стол для всех</div>
+        <div class="phone">
+          <div class="status"><span>23:20</span><span>Партия окончена</span></div>
+          <div class="body" style="padding-top:22px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <svg width="30" height="30" viewBox="0 0 12 12"><path d="M6 .6 11.4 6 6 11.4.6 6Z" fill="none" stroke="#3FA9C9" stroke-width="1"/></svg>
+              <div style="font-size:44px;line-height:46px;font-weight:600;color:var(--black)">Чёрные</div>
+            </div>
+            <div style="font-size:15px;color:var(--dim);margin-top:6px">ночь 4 · паритет</div>
+            <div style="height:16px"></div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center">
+              <svg viewBox="0 0 360 470" style="width:100%;height:auto;max-height:100%"><rect x="88" y="100" width="184" height="286" rx="26" fill="none" stroke="#2A2724" stroke-width="1"/><text x="180" y="247" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="11" font-weight="500" letter-spacing="1.8" fill="#5E5852">ЖИВЫХ 5 ИЗ 10</text><g><circle cx="180" cy="34" r="22" fill="none" stroke="#FF7A5C" stroke-width="1.4" opacity="1"/><text x="180" y="41" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#E8E2D6">1</text><text x="180" y="74" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#E8E2D6">Шериф</text></g><g><circle cx="316" cy="116" r="22" fill="none" stroke="#FF7A5C" stroke-width="1.4" opacity=".35"/><text x="316" y="123" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#5E5852">2</text><text x="316" y="156" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#5E5852">Мирный</text></g><g><circle cx="316" cy="192" r="22" fill="none" stroke="#3FA9C9" stroke-width="1.4" opacity=".35"/><text x="316" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#5E5852">3</text><text x="316" y="232" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#5E5852">Мафия</text></g><g><circle cx="316" cy="268" r="22" fill="none" stroke="#FF7A5C" stroke-width="1.4" opacity="1"/><text x="316" y="275" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#E8E2D6">4</text><text x="316" y="308" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#E8E2D6">Мирный</text></g><g><circle cx="316" cy="344" r="22" fill="none" stroke="#FF7A5C" stroke-width="1.4" opacity=".35"/><text x="316" y="351" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#5E5852">5</text><text x="316" y="384" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#5E5852">Мирная</text></g><g><circle cx="180" cy="420" r="22" fill="none" stroke="#FF7A5C" stroke-width="1.4" opacity=".35"/><text x="180" y="427" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#5E5852">6</text><text x="180" y="460" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#5E5852">Доктор</text></g><g><circle cx="44" cy="344" r="22" fill="none" stroke="#3FA9C9" stroke-width="1.4" opacity="1"/><text x="44" y="351" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#E8E2D6">7</text><text x="44" y="384" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#E8E2D6">Мафия</text></g><g><circle cx="44" cy="268" r="22" fill="none" stroke="#FF7A5C" stroke-width="1.4" opacity=".35"/><text x="44" y="275" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#5E5852">8</text><text x="44" y="308" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#5E5852">Мирный</text></g><g><circle cx="44" cy="192" r="22" fill="none" stroke="#F2D98C" stroke-width="1.4" opacity="1"/><text x="44" y="199" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#E8E2D6">9</text><text x="44" y="232" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#E8E2D6">Путана</text></g><g><circle cx="44" cy="116" r="22" fill="none" stroke="#3FA9C9" stroke-width="1.4" opacity="1"/><text x="44" y="123" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#E8E2D6">10</text><text x="44" y="156" text-anchor="middle" font-family="Golos Text, sans-serif" font-size="12" font-weight="600" fill="#E8E2D6">Дон</text></g></svg>
+            </div>
+            <div style="height:16px"></div>
+            <div class="b b-m" style="width:100%">В архив</div>
+            <div style="height:10px"></div>
+            <div class="b b-m o" style="width:100%">Ещё партия</div>
+            <div style="height:20px"></div>
+          </div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px">
+          <div class="h">что даёт стол</div>
+          <p>Каждый ищет <b>своё место</b>, а не свою строку. Выбывшие приглушены
+          до <code>textInert</code>, а их кольца — до 35&nbsp;% фракционного цвета: кто был кем,
+          видно и у мёртвых, но живые читаются первыми. Схема та, которую ведущий
+          выбрал на рассадке, — <b>рисунок уже написан</b> (<code>TableSchema</code>,
+          <code>SeatingScreen</code>). Прокрутки нет: стол помещается целиком, а значит его можно
+          показать.</p>
+        </div>
+        <div class="callout" style="margin-top:14px;max-width:360px">
+          <div class="h">чего это не отменяет</div>
+          <p>Список остаётся нужен на столе 17+, где схемы нет вовсе (правка 07), и в карточке
+          партии в архиве — там читатель снова один. <b>Правило: стол там, где смотрят все;
+          список там, где смотрит ведущий.</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10 ───────────────────────────────────────────────── -->
+  <div class="item" id="p10">
+    <div class="item-head"><span class="item-n">10</span><h3>У победителя есть знак</h3><span class="tag new">+0.10 % света</span></div>
+    <p class="d">Заголовок итога набран обычным <code>Text</code> — при том что в приложении есть
+    <code>FactionHeadline</code>, и на составе стола он ставит знак рядом со словом. Макет рисовал
+    ромб 35&nbsp;dp; код от него отказался без причины. Знак стоит <b>612&nbsp;dp² и 0.10&nbsp;% света</b>
+    — это дешевле одного слова 17&nbsp;sp, и он <b>работает через стол</b>, где слово уже не читается.</p>
+    <div class="ab">
+      <div class="col"><div class="ablabel now">сейчас</div>
+        <div class="frag"><div style="font-size:44px;line-height:46px;font-weight:600;color:var(--black)">Победили чёрные</div></div></div>
+      <div class="col"><div class="ablabel next">стало</div>
+        <div class="frag"><div style="display:flex;align-items:center;gap:12px">
+          <svg width="30" height="30" viewBox="0 0 12 12"><path d="M6 .6 11.4 6 6 11.4.6 6Z" fill="none" stroke="#3FA9C9" stroke-width="1"/></svg>
+          <div style="font-size:44px;line-height:46px;font-weight:600;color:var(--black)">Чёрные</div></div>
+          <div style="font-size:15px;color:var(--dim);margin-top:6px">ночь 4 · паритет</div></div>
+        <div class="callout good" style="margin-top:16px;max-width:360px"><div class="h">заодно</div>
+          <p>Со знаком слово «Победили» становится лишним: знак и цвет уже сказали, кто.
+          <b>Освобождается строка</b> — и туда встаёт причина конца партии, которую сейчас
+          показывает только архив.</p></div></div>
+    </div>
+  </div>
+
+  <!-- 11 ───────────────────────────────────────────────── -->
+  <div class="item" id="p11">
+    <div class="item-head"><span class="item-n">11</span><h3>Доля побед — полоской</h3><span class="tag new">−0.09 % света</span></div>
+    <p class="d">Статистика — таблица чисел, и читается она построчно: чтобы сравнить двоих,
+    надо прочесть два числа и вычесть. Полоска сравнивается <b>без чтения</b>, поперёк столбца,
+    четырнадцатью строками сразу. И это редкий случай, когда картинка <b>дешевле подписи</b>:
+    четырнадцать полосок дают 423&nbsp;dp², четырнадцать чисел «58&nbsp;%» — 676.</p>
+    <div class="ab">
+      <div class="col"><div class="ablabel now">сейчас</div>
+        <div class="frag">
+          <div style="display:flex;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--inert);padding-bottom:8px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1">игрок</span><span style="width:52px;text-align:right">партий</span><span style="width:52px;text-align:right">побед</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Аня</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">24</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">17</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">71 %</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Кирилл</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">22</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">9</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">41 %</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Даша</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">19</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">13</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">68 %</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Олег</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">18</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">6</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">33 %</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Настя</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">16</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">11</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">69 %</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Лена</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">14</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">8</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">57 %</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Глеб</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">12</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">7</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">58 %</span></div>
+        </div>
+      </div>
+      <div class="col"><div class="ablabel next">стало</div>
+        <div class="frag">
+          <div style="display:flex;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--inert);padding-bottom:8px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1">игрок</span><span style="width:52px;text-align:right">партий</span><span style="width:52px;text-align:right">побед</span><span style="width:52px;text-align:right">доля</span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Аня</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">24</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">17</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:71%;background:var(--dim)"></span></span></span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Кирилл</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">22</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">9</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:41%;background:var(--dim)"></span></span></span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Даша</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">19</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">13</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:68%;background:var(--dim)"></span></span></span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Олег</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">18</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">6</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:33%;background:var(--dim)"></span></span></span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Настя</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">16</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">11</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:69%;background:var(--dim)"></span></span></span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Лена</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">14</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">8</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:57%;background:var(--dim)"></span></span></span></div>
+          <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid var(--hairline)">
+            <span style="flex:1;font-size:15px">Глеб</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">12</span>
+            <span class="mono" style="width:52px;text-align:right;font-size:13px;color:var(--dim)">7</span>
+            <span style="width:52px;display:flex;justify-content:flex-end"><span style="width:40px;height:3px;background:var(--hairline);position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:58%;background:var(--dim)"></span></span></span></div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:360px"><div class="h">чего полоска не отменяет</div>
+          <p>Числа «партий» и «побед» остаются: по ним считают, а не сравнивают. Уходит только
+          <b>третье число, которое выводится из первых двух</b> — а выводимое число и есть первый
+          кандидат на картинку. Точное значение возвращается в карточке игрока, где читатель один
+          и никуда не спешит.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12 ───────────────────────────────────────────────── -->
+  <div class="item" id="p12">
+    <div class="item-head"><span class="item-n">12</span><h3>Потраченное видно в ленте</h3><span class="tag new">+0.002 % света</span></div>
+    <p class="d">Направление называло ленту фаз <b>подписью проекта</b>: «узкая колонка имён ролей,
+    текущая горит, будущие тише, потраченные <code>ONCE_PER_GAME</code> остаются зачёркнутыми
+    до конца партии». Первые две трети живут. Зачёркивания нет — ни в коде, ни на плите 07,
+    хотя её собственная подпись его обещает. <b>Это самое дешёвое улучшение во всём документе:</b>
+    линия в 37&nbsp;dp², пять тысячных процента света — и ведущий перестаёт спрашивать себя,
+    стрелял ли уже стрелок.</p>
+    <div class="ab">
+      <div class="col"><div class="ablabel now">сейчас · ночь 3</div>
+        <div class="frag"><div class="ribbon">
+          <div class="c"><span class="h">Блок</span><span class="r">Путана</span></div>
+          <div class="c"><span class="h">Чёрные</span><span class="r">Мафия</span></div>
+          <div class="c"><span class="h">Проверки</span><span class="r">Шериф</span><span class="r">Дон</span></div>
+          <div class="c"><span class="h">Защита</span><span class="r">Доктор</span></div>
+          <div class="c"><span class="h">Стрелок</span><span class="r on">Стрелок</span></div></div>
+          <div style="font-size:13px;color:var(--amber);margin-top:14px">стрелок уже стрелял в ночь&nbsp;1 — по ленте не видно</div></div></div>
+      <div class="col"><div class="ablabel next">стало</div>
+        <div class="frag"><div class="ribbon">
+          <div class="c"><span class="h">Блок</span><span class="r">Путана</span></div>
+          <div class="c"><span class="h">Чёрные</span><span class="r on">Мафия</span></div>
+          <div class="c"><span class="h">Проверки</span><span class="r">Шериф</span><span class="r">Дон</span></div>
+          <div class="c"><span class="h">Защита</span><span class="r">Доктор</span></div>
+          <div class="c"><span class="h">Стрелок</span><span class="r spent">Стрелок</span></div></div>
+          <div style="font-size:13px;color:var(--dim);margin-top:14px">зачёркнутое не будят —
+          и лента впервые несёт <b>историю партии</b>, а не только её порядок</div></div>
+        <div class="callout good" style="margin-top:16px;max-width:360px"><div class="h">данные уже есть</div>
+          <p><code>PlayerState.usedAbilities</code> — движок это знает с первой версии.
+          Лента читает <code>Role.wakeOrder</code> и не читает потраченное.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ВЕДОМОСТЬ ═══════════════════════════════════════ -->
+<section class="actsec" id="vedomost">
+  <div class="act-head"><span class="act-num">Итог</span><h2>Ведомость</h2></div>
+  <p class="lede">Двенадцать позиций: семь исправлений, одна развилка, четыре предложения.
+  Цена вечера — во сколько касаний обходится ведущему; свет — дельта к тому, что правка заменяет.</p>
+
+  <table>
+    <thead><tr>
+      <th style="width:26px">№</th><th>Правка</th><th style="width:118px">Вид</th>
+      <th class="r" style="width:104px">Цена вечера</th><th class="r" style="width:82px">Свет</th>
+      <th style="width:168px">Где</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="mono">01</td><td class="k">Доска встаёт в тот же масштаб, что мастер</td>
+        <td><span class="tag p1">P1</span></td><td class="r">8 показов</td><td class="r">—</td>
+        <td><code>MafiaApp.kt:845</code></td></tr>
+      <tr><td class="mono">02</td><td class="k">Главный экран получает третье состояние</td>
+        <td><span class="tag p1">P1</span></td><td class="r">каждый запуск</td><td class="r">—</td>
+        <td><code>MainScreen.kt</code></td></tr>
+      <tr><td class="mono">03</td><td class="k">Долгое нажатие снова значит одно</td>
+        <td><span class="tag p2">P2</span></td><td class="r">каждый день</td><td class="r">—</td>
+        <td><code>SeatGrid.kt:388</code></td></tr>
+      <tr><td class="mono">04</td><td class="k">Своя роль спрашивает перед удалением</td>
+        <td><span class="tag p2">P2</span></td><td class="r">+1, необратимо</td><td class="r">—</td>
+        <td><code>MafiaApp.kt:450</code></td></tr>
+      <tr><td class="mono">05</td><td class="k">Часы речи сбрасываются</td>
+        <td><span class="tag p2">P2</span></td><td class="r">каждая речь</td><td class="r">—</td>
+        <td><code>SpeechTimer.kt:77</code></td></tr>
+      <tr><td class="mono">06</td><td class="k">С раздачи видно дверь</td>
+        <td><span class="tag p2">P2</span></td><td class="r">раз за партию</td><td class="r">—</td>
+        <td><code>DealScreen.kt</code></td></tr>
+      <tr><td class="mono">07</td><td class="k">Молчащий контрол объясняется</td>
+        <td><span class="tag p3">P3</span></td><td class="r">раз за стол 17+</td><td class="r pos">+0.188 %</td>
+        <td><code>SeatingScreen.kt:137</code></td></tr>
+      <tr><td class="mono">08</td><td class="k">Голосование: поимённо или счётом</td>
+        <td><span class="tag fork">Развилка</span></td><td class="r neg">−24 касания</td><td class="r">—</td>
+        <td><code>VoteScreen.kt</code></td></tr>
+      <tr><td class="mono">09</td><td class="k">Итог партии — стол, а не список</td>
+        <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r neg">−1.284 %</td>
+        <td><code>GameOverScreen.kt</code></td></tr>
+      <tr><td class="mono">10</td><td class="k">У победителя есть знак</td>
+        <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r pos">+0.096 %</td>
+        <td><code>FactionHeadline</code></td></tr>
+      <tr><td class="mono">11</td><td class="k">Доля побед — полоской</td>
+        <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r neg">−0.090 %</td>
+        <td><code>StatsScreen.kt</code></td></tr>
+      <tr><td class="mono">12</td><td class="k">Потраченное видно в ленте</td>
+        <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r pos">+0.002 %</td>
+        <td><code>PhaseRibbon.kt</code></td></tr>
+      <tr style="border-top:1px solid var(--outline)">
+        <td></td><td class="k" style="font-weight:600">Всё вместе</td><td></td>
+        <td class="r neg" style="font-weight:600">112 → 88</td>
+        <td class="r neg" style="font-weight:600">−1.088 %</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout good">
+    <div class="h">что показала вторая линейка</div>
+    <p>Правки «красивее» задумывались как трата и оказались <b>экономией</b>. Причина не в удаче:
+    в тёмной комнате <b>подпись дороже картинки</b>, потому что буквы — это много мелкой краски
+    на большой площади, а знак — мало краски на маленькой. Там, где число выводится из соседних
+    чисел, а слово — из знака рядом, замена слова знаком делает экран и понятнее, и темнее сразу.
+    Это не общее правило дизайна; это правило <b>этой</b> комнаты, и оно работает только потому,
+    что свет здесь мерят.</p>
+  </div>
+</section>
+
+<!-- ═══ ЧЕГО СТЕНД НЕ ЗНАЕТ ═════════════════════════════ -->
+<section class="actsec" id="nezn">
+  <div class="act-head"><span class="act-num">Оговорки</span><h2>Чего этот стенд не знает</h2></div>
+  <p class="lede">Числа здесь посчитаны, а не оценены, — но у счёта есть границы, и молчать
+  о них значило бы выдать оценку за замер.</p>
+
+  <ol style="max-width:64ch;color:var(--dim);font-size:16px;line-height:1.65;padding-left:22px">
+    <li style="margin-bottom:14px"><b>Покрытие краской замерено не на той гарнитуре.</b>
+      Golos Text в систему не ставили — замер шёл на подстановочном гротеске. Между гуманистическими
+      гротесками покрытие расходится примерно на пятую часть. <b>На сравнение правок между собой
+      это не влияет</b> (все считаны одной меркой), на абсолютные проценты — влияет.</li>
+    <li style="margin-bottom:14px"><b>Всё нарисовано на 360&nbsp;×&nbsp;780.</b> Ни одна правка
+      не прогнана по компактной шкале и по лестницам уступок. Стол на итоге (09) рисован формой
+      «с торцами» на десяти местах; <b>помещаются ли роль и имя под фишкой на шестнадцати —
+      не замерено</b>, и это первое, что надо проверить перед работой.</li>
+    <li style="margin-bottom:14px"><b>Свет считается по плоской картинке.</b> Реальная светимость
+      зависит от OLED, системной яркости и настройки «Яркость в партии» — все три множат бюджет
+      на общий коэффициент. Сравнение правок это сохраняет, абсолютные проценты — нет.</li>
+    <li style="margin-bottom:14px"><b>Бюджет касаний — идеальный вечер.</b> Ведущий не ошибается,
+      не отменяет сведение, не переигрывает день, никто не получает фол. Настоящий вечер длиннее,
+      и <b>доля ночи и голосования в нём выше</b>, а не ниже: отменяют и переигрывают именно там.</li>
+    <li><b>Стенд не спрашивал ведущих.</b> Всё выше выведено из кода, спек и арифметики. Развилка 08
+      особенно: сколько клубных ведущих читает поимённые голоса потом — <b>неизвестно, и это
+      единственный способ решить её правильно</b>.</li>
+  </ol>
+
+  <div class="callout" style="margin-top:30px">
+    <div class="h">источники</div>
+    <p>Опись экранов и каталог расхождений — <code>docs/superpowers/specs/2026-08-31-screens.md</code>.
+    UX-оценка — <code>2026-08-31-ux-review.md</code>. Световой бюджет и его метод — визуальная
+    система, §2. Формулы плитки и лестниц — §7а, стенд <code>sizes.html</code>.</p>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('.rail .cue'));
+  var targets=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(!e.isIntersecting) return;
+      var i=targets.indexOf(e.target);
+      if(i<0) return;
+      links.forEach(function(a){a.classList.remove('on');});
+      links[i].classList.add('on');
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  targets.forEach(function(t){if(t) io.observe(t);});
+})();
+</script>
+</body>
+</html>
