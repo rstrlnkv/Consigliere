@@ -80,6 +80,16 @@ object ListRow {
      * применяется сразу, и выход из вида ничего не отменяет.
      */
     fun modeLabel(editing: Boolean): String = if (editing) "Готово" else "Править"
+
+    /**
+     * Показывает ли переключатель вида рисунок вместо слова.
+     *
+     * В покое — карандаш: слово «Править» в шапке спорит ростом с заголовком списка
+     * и на 360 dp отнимает у него треть строки. В правке — слово «Готово»: войти
+     * в режим можно наугад и без потерь, а **выйти надо найти наверняка**, и слово
+     * находится быстрее силуэта.
+     */
+    fun modeShowsGlyph(editing: Boolean): Boolean = !editing
 }
 
 /**
@@ -125,6 +135,14 @@ fun RowSignButton(
 /**
  * Переключатель вида списка в шапке — «Править» / «Готово».
  *
+ * **В покое это карандаш, в правке — слово.** Разведены они по тому, чем отличается вход
+ * от выхода: войти в правку можно наугад и без потерь, а выйти надо найти наверняка.
+ * Слово «Править» при этом спорило ростом с заголовком списка и на 360 dp отнимало
+ * у него треть строки; карандаш стоит в круге 32 — том же, что несут настройки на главном.
+ *
+ * Ширина слота в обоих видах одна ([ListRow.SLOT]), поэтому шапка не дёргается
+ * при переключении — то же правило, что у знака в строке.
+ *
  * **Кнопкой лесенки он не стал намеренно.** Макеты 02 и 13 рисуют его обычным текстом цвета
  * кости: без контура и без заливки. Пилюля на этом месте спорила бы ростом с заголовком
  * списка и читалась бы как действие **над списком**, а он переключает вид — не делает
@@ -136,14 +154,27 @@ fun RowSignButton(
  */
 @Composable
 fun ListModeButton(editing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
-        text = ListRow.modeLabel(editing),
-        style = MafiaType.body,
-        color = LocalMafiaColors.current.text,
+    val label = ListRow.modeLabel(editing)
+    val colors = LocalMafiaColors.current
+    Box(
         modifier = modifier
-            .clickable(onClick = onClick, role = Role.Button)
-            .heightIn(min = ListRow.SLOT)
-            .wrapContentHeight(Alignment.CenterVertically)
-            .padding(horizontal = 12.dp),
-    )
+            .size(ListRow.SLOT)
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = label)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (ListRow.modeShowsGlyph(editing)) {
+            Box(
+                modifier = Modifier
+                    .size(ListRow.SIGN)
+                    .clip(CircleShape)
+                    .border(1.dp, colors.border, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                ControlGlyph(mark = ControlMark.EDIT, color = colors.textDim, size = MENU_GLYPH_MIN)
+            }
+        } else {
+            Text(text = label, style = MafiaType.body, color = colors.text)
+        }
+    }
 }
