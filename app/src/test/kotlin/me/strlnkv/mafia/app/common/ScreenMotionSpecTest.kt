@@ -76,7 +76,7 @@ class ScreenMotionSpecTest {
         )
         val sheet = AppSourceTree.file(SHEET).readText()
         assertTrue(
-            "motionSpec<Float>(MafiaSpring.SLOW_SETTLE)" in sheet,
+            "motionSpec(MafiaSpring.SLOW_SETTLE, visibilityThreshold = SUBPIXEL)" in sheet,
             "лист приезжает не той пружиной, которую называет спека",
         )
         assertTrue(

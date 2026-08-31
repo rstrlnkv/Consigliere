@@ -92,7 +92,7 @@ class RisingSheetTest {
             "пружины листа изменились: $used",
         )
         assertTrue(
-            "motionSpec<Float>(MafiaSpring.SLOW_SETTLE)" in sheet,
+            "motionSpec(MafiaSpring.SLOW_SETTLE, visibilityThreshold = SUBPIXEL)" in sheet,
             "лист поехал другой пружиной: на поверхности такого размера отдача читается " +
                 "не массой, а незакрытой дверью, а всё быстрое — срезом",
         )
@@ -166,9 +166,16 @@ class RisingSheetTest {
     @Test
     fun `конец движения не снапится`() {
         assertTrue(
-            "visibilityThreshold = SUBPIXEL" in sheet,
+            "motionSpec(MafiaSpring.SLOW_SETTLE, visibilityThreshold = SUBPIXEL)" in sheet,
             "порог видимости снова по умолчанию — сотая доли пути, то есть процент высоты " +
                 "листа, и в конце вернётся прыжок",
+        )
+        // **Порог обязан стоять у пружины.** Первая правка поставила его конструктору
+        // `Animatable`, и замер показал ту же сотую: спецификация несёт свой порог, и при
+        // `animateTo` выигрывает он. Не сработало молча — ни ошибки, ни предупреждения.
+        assertTrue(
+            "Animatable(1f, visibilityThreshold" !in sheet,
+            "порог снова у `Animatable` — там он не действует, и прыжок вернётся",
         )
         assertTrue(
             "private const val SUBPIXEL = 1f / 4000f" in sheet,

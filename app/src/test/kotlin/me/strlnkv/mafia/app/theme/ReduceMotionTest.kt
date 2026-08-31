@@ -45,7 +45,10 @@ class ReduceMotionTest {
     fun `пружину зовут только через ворота, которые знают про reduceMotion`() {
         // Ищется форма вызова, а не имя перечисления: пружину зовут и через переменную
         // (`motion.spring.spec()`), и такой вызов обошёл бы проверку по слову `MafiaSpring`.
-        val callers = sources.filter { ".spec()" in codeOf(it) }.map { it.name }.toSet()
+        //
+        // Скобки не обязательно пусты: у `spec` появился порог видимости, и дверь передаёт
+        // его дальше. Проверяется само обращение к пружине, а не то, с чем к ней обратились.
+        val callers = sources.filter { Regex("\\.spec\\(").containsMatchIn(codeOf(it)) }.map { it.name }.toSet()
 
         assertEquals(
             setOf("ReduceMotion.kt", "ScreenTransitions.kt"),

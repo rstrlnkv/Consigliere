@@ -78,5 +78,5 @@ private fun readReduceMotion(resolver: ContentResolver): Boolean =
  * Так же устроен запрет на сырые кнопки Material: не «не зовите», а «зовите вот это».
  */
 @Composable
-fun <T> motionSpec(spring: MafiaSpring): FiniteAnimationSpec<T> =
-    if (LocalReduceMotion.current) snap() else spring.spec()
+fun <T> motionSpec(spring: MafiaSpring, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+    if (LocalReduceMotion.current) snap() else spring.spec(visibilityThreshold)

@@ -38,7 +38,7 @@ class MotionTest {
             MafiaSpring.FAST_EFFECTS to 138,
             MafiaSpring.DEFAULT_EFFECTS to 212,
             MafiaSpring.SLOW_EFFECTS to 300,
-            MafiaSpring.SLOW_SETTLE to 597,
+            MafiaSpring.SLOW_SETTLE to 378,
         )
 
         assertEquals(MafiaSpring.entries.size, settled.size, "пружин стало больше, чем посчитано")
