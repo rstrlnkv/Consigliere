@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.common
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,12 +20,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -34,10 +39,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Лесенка кнопок M3 Expressive, §4: высота, паддинг, кегль и пара радиусов «покой → нажато».
@@ -295,6 +300,23 @@ fun MafiaOutlinedButton(
 fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
 
+    // **Кнопка приходит на экран, а не оказывается на нём.**
+    //
+    // Она единственная плавает поверх списка, то есть единственная не принадлежит потоку
+    // строк, — и появлялась вместе с ними, в тот же кадр. Читалось это как часть фона:
+    // взгляд, идущий по списку сверху вниз, её просто не встречал.
+    //
+    // Растёт из ничего, а не въезжает: у плавающей кнопки нет стороны, откуда ей приезжать,
+    // — она лежит над экраном, а не сбоку от него. `FAST_SPATIAL` с её отдачей тут и нужна:
+    // это единственное место, где отдача читается массой, а не дрожью.
+    var landed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { landed = true }
+    val scale by animateFloatAsState(
+        targetValue = if (landed) 1f else 0f,
+        animationSpec = motionSpec(MafiaSpring.FAST_SPATIAL),
+        label = "fab",
+    )
+
     FloatingActionButton(
         onClick = onClick,
         shape = RoundedCornerShape(MafiaFabSize.RADIUS),
@@ -306,7 +328,14 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
             focusedElevation = 0.dp,
             hoveredElevation = 0.dp,
         ),
-        modifier = modifier.size(MafiaFabSize.SIDE).semantics { contentDescription = label },
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                alpha = scale
+            }
+            .size(MafiaFabSize.SIDE)
+            .semantics { contentDescription = label },
     ) {
         // Знак, а не иконка: «+» — та же типографика, что «+» в строке списка. Системных
         // иконок в приложении нет ни одной, и заводить их ради одной кнопки незачем.

@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.main
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -120,9 +123,29 @@ fun MainScreen(
                     )
                 }
 
-                if (hasCard) {
-                    ResumeCard(standing = standing, startedAt = resumable.startedAt, onClick = onContinue)
-                    Spacer(modifier = Modifier.height(MainMenu.CARD_GAP))
+                // **Карточка приезжает, а не оказывается.** Главный экран ведущий видит
+                // между партиями по десятку раз за вечер, и карточка на нём — единственное,
+                // что меняется: она то есть, то нет. Появляясь в тот же кадр, что и всё
+                // вокруг, она читалась частью фона — а это самая важная кнопка экрана,
+                // ради неё «Новая партия» и уступила заливку.
+                //
+                // Приезд снизу, потому что оттуда она и приходит: ниже неё нижний блок,
+                // и своё место она занимает, раздвигая его.
+                AnimatedVisibility(
+                    visible = hasCard,
+                    enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
+                        slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it / CARD_RISE },
+                ) {
+                    if (standing != null && resumable != null) {
+                        Column {
+                            ResumeCard(
+                                standing = standing,
+                                startedAt = resumable.startedAt,
+                                onClick = onContinue,
+                            )
+                            Spacer(modifier = Modifier.height(MainMenu.CARD_GAP))
+                        }
+                    }
                 }
 
                 if (hasCard) {
@@ -307,3 +330,9 @@ private const val CARD_LABEL = 0.55f
 
 /** Насколько приглушена строка времени под фразой. */
 private const val CARD_SUB = 0.62f
+
+/**
+ * Доля высоты карточки, с которой она приезжает. Четверть: карточка высока (104 dp),
+ * и полный ход читался бы переездом, а она не переезжает — она появляется.
+ */
+private const val CARD_RISE = 4

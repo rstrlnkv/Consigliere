@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -32,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.Faction
 
 /**
@@ -272,7 +276,30 @@ private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean, rolesHeight
     val colors = LocalMafiaColors.current
     val status = columnStatus(column)
     val current = status == WakeStatus.CURRENT
-    val rule = if (current) colors.border else colors.hairline
+
+    // **Заголовок и его линейка загораются переходом, а не подменой.**
+    //
+    // Лента — единственное на игровом экране, что говорит «шаг сменился», и говорила она
+    // это подменой двух цветов в один кадр: глаз перемену ловил, а направление — нет.
+    // Ночью, где ведущий смотрит на сетку, а не на ленту, шаг проезжал мимо него совсем.
+    //
+    // Пружина эффектная и та же, что у пилюль: движется здесь не вещь, а её светлота.
+    // Плитки места это правило не касается — им §4 назначает мгновенную инверсию, и там
+    // она нужна: место трогают пальцем, и подтверждать надо попадание, а не перемену.
+    val rule by animateColorAsState(
+        targetValue = if (current) colors.border else colors.hairline,
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "линейка фазы",
+    )
+    val title by animateColorAsState(
+        targetValue = when (status) {
+            WakeStatus.CURRENT -> colors.text
+            WakeStatus.FUTURE -> colors.textDim
+            WakeStatus.PAST, WakeStatus.SPENT -> colors.textInert
+        },
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "заголовок фазы",
+    )
 
     Column {
         Text(
@@ -281,11 +308,7 @@ private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean, rolesHeight
             // Три токена, а не два: ночь заголовками различала «здесь я сейчас» и «будет»,
             // и большего ей не требовалось. Круг, который не понадобился, — третье
             // состояние, и на `textDim` он остался бы неотличим от ждущего.
-            color = when (status) {
-                WakeStatus.CURRENT -> colors.text
-                WakeStatus.FUTURE -> colors.textDim
-                WakeStatus.PAST, WakeStatus.SPENT -> colors.textInert
-            },
+            color = title,
             maxLines = 1,
             // Линейка рисуется под текстом, а не отдельным элементом: ширина колонки задана
             // самым длинным словом в ней, и `fillMaxWidth` растянул бы её на весь экран.

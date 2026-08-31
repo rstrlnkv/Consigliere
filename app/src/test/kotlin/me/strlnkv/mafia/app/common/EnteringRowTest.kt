@@ -63,4 +63,31 @@ class EnteringRowTest {
             assertTrue("EnteringRow(index)" in text, "список «$name» появляется разом, а не по очереди")
         }
     }
+
+    /**
+     * **Движение заведено там, где экран меняется, и не заведено там, где §4 просит ноль.**
+     *
+     * Плитка места — единственный компонент приложения, которому направление назначает
+     * мгновенную инверсию: её трогают пальцем, и подтверждать надо попадание, а не перемену.
+     * Реестр держит обе половины правила: движение у ленты фаз, кнопки и карточки — есть,
+     * у плитки — нет.
+     */
+    @Test
+    fun `движение стоит там, где меняется экран, и не стоит на плитке`() {
+        fun code(path: String) =
+            AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/$path").readText()
+
+        assertTrue("animateColorAsState" in code("common/PhaseRibbon.kt"), "лента фаз снова меняет шаг подменой")
+        assertTrue("animateColorAsState" in code("common/ChoicePill.kt"), "пилюля снова переключается кадром")
+        assertTrue("animateFloatAsState" in code("common/Buttons.kt"), "плавающая кнопка снова возникает разом")
+        assertTrue("AnimatedContent(" in code("common/Stepper.kt"), "счёт снова подменяется на месте")
+        assertTrue("AnimatedVisibility(" in code("main/MainScreen.kt"), "карточка партии снова возникает разом")
+
+        val tile = code("common/SeatGrid.kt")
+        assertTrue(
+            "animateColorAsState" !in tile,
+            "плитке места завели переход цвета — §4 требует от неё мгновенной инверсии",
+        )
+    }
+
 }
