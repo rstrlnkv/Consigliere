@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -134,6 +135,51 @@ class PressFeedbackTest {
             assertTrue(
                 """label = "$label"""" in code,
                 "$name: морф потерял своё имя «$label» — в отладчике движение станет безымянным",
+            )
+        }
+    }
+
+    /**
+     * **Лесенка ступеней исполнена в числах, а не в словах** — и числа берутся из таблицы §4,
+     * а не из головы. Замер на телефоне владельца по пикселям: залитая M 56.1 dp, контурная
+     * M 56.1, клетка главного 95.8 при объявленных 96.
+     *
+     * Проверка стоит на самом перечислении: подпись ступени и её высота живут в одном месте,
+     * и разъехаться им можно только правкой обоих полей сразу.
+     */
+    @Test
+    fun `лесенка кнопок стоит на числах спеки`() {
+        assertEquals(32.dp, MafiaButtonSize.XS.height)
+        assertEquals(40.dp, MafiaButtonSize.S.height)
+        assertEquals(56.dp, MafiaButtonSize.M.height)
+        assertEquals(96.dp, MafiaButtonSize.L.height)
+
+        // Ступени идут строго вверх и ни одна не совпадает с соседней: лесенка из двух
+        // одинаковых ступеней — это одна ступень с двумя именами.
+        val heights = MafiaButtonSize.entries.map { it.height }
+        assertEquals(heights.sortedBy { it.value }, heights, "ступени перестали идти по возрастанию")
+        assertEquals(heights.size, heights.toSet().size, "две ступени одной высоты: $heights")
+
+        // Кегль растёт вместе с ростом, а поля — вместе с кеглем. Ступень, у которой
+        // выросла высота и не вырос кегль, читалась бы пустой кнопкой.
+        val fonts = MafiaButtonSize.entries.map { it.fontSize.value }
+        assertEquals(fonts.sorted(), fonts, "кегль перестал идти за ростом ступени")
+        val pads = MafiaButtonSize.entries.map { it.padding }
+        assertEquals(pads.sortedBy { it.value }, pads, "поля перестали идти за ростом ступени")
+    }
+
+    /**
+     * **Пара «покой → нажато» убавляет радиус, а не прибавляет.** Морф обрезкой умеет только
+     * убавлять: подложка рисуется по самому «квадратному» радиусу, покой получается срезом.
+     * Ступень, у которой нажатый радиус больше радиуса покоя, не нарисовалась бы вовсе —
+     * и заметить это можно было бы только пальцем.
+     */
+    @Test
+    fun `нажатый радиус меньше радиуса покоя на каждой ступени`() {
+        for (size in MafiaButtonSize.entries) {
+            assertTrue(
+                size.pressedRadius < size.restRadius,
+                "$size: нажатый радиус ${size.pressedRadius} не меньше покоя ${size.restRadius}",
             )
         }
     }
