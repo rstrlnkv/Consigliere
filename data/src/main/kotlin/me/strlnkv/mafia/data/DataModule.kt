@@ -30,6 +30,8 @@ class MafiaData private constructor(
     val archive: GameArchive,
     val customRoles: CustomRoleRepository,
     val settings: SettingsRepository,
+    /** Выгрузка клуба и архива одним файлом. Читает все три хранилища сразу. */
+    val export: DataExporter,
 ) {
     companion object {
         @Volatile
@@ -45,11 +47,17 @@ class MafiaData private constructor(
             val db = Room.databaseBuilder(context, MafiaDatabase::class.java, "mafia.db")
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
+            val players = RoomPlayerRepository(db.players())
+            val settings = DataStoreSettingsRepository(context.settingsStore)
             return MafiaData(
-                players = RoomPlayerRepository(db.players()),
+                players = players,
                 archive = RoomGameArchive(db.games()),
                 customRoles = RoomCustomRoleRepository(db.customRoles()),
-                settings = DataStoreSettingsRepository(context.settingsStore),
+                settings = settings,
+                // Выгрузка ходит в таблицы напрямую, а не через фасады: партию она обязана
+                // отдать **тем самым текстом**, который лежит в базе, а `GameArchive` его
+                // разбирает — то есть отдаёт уже не то, что записано.
+                export = DataExporter(players, db.games(), db.customRoles(), settings),
             )
         }
     }

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.background
@@ -353,6 +355,32 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.Settings -> {
+                    // **Файл выбирает система, а не приложение.** `CreateDocument` открывает
+                    // системный выбор места, и приложению не нужно ни одного разрешения:
+                    // оно получает поток на файл, который ведущий назвал сам. Просить доступ
+                    // ко всему хранилищу ради одной выгрузки — плата не по счёту.
+                    var exportNote: String? by remember { mutableStateOf<String?>(null) }
+                    val saveTo = rememberLauncherForActivityResult(
+                        ActivityResultContracts.CreateDocument(EXPORT_MIME),
+                    ) { target ->
+                        // Отмена выбора — не отказ: ведущий передумал, и говорить ему
+                        // об этом нечего.
+                        if (target == null) return@rememberLauncherForActivityResult
+                        scope.launch {
+                            exportNote = runCatching {
+                                val text = data.export.json(System.currentTimeMillis())
+                                context.contentResolver.openOutputStream(target)?.use { out ->
+                                    out.write(text.toByteArray())
+                                } ?: error("файл не открылся на запись")
+                                "Выгружено: ${text.length} знаков"
+                            }.getOrElse { failure ->
+                                // Отказ называется словами и остаётся на строке: молчащая
+                                // выгрузка неотличима от выгрузки, которой не было.
+                                "Не выгрузилось: ${failure.message ?: "запись не удалась"}"
+                            }
+                        }
+                    }
+
                     SettingsScreen(
                         onBack = { appState = appState.back() },
                         settings = hostSettings,
@@ -366,6 +394,8 @@ fun MafiaApp(data: MafiaData) {
                         onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
                         onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
                         onAbout = { appState = appState.go(Screen.About) },
+                        onExport = { saveTo.launch(EXPORT_NAME) },
+                        exportNote = exportNote,
                     )
                 }
 
@@ -996,3 +1026,15 @@ private fun PlaceholderScreen(title: String, subtitle: String? = null, onTap: ((
 
 /** Куда идёт письмо из справки. Один адрес на приложение, и он же в подписи автора. */
 private const val FEEDBACK_ADDRESS = "r.strlnkv@proton.me"
+
+/** Тип выгружаемого файла. JSON, потому что его открывают глазами и читают программами. */
+private const val EXPORT_MIME = "application/json"
+
+/**
+ * Имя, которое система предложит по умолчанию.
+ *
+ * Без даты: дату приложению взять неоткуда, кроме часов телефона, а системный выбор файла
+ * и так покажет, что такое имя уже занято, — и предложит второе. Придуманная дата в имени
+ * файла хуже отсутствующей: она выглядит как факт.
+ */
+private const val EXPORT_NAME = "consigliere.json"

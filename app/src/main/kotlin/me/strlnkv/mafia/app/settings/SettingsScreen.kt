@@ -70,6 +70,14 @@ fun SettingsScreen(
     onDealModeChange: (DealMode) -> Unit,
     onSpeechSecondsChange: (Int) -> Unit,
     onAbout: () -> Unit,
+    /**
+     * Выгрузить всё, что приложение помнит о клубе, в файл. `null` — выгрузка на этой
+     * сборке недоступна; строка тогда не рисуется вовсе, а не гаснет: гасят то, что
+     * включится, а тут включать нечего.
+     */
+    onExport: (() -> Unit)?,
+    /** Чем кончилась последняя выгрузка. `null` — её ещё не было. */
+    exportNote: String?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -118,6 +126,20 @@ fun SettingsScreen(
             checked = settings.dealMode == DealMode.APP_DEALS,
             onChange = { on -> onDealModeChange(if (on) DealMode.APP_DEALS else DealMode.MANUAL) },
         )
+
+        // **Выгрузка стоит в умолчаниях стола, а не в справке.** Справка рассказывает
+        // о приложении, а это действие над данными клуба — и живёт оно там же, где всё
+        // остальное про клуб.
+        if (onExport != null) {
+            ValueRow(
+                title = "Экспорт данных",
+                reason = exportNote
+                    ?: "Клуб, архив партий и свои роли одним файлом. Страховки от потери " +
+                        "телефона у клуба нет никакой другой.",
+                value = "",
+                onClick = onExport,
+            )
+        }
 
         GroupTitle("Приложение")
 

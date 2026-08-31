@@ -126,6 +126,7 @@ class SettingsRepositoryTest {
             gameBrightness = 0.75f,
             ignoreSystemFontScaleInGame = true,
             lastRoster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.CIVILIAN to 5),
+            hiddenRoles = setOf(BuiltInRoles.MANIAC, BuiltInRoles.DON),
         )
         onSettings(file) { it.update(stored) }
 
