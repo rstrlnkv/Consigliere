@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -126,24 +128,27 @@ fun NightBoard(
     onFinishNight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Доска — лист, и **её поверхность доходит до края экрана** (§7б): фон уходит под полосы,
-    // отступ по инсетам берёт на себя контент. Наоборот — отступить вместе с фоном — значит
-    // получить шов у верхнего края ровно того вида, который §7б и чинит: под полосой `ground`,
-    // а сразу под ней поверхность листа.
+    // **Поверхность и подъём — работа листа, а не доски** (`RisingSheet`): фон доходит
+    // до нижнего края экрана, скругление верхних углов и движение снизу живут там же.
+    // Доске остаётся её содержимое.
     //
-    // Полоса «роли открыты» встаёт **после** инсета, а не под ним. Иначе она либо уезжает
-    // под часы (предупреждение, наполовину закрытое временем, — не предупреждение), либо,
-    // если растянуть её фоном до края, становится самой яркой вещью рядом с часами: янтарь
-    // на полосе состояния — это акцент на полосе, а его туда не пускают.
+    // Полоса «роли открыты» встаёт **первой строкой листа**, а не под полосами системы:
+    // лист начинается ниже них, и предупреждение обязано стоять на его собственном верху —
+    // там, куда попадает взгляд, когда доска приезжает. Отступ снизу берёт на себя контент:
+    // фон листа уходит под жестовую полосу, а строки под неё — нет.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .safeDrawingPadding(),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         RolesOpenBand()
 
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,

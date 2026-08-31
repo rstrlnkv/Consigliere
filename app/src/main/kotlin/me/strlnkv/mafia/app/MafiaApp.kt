@@ -1,20 +1,17 @@
 package me.strlnkv.mafia.app
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import me.strlnkv.mafia.app.common.MafiaButton
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
 import android.app.Activity
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,14 +22,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -42,15 +41,17 @@ import me.strlnkv.mafia.app.archive.GameCard
 import me.strlnkv.mafia.app.archive.GameCardScreen
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
-import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.ScreenMotion
+import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.common.screenMotion
 import me.strlnkv.mafia.app.common.transitionFor
-import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
@@ -61,9 +62,9 @@ import me.strlnkv.mafia.app.night.NightSummaryScreen
 import me.strlnkv.mafia.app.night.NightViewModel
 import me.strlnkv.mafia.app.over.GameOverScreen
 import me.strlnkv.mafia.app.roles.RoleEditorScreen
-import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
+import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.settings.AboutScreen
 import me.strlnkv.mafia.app.settings.AboutViewModel
 import me.strlnkv.mafia.app.settings.SettingsScreen
@@ -74,11 +75,11 @@ import me.strlnkv.mafia.app.setup.TableSetupScreen
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
-import me.strlnkv.mafia.app.vote.VoteScreen
-import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.vote.VoteScreen
+import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.NightAction
@@ -285,15 +286,7 @@ fun MafiaApp(data: MafiaData) {
         // полосой — таргет compileSdk/targetSdk 37 включает это без спроса. Без явного
         // отступа заголовок верхнего экрана оказывается буквально под часами.
         Box(modifier = Modifier.fillMaxSize()) {
-            // Доска — единственное исключение: её поверхность обязана доходить до края
-            // экрана (§7б), а отступ
-            // по инсетам она накладывает у себя, поверх собственного фона. Общий отступ
-            // здесь ей только помешал бы — под полосой остался бы `ground`, а сразу под
-            // ним поверхность листа, то есть тот самый шов.
-            val sheetOpen = appState.screen == Screen.Night && boardOpen
-            val contentInsets = if (sheetOpen) Modifier else Modifier.safeDrawingPadding()
-
-            Box(modifier = Modifier.fillMaxSize().then(contentInsets)) {
+            Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
 
                 // Движение между экранами считает `screenMotion` по паре состояний, а не
@@ -648,32 +641,6 @@ fun MafiaApp(data: MafiaData) {
                     val vm = nightViewModel
                     if (s == null || vm == null) {
                         LostSession(onLeave = ::returnToMain)
-                    } else if (boardOpen) {
-                        NightBoard(
-                            night = vm.night,
-                            players = s.state.value.players,
-                            names = seatNames,
-                            catalog = s.catalog,
-                            steps = vm.steps,
-                            draft = vm.draft,
-                            config = s.state.value.config,
-                            events = s.events,
-                            finished = vm.finished,
-                            waitingFor = vm.waitingFor,
-                            onBack = { boardOpen = false },
-                            onFinishNight = {
-                                scope.launch {
-                                    val night = vm.night
-                                    val actionsSnapshot = vm.draft.actions()
-                                    val outcome = vm.commit()
-                                    nightOutcome = outcome
-                                    nightOutcomeActions = actionsSnapshot
-                                    nightOutcomeNumber = night
-                                    boardOpen = false
-                                    appState = appState.go(Screen.NightSummary)
-                                }
-                            },
-                        )
                     } else {
                         // Голосование, записанное перед этой ночью, — то самое, где ведущий
                         // мог ошибиться в подсчёте: ошибку замечают за столом через минуту,
@@ -860,6 +827,53 @@ fun MafiaApp(data: MafiaData) {
                 }
                 }
             }
+
+            // **Доска — слой поверх мастера, а не подмена ему.** Ведущий зовёт её по нескольку
+            // раз за ночь и всякий раз возвращается туда же; полоска мастера над листом —
+            // ответ на «куда я вернусь», и до этой правки его не было: доска подменяла экран
+            // целиком, и возврат был предположением.
+            //
+            // Стоит **вне** отступа по инсетам: поверхность листа обязана доходить до нижнего
+            // края экрана (§7б), а по полосам системы отступает его содержимое. Внутри общего
+            // отступа под листом осталась бы полоса `ground` — тот самый шов.
+            //
+            // Мастер при этом продолжает жить: черновик ночи держит `nightViewModel` снаружи
+            // дерева, и лист поверх него ничего не размонтирует.
+            val boardSession = session
+            val boardVm = nightViewModel
+            if (boardSession != null && boardVm != null) {
+                RisingSheet(
+                    visible = boardOpen && appState.screen == Screen.Night,
+                    onDismiss = { boardOpen = false },
+                ) {
+                    NightBoard(
+                        night = boardVm.night,
+                        players = boardSession.state.value.players,
+                        names = seatNames,
+                        catalog = boardSession.catalog,
+                        steps = boardVm.steps,
+                        draft = boardVm.draft,
+                        config = boardSession.state.value.config,
+                        events = boardSession.events,
+                        finished = boardVm.finished,
+                        waitingFor = boardVm.waitingFor,
+                        onBack = { boardOpen = false },
+                        onFinishNight = {
+                            scope.launch {
+                                val night = boardVm.night
+                                val actionsSnapshot = boardVm.draft.actions()
+                                val outcome = boardVm.commit()
+                                nightOutcome = outcome
+                                nightOutcomeActions = actionsSnapshot
+                                nightOutcomeNumber = night
+                                boardOpen = false
+                                appState = appState.go(Screen.NightSummary)
+                            }
+                        },
+                    )
+                }
+            }
+
 
         }
     }

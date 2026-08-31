@@ -209,6 +209,9 @@ class MotionTest {
         "deal/DealScreen.kt",
         "night/NightScreen.kt",
         "night/NightBoard.kt",
+        // Лист, которым доска приезжает. В списке по той же причине, что `Buttons.kt`:
+        // он не экран, но живёт на игровом, и пружина с перелётом в нём — перелёт в темноте.
+        "common/RisingSheet.kt",
         "night/NightSummaryScreen.kt",
         "common/PhaseRibbon.kt",
         "vote/VoteScreen.kt",
