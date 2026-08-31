@@ -19,6 +19,12 @@ sealed interface Screen {
      * обещанием, которого приложение не держит.
      */
     data object About : Screen
+
+    /**
+     * Правила игры — **внутри приложения и без сети**. Играют в мафию там, где интернета
+     * может не быть вовсе, а вопрос «как ходит дон» возникает ровно за столом.
+     */
+    data object Rules : Screen
     data object Stats : Screen
     data object GameCard : Screen
 
@@ -53,6 +59,7 @@ internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.Archive to "archive",
     Screen.Settings to "settings",
     Screen.About to "about",
+    Screen.Rules to "rules",
     Screen.Stats to "stats",
     Screen.GameCard to "game-card",
     Screen.Seating to "seating",

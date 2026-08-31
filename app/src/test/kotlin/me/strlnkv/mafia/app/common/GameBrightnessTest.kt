@@ -47,7 +47,7 @@ class GameBrightnessTest {
         )
         val lit = listOf(
             Screen.Main, Screen.Club, Screen.Roles, Screen.RoleEditor, Screen.Archive,
-            Screen.Settings, Screen.About, Screen.Stats, Screen.GameCard, Screen.TableSetup,
+            Screen.Settings, Screen.About, Screen.Rules, Screen.Stats, Screen.GameCard, Screen.TableSetup,
             Screen.Seating,
         )
 

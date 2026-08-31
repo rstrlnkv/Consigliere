@@ -1,6 +1,8 @@
 package me.strlnkv.mafia.app
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -67,10 +69,11 @@ import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.settings.AboutScreen
 import me.strlnkv.mafia.app.settings.AboutViewModel
+import me.strlnkv.mafia.app.settings.RulesScreen
 import me.strlnkv.mafia.app.settings.SettingsScreen
 import me.strlnkv.mafia.app.settings.SettingsViewModel
-import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.SeatViewModel
+import me.strlnkv.mafia.app.setup.SeatingScreen
 import me.strlnkv.mafia.app.setup.TableSetupScreen
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
@@ -174,7 +177,8 @@ fun MafiaApp(data: MafiaData) {
     var nightOutcome by remember { mutableStateOf<NightOutcome?>(null) }
     var nightOutcomeActions by remember { mutableStateOf<List<NightAction>>(emptyList()) }
     var nightOutcomeNumber by remember { mutableStateOf(0) }
-    val activity = LocalContext.current as? Activity
+    val context = LocalContext.current
+    val activity = context as? Activity
     // Имена стола собираются один раз на партию: рассадка внутри партии не меняется,
     // а клуб между кадрами меняется редко.
     val seatNames = remember(session, clubRoster) {
@@ -356,13 +360,37 @@ fun MafiaApp(data: MafiaData) {
                     )
                 }
 
+                Screen.Rules -> RulesScreen(onBack = { appState = appState.back() })
+
                 Screen.About -> {
                     val roles by aboutViewModel.roles.collectAsStateWithLifecycle()
                     // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
                     // возвращаются через этот же экран, то есть заново.
                     LaunchedEffect(Unit) { aboutViewModel.refresh() }
 
-                    AboutScreen(roles = roles, onBack = { appState = appState.back() })
+                    AboutScreen(
+                        roles = roles,
+                        onBack = { appState = appState.back() },
+                        onRules = { appState = appState.go(Screen.Rules) },
+                        // **Письмо, а не форма.** Форма требует сети и живёт на чужом
+                        // сервере; почта уже настроена на телефоне, письмо уходит из
+                        // черновиков при первом же интернете, и адрес виден отправителю.
+                        //
+                        // Тема письма несёт версию: первое, что спрашивают в ответ.
+                        onFeedback = {
+                            val subject = "${AppIdentity.NAME} ${BuildConfig.VERSION_NAME}"
+                            // `setData`, а не `data =`: внутри `apply` имя `data` уже
+                            // занято хранилищем приложения, и присваивание молча метило бы
+                            // не туда — компилятор поймал, но читателю это тоже видно.
+                            val letter = Intent(Intent.ACTION_SENDTO)
+                                .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
+                                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                            // Почтового клиента может не быть вовсе — на планшете без
+                            // учётной записи это обычное дело. Тогда экран остаётся
+                            // на месте: падать из-за отсутствия почты справка не должна.
+                            runCatching { context.startActivity(letter) }
+                        },
+                    )
                 }
 
                 Screen.Archive -> {
@@ -951,3 +979,6 @@ private fun PlaceholderScreen(title: String, subtitle: String? = null, onTap: ((
         }
     }
 }
+
+/** Куда идёт письмо из справки. Один адрес на приложение, и он же в подписи автора. */
+private const val FEEDBACK_ADDRESS = "r.strlnkv@proton.me"

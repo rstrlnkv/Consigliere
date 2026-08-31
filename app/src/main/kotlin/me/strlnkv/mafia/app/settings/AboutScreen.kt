@@ -22,17 +22,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.AppIdentity
-import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -67,6 +67,8 @@ import me.strlnkv.mafia.app.theme.MafiaType
 fun AboutScreen(
     roles: Int?,
     onBack: () -> Unit,
+    onRules: () -> Unit,
+    onFeedback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMafiaColors.current
@@ -101,6 +103,23 @@ fun AboutScreen(
         )
 
         AuthorPlate(modifier = Modifier.padding(top = 12.dp))
+
+        // **Две двери наружу.** До сих пор у экрана не было ни одной, кроме стрелки назад:
+        // он рассказывал о себе и на этом кончался. Обе — контурные и в столбец: заливка
+        // §4 отдаётся главному действию экрана, а главного действия у справки нет.
+        //
+        // Правила внутри приложения и без сети: играют там, где интернета может не быть,
+        // а вопрос «сколько минут на речь» возникает за столом.
+        MafiaOutlinedButton(
+            text = "Правила игры",
+            onClick = onRules,
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        )
+        MafiaOutlinedButton(
+            text = "Написать автору",
+            onClick = onFeedback,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
 
         // Мелкий шрифт. Строки копирайта здесь нет: без года она повторила бы плиту автора
         // слово в слово, а год приложению взять неоткуда — только с часов телефона, то есть

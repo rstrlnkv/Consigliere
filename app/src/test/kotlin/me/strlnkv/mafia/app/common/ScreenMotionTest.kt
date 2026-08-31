@@ -104,7 +104,7 @@ class ScreenMotionTest {
     fun `у каждой пары экранов есть своё движение`() {
         val screens = listOf(
             Screen.Main, Screen.Club, Screen.Roles, Screen.RoleEditor, Screen.Archive,
-            Screen.Settings, Screen.About, Screen.Stats, Screen.GameCard, Screen.TableSetup,
+            Screen.Settings, Screen.About, Screen.Rules, Screen.Stats, Screen.GameCard, Screen.TableSetup,
             Screen.Seating, Screen.Dealing, Screen.Night, Screen.NightSummary, Screen.Vote,
             Screen.GameOver,
         )
