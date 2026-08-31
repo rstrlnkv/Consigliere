@@ -7,9 +7,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -35,6 +37,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
  */
 @Composable
 fun BackArrow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val glyph = with(LocalDensity.current) { SYSTEM_GLYPH.toSp() }
     Box(
         modifier = modifier
             .size(MafiaButtonSize.TOUCH)
@@ -42,10 +45,25 @@ fun BackArrow(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .semantics { contentDescription = LABEL },
         contentAlignment = Alignment.Center,
     ) {
-        // Тот же знак, что у возврата в мастере ночи. Системных иконок в приложении нет
-        // ни одной, и заводить их ради одной стрелки незачем (§5).
-        Text(text = "←", style = MafiaType.cue, color = LocalMafiaColors.current.textDim)
+        // **Знак 24 dp — ровно системный размер стрелки возврата**, и мерян он в dp, а не в sp.
+        //
+        // Первая редакция взяла ступень `cue` (34 sp), и стрелка вышла вдвое крупнее той,
+        // что рисует сама система в соседнем приложении: рядом с заголовком она читалась
+        // не выходом, а вторым заголовком. Системная иконка — вектор 24 dp внутри цели 48;
+        // здесь то же самое, только знаком.
+        //
+        // `24.dp.toSp()` вместо `24.sp` намеренно: системный значок от масштаба шрифта
+        // не растёт, и стрелка, выросшая вместе с текстом, разъехалась бы с ним же —
+        // на масштабе 2 она заняла бы половину шапки.
+        Text(
+            text = "←",
+            style = MafiaType.cue.copy(fontSize = glyph, lineHeight = glyph),
+            color = LocalMafiaColors.current.textDim,
+        )
     }
 }
 
 private const val LABEL = "Назад"
+
+/** Размер системного значка навигации: вектор 24 dp внутри цели касания 48. */
+private val SYSTEM_GLYPH = 24.dp

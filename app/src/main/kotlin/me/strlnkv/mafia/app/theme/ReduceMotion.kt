@@ -1,12 +1,16 @@
 package me.strlnkv.mafia.app.theme
 
+import android.content.ContentResolver
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
@@ -24,30 +28,46 @@ import androidx.compose.ui.platform.LocalContext
 val LocalReduceMotion: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /**
- * Спросить систему один раз за композицию.
+ * Спросить систему — и **следить за ответом**, а не прочитать его один раз.
  *
  * Читается `ANIMATOR_DURATION_SCALE`: ноль означает «анимации выключены», и это тот самый
  * тумблер, который включают в настройках доступности и в режиме разработчика. Значения между
  * нулём и единицей (замедление или ускорение) нас не касаются — правило §9 двоичное:
  * либо движение есть, либо его нет.
  *
- * `remember` без ключа намеренно: настройка меняется вне приложения, и следить за ней в живую
- * значило бы завести слушателя ради величины, которую читают один раз при входе. Смена
- * настройки анимаций пересоздаёт активность так же, как смена масштаба шрифта.
+ * **Прежняя редакция читала значение один раз и опиралась на неверное утверждение:**
+ * «смена настройки анимаций пересоздаёт активность так же, как смена масштаба шрифта».
+ * Масштаб шрифта — часть конфигурации, и активность он пересоздаёт. `ANIMATOR_DURATION_SCALE`
+ * конфигурацией не является: система его меняет, а приложение об этом не узнаёт вовсе.
+ *
+ * Цена ошибки оказалась ровно та, на какую она выглядит: включив анимации обратно, владелец
+ * не увидел ни одной — приложение держало прочитанный при запуске ноль до конца жизни
+ * процесса. Найдено на его телефоне.
+ *
+ * Слушатель поэтому есть, и он стоит один на всё приложение: значение раздаётся из [MafiaTheme]
+ * единственным провайдером.
  */
 @Composable
-@ReadOnlyComposable
-private fun systemReduceMotion(): Boolean {
+internal fun rememberReduceMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
-    return Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    val uri = remember { Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE) }
+
+    return produceState(initialValue = readReduceMotion(resolver), resolver, uri) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                value = readReduceMotion(resolver)
+            }
+        }
+        resolver.registerContentObserver(uri, false, observer)
+        // Значение могло измениться между чтением и подпиской — перечитываем после неё,
+        // иначе окно между двумя строками стоило бы ровно того же дефекта, что и раньше.
+        value = readReduceMotion(resolver)
+        awaitDispose { resolver.unregisterContentObserver(observer) }
+    }.value
 }
 
-/** Значение для провайдера в теме. Вынесено, чтобы `MafiaTheme` не знал про `Settings`. */
-@Composable
-internal fun rememberReduceMotion(): Boolean {
-    val reduced = systemReduceMotion()
-    return remember(reduced) { reduced }
-}
+private fun readReduceMotion(resolver: ContentResolver): Boolean =
+    Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /**
  * Пружина или мгновенный переход — **единственная дверь**, через которую движение попадает
