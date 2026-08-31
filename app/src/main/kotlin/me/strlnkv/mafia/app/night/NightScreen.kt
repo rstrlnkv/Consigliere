@@ -570,6 +570,19 @@ internal fun actionLine(copy: NightCopy, colors: MafiaColors): AnnotatedString? 
 @Composable
 private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
     val colors = LocalMafiaColors.current
+    // Вопрос меняется каждый шаг — как и реплика над ним, и подменялся он кадром, пока
+    // реплика уже кроссфейдила. На соседних строках это читалось разнобоем: верхняя
+    // растворяется, нижняя щёлкает. Пружина та же `FAST_EFFECTS` и снимается так же
+    // снаружи: `transitionSpec` не композиция.
+    //
+    // Ключ — весь текст: ответ проверки приходит в тот же слот, и он обязан **проявиться**,
+    // а не подмениться, иначе ведущий, глядящий на сетку, пропустит появление ответа.
+    val askSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
+    AnimatedContent(
+        targetState = answer?.text ?: copy.question,
+        transitionSpec = { fadeIn(askSpec) togetherWith fadeOut(askSpec) },
+        label = "night-question",
+    ) { shown ->
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -589,10 +602,11 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
         }
         val ink = questionInk(answer, colors)
         Text(
-            text = answer?.text ?: copy.question,
+            text = shown,
             style = LocalGameTypeScale.current.question.copy(fontWeight = ink.weight).pinnedToSlot(),
             color = ink.color,
         )
+    }
     }
 }
 
