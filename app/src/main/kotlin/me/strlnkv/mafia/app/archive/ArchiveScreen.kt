@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.archive
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -34,6 +34,7 @@ import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -97,12 +98,7 @@ fun ArchiveScreen(
         // Счётчик появляется, только когда есть что считать: «0 партий» над словами
         // «партий пока нет» — это одно и то же, сказанное дважды.
         if (state.total > 0) {
-            Text(
-                text = archiveCount(state.total, state.unreadable),
-                style = MafiaType.label,
-                color = LocalMafiaColors.current.textDim,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            SectionTitle(text = archiveCount(state.total, state.unreadable), top = 4.dp, bottom = 0.dp)
         }
 
         state.error?.let { message ->
@@ -132,12 +128,7 @@ fun ArchiveScreen(
         LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
             state.evenings.forEach { evening ->
                 item(key = "вечер ${evening.date}") {
-                    Text(
-                        text = eveningHeading(evening.date, state.today, evening.games.size),
-                        style = MafiaType.label,
-                        color = LocalMafiaColors.current.textDim,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-                    )
+                    SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size))
                 }
 
                 items(evening.games, key = { it.id }) { entry ->

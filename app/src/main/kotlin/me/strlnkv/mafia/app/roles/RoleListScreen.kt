@@ -33,9 +33,11 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaFab
 import me.strlnkv.mafia.app.common.MafiaFabSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
+import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.night.factionVerdict
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -252,16 +254,6 @@ private fun EmptyCustomNote() {
     )
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MafiaType.label,
-        color = LocalMafiaColors.current.textDim,
-        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-    )
-}
-
 /**
  * Строка роли: знак, название, вторая строка мелким и управление справа.
  *
@@ -338,16 +330,6 @@ private fun RoleRow(
                     "не попадёт. Открой её и дай другое.",
             )
         }
-    }
-}
-
-/** Причина идёт обычным текстом с левой линейкой — так же, как на настройке стола. */
-@Composable
-private fun ReasonLine(text: String) {
-    Row(modifier = Modifier.padding(vertical = 4.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(20.dp).background(LocalMafiaColors.current.border))
-        Spacer(Modifier.width(8.dp))
-        Text(text = text, style = MafiaType.body, color = LocalMafiaColors.current.text)
     }
 }
 

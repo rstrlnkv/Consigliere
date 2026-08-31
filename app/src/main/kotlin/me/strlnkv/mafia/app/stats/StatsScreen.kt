@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -134,16 +135,6 @@ private fun EmptyNote(title: String, hint: String) {
         Text(text = title, style = MafiaType.body, color = LocalMafiaColors.current.text)
         Text(text = hint, style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
     }
-}
-
-@Composable
-private fun SectionTitle(text: String, top: Dp) {
-    Text(
-        text = text,
-        style = MafiaType.label,
-        color = LocalMafiaColors.current.textDim,
-        modifier = Modifier.padding(top = top, bottom = 4.dp),
-    )
 }
 
 /**

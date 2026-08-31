@@ -25,6 +25,7 @@ import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -193,16 +194,6 @@ fun TableSetupScreen(
                 )
             }
         }
-    }
-}
-
-/** Мёртвый путь вперёд говорит громче цвета — причина ошибки идёт обычным текстом с левой линейкой. */
-@Composable
-private fun ReasonLine(text: String) {
-    Row(modifier = Modifier.padding(vertical = 4.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(20.dp).background(LocalMafiaColors.current.border))
-        Spacer(Modifier.width(8.dp))
-        Text(text = text, style = MafiaType.body, color = LocalMafiaColors.current.text)
     }
 }
 

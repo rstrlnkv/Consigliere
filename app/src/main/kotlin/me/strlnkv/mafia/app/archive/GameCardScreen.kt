@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.SpineItem
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.over.FateRow
@@ -83,12 +84,7 @@ fun GameCardScreen(
         phaseSpine(card)
 
         item {
-            Text(
-                text = "все роли",
-                style = MafiaType.label,
-                color = LocalMafiaColors.current.textDim,
-                modifier = Modifier.padding(top = 16.dp),
-            )
+            SectionTitle(text = "все роли", bottom = 0.dp)
         }
 
         items(card.fates, key = { it.seat.value }) { fate ->

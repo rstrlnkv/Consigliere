@@ -3,8 +3,8 @@ package me.strlnkv.mafia.app.club
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +44,7 @@ import me.strlnkv.mafia.app.common.MafiaFabSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
+import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -330,17 +331,6 @@ private fun EmptyClubNote() {
             color = LocalMafiaColors.current.textDim,
         )
     }
-}
-
-/** Подпись секции списка. Тот же кегль и тот же цвет, что у заголовка вечера в архиве. */
-@Composable
-private fun SectionTitle(text: String, top: Dp) {
-    Text(
-        text = text,
-        style = MafiaType.label,
-        color = LocalMafiaColors.current.textDim,
-        modifier = Modifier.padding(top = top, bottom = 4.dp),
-    )
 }
 
 /**

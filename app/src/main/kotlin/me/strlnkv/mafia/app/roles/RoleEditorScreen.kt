@@ -37,6 +37,7 @@ import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.factionLabel
@@ -130,7 +131,7 @@ fun RoleEditorScreen(
         // это верно. Здесь причина одна и одна и та же: «Роль без названия ведущему
         // не назвать». Под кнопкой она заставляла глаз идти с низа экрана обратно к полю;
         // под полем — показывает пальцу, куда нажать. Решение владельца.
-        (draft.problem ?: error)?.let { ReasonLine(it) }
+        (draft.problem ?: error)?.let { ReasonLine(it, top = 16.dp, bottom = 0.dp) }
 
         FeminineFormField(
             value = draft.nameFeminine,
@@ -584,14 +585,5 @@ private fun <T> Choices(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ReasonLine(text: String) {
-    Row(modifier = Modifier.padding(top = 16.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(20.dp).background(LocalMafiaColors.current.border))
-        Spacer(Modifier.width(8.dp))
-        Text(text = text, style = MafiaType.body, color = LocalMafiaColors.current.text)
     }
 }
