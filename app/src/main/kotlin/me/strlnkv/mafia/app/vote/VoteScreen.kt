@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -46,10 +47,10 @@ import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
-import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.night.PhaseColumn
 import me.strlnkv.mafia.app.night.PhaseRibbon
 import me.strlnkv.mafia.app.night.RIBBON_SAMPLE
@@ -679,123 +680,77 @@ private fun SkipPicker(
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
-    var chosen by remember { mutableStateOf(emptySet<SeatNo>()) }
-    BackHandler { onCancel() }
-
-    // Отказ города — свой экран (11c) со своими закреплёнными слотами, а не часть 11.
-    // В списке §7 его не было, и переключатель до него не доходил.
-    GameScreenScale(ScaledGameScreen.CITY_SKIP) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LocalMafiaColors.current.raised)
-            .padding(VoteRhythm.SCREEN_PAD),
-    ) {
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val scale = LocalGameTypeScale.current
-        val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
-        val title = "Кто за то, чтобы не голосовать"
-        // Счёт поднятых рук меняется под пальцем ведущего — от «за пропуск 0» до «за
-        // пропуск 10», — и вместе с числом знаков меняется число рядов. Слот снят
-        // с самой широкой строки счёта, какую этот стол может показать.
-        val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded)
-        val titleSlot = measuredTextHeight(measurer, density, scale.cue, title, width)
-        val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
-            measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
-        }
-        val ruleSlot = measuredTextHeight(measurer, density, MafiaType.micro, VoteRhythm.SKIP_RULE, width)
+    PickerSheet(
+        // Отказ города — свой экран (11c) со своими закреплёнными слотами, а не часть 11.
+        // В списке §7 его не было, и переключатель до него не доходил.
+        screen = ScaledGameScreen.CITY_SKIP,
+        players = players,
+        available = available,
+        screenWidth = screenWidth,
         // Отдавать этому листу нечего — ступень одна. Но сетка на нём та же, и мерить её
         // надо так же: §7а стоит везде, где стоит сетка мест, а не только на мастере ночи.
-        val tile = rememberSeatTileContent(voting = false, note = false)
-        // Тот же ряд круга, который лист держит пустым, — считается его же кодом.
-        val undoRow = VoteRhythm.undoRowHeight(
-            VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size), players.size) { text ->
-                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, width)
-            },
-        )
-        val layout = VoteRhythm.layout(
-            available = available,
-            seats = players.size,
-            screenWidth = screenWidth,
-            chrome = listOf(
-                VoteRhythm.pickerChrome(
-                    header = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + scoreSlot +
-                        VoteRhythm.SKIP_RULE_GAP + ruleSlot,
-                    undoRow = undoRow,
-                ),
-            ),
-            tileFloor = tile.floor,
-        )
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
-            Text(text = title, style = scale.cue, color = LocalMafiaColors.current.text)
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = VoteRhythm.GAP_ABOVE_SCORE)
-                .heightIn(min = scoreSlot),
-        ) {
-            Text(
-                text = score,
-                style = VoteRhythm.scoreStyle(scale),
-                color = LocalMafiaColors.current.textDim,
+        tileHasNote = false,
+        initialChosen = emptySet(),
+        onCancel = onCancel,
+        onConfirm = onConfirm,
+        confirmLabel = { chosen -> "Подвести · ${chosen.size}" },
+        header = { measure, chosen ->
+            val title = "Кто за то, чтобы не голосовать"
+            // Счёт поднятых рук меняется под пальцем ведущего — от «за пропуск 0» до «за
+            // пропуск 10», — и вместе с числом знаков меняется число рядов. Слот снят
+            // с самой широкой строки счёта, какую этот стол может показать.
+            val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded)
+            val titleSlot = measure.text(measure.scale.cue, title)
+            val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
+                measure.text(VoteRhythm.scoreStyle(measure.scale), text)
+            }
+            val ruleSlot = measure.text(MafiaType.micro, VoteRhythm.SKIP_RULE)
+            SheetHeader(
+                height = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + scoreSlot +
+                    VoteRhythm.SKIP_RULE_GAP + ruleSlot,
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
+                    Text(text = title, style = measure.scale.cue, color = LocalMafiaColors.current.text)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = VoteRhythm.GAP_ABOVE_SCORE)
+                        .heightIn(min = scoreSlot),
+                ) {
+                    Text(
+                        text = score,
+                        style = VoteRhythm.scoreStyle(measure.scale),
+                        color = LocalMafiaColors.current.textDim,
+                    )
+                }
+                // Строка стоит всегда и не зависит ни от одного состояния листа, поэтому слот
+                // у неё — просто её собственный замер: расти ей неоткуда, кроме системного
+                // масштаба, а под ним она вырастет вместе со слотом.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = VoteRhythm.SKIP_RULE_GAP, bottom = VoteRhythm.GAP_UNDER_HEADER)
+                        .heightIn(min = ruleSlot),
+                ) {
+                    Text(
+                        text = VoteRhythm.SKIP_RULE,
+                        style = MafiaType.micro,
+                        color = LocalMafiaColors.current.textDim,
+                    )
+                }
+            }
+        },
+        tile = { player, chosen ->
+            SeatTile(
+                seatNo = player.seat,
+                name = player.name,
+                dead = !player.alive,
+                eligible = player.alive,
+                selected = player.seat in chosen,
             )
-        }
-        // Строка стоит всегда и не зависит ни от одного состояния листа, поэтому слот
-        // у неё — просто её собственный замер: расти ей неоткуда, кроме системного
-        // масштаба, а под ним она вырастет вместе со слотом.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = VoteRhythm.SKIP_RULE_GAP, bottom = VoteRhythm.GAP_UNDER_HEADER)
-                .heightIn(min = ruleSlot),
-        ) {
-            Text(
-                text = VoteRhythm.SKIP_RULE,
-                style = MafiaType.micro,
-                color = LocalMafiaColors.current.textDim,
-            )
-        }
-
-        SeatGrid(
-            tiles = players.sortedBy { it.seat.value }.map { player ->
-                SeatTile(
-                    seatNo = player.seat,
-                    name = player.name,
-                    dead = !player.alive,
-                    eligible = player.alive,
-                    selected = player.seat in chosen,
-                )
-            },
-            onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            form = layout.grid,
-        )
-
-        // **Пустой ряд вместо чужого.** Лист открывают нажатием по плитке круга, и после
-        // открытия плитки обязаны остаться под тем же пальцем. У круга под сеткой стоит ряд
-        // «Отдано N из M» со снятием голоса; у листа его нет, и сетка, прижатая к низу своей
-        // рамки, уезжала вниз ровно на его высоту — замер на телефоне владельца дал 48.1 dp.
-        //
-        // Резерв стоит **в разметке**, а не в `chrome`: `chrome` кормит лестницу уступок,
-        // то есть решает, какого размера плитка, а не где стоит рамка. Рамка сетки — это
-        // `weight(1f)`, и кончается она там, где начинается то, что под ней. Первую попытку
-        // я сделал в `chrome` и проверил замером на устройстве: сетка не сдвинулась ни на
-        // пиксель.
-        Spacer(Modifier.height(VoteRhythm.sheetGridReserve(undoRow)))
-
-        Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
-            MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            MafiaButton(
-                text = "Подвести · ${chosen.size}",
-                onClick = { onConfirm(chosen) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-    }
+        },
+    )
 }
 
 /**
@@ -814,113 +769,184 @@ private fun VoterPicker(
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
-    // Без ключей по той же причине, что и `picking`: список живёт ровно столько, сколько
-    // открыт, и закрывается через `picking = null`, унося состояние с собой.
-    var chosen by remember { mutableStateOf(ui.votersFor(candidate).toSet()) }
+    PickerSheet(
+        // Лист выбора голосующих — свой экран (11b) со своими закреплёнными слотами.
+        // Прошлый список экранов-исключений его не знал.
+        screen = ScaledGameScreen.VOTER_PICKER,
+        players = players,
+        available = available,
+        screenWidth = screenWidth,
+        // Плитка листа держит имя и подпись «→ 5» под ним — пол считается по ним, а не по 48.
+        tileHasNote = true,
+        initialChosen = ui.votersFor(candidate).toSet(),
+        onCancel = onCancel,
+        onConfirm = onConfirm,
+        confirmLabel = { chosen -> "Готово · ${chosen.sumOf { ui.weights[it] ?: 1 }}" },
+        header = { measure, _ ->
+            // Лист открывают по нескольким кандидатам за круг, и сетка внутри него обязана
+            // стоять на месте между открытиями: «Кто голосует за Александру» и «Кто голосует
+            // за Яна» — разной высоты. Набор известен заранее: это выставленные места круга.
+            // Имя в винительном, без номера (§9г): номер сетка уже сообщает позицией.
+            val title = pickerTitle(candidate, names)
+            val titleSlot = VoteRhythm.voterPickerTitleSlot(
+                current = title,
+                others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> pickerTitle(seat, names) },
+            ) { text -> measure.text(measure.scale.cue, text) }
+            val hint = "отметь все поднятые руки и подтверди разом"
+            val hintSlot = measure.text(measure.scale.question, hint)
+            SheetHeader(height = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + hintSlot) {
+                Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
+                    Text(text = title, style = measure.scale.cue, color = LocalMafiaColors.current.text)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = VoteRhythm.GAP_ABOVE_SCORE, bottom = VoteRhythm.GAP_UNDER_HEADER)
+                        .heightIn(min = hintSlot),
+                ) {
+                    Text(text = hint, style = measure.scale.question, color = LocalMafiaColors.current.textDim)
+                }
+            }
+        },
+        tile = { player, chosen ->
+            val votedFor = ui.ballots[player.seat]
+            val busy = votedFor != null && votedFor != candidate
+            SeatTile(
+                seatNo = player.seat,
+                name = player.name,
+                dead = !player.alive,
+                eligible = player.alive && !busy,
+                selected = player.seat in chosen,
+                note = when {
+                    busy -> "→ ${votedFor.value}"
+                    (ui.weights[player.seat] ?: 1) > 1 -> "×2"
+                    else -> null
+                },
+            )
+        },
+    )
+}
+
+/**
+ * Замерочный набор шапки листа: всё, чем меряют строку, — и ничего больше.
+ *
+ * Существует потому, что шапку **обязан считать тот, кто её рисует**. Слот заголовка нужен
+ * лестнице уступок до отрисовки, а нарисован он будет после; посчитай его дважды — и два
+ * числа разойдутся молча, а сетка уедет между шагами (§7а).
+ */
+private class SheetMeasure(
+    val scale: GameTypeScale,
+    private val measurer: TextMeasurer,
+    private val density: Density,
+    private val width: Dp,
+) {
+    /** Высота строки [text] стилем [style] в ширину листа. */
+    fun text(style: TextStyle, text: String): Dp = measuredTextHeight(measurer, density, style, text, width)
+}
+
+/**
+ * Шапка листа: её рост и её отрисовка — **одним объектом**, потому что это одно и то же,
+ * посчитанное для двух разных нужд.
+ *
+ * @param height всё, что шапка занимает, кроме зазора под ней: его добавляет
+ *   [VoteRhythm.pickerChrome].
+ */
+private class SheetHeader(val height: Dp, val content: @Composable ColumnScope.() -> Unit)
+
+/**
+ * Лист поверх круга — общий скелет обоих: выбора голосующих (11b) и отказа города (11c).
+ *
+ * Порядок на экране один и тот же и не обсуждается: шапка, **сетка мест во весь остаток**,
+ * пустой ряд вместо чужого, ряд «Отмена — подтвердить». Различий у листов ровно пять, и все
+ * пять — параметры: какой это экран для §7а, что в шапке, что написано на плитке, что
+ * на кнопке и с чего начинается набор отмеченных.
+ *
+ * До этого скелет стоял двумя копиями по сто двадцать строк, и разошлись бы они на первой
+ * же правке ритма — а правка ритма листа это правка того, **где стоит сетка**: обе копии
+ * держат пустой ряд, которого на листе нет, чтобы плитка осталась под тем же пальцем,
+ * которым лист открыли. Разъехавшись, они дали бы сетку, прыгающую при открытии листа, —
+ * ровно то, против чего этот ряд и резервируется.
+ */
+@Composable
+private fun PickerSheet(
+    screen: ScaledGameScreen,
+    players: List<PlayerState>,
+    available: Dp,
+    screenWidth: Dp,
+    tileHasNote: Boolean,
+    initialChosen: Set<SeatNo>,
+    onCancel: () -> Unit,
+    onConfirm: (Set<SeatNo>) -> Unit,
+    confirmLabel: (Set<SeatNo>) -> String,
+    header: @Composable (SheetMeasure, Set<SeatNo>) -> SheetHeader,
+    tile: (PlayerState, Set<SeatNo>) -> SeatTile,
+) {
+    // Без ключей намеренно: лист живёт ровно столько, сколько открыт, и закрывается снятием
+    // состояния снаружи, унося отмеченное с собой.
+    var chosen by remember { mutableStateOf(initialChosen) }
     BackHandler { onCancel() }
 
-    // Лист выбора голосующих — свой экран (11b) со своими закреплёнными слотами.
-    // Прошлый список экранов-исключений его не знал.
-    GameScreenScale(ScaledGameScreen.VOTER_PICKER) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LocalMafiaColors.current.raised)
-            .padding(VoteRhythm.SCREEN_PAD),
-    ) {
-        // Лист открывают по нескольким кандидатам за круг, и сетка внутри него обязана
-        // стоять на месте между открытиями: «Кто голосует за Александру» и «Кто голосует
-        // за Яна» — разной высоты. Набор известен заранее: это выставленные места круга.
-        // Имя в винительном, без номера (§9г): номер сетка уже сообщает позицией.
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val scale = LocalGameTypeScale.current
-        val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
-        val title = pickerTitle(candidate, names)
-        val titleSlot = VoteRhythm.voterPickerTitleSlot(
-            current = title,
-            others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> pickerTitle(seat, names) },
-        ) { text -> measuredTextHeight(measurer, density, scale.cue, text, width) }
-        val hint = "отметь все поднятые руки и подтверди разом"
-        val hintSlot = measuredTextHeight(measurer, density, scale.question, hint, width)
-        // Плитка листа держит имя и подпись «→ 5» под ним — пол считается по ним, а не по 48.
-        val tile = rememberSeatTileContent(voting = false, note = true)
-        // Ряд круга, который лист держит пустым: считается его же кодом, чтобы два экрана
-        // не разошлись на первой правке ритма.
-        val undoRow = VoteRhythm.undoRowHeight(
-            VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size), players.size) { text ->
-                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, width)
-            },
-        )
-        val layout = VoteRhythm.layout(
-            available = available,
-            seats = players.size,
-            screenWidth = screenWidth,
-            chrome = listOf(
-                VoteRhythm.pickerChrome(
-                    header = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + hintSlot,
-                    undoRow = undoRow,
-                ),
-            ),
-            tileFloor = tile.floor,
-        )
-
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
-            Text(text = title, style = scale.cue, color = LocalMafiaColors.current.text)
-        }
-        Box(
+    GameScreenScale(screen) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = VoteRhythm.GAP_ABOVE_SCORE, bottom = VoteRhythm.GAP_UNDER_HEADER)
-                .heightIn(min = hintSlot),
+                .fillMaxSize()
+                .background(LocalMafiaColors.current.raised)
+                .padding(VoteRhythm.SCREEN_PAD),
         ) {
-            Text(text = hint, style = scale.question, color = LocalMafiaColors.current.textDim)
-        }
-
-        SeatGrid(
-            tiles = players.sortedBy { it.seat.value }.map { player ->
-                val votedFor = ui.ballots[player.seat]
-                val busy = votedFor != null && votedFor != candidate
-                SeatTile(
-                    seatNo = player.seat,
-                    name = player.name,
-                    dead = !player.alive,
-                    eligible = player.alive && !busy,
-                    selected = player.seat in chosen,
-                    note = when {
-                        busy -> "→ ${votedFor.value}"
-                        (ui.weights[player.seat] ?: 1) > 1 -> "×2"
-                        else -> null
-                    },
-                )
-            },
-            onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            form = layout.grid,
-        )
-
-        // **Пустой ряд вместо чужого.** Лист открывают нажатием по плитке круга, и после
-        // открытия плитки обязаны остаться под тем же пальцем. У круга под сеткой стоит ряд
-        // «Отдано N из M» со снятием голоса; у листа его нет, и сетка, прижатая к низу своей
-        // рамки, уезжала вниз ровно на его высоту — замер на телефоне владельца дал 48.1 dp.
-        //
-        // Резерв стоит **в разметке**, а не в `chrome`: `chrome` кормит лестницу уступок,
-        // то есть решает, какого размера плитка, а не где стоит рамка. Рамка сетки — это
-        // `weight(1f)`, и кончается она там, где начинается то, что под ней. Первую попытку
-        // я сделал в `chrome` и проверил замером на устройстве: сетка не сдвинулась ни на
-        // пиксель.
-        Spacer(Modifier.height(VoteRhythm.sheetGridReserve(undoRow)))
-
-        Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
-            MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            MafiaButton(
-                text = "Готово · ${chosen.sumOf { ui.weights[it] ?: 1 }}",
-                onClick = { onConfirm(chosen) },
-                modifier = Modifier.weight(1f),
+            val measure = SheetMeasure(
+                scale = LocalGameTypeScale.current,
+                measurer = rememberTextMeasurer(),
+                density = LocalDensity.current,
+                width = screenWidth - VoteRhythm.SCREEN_PAD * 2,
             )
+            val head = header(measure, chosen)
+            val tileContent = rememberSeatTileContent(voting = false, note = tileHasNote)
+            // Тот же ряд круга, который лист держит пустым, — считается его же кодом,
+            // чтобы два экрана не разошлись на первой правке ритма.
+            val undoRow = VoteRhythm.undoRowHeight(
+                VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size), players.size) { text ->
+                    measure.text(VoteRhythm.castStyle, text)
+                },
+            )
+            val layout = VoteRhythm.layout(
+                available = available,
+                seats = players.size,
+                screenWidth = screenWidth,
+                chrome = listOf(VoteRhythm.pickerChrome(header = head.height, undoRow = undoRow)),
+                tileFloor = tileContent.floor,
+            )
+
+            head.content(this)
+
+            SeatGrid(
+                tiles = players.sortedBy { it.seat.value }.map { player -> tile(player, chosen) },
+                onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                form = layout.grid,
+            )
+
+            // **Пустой ряд вместо чужого.** Лист открывают нажатием по плитке круга, и после
+            // открытия плитки обязаны остаться под тем же пальцем. У круга под сеткой стоит ряд
+            // «Отдано N из M» со снятием голоса; у листа его нет, и сетка, прижатая к низу своей
+            // рамки, уезжала вниз ровно на его высоту — замер на телефоне владельца дал 48.1 dp.
+            //
+            // Резерв стоит **в разметке**, а не в `chrome`: `chrome` кормит лестницу уступок,
+            // то есть решает, какого размера плитка, а не где стоит рамка. Рамка сетки — это
+            // `weight(1f)`, и кончается она там, где начинается то, что под ней. Первую попытку
+            // я сделал в `chrome` и проверил замером на устройстве: сетка не сдвинулась ни на
+            // пиксель.
+            Spacer(Modifier.height(VoteRhythm.sheetGridReserve(undoRow)))
+
+            Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
+                MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                MafiaButton(
+                    text = confirmLabel(chosen),
+                    onClick = { onConfirm(chosen) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
-    }
     }
 }
 

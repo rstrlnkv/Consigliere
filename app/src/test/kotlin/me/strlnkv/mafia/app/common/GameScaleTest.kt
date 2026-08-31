@@ -99,21 +99,47 @@ class GameScaleTest {
      * Список, который никто не читает, — это список в голове. Каждая строка обязана стоять
      * на настоящем месте вызова: иначе экран «в списке» и экран «обёрнут» расходятся молча,
      * ровно как разошлись 11b и 11c.
+     *
+     * **Способов дойти до обёртки два, и второй появился не от хорошей жизни.** Листы
+     * голосования (11b и 11c) сведены в один скелет `PickerSheet`, и обёртку он зовёт
+     * своим параметром: `GameScreenScale(screen)`. Требовать литерал прямо в обёртке значило
+     * бы требовать, чтобы одинаковые экраны были написаны дважды, — то есть проверять
+     * не правило, а способ его исполнения.
+     *
+     * Поэтому проверок стало две, и вторая закрывает щель, которую открыла первая: экран
+     * можно передать параметром **только туда, где этот параметр и вправду оборачивают**.
      */
     @Test
     fun `каждый экран из списка правда обёрнут`() {
-        val sources = sourceRoot.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .joinToString("\n") { it.readText() }
+        val sources = AppSourceTree.files().joinToString("\n") { it.readText() }
 
         val missing = ScaledGameScreen.entries.filterNot { screen ->
-            "GameScreenScale(ScaledGameScreen.${screen.name})" in sources
+            "GameScreenScale(ScaledGameScreen.${screen.name})" in sources ||
+                "screen = ScaledGameScreen.${screen.name}" in sources
         }
 
         assertEquals(
             emptyList(),
             missing,
             "экраны названы в списке, но нигде не обёрнуты: ${missing.map { it.name }}",
+        )
+    }
+
+    @Test
+    fun `экран, взятый параметром, этим же параметром и оборачивают`() {
+        val forwarding = AppSourceTree.files()
+            .filter { "screen: ScaledGameScreen" in it.readText() }
+            // Сама обёртка берёт экран параметром по определению — иначе оборачивать было бы нечего.
+            .filterNot { "fun GameScreenScale(" in it.readText() }
+            .filterNot { "GameScreenScale(screen)" in it.readText() }
+            .map { it.toRelativeString(AppSourceTree.root()) }
+
+        assertEquals(
+            emptyList(),
+            forwarding,
+            "здесь берут экран параметром и не оборачивают его: $forwarding. " +
+                "Тогда `screen = ScaledGameScreen.X` в вызове ничего не значит, " +
+                "и экран из списка тихо остаётся без своих закреплённых слотов",
         )
     }
 
