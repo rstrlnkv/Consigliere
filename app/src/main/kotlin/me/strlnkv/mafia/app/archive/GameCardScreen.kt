@@ -56,8 +56,16 @@ fun GameCardScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    // **Первая буква поднимается здесь, а не в словаре.** `winnerText`
+                    // отдаёт «победила мафия» строчной, и это верно там, где она стоит
+                    // подписью после знака фракции в строке архива. Заголовком карточки
+                    // та же строка читалась обрывком — будто начало фразы уехало вверх.
+                    //
+                    // Словарь при этом остаётся один: два — «для строки» и «для заголовка» —
+                    // разошлись бы на первой же правке, и заметить это можно было бы только
+                    // положив список и карточку рядом, чего не бывает.
                     Text(
-                        text = card.winner ?: "Партия",
+                        text = (card.winner ?: "Партия").replaceFirstChar(Char::uppercase),
                         style = MafiaType.cue,
                         color = LocalMafiaColors.current.text,
                     )
