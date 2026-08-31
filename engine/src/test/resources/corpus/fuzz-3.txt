@@ -1,0 +1,11 @@
+фаза: Night(n=3)
+итог: Won(faction=BLACK)
+исход: победа BLACK, причина PARITY, на Day(n=2)
+места:
+  1: mafia — жив
+  2: sheriff — жив
+  3: mafia — мёртв, VOTE
+  4: civilian — мёртв, NIGHT_ATTACK
+  5: civilian — мёртв, NIGHT_ATTACK
+  6: civilian — мёртв, VOTE
+событий: 6

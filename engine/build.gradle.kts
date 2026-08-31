@@ -32,3 +32,16 @@ tasks.register<JavaExec>("play") {
     mainClass.set("me.strlnkv.mafia.engine.play.PlaygroundKt")
     classpath = sourceSets["test"].runtimeClasspath
 }
+
+/**
+ * Пополнить корпус записанных партий — `./gradlew :engine:record`.
+ *
+ * Руками и осознанно: корпус существует затем, что он **не меняется** вместе с движком.
+ * Пополнять его каждой сборкой значит потерять весь смысл слоя.
+ */
+tasks.register<JavaExec>("record") {
+    group = "verification"
+    description = "Сыграть партии и записать их в корпус архивов"
+    mainClass.set("me.strlnkv.mafia.engine.ArchiveCorpusTestKt")
+    classpath = sourceSets["test"].runtimeClasspath
+}
