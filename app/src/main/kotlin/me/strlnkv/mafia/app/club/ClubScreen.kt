@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -101,7 +103,11 @@ fun ClubScreen(
     var editing by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        var query by remember { mutableStateOf("") }
+    // Отбор считается один раз на кадр, а не в теле цикла.
+    val shown = remember(state.players, query) { clubSearch(state.players, query) }
+
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
                 Text(
@@ -114,6 +120,28 @@ fun ClubScreen(
                 if (state.players.isNotEmpty()) {
                     ListModeButton(editing = editing, onClick = { editing = !editing })
                 }
+            }
+
+            // Поиск появляется с порога и не раньше: на четырнадцати именах прокрутки
+            // хватает, а строка отняла бы у списка 56 dp ради случая, которого нет.
+            if (clubSearchShown(state.players.size)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = {
+                        Text(text = "Найти игрока", style = MafiaType.body, color = LocalMafiaColors.current.textInert)
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(22.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = LocalMafiaColors.current.border,
+                        unfocusedBorderColor = LocalMafiaColors.current.hairline,
+                        focusedTextColor = LocalMafiaColors.current.text,
+                        unfocusedTextColor = LocalMafiaColors.current.text,
+                        cursorColor = LocalMafiaColors.current.text,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
             }
 
             // Сколько людей в клубе — один раз на экран. Когда над списком стоит секция
@@ -175,7 +203,7 @@ fun ClubScreen(
                             }
                         }
 
-                        itemsIndexed(state.players, key = { _, it -> it.id }) { index, player ->
+                        itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
                             ClubPlayerRow(
                                 player = player,
                                 record = state.records[player.id],
@@ -184,7 +212,7 @@ fun ClubScreen(
                                 onRetire = { onRetire(player.id) },
                                 onUnretire = { onUnretire(player.id) },
                             )
-                            if (index < state.players.lastIndex) {
+                            if (index < shown.lastIndex) {
                                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
                             }
                         }
