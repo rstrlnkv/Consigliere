@@ -333,6 +333,7 @@ fun MafiaApp(data: MafiaData) {
 
                 Screen.Settings -> {
                     SettingsScreen(
+                        onBack = { appState = appState.back() },
                         settings = hostSettings,
                         onKeepScreenOnChange = { on -> scope.launch { settingsViewModel.setKeepScreenOn(on) } },
                         onGameBrightnessChange = { value ->
@@ -360,6 +361,7 @@ fun MafiaApp(data: MafiaData) {
                     LaunchedEffect(Unit) { archiveViewModel.refresh() }
 
                     ArchiveScreen(
+                        onBack = { appState = appState.back() },
                         state = archiveState,
                         // Дыра закрывается здесь: продолжить можно любую незакрытую партию,
                         // а не только ту одну, которую видит главный экран.
@@ -392,7 +394,7 @@ fun MafiaApp(data: MafiaData) {
                     // не на каждый кадр, и живая партия пишет в архив после каждого хода.
                     LaunchedEffect(Unit) { statsViewModel.refresh() }
 
-                    StatsScreen(state = statsState)
+                    StatsScreen(onBack = { appState = appState.back() }, state = statsState)
                 }
 
                 Screen.GameCard -> {
@@ -409,6 +411,7 @@ fun MafiaApp(data: MafiaData) {
                     LaunchedEffect(Unit) { clubViewModel.refresh() }
 
                     ClubScreen(
+                        onBack = { appState = appState.back() },
                         state = clubState,
                         onAdd = { draft -> scope.launch { clubViewModel.add(draft) } },
                         onEdit = { id, draft -> scope.launch { clubViewModel.edit(id, draft) } },
@@ -425,6 +428,7 @@ fun MafiaApp(data: MafiaData) {
                     LaunchedEffect(Unit) { roleEditorViewModel.refresh() }
 
                     RoleListScreen(
+                        onBack = { appState = appState.back() },
                         state = roleEditorViewModel.state,
                         onCreate = {
                             roleEditorViewModel.create()
@@ -445,6 +449,7 @@ fun MafiaApp(data: MafiaData) {
                         PlaceholderScreen("Роль", onTap = { appState = appState.back() })
                     } else {
                         RoleEditorScreen(
+                            onBack = { appState = appState.back() },
                             draft = editing,
                             error = roleEditorViewModel.state.error,
                             // Соседи по пробуждению считаются по всему, что уже есть:

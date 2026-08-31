@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
 import me.strlnkv.mafia.app.common.brightnessPercent
@@ -58,6 +59,7 @@ import me.strlnkv.mafia.engine.DealMode
  */
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     settings: HostSettings?,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onGameBrightnessChange: (Float) -> Unit,
@@ -69,7 +71,10 @@ fun SettingsScreen(
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
     ) {
-        Text(text = "Настройки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
+            Text(text = "Настройки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        }
 
         if (settings == null) return@Column
 

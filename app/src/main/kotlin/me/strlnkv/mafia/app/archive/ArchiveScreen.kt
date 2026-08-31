@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -61,6 +62,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
  */
 @Composable
 fun ArchiveScreen(
+    onBack: () -> Unit,
     state: ArchiveUiState,
     onResume: (String) -> Unit,
     /** Карточка партии. Записью, а не идентификатором: итог строка уже знает. */
@@ -78,6 +80,7 @@ fun ArchiveScreen(
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
                 text = "Архив",
                 style = MafiaType.cue,

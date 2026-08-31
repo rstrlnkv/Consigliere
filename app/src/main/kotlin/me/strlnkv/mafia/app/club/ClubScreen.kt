@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
@@ -75,6 +76,7 @@ import me.strlnkv.mafia.data.Gender
  */
 @Composable
 fun ClubScreen(
+    onBack: () -> Unit,
     state: ClubUiState,
     onAdd: (PlayerDraft) -> Unit,
     onEdit: (String, PlayerDraft) -> Unit,
@@ -99,6 +101,7 @@ fun ClubScreen(
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
                 Text(
                     text = "Игроки",
                     style = MafiaType.cue,

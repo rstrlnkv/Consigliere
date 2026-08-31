@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaButtonSize
@@ -73,10 +74,12 @@ fun AboutScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Возврат в шапке — XS: это не действие экрана, а выход из него (§4). Тот же приём,
-        // что в карточке партии, и единственное управление здесь: смотреть больше нечем.
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            MafiaOutlinedButton(text = "Назад", onClick = onBack, size = MafiaButtonSize.XS)
+        // Возврат — стрелка слева, как на всех справочных экранах ([BackArrow]). Прежде
+        // здесь стояло слово «Назад» контурной кнопкой в правом верхнем углу — самом дальнем
+        // от большого пальца месте экрана, у которого нижняя треть пуста. Экранов с возвратом
+        // было четыре из десяти и в трёх разных видах; теперь вид один.
+        Row(modifier = Modifier.fillMaxWidth()) {
+            BackArrow(onClick = onBack)
         }
 
         AppIcon(modifier = Modifier.padding(top = 16.dp))

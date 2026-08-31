@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListRow
@@ -70,6 +71,7 @@ internal fun roleCardCopyable(draft: RoleDraft): Boolean = draft.editing != null
 
 @Composable
 fun RoleEditorScreen(
+    onBack: () -> Unit,
     draft: RoleDraft,
     error: String?,
     roles: List<Role>,
@@ -101,6 +103,7 @@ fun RoleEditorScreen(
                 .padding(start = 24.dp, end = 24.dp, top = 24.dp),
         ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
                 text = if (draft.editing == null) "Новая роль" else "Роль",
                 style = MafiaType.cue,

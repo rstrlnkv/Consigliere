@@ -25,10 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.MafiaFab
+import me.strlnkv.mafia.app.common.MafiaFabSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.RowSign
@@ -66,6 +69,7 @@ import me.strlnkv.mafia.engine.Role
  */
 @Composable
 fun RoleListScreen(
+    onBack: () -> Unit,
     state: RolesUiState,
     onCreate: () -> Unit,
     onEdit: (Role) -> Unit,
@@ -85,8 +89,17 @@ fun RoleListScreen(
     val editable = roleListEditable(state)
     val editing = editRequested && editable
 
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+    // **Плавающая кнопка — приём для всех экранов-списков** (решение владельца).
+    //
+    // Прежде §4 отпускала ровно один FAB, и он стоял в клубе; здесь действие шло
+    // полноширинной кнопкой внизу. Разошлись они не по вкусу, а по арифметике света:
+    // полноширинная занимает 20 190 dp² сплошного костяного против 3 136 у FAB — в семь
+    // раз больше, и библиотека ролей от этого была самым светлым экраном приложения.
+    // Одинаковые экраны получают одинаковый низ; список забирает освободившуюся высоту.
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
                 text = "Роли",
                 style = MafiaType.cue,
@@ -145,33 +158,17 @@ fun RoleListScreen(
                 )
                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
             }
-        }
 
-        // **Действие стоит внизу, под списком, а не под заголовком.** Телефон держат одной
-        // рукой, и низ экрана — это то, докуда достаёт большой палец; верх приходится
-        // доставать второй рукой или перехватом. Заведение роли случается раз в жизни стола,
-        // но раз в жизни стола случается и «Добавить игрока» в клубе, а он внизу.
-        //
-        // Плавающей кнопкой это не сделано намеренно: §4 отпускает FAB **один на всё
-        // приложение**, и он в клубе (`ButtonRegistryTest`). Правило про количество,
-        // а не про стиль, и менять его ради второго экрана — решение владельца, а не правки
-        // про досягаемость. Обычная залитая во всю ширину достаёт большим пальцем ровно
-        // так же и вдобавок называет действие словом.
-        //
-        // Список выше держит `weight(1f)`: без него кнопка ушла бы за нижний край на
-        // библиотеке, доросшей до прокрутки, — то есть ровно там, где она нужнее всего.
-        // **Контурная, а не залитая, и это замер света, а не вкус.** Залитая она занимала
-        // 379.8 × 56.1 dp сплошного костяного — 21 307 dp², то есть 5.35 п.п. светимости
-        // экрана из 7.29. Библиотека ролей от этого становилась **самым светлым экраном
-        // приложения**, ярче любого ночного, — ради действия, которое, как сказано выше,
-        // случается раз в жизни стола. Тот же довод §4 уже применила к архиву: у экрана-списка
-        // главного действия может не быть вовсе, и ноль честнее выдуманного главного.
-        //
-        // Досягаемость при этом не меняется ни на dp: та же ширина, то же место, тот же кегль.
-        MafiaOutlinedButton(
-            text = "Завести роль",
+            // Место под кнопкой: без него последняя строка списка уезжает под неё,
+            // а прокрутить дальше нечего.
+            item { Spacer(Modifier.height(MafiaFabSize.SIDE + MafiaFabSize.INSET)) }
+        }
+    }
+
+        MafiaFab(
+            label = "Завести роль",
             onClick = onCreate,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(MafiaFabSize.INSET),
         )
     }
 }
