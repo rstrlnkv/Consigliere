@@ -650,7 +650,9 @@ private fun ColumnScope.Controls(
             text = "←",
             onClick = onBack,
             enabled = canGoBack,
-            size = MafiaButtonSize.S,
+            // Ступень M, как у двух соседей: ряд, которым пользуются вслепую, читается
+            // одной полосой, а не лесенкой из трёх высот (`NightControls.BACK_WIDTH`).
+            size = MafiaButtonSize.M,
             modifier = Modifier.width(NightControls.BACK_WIDTH),
         )
     }
@@ -685,7 +687,7 @@ private fun ColumnScope.Controls(
             MafiaOutlinedButton(
                 text = "Доска",
                 onClick = onOpenBoard,
-                size = MafiaButtonSize.S,
+                size = MafiaButtonSize.M,
                 modifier = Modifier.weight(1f),
                 padding = fit.boardPadding,
             )
@@ -709,7 +711,7 @@ private fun ColumnScope.Controls(
         MafiaOutlinedButton(
             text = "Доска",
             onClick = onOpenBoard,
-            size = MafiaButtonSize.S,
+            size = MafiaButtonSize.M,
             padding = fit.boardPadding,
         )
         Spacer(Modifier.width(fit.gap))
@@ -736,7 +738,7 @@ private fun controlsFit(
     density: Density,
     width: Dp,
 ): NightControls.ControlsFit {
-    val board = mafiaButtonTextStyle(MafiaButtonSize.S, filled = false)
+    val board = mafiaButtonTextStyle(MafiaButtonSize.M, filled = false)
     val next = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
     return NightControls.fit(
         rowWidth = width - NightRhythm.SIDE_PAD * 2,

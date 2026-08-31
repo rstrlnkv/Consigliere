@@ -38,8 +38,15 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
  */
 object NightControls {
 
-    /** Ширина возврата: одна стрелка и зона касания, а не `ButtonDefaults.MinWidth` в 58 dp. */
-    val BACK_WIDTH = 48.dp
+    /**
+     * Ширина возврата — **та же, что его высота**: круг 56, а не овал 48 × 40.
+     *
+     * Все три кнопки ряда стоят одной ступенью M. Пока возврат и «Доска» были S (40),
+     * а «Дальше» M (56), ряд держал три разные высоты — замер на телефоне владельца:
+     * 40.0, 40.0 и 56.1. Ряд, которым пользуются вслепую, обязан читаться одной полосой,
+     * а не лесенкой; §9б и без того требовала здесь круглую кнопку 56.
+     */
+    val BACK_WIDTH = MafiaButtonSize.M.height
 
     /** Зазор между кнопками ряда — нарисованный и ужатый. */
     val GAP = 12.dp
@@ -51,8 +58,8 @@ object NightControls {
      */
     val PAD_TIGHT = 12.dp
 
-    /** Высота ряда в два этажа: «Доска» ступенью S, зазор, «Дальше» ступенью M. */
-    val STACKED_HEIGHT: Dp = MafiaButtonSize.S.height + GAP + MafiaButtonSize.M.height
+    /** Высота ряда в два этажа: «Доска», зазор, «Дальше» — обе ступенью M. */
+    val STACKED_HEIGHT: Dp = MafiaButtonSize.M.height + GAP + MafiaButtonSize.M.height
 
     /**
      * Что рисовать нижнему ряду.
@@ -89,13 +96,13 @@ object NightControls {
      * шагов (§7), поэтому ступень — свойство экрана, как и вся раскладка ночи.
      */
     fun fit(rowWidth: Dp, board: Dp, next: Dp): ControlsFit {
-        val drawn = ControlsFit(0, GAP, MafiaButtonSize.S.padding, MafiaButtonSize.M.padding, false)
+        val drawn = ControlsFit(0, GAP, MafiaButtonSize.M.padding, MafiaButtonSize.M.padding, false)
         val tight = ControlsFit(1, GAP_TIGHT, PAD_TIGHT, PAD_TIGHT, false)
 
         for (fit in listOf(drawn, tight)) {
             if (rowNeeds(fit, board, next) <= rowWidth) return fit
         }
-        return ControlsFit(2, GAP, MafiaButtonSize.S.padding, MafiaButtonSize.M.padding, stacked = true)
+        return ControlsFit(2, GAP, MafiaButtonSize.M.padding, MafiaButtonSize.M.padding, stacked = true)
     }
 
     /**
