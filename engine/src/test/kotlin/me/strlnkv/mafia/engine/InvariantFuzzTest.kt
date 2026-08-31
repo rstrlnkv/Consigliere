@@ -137,16 +137,67 @@ class InvariantFuzzTest {
     private fun step(game: Game, random: Random) {
         when (game.state.phase) {
             is Phase.Night -> game.commitNight(legalNight(game.state, random))
-            is Phase.Day -> {
-                val alive = game.state.alivePlayers.map { it.seat }
-                if (random.nextInt(5) == 0) {
-                    game.endDay()
-                } else {
-                    val victim = alive.random(random)
-                    game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to alive.size))))
+            is Phase.Day -> playDay(game, random)
+            else -> fail("неожиданная фаза ${game.state.phase}")
+        }
+    }
+
+    /**
+     * **День всеми путями, а не одним.**
+     *
+     * Прежде перебор выставлял одного кандидата и вешал его: замер покрытия показал, что
+     * из четырёх исходов дня случались два (`ELIMINATED`, `PROTECTED`), а перестрелка,
+     * «поднимать всех», неразрешённое равенство и отказ города не случались **никогда**.
+     * Весь `VoteResolver` проверялся штучными тестами и одной партией, сыгранной руками.
+     *
+     * Пути выбираются жребием, но каждый доигрывается до конца: день записывается одним
+     * событием, когда он дописан, и фасад незаконченный не принимает.
+     */
+    private fun playDay(game: Game, random: Random) {
+        val alive = game.state.alivePlayers.map { it.seat }
+        when {
+            // Город расходится, не голосуя.
+            random.nextInt(8) == 0 -> game.endDay()
+
+            // Кандидата выставили, а рук не подняли ни одной — нулевой круг. Четвёртый
+            // и последний исход дня; без него `NOBODY_VOTED` не случался в переборе ни разу.
+            random.nextInt(7) == 0 -> {
+                val victim = alive.random(random)
+                game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to 0))))
+            }
+
+            // Город отказывается голосовать — путь, которого перебор не знал вовсе.
+            game.state.config.skipVoteOnMajority && random.nextInt(6) == 0 ->
+                game.skipVote(votesFor = alive.size)
+
+            // Равенство: двое кандидатов, голоса поровну. Дальше перестрелка, потом
+            // «поднимать всех» — и ответ города жребием, чтобы обе ветки случались.
+            alive.size >= 4 && random.nextInt(3) == 0 -> {
+                val pair = alive.shuffled(random).take(2)
+                val tie = VoteRound(pair, pair.associateWith { 1 })
+                val rounds = mutableListOf(tie)
+                var step = VoteResolver.next(game.state, rounds)
+                var guard = 0
+                while (step is VoteStep.Runoff && guard++ < 3) {
+                    rounds += VoteRound(step.candidates, step.candidates.associateWith { 1 })
+                    step = VoteResolver.next(game.state, rounds)
+                }
+                when (step) {
+                    is VoteStep.RaiseAll -> game.commitVote(rounds, raiseAllAnswer = random.nextBoolean())
+                    is VoteStep.Decided -> game.commitVote(rounds)
+                    // Перестрелка не сошлась за три круга — день доигрывается обычным
+                    // кругом, а не бросается: незаконченный день фасад не примет.
+                    is VoteStep.Runoff -> {
+                        val victim = alive.random(random)
+                        game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to alive.size))))
+                    }
                 }
             }
-            else -> fail("неожиданная фаза ${game.state.phase}")
+
+            else -> {
+                val victim = alive.random(random)
+                game.commitVote(listOf(VoteRound(listOf(victim), mapOf(victim to alive.size))))
+            }
         }
     }
 
@@ -170,7 +221,11 @@ class InvariantFuzzTest {
         }
         val game = Game(catalog)
         game.start(
-            config = TableConfig(roster, raiseAllOnTie = random.nextBoolean()),
+            config = TableConfig(
+                roster,
+                raiseAllOnTie = random.nextBoolean(),
+                skipVoteOnMajority = random.nextBoolean(),
+            ),
             seats = roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "И${i + 1}") },
             roles = roster.keys.map { catalog.role(it) },
         )
