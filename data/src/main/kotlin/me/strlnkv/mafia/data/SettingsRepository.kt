@@ -39,6 +39,15 @@ private object RosterJson {
 
     fun encode(roster: Map<RoleId, Int>): String = json.encodeToString(roster)
 
+    /** Скрытые роли — тем же способом, что и ростер: голый список идентификаторов. */
+    fun encodeHidden(hidden: Set<RoleId>): String = json.encodeToString(hidden.map { it.value })
+
+    fun decodeHidden(raw: String?): Set<RoleId> = raw
+        ?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
+        ?.map { RoleId(it) }
+        ?.toSet()
+        .orEmpty()
+
     fun decode(payload: String): Map<RoleId, Int> = json.decodeFromString(payload)
 }
 
@@ -59,6 +68,7 @@ internal class DataStoreSettingsRepository(
     private val gameBrightness = floatPreferencesKey("game_brightness")
     private val ignoreFontScale = booleanPreferencesKey("ignore_system_font_scale_in_game")
     private val lastRoster = stringPreferencesKey("last_roster")
+    private val hiddenRoles = stringPreferencesKey("hidden_roles")
 
     override fun observe(): Flow<HostSettings> = store.data.map(::toHostSettings)
 
@@ -93,6 +103,9 @@ internal class DataStoreSettingsRepository(
             // они и так регенерируются (9.2), лучше начать пресет заново, чем упасть.
             lastRoster = prefs[lastRoster]?.let { runCatching { RosterJson.decode(it) }.getOrNull() }
                 ?: defaults.lastRoster,
+            // Испорченный список скрытых ролей значит «ничего не скрыто»: показать лишнее
+            // безопаснее, чем спрятать нужное и заставить искать пропажу.
+            hiddenRoles = RosterJson.decodeHidden(prefs[hiddenRoles]),
         )
     }
 
@@ -110,5 +123,6 @@ internal class DataStoreSettingsRepository(
         prefs[gameBrightness] = settings.gameBrightness
         prefs[ignoreFontScale] = settings.ignoreSystemFontScaleInGame
         prefs[lastRoster] = RosterJson.encode(settings.lastRoster)
+        prefs[hiddenRoles] = RosterJson.encodeHidden(settings.hiddenRoles)
     }
 }

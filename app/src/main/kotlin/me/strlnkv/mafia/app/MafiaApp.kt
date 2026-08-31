@@ -694,36 +694,38 @@ fun MafiaApp(data: MafiaData) {
                     if (s == null || vm == null || outcome == null) {
                         LostSession(onLeave = ::returnToMain)
                     } else {
-                        NightSummaryScreen(
-                            night = nightOutcomeNumber,
-                            outcome = outcome,
-                            actions = nightOutcomeActions,
-                            players = s.state.value.players,
-                            names = seatNames,
-                            catalog = s.catalog,
-                            // Род читается из клуба сейчас, а не из партии, — как и в раскрытии.
-                            // У гостя записи в клубе нет вовсе, и разбор скажет о нём без рода,
-                            // а не мужским по умолчанию.
-                            genders = gendersBySeat(s.events, clubRoster),
-                            onCancel = {
-                                scope.launch {
-                                    vm.cancel()
-                                    nightOutcome = null
-                                    appState = appState.go(Screen.Night)
-                                }
-                            },
-                            onContinue = {
-                                scope.launch {
-                                    if (s.winState() != WinState.Continue) {
-                                        s.finish(System.currentTimeMillis())
-                                        appState = appState.finishGame()
-                                    } else {
+                        GameScreenScale(ScaledGameScreen.NIGHT_SUMMARY) {
+                            NightSummaryScreen(
+                                night = nightOutcomeNumber,
+                                outcome = outcome,
+                                actions = nightOutcomeActions,
+                                players = s.state.value.players,
+                                names = seatNames,
+                                catalog = s.catalog,
+                                // Род читается из клуба сейчас, а не из партии, — как и в раскрытии.
+                                // У гостя записи в клубе нет вовсе, и разбор скажет о нём без рода,
+                                // а не мужским по умолчанию.
+                                genders = gendersBySeat(s.events, clubRoster),
+                                onCancel = {
+                                    scope.launch {
+                                        vm.cancel()
                                         nightOutcome = null
-                                        openDay(s)
+                                        appState = appState.go(Screen.Night)
                                     }
-                                }
-                            },
-                        )
+                                },
+                                onContinue = {
+                                    scope.launch {
+                                        if (s.winState() != WinState.Continue) {
+                                            s.finish(System.currentTimeMillis())
+                                            appState = appState.finishGame()
+                                        } else {
+                                            nightOutcome = null
+                                            openDay(s)
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -791,39 +793,41 @@ fun MafiaApp(data: MafiaData) {
                         PlaceholderScreen("Итог партии", onTap = { returnToMain() })
                     } else {
                         val gameState by s.state.collectAsStateWithLifecycle()
-                        GameOverScreen(
-                            win = s.winState(),
-                            players = gameState.players,
-                            events = s.events,
-                            catalog = s.catalog,
-                            // Род читается из клуба сейчас, а не из партии: в событиях его нет
-                            // и быть не должно. У гостя записи в клубе нет вовсе — раскрытие
-                            // скажет о нём без рода, а не мужским по умолчанию.
-                            genders = gendersBySeat(s.events, clubRoster),
-                            // Обе двери отпускают сессию — партия уже закрыта в архиве
-                            // (`GameSession.finish`), и держать её дальше значит держать
-                            // мёртвое. Стек назад собирается заново, а не дополняется:
-                            // `finishGame` его очистил намеренно, и «назад» из архива обязано
-                            // привести на главный экран, а не обратно к итогу партии, у
-                            // которого сессии больше нет.
-                            onArchive = {
-                                session = null
-                                appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
-                            },
-                            // Та же дверь, что «Новая партия» на главном экране: рассадка,
-                            // открытая вчерашним числом мест. Состав стола ждёт за ней и уже
-                            // собран прошлой партией (`rememberTable`).
-                            onNewGame = {
-                                scope.launch {
-                                    seatingViewModel = SeatingViewModel.forNewTable(data.settings)
+                        GameScreenScale(ScaledGameScreen.GAME_OVER) {
+                            GameOverScreen(
+                                win = s.winState(),
+                                players = gameState.players,
+                                events = s.events,
+                                catalog = s.catalog,
+                                // Род читается из клуба сейчас, а не из партии: в событиях его нет
+                                // и быть не должно. У гостя записи в клубе нет вовсе — раскрытие
+                                // скажет о нём без рода, а не мужским по умолчанию.
+                                genders = gendersBySeat(s.events, clubRoster),
+                                // Обе двери отпускают сессию — партия уже закрыта в архиве
+                                // (`GameSession.finish`), и держать её дальше значит держать
+                                // мёртвое. Стек назад собирается заново, а не дополняется:
+                                // `finishGame` его очистил намеренно, и «назад» из архива обязано
+                                // привести на главный экран, а не обратно к итогу партии, у
+                                // которого сессии больше нет.
+                                onArchive = {
                                     session = null
-                                    appState = AppState(
-                                        screen = Screen.Seating,
-                                        backStack = listOf(Screen.Main),
-                                    )
-                                }
-                            },
-                        )
+                                    appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
+                                },
+                                // Та же дверь, что «Новая партия» на главном экране: рассадка,
+                                // открытая вчерашним числом мест. Состав стола ждёт за ней и уже
+                                // собран прошлой партией (`rememberTable`).
+                                onNewGame = {
+                                    scope.launch {
+                                        seatingViewModel = SeatingViewModel.forNewTable(data.settings)
+                                        session = null
+                                        appState = AppState(
+                                            screen = Screen.Seating,
+                                            backStack = listOf(Screen.Main),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 }
@@ -848,29 +852,31 @@ fun MafiaApp(data: MafiaData) {
                     visible = boardOpen && appState.screen == Screen.Night,
                     onDismiss = { boardOpen = false },
                 ) {
-                    NightBoard(
-                        night = boardVm.night,
-                        state = boardSession.state.value,
-                        names = seatNames,
-                        catalog = boardSession.catalog,
-                        steps = boardVm.steps,
-                        draft = boardVm.draft,
-                        events = boardSession.events,
-                        finished = boardVm.finished,
-                        waitingFor = boardVm.waitingFor,
-                        onFinishNight = {
-                            scope.launch {
-                                val night = boardVm.night
-                                val actionsSnapshot = boardVm.draft.actions()
-                                val outcome = boardVm.commit()
-                                nightOutcome = outcome
-                                nightOutcomeActions = actionsSnapshot
-                                nightOutcomeNumber = night
-                                boardOpen = false
-                                appState = appState.go(Screen.NightSummary)
-                            }
-                        },
-                    )
+                    GameScreenScale(ScaledGameScreen.NIGHT_BOARD) {
+                        NightBoard(
+                            night = boardVm.night,
+                            state = boardSession.state.value,
+                            names = seatNames,
+                            catalog = boardSession.catalog,
+                            steps = boardVm.steps,
+                            draft = boardVm.draft,
+                            events = boardSession.events,
+                            finished = boardVm.finished,
+                            waitingFor = boardVm.waitingFor,
+                            onFinishNight = {
+                                scope.launch {
+                                    val night = boardVm.night
+                                    val actionsSnapshot = boardVm.draft.actions()
+                                    val outcome = boardVm.commit()
+                                    nightOutcome = outcome
+                                    nightOutcomeActions = actionsSnapshot
+                                    nightOutcomeNumber = night
+                                    boardOpen = false
+                                    appState = appState.go(Screen.NightSummary)
+                                }
+                            },
+                        )
+                    }
                 }
             }
 

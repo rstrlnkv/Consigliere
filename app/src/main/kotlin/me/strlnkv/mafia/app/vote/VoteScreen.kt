@@ -231,17 +231,19 @@ fun VoteScreen(
             }
 
             fouling?.let { seat ->
-                FoulSheet(
-                    seat = seat,
-                    name = names.nominative(seat),
-                    fouls = fouls[seat] ?: 0,
-                    limit = foulLimit,
-                    onPick = { reason ->
-                        onFoul(seat, reason)
-                        fouling = null
-                    },
-                    onCancel = { fouling = null },
-                )
+                GameScreenScale(ScaledGameScreen.FOUL_SHEET) {
+                    FoulSheet(
+                        seat = seat,
+                        name = names.nominative(seat),
+                        fouls = fouls[seat] ?: 0,
+                        limit = foulLimit,
+                        onPick = { reason ->
+                            onFoul(seat, reason)
+                            fouling = null
+                        },
+                        onCancel = { fouling = null },
+                    )
+                }
             }
 
             if (asking && !ui.finished) {
