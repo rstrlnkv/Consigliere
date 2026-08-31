@@ -26,6 +26,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -37,7 +41,6 @@ import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
-import me.strlnkv.mafia.app.common.PhaseRibbon
 import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.cadenceLabel
@@ -444,7 +447,7 @@ private fun AbilityForm(
  * не выводится ничем: шериф (40), ясновидящий (41) и судья (42) красные, все трое проверяют,
  * и всё же ведущий будит их по очереди, а очередь эту в `Role` задаёт только это число.
  *
- * Читают его трое: `NightPlanner` — порядком шагов ночи; лента фаз (`PhaseRibbon`) — десятками,
+ * Читают его трое: `NightPlanner` — порядком шагов ночи; лента фаз — десятками,
  * которые и есть колонки фаз; знак роли — у ролей с двумя способностями показывается та,
  * в чьей декаде роль стоит (§5).
  *
@@ -546,8 +549,20 @@ private fun FactionChoice(selected: Faction, onSelect: (Faction) -> Unit) {
 private val PILL_GAP = 8.dp
 
 /**
- * Выбор из нескольких. Не выпадающий список: у формы нет ни одного набора длиннее шести,
- * а раскрытый список прячет от ведущего ровно то, из чего он выбирает.
+ * Выбор из нескольких — **свёрнутый до строки со значением**.
+ *
+ * Раскрытыми были все шесть групп сразу, и форма роли шла в три экрана: у «Что делает»
+ * пять вариантов по 48 dp, у «Кого выбирает» три, и так далее — 260 dp на группу, которая
+ * отвечает одним словом. Ведущий при этом читал сверху вниз **невыбранное**: выбранный
+ * вариант ничем, кроме точки и светлоты, из пяти строк не выделялся.
+ *
+ * Свёрнутая группа говорит ровно то, что от неё нужно, — что выбрано, — и раскрывается
+ * касанием. Выбор её закрывает: держать открытым то, на что уже ответили, значит снова
+ * показывать невыбранное.
+ *
+ * **Не выпадающий список.** Раскрытая группа остаётся тем же рядом радио-строк на месте:
+ * у формы нет ни одного набора длиннее шести, и всплывающий список прятал бы от ведущего
+ * ровно то, из чего он выбирает, — а заодно уводил бы палец со строки, к которой вернётся.
  */
 @Composable
 private fun <T> Choices(
@@ -556,34 +571,64 @@ private fun <T> Choices(
     selected: T?,
     onSelect: (T) -> Unit,
 ) {
+    var open by remember { mutableStateOf(false) }
+    val colors = LocalMafiaColors.current
+
     Column(modifier = Modifier.padding(top = 12.dp)) {
-        Text(text = label, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-        options.forEach { (value, title) ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ListRow.SLOT)
-                    .clickable { onSelect(value) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // **Невыбранная точка стоит `border`, а не `hairline`.** На волосяной линии
-                // (1.31:1) она пропадала совсем, и шесть строк «Особенности» читались списком
-                // утверждений, а не выбором из шести. Швом эта точка не работает — она
-                // единственный знак того, что строку можно выбрать, и §2 меряет её как знак.
-                Box(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ListRow.SLOT)
+                .clickable(onClickLabel = "Выбрать: $label") { open = !open },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MafiaType.body,
+                color = colors.text,
+                modifier = Modifier.weight(1f),
+            )
+            // Значение стоит справа и **всегда**, даже когда группа раскрыта: закрывая её,
+            // ведущий обязан увидеть ответ на том же месте, где увидит его в следующий раз.
+            Text(
+                text = options.firstOrNull { it.first == selected }?.second ?: "не выбрано",
+                style = MafiaType.label,
+                color = if (selected == null) colors.textInert else colors.textDim,
+            )
+        }
+
+        if (open) {
+            options.forEach { (value, title) ->
+                Row(
                     modifier = Modifier
-                        .size(8.dp)
-                        .background(
-                            color = if (value == selected) LocalMafiaColors.current.text else LocalMafiaColors.current.border,
-                            shape = CircleShape,
-                        ),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    style = MafiaType.body,
-                    color = if (value == selected) LocalMafiaColors.current.text else LocalMafiaColors.current.textDim,
-                )
+                        .fillMaxWidth()
+                        .heightIn(min = ListRow.SLOT)
+                        .clickable {
+                            onSelect(value)
+                            open = false
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // **Невыбранная точка стоит `border`, а не `hairline`.** На волосяной
+                    // линии (1.31:1) она пропадала совсем, и шесть строк «Особенности»
+                    // читались списком утверждений, а не выбором из шести. Швом эта точка
+                    // не работает — она единственный знак того, что строку можно выбрать,
+                    // и §2 меряет её как знак.
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(
+                                color = if (value == selected) colors.text else colors.border,
+                                shape = CircleShape,
+                            ),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = title,
+                        style = MafiaType.body,
+                        color = if (value == selected) colors.text else colors.textDim,
+                    )
+                }
             }
         }
     }
