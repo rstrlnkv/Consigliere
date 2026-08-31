@@ -211,7 +211,6 @@ private fun actionsOf(step: NightStep, catalog: RoleCatalog): Set<ActionKind> {
  */
 private fun idleSeats(kind: ActionKind, players: List<PlayerState>, catalog: RoleCatalog): List<String> =
     players
-        .sortedBy { it.seat.value }
         .mapNotNull { player ->
             val role = player.roleId?.let(catalog::role) ?: return@mapNotNull null
             val index = role.abilities.indexOfFirst { it.action == kind }

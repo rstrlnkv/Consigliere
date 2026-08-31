@@ -172,4 +172,29 @@ class ArchitectureTest {
         const val SOURCE_PATH = "app/src/main/kotlin"
         const val ENGINE_PACKAGE = "me.strlnkv.mafia.engine"
     }
+    /**
+     * **Порядок мест обещан движком, и экран его не переписывает.**
+     *
+     * `GameState.players` приходит по номерам мест: `Game.start` этого требует, свёртка
+     * порядок сохраняет. Сортировка на экране — второе место, где записано одно правило,
+     * и разойтись эти два могут только молча.
+     *
+     * Так и было: четыре экрана сортировали на каждой перерисовке, а доска ночи успела
+     * прочитать список **обоими способами разом** — ширину колонки номеров по
+     * несортированному, строки по сортированному. Сходилось это лишь потому, что ширина
+     * берётся максимумом.
+     */
+    @Test
+    fun `screens do not re-sort what the engine already ordered`() {
+        val guilty = AppSourceTree.files()
+            .filter { Regex("players\\s*\\n?\\s*\\.?sortedBy \\{ it\\.seat").containsMatchIn(it.readText()) }
+            .map { it.toRelativeString(AppSourceTree.root()) }
+
+        assertEquals(
+            emptyList(),
+            guilty,
+            "здесь снова сортируют места, уже пришедшие по порядку: $guilty. " +
+                "Правило живёт в `Game.start`; вторая его запись переживёт первую и соврёт",
+        )
+    }
 }

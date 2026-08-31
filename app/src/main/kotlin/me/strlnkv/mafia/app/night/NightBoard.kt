@@ -238,7 +238,7 @@ fun NightBoard(
                 )
 
                 BoardTab.SEATS -> LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
-                    items(players.sortedBy { it.seat.value }, key = { it.seat.value }) { player ->
+                    items(players, key = { it.seat.value }) { player ->
                         BoardSeatRow(player, catalog, numberColumn)
                     }
                 }

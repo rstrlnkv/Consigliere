@@ -77,7 +77,7 @@ internal fun seatFates(
     genders: Map<SeatNo, Gender>,
 ): List<SeatFate> {
     val fates = deathLines(events)
-    return players.sortedBy { it.seat.value }.map { player ->
+    return players.map { player ->
         val role = player.roleId?.let(catalog::role)
         val gender = genders[player.seat]
         SeatFate(

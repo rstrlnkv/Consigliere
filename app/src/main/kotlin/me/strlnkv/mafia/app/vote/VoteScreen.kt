@@ -351,7 +351,7 @@ private fun ColumnScope.Round(
     }
 
     SeatGrid(
-        tiles = players.sortedBy { it.seat.value }.map { player ->
+        tiles = players.map { player ->
             val voters = ui.votersFor(player.seat)
             SeatTile(
                 seatNo = player.seat,
@@ -919,7 +919,7 @@ private fun PickerSheet(
             head.content(this)
 
             SeatGrid(
-                tiles = players.sortedBy { it.seat.value }.map { player -> tile(player, chosen) },
+                tiles = players.map { player -> tile(player, chosen) },
                 onTap = { seat -> chosen = if (seat in chosen) chosen - seat else chosen + seat },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 form = layout.grid,

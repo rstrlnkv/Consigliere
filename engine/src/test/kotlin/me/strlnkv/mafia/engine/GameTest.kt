@@ -499,4 +499,41 @@ class GameTest {
 
         assertFalse(game.state.player(seat(3)).alive)
     }
+    /**
+     * **Порядок мест — обещание, а не пожелание.**
+     *
+     * Ведущий ищет место по номеру, а не по имени, и §7а держит место на его ряду до конца
+     * партии. Пока фасад порядка не требовал, восстанавливали его читатели: четыре экрана
+     * сортировали список на каждой перерисовке, а доска ночи успела прочитать его обоими
+     * способами разом. Одно правило, записанное в пяти местах, — пять мест, где его можно
+     * забыть.
+     */
+    @Test
+    fun `the facade refuses seats that arrive out of order`() {
+        val roles = listOf(BuiltInRoles.MAFIA, BuiltInRoles.SHERIFF, BuiltInRoles.CIVILIAN)
+        val game = Game(catalog)
+        val shuffled = listOf(seat(2), seat(1), seat(3)).map { Seat(it, "Игрок ${it.value}") }
+
+        val refusal = assertFailsWith<IllegalArgumentException> {
+            game.start(config(roles.groupingBy { it }.eachCount()), shuffled, roles.map(catalog::role))
+        }
+
+        assertTrue("не по порядку" in (refusal.message ?: ""), "отказ обязан назвать причину: ${refusal.message}")
+        assertTrue(game.events.isEmpty(), "отказавший фасад не пишет событий")
+    }
+
+    @Test
+    fun `a started game keeps its seats in order`() {
+        val roles = List(10) { BuiltInRoles.CIVILIAN }
+        val game = Game(catalog)
+        game.start(
+            config(mapOf(BuiltInRoles.CIVILIAN to 10)),
+            List(10) { Seat(seat(it + 1), "Игрок ${it + 1}") },
+            listOf(catalog.role(BuiltInRoles.CIVILIAN)),
+        )
+
+        val numbers = game.state.players.map { it.seat.value }
+        assertEquals(numbers.sorted(), numbers, "свёртка обязана сохранить порядок мест: $numbers")
+        assertEquals(roles.size, numbers.size)
+    }
 }

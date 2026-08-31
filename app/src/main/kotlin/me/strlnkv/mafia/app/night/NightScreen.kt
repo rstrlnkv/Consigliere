@@ -973,7 +973,10 @@ internal fun tilesFor(
 
     val ruler = actingRulerShown(namedByCue)
 
-    return players.sortedBy { it.seat.value }.map { player ->
+    // Сортировать нечего: `GameState.players` приходит по порядку мест, и обещает это
+    // фасад движка (`Game.start`). Своя сортировка здесь была бы вторым местом,
+    // где записано одно правило.
+    return players.map { player ->
         val role = player.roleId?.let(catalog::role)
         SeatTile(
             seatNo = player.seat,
