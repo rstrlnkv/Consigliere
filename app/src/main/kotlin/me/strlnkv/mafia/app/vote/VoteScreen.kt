@@ -707,11 +707,23 @@ private fun SkipPicker(
         // Отдавать этому листу нечего — ступень одна. Но сетка на нём та же, и мерить её
         // надо так же: §7а стоит везде, где стоит сетка мест, а не только на мастере ночи.
         val tile = rememberSeatTileContent(voting = false, note = false)
+        // Тот же ряд круга, который лист держит пустым, — считается его же кодом.
+        val undoRow = VoteRhythm.undoRowHeight(
+            VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size), players.size) { text ->
+                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, width)
+            },
+        )
         val layout = VoteRhythm.layout(
             available = available,
             seats = players.size,
             screenWidth = screenWidth,
-            chrome = listOf(VoteRhythm.pickerChrome(titleSlot + VoteRhythm.GAP_ABOVE_SCORE + scoreSlot + VoteRhythm.SKIP_RULE_GAP + ruleSlot)),
+            chrome = listOf(
+                VoteRhythm.pickerChrome(
+                    header = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + scoreSlot +
+                        VoteRhythm.SKIP_RULE_GAP + ruleSlot,
+                    undoRow = undoRow,
+                ),
+            ),
             tileFloor = tile.floor,
         )
         Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
@@ -759,6 +771,18 @@ private fun SkipPicker(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             form = layout.grid,
         )
+
+        // **Пустой ряд вместо чужого.** Лист открывают нажатием по плитке круга, и после
+        // открытия плитки обязаны остаться под тем же пальцем. У круга под сеткой стоит ряд
+        // «Отдано N из M» со снятием голоса; у листа его нет, и сетка, прижатая к низу своей
+        // рамки, уезжала вниз ровно на его высоту — замер на телефоне владельца дал 48.1 dp.
+        //
+        // Резерв стоит **в разметке**, а не в `chrome`: `chrome` кормит лестницу уступок,
+        // то есть решает, какого размера плитка, а не где стоит рамка. Рамка сетки — это
+        // `weight(1f)`, и кончается она там, где начинается то, что под ней. Первую попытку
+        // я сделал в `chrome` и проверил замером на устройстве: сетка не сдвинулась ни на
+        // пиксель.
+        Spacer(Modifier.height(VoteRhythm.sheetGridReserve(undoRow)))
 
         Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
             MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
@@ -820,11 +844,23 @@ private fun VoterPicker(
         val hintSlot = measuredTextHeight(measurer, density, scale.question, hint, width)
         // Плитка листа держит имя и подпись «→ 5» под ним — пол считается по ним, а не по 48.
         val tile = rememberSeatTileContent(voting = false, note = true)
+        // Ряд круга, который лист держит пустым: считается его же кодом, чтобы два экрана
+        // не разошлись на первой правке ритма.
+        val undoRow = VoteRhythm.undoRowHeight(
+            VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size), players.size) { text ->
+                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, width)
+            },
+        )
         val layout = VoteRhythm.layout(
             available = available,
             seats = players.size,
             screenWidth = screenWidth,
-            chrome = listOf(VoteRhythm.pickerChrome(titleSlot + VoteRhythm.GAP_ABOVE_SCORE + hintSlot)),
+            chrome = listOf(
+                VoteRhythm.pickerChrome(
+                    header = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + hintSlot,
+                    undoRow = undoRow,
+                ),
+            ),
             tileFloor = tile.floor,
         )
 
@@ -861,6 +897,18 @@ private fun VoterPicker(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             form = layout.grid,
         )
+
+        // **Пустой ряд вместо чужого.** Лист открывают нажатием по плитке круга, и после
+        // открытия плитки обязаны остаться под тем же пальцем. У круга под сеткой стоит ряд
+        // «Отдано N из M» со снятием голоса; у листа его нет, и сетка, прижатая к низу своей
+        // рамки, уезжала вниз ровно на его высоту — замер на телефоне владельца дал 48.1 dp.
+        //
+        // Резерв стоит **в разметке**, а не в `chrome`: `chrome` кормит лестницу уступок,
+        // то есть решает, какого размера плитка, а не где стоит рамка. Рамка сетки — это
+        // `weight(1f)`, и кончается она там, где начинается то, что под ней. Первую попытку
+        // я сделал в `chrome` и проверил замером на устройстве: сетка не сдвинулась ни на
+        // пиксель.
+        Spacer(Modifier.height(VoteRhythm.sheetGridReserve(undoRow)))
 
         Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
             MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
