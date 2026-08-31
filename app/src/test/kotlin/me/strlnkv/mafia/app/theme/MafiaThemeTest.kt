@@ -188,12 +188,11 @@ class MafiaThemeTest {
      * иначе новая ступень появится мимо проверки.
      */
     @Test
-    fun `the type scale is exactly the ten steps of the spec`() {
+    fun `the type scale is exactly the nine steps of the spec`() {
         val expected = mapOf(
             "result" to (44 to 46),
             "cue" to (34 to 38),
             "seatNumber" to (28 to 28),
-            "answer" to (26 to 30),
             "count" to (22 to 22),
             "question" to (20 to 26),
             "body" to (17 to 24),
@@ -307,7 +306,7 @@ class MafiaThemeTest {
         assertEquals(PlexMono, MafiaType.count.fontFamily)
 
         val language = listOf(
-            MafiaType.result, MafiaType.cue, MafiaType.answer, MafiaType.question,
+            MafiaType.result, MafiaType.cue, MafiaType.question,
             MafiaType.body, MafiaType.note, MafiaType.label, MafiaType.micro,
         )
         assertTrue(language.all { it.fontFamily == Golos }, "ступень языка набрана не Golos")
