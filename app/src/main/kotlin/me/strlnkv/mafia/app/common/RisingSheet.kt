@@ -1,10 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,15 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.LocalReduceMotion
@@ -53,8 +52,10 @@ import me.strlnkv.mafia.app.theme.motionSpec
  *
  * **Пружина с перелётом**, как её и называет §9б: «лист выбора, доска — снизу
  * `defaultSpatial`». Перелёт читается как масса, и без него лист почти в рост экрана
- * не читался приездом вовсе — срез с размазанным кадром. Полтора процента и есть то, чем
- * вещь сообщает, что приехала и останется.
+ * не читался приездом вовсе — срез с размазанным кадром.
+ *
+ * **Едет слой, а не композиция.** Сдвиг живёт в `graphicsLayer`: содержимое листа собирается
+ * один раз и дальше только переезжает.
  *
  * @param peek сколько экрана под ним остаётся видно **под полосами системы**, а не от края:
  *   полоска, съеденная часами, ничего ведущему не показывает.
@@ -68,29 +69,57 @@ fun BoxScope.RisingSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalMafiaColors.current
-    val reduced = LocalReduceMotion.current
-    // Пружина зовётся **только через ворота** `motionSpec`: они и есть соблюдение
-    // `reduceMotion`, и `MafiaSpring.spec()` мимо них — способ его не соблюсти
-    // (`ReduceMotionTest`). Флаг рядом нужен ровно для одного: при выключенных анимациях
-    // лист не едет, а появляется на месте, и расстояние сдвига считать не по чему.
-    // **Положение и прозрачность едут разными пружинами** — так устроена сама схема
-    // `MotionScheme.expressive()`, а не подобрано: подложка гаснет эффектной (212 мс),
-    // лист едет пространственной (412 мс, перелёт 1.5 %). Одна пружина на оба дала бы либо
-    // подложку, которая гаснет полсекунды, либо лист, приехавший за время моргания.
-    //
-    // Числа не выбраны здесь: §9б спеки называет их прямо — «лист выбора, доска: снизу
-    // `defaultSpatial`, подложка `defaultEffects`». Первая редакция взяла `defaultEffects`
-    // на оба и получила ровно то, что владелец увидел на телефоне.
-    val fade = motionSpec<Float>(MafiaSpring.DEFAULT_EFFECTS)
-    val slide = motionSpec<IntOffset>(MafiaSpring.DEFAULT_SPATIAL)
     val topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
-    // Подложка гасит то, что осталось видно, и **закрывает лист касанием**: полоска экрана
-    // над ним — самая близкая к большому пальцу цель, когда лист уже не нужен.
-    AnimatedVisibility(visible = visible, enter = fadeIn(fade), exit = fadeOut(fade)) {
+    // **Положение и прозрачность едут разными пружинами** — так устроена сама схема
+    // `MotionScheme.expressive()`, а не подобрано: подложка гаснет эффектной (212 мс),
+    // лист едет пространственной (412 мс, перелёт 1.5 %). Числа не выбраны здесь: §9б спеки
+    // называет их прямо — «лист выбора, доска: снизу `defaultSpatial`, подложка
+    // `defaultEffects`».
+    //
+    // Доля пути, а не пиксели: рост листа знает только слой отрисовки, и спрашивать его
+    // здесь значило бы мерить дважды.
+    // **Лист стоит в дереве, пока не уехал за край, и признак этого — не сам сдвиг.**
+    // Флаг переключается дважды за открытие; сдвиг меняется шестьдесят раз в секунду,
+    // и прочитать его здесь значило бы пересобирать доску каждый кадр проезда.
+    var present by remember { mutableStateOf(false) }
+    if (visible) present = true
+
+    val shift by animateFloatAsState(
+        targetValue = if (visible) 0f else 1f,
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+        label = "sheet-rise",
+        finishedListener = { if (!visible) present = false },
+    )
+    val dim by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "sheet-scrim",
+    )
+
+    // **Едет слой, а не содержимое.**
+    //
+    // Сдвиг читается только внутри `graphicsLayer` — то есть в фазе отрисовки, а не
+    // в композиции. Прочитанный в композиции (например, условием `if (shift < 1f)`), он
+    // пересобирал бы доску каждый кадр проезда: шестьдесят сборок списка вместо одной.
+    // Лямбда `graphicsLayer` вдобавок заводит слой отрисовки — список команд записывается
+    // один раз, дальше двигается готовая картинка.
+    //
+    // **Рывок, ради которого это писалось, оказался не отсюда.** Владелец увидел дёрганый
+    // приезд, и замер кадров подтвердил: 95-й перцентиль 117 мс при бюджете 16.7. Правкой
+    // это не лечилось — числа не двигались. Замер отладочной сборки против релизной показал
+    // почему: шаг мастера ночи стоил 65 мс на кадр в debug и 5 мс в release, а открытие
+    // доски — 117 мс против 24. Дёргалась сборка, а не движение.
+    //
+    // Слой всё равно оставлен: он верен сам по себе, и проверить его можно рассуждением
+    // о том, где читается анимируемое число, а не замером, который тогда ничего не показал.
+    if (present) {
+        // Подложка гасит то, что осталось видно, и **закрывает лист касанием**: полоска
+        // экрана над ним — самая близкая к большому пальцу цель, когда лист уже не нужен.
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = dim }
                 .background(colors.shield.copy(alpha = SCRIM_ALPHA))
                 // Без ряби и без морфа: подложка не кнопка, а место, где лист кончается.
                 .clickable(
@@ -101,21 +130,13 @@ fun BoxScope.RisingSheet(
                 )
                 .semantics { contentDescription = "Закрыть доску" },
         )
-    }
 
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        // Полная высота собственного роста: лист приезжает из-за нижнего края, а не
-        // проявляется на месте. Проявление на месте читалось бы как смена экрана — то самое,
-        // чем доска была до этой правки.
-        enter = slideInVertically(animationSpec = slide) { if (reduced) 0 else it },
-        exit = slideOutVertically(animationSpec = slide) { if (reduced) 0 else it },
-    ) {
         Column(
             modifier = modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxSize()
                 .padding(top = topInset + peek)
+                .graphicsLayer { translationY = shift * size.height }
                 .clip(SHEET_SHAPE)
                 .background(colors.raised),
             content = content,

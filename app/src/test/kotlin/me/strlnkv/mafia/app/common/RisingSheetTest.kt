@@ -92,13 +92,12 @@ class RisingSheetTest {
             "пружины листа изменились: $used",
         )
         assertTrue(
-            "val slide = motionSpec<IntOffset>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
-            "лист поехал не пространственной пружиной — самое длинное движение приложения " +
-                "снова встанет за время моргания",
+            Regex("shift[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_SPATIAL").containsMatchIn(sheet),
+            "лист поехал не пространственной пружиной — приезд снова встанет как вкопанный",
         )
         assertTrue(
-            "val fade = motionSpec<Float>(MafiaSpring.DEFAULT_EFFECTS)" in sheet,
-            "подложка гаснет пространственной пружиной — полсекунды на прозрачность",
+            Regex("dim[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_EFFECTS").containsMatchIn(sheet),
+            "подложка гаснет пространственной пружиной — перелёт по прозрачности мигает",
         )
         assertTrue(
             "motionSpec" in sheet,
@@ -106,13 +105,47 @@ class RisingSheetTest {
         )
     }
 
-    /** При выключенных анимациях лист появляется на месте: расстояние сдвига обнуляется. */
+    /**
+     * **Едет слой, а не композиция.**
+     *
+     * Анимируемое число, прочитанное в композиции, пересобирает содержимое листа каждый
+     * кадр проезда — шестьдесят сборок доски вместо одной. Здесь оно читается только внутри
+     * `graphicsLayer`, то есть в фазе отрисовки.
+     *
+     * Проверяется исходный текст, потому что на кадре разницы не видно вовсе: `if (shift < 1f)`
+     * и `if (present)` дают одну и ту же картинку и разную цену.
+     */
+    @Test
+    fun `сдвиг живёт в слое отрисовки, а не в композиции`() {
+        assertTrue(
+            "graphicsLayer { translationY = shift * size.height }" in sheet,
+            "лист снова едет композицией — работа доски ляжет на первый кадр анимации",
+        )
+        assertTrue(
+            "AnimatedVisibility" !in sheet,
+            "содержимое листа снова входит в дерево тем же кадром, которым начинает ехать",
+        )
+        assertTrue(
+            "if (present)" in sheet && "finishedListener = { if (!visible) present = false }" in sheet,
+            "лист снимается с дерева не по концу движения: уход оборвётся на полпути",
+        )
+        assertTrue(
+            Regex("if \\((visible \\|\\| )?shift").containsMatchIn(sheet).not(),
+            "сдвиг снова читается в композиции — доска пересоберётся каждый кадр проезда",
+        )
+    }
+
+    /**
+     * При выключенных анимациях лист появляется на месте: `motionSpec` отдаёт `snap`,
+     * и доля пути проходится за один кадр. Отдельного условия для этого нет и не нужно —
+     * ворота уже всё решили.
+     */
     @Test
     fun `при выключенных анимациях лист не едет`() {
+        assertTrue("motionSpec" in sheet, "пружину зовут мимо ворот — `reduceMotion` перестанет соблюдаться")
         assertTrue(
-            "if (reduced) 0 else it" in sheet,
-            "лист едет через весь экран и при выключенных анимациях — это самое длинное " +
-                "движение приложения:\n$sheet",
+            "MafiaSpring.DEFAULT_SPATIAL.spec()" !in sheet && "MafiaSpring.DEFAULT_EFFECTS.spec()" !in sheet,
+            "пружина зовётся напрямую, минуя ворота:\n$sheet",
         )
     }
 

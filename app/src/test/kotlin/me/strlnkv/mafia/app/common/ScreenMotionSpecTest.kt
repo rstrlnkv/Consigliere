@@ -72,11 +72,11 @@ class ScreenMotionSpecTest {
         )
         val sheet = AppSourceTree.file(SHEET).readText()
         assertTrue(
-            "motionSpec<IntOffset>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
+            Regex("shift[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_SPATIAL").containsMatchIn(sheet),
             "лист приезжает не той пружиной, которую называет спека",
         )
         assertTrue(
-            "motionSpec<Float>(MafiaSpring.DEFAULT_EFFECTS)" in sheet,
+            Regex("dim[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_EFFECTS").containsMatchIn(sheet),
             "подложка гаснет не той пружиной, которую называет спека",
         )
     }
