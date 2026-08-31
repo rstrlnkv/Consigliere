@@ -13,6 +13,7 @@ import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.VoteResolver
 import me.strlnkv.mafia.engine.VoteRound
 import me.strlnkv.mafia.engine.VoteStep
 import me.strlnkv.mafia.engine.WinState
@@ -50,6 +51,9 @@ class Table private constructor(
 
     /** Чем кончилась партия, если кончилась. */
     val winner: WinState get() = game.winState()
+
+    /** Чем кончилась партия целиком: победитель, причина и фаза. */
+    fun ending() = game.ending()
 
     /** Последний разбор ночи — то, что ведущий объявляет утром. */
     var lastNight: NightOutcome? = null
@@ -129,6 +133,30 @@ class Table private constructor(
     /** Игрок ушёл из-за стола или снят ведущим. */
     fun remove(seat: Int, reason: RemovalReason = RemovalReason.LEFT_TABLE) =
         game.removePlayer(SeatNo(seat), reason)
+
+    /**
+     * **Спросить, чем кончился день, не записывая его.**
+     *
+     * День записывается одним событием, когда он **дописан**: фасад отказывает на
+     * незаконченном голосовании («Голосование не закончено: Runoff»). Перестрелка —
+     * это не отдельное событие, а промежуточный ответ, и спрашивают его у резолвера.
+     * Ведущий за столом делает ровно это: объявляет перестрелку, играет второй круг
+     * и только потом записывает день целиком.
+     */
+    fun dayStep(vararg rounds: List<Pair<Int, Int>>): VoteStep =
+        VoteResolver.next(state, rounds.map(::round))
+
+    /** Записать день целиком: все сыгранные круги и, если до него дошло, ответ на «поднимать всех». */
+    fun commitDay(vararg rounds: List<Pair<Int, Int>>, raiseAll: Boolean? = null): VoteStep {
+        val step = game.commitVote(rounds.map(::round), raiseAll)
+        lastVote = step
+        return step
+    }
+
+    private fun round(votes: List<Pair<Int, Int>>) = VoteRound(
+        candidates = votes.map { SeatNo(it.first) },
+        votes = votes.associate { SeatNo(it.first) to it.second },
+    )
 
     /** День без голосования — город разошёлся или его не спрашивали. */
     fun endDay() = game.endDay()

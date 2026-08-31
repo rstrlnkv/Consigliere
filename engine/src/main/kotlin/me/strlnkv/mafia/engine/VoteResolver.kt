@@ -43,13 +43,27 @@ object VoteResolver {
     }
 
     /**
-     * Ответ города на «поднимать всех». Возвращает список уходящих, а не `VoteStep`:
-     * это уже итог, а не вопрос «что дальше», и обещать здесь `Runoff` было бы враньём.
+     * Ответ города на «поднимать всех» — **итог дня целиком, а не голый список**.
      *
-     * Защиту адвоката ответ города не отменяет — иначе она обходится одним равенством.
+     * Прежняя редакция отдавала `List<SeatNo>` с доводом «это уже итог, а не вопрос „что
+     * дальше“, и обещать здесь `Runoff` было бы враньём». Довод верен наполовину: `Runoff`
+     * здесь и правда невозможен, но у `VoteStep` есть подтип, который не врёт, — `Decided`.
+     * Пока его тут не было, **причину исхода достраивало приложение**: пустой список при
+     * ответе «да» — это `PROTECTED`, при «нет» — `TIE_UNRESOLVED`. Правило игры жило
+     * в модуле, который по §14 будет переписан заново при переносе на другую платформу.
+     *
+     * Защиту адвоката ответ города не отменяет — иначе она обходится одним равенством,
+     * и тогда `PROTECTED` как раз и означает «город поднял руки, а защита удержала».
      */
-    fun afterRaiseAll(state: GameState, candidates: List<SeatNo>, raiseAll: Boolean): List<SeatNo> =
-        if (raiseAll) unprotected(state, candidates.sorted()) else emptyList()
+    fun afterRaiseAll(state: GameState, candidates: List<SeatNo>, raiseAll: Boolean): VoteStep.Decided {
+        val eliminated = if (raiseAll) unprotected(state, candidates.sorted()) else emptyList()
+        val reason = when {
+            eliminated.isNotEmpty() -> VoteEnd.ELIMINATED
+            raiseAll -> VoteEnd.PROTECTED
+            else -> VoteEnd.TIE_UNRESOLVED
+        }
+        return VoteStep.Decided(eliminated, reason)
+    }
 
     /**
      * Отказ города голосовать. Порог — строго больше половины **голов**: вес мэра здесь

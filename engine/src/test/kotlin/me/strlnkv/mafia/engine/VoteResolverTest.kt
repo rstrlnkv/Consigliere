@@ -65,15 +65,20 @@ class VoteResolverTest {
     @Test
     fun `raise-all yes removes every candidate`() {
         assertEquals(
-            listOf(seat(1), seat(2)),
+            VoteStep.Decided(listOf(seat(1), seat(2)), VoteEnd.ELIMINATED),
             VoteResolver.afterRaiseAll(table, listOf(seat(1), seat(2)), raiseAll = true),
         )
     }
 
+    /**
+     * Город рук не поднял — **и причина у этого своя**: равенство осталось неразрешённым.
+     * Раньше её достраивало приложение по пустому списку и ответу «нет»; теперь правило
+     * игры живёт в движке, где ему и место.
+     */
     @Test
     fun `raise-all no removes nobody`() {
         assertEquals(
-            emptyList(),
+            VoteStep.Decided(emptyList(), VoteEnd.TIE_UNRESOLVED),
             VoteResolver.afterRaiseAll(table, listOf(seat(1), seat(2)), raiseAll = false),
         )
     }
@@ -82,7 +87,20 @@ class VoteResolverTest {
     fun `raise-all does not override the lawyer`() {
         val guarded = table.copy(voteProtected = setOf(seat(2)))
         assertEquals(
-            listOf(seat(1)),
+            VoteStep.Decided(listOf(seat(1)), VoteEnd.ELIMINATED),
+            VoteResolver.afterRaiseAll(guarded, listOf(seat(1), seat(2)), raiseAll = true),
+        )
+    }
+
+    /**
+     * **Защита удержала всех, кого назвал город, — и это `PROTECTED`, а не «ничья».**
+     * Различить эти два исхода по пустому списку нельзя, и раньше их различало приложение.
+     */
+    @Test
+    fun `raise-all yes with everyone guarded is PROTECTED`() {
+        val guarded = table.copy(voteProtected = setOf(seat(1), seat(2)))
+        assertEquals(
+            VoteStep.Decided(emptyList(), VoteEnd.PROTECTED),
             VoteResolver.afterRaiseAll(guarded, listOf(seat(1), seat(2)), raiseAll = true),
         )
     }

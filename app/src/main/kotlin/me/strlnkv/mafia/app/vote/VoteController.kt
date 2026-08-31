@@ -228,13 +228,11 @@ class VoteController(
         val candidates = checkNotNull(awaitingRaiseAllCandidates) {
             "город не спрашивают, если равенство не повторилось"
         }
-        val eliminated = VoteResolver.afterRaiseAll(state, candidates, raiseAll)
-        val reason = when {
-            eliminated.isNotEmpty() -> VoteEnd.ELIMINATED
-            raiseAll -> VoteEnd.PROTECTED
-            else -> VoteEnd.TIE_UNRESOLVED
-        }
-        val decided = VoteStep.Decided(eliminated, reason)
+        // Причину исхода считает движок, а не экран: пустой список при «да» — это
+        // защита адвоката, при «нет» — неразрешённое равенство, и различить их может
+        // только тот, кто знает правило. Пока это правило жило здесь, оно жило в модуле,
+        // который при переносе на другую платформу будет переписан заново.
+        val decided = VoteResolver.afterRaiseAll(state, candidates, raiseAll)
         awaitingRaiseAllCandidates = null
         raiseAllAnswer = raiseAll
         outcome = VoteOutcome.Decided(decided)

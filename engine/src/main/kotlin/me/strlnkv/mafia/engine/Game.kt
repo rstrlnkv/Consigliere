@@ -223,15 +223,19 @@ class Game(private val catalog: RoleCatalog) {
             "Города не спрашивали, поднимать ли всех: голосование решилось само ($step)"
         }
 
-        val eliminated = when {
+        // **Возвращается то, чем день кончился, а не то, о чём спрашивали.** В ветке
+        // «поднимать всех» отсюда уезжал сам вопрос — уже после того, как ответ на него
+        // записан в архив. Сегодня возврат никто не читал, и только это скрывало
+        // несоответствие; живая партия на стенде показала его первой же перестрелкой.
+        val decided = when {
             raiseAllAnswer != null && step is VoteStep.RaiseAll ->
                 VoteResolver.afterRaiseAll(state, step.candidates, raiseAllAnswer)
-            step is VoteStep.Decided -> step.eliminated
+            step is VoteStep.Decided -> step
             else -> throw IllegalStateException("Голосование не закончено: $step")
         }
 
-        apply(GameEvent.VoteResolved(day, rounds, eliminated, raiseAllAnswer))
-        return step
+        apply(GameEvent.VoteResolved(day, rounds, decided.eliminated, raiseAllAnswer))
+        return decided
     }
 
     /**
