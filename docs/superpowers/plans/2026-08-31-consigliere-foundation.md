@@ -786,16 +786,25 @@ git commit -m "feat: переключатель вида список/стол �
 
 ---
 
-### Task 5: Разделители стоят между элементами
+### Task 5: Разделители стоят между элементами списка
 
-Сейчас `HorizontalDivider` вызывается внутри цикла по элементам и рисуется **после
-каждого**, включая последний. Хвостовая линия закрывает список снизу и читается как
-начало следующего, которого нет.
+В модуле **двадцать** вызовов `HorizontalDivider`, и только один под условием
+(`SeatingScreen.kt:844`). Но не все двадцать одинаковы: часть разделяет **секции**
+(«Экран в партии» и «Умолчания стола» в настройках, группы фракций в составе стола),
+и там линия принадлежит разрыву между группами, а не последнему элементу.
+
+Правило: **линия внутри цикла по элементам списка стоит между ними**. Линия между
+секциями — не она, и условия не требует. Проверка держит список разрешённых мест
+с причиной у каждого — тем же способом, что `ButtonRegistryTest` держит реестр кнопок.
 
 **Files:**
+- Create: `app/src/test/kotlin/me/strlnkv/mafia/app/common/DividerRuleTest.kt`
 - Modify: `app/src/main/kotlin/me/strlnkv/mafia/app/club/ClubScreen.kt:158,184`
 - Modify: `app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveScreen.kt:143`
-- Create: `app/src/test/kotlin/me/strlnkv/mafia/app/common/DividerRuleTest.kt`
+- Modify: `app/src/main/kotlin/me/strlnkv/mafia/app/roles/RoleListScreen.kt:143,161`
+- Modify: `app/src/main/kotlin/me/strlnkv/mafia/app/stats/StatsScreen.kt:122`
+- Modify: `app/src/main/kotlin/me/strlnkv/mafia/app/over/GameOverScreen.kt:115`
+- Modify: `app/src/main/kotlin/me/strlnkv/mafia/app/archive/GameCardScreen.kt:87`
 
 - [ ] **Step 1: Написать падающий тест**
 
@@ -809,32 +818,63 @@ import kotlin.test.assertEquals
 import me.strlnkv.mafia.app.AppSourceTree
 
 /**
- * Разделитель стоит **между** элементами списка, а не после каждого.
+ * Разделитель стоит **между** строками списка, а не после каждой.
  *
- * Хвостовая линия закрывает список снизу и читается как начало следующего элемента,
- * которого нет. Видно это только на последнем экране прокрутки, поэтому проверка
+ * Хвостовая линия закрывает список снизу и читается как начало следующей строки,
+ * которой нет. Видно это только на последнем экране прокрутки — поэтому проверка
  * читает текст программы, а не кадр.
  *
- * Примета нарушения одна: `HorizontalDivider` без условия, стоящий в теле цикла по
- * элементам. Условие обязано быть — по индексу или по признаку последнего.
+ * **У правила есть граница, и проходит она по тому, что линия разделяет.** Между
+ * секциями («Экран в партии» и «Умолчания стола», группы фракций в составе стола)
+ * линия принадлежит разрыву между группами, а не последнему элементу, и условия
+ * не требует. Такие места перечислены поимённо: список с причиной у каждого дешевле
+ * догадливой проверки, которая однажды пропустит настоящее нарушение.
  */
 class DividerRuleTest {
 
+    /**
+     * Линии между секциями. Каждая — не список, а разрыв между группами.
+     * Ключ — имя файла, значение — почему.
+     */
+    private val sectionRules = mapOf(
+        "SettingsScreen.kt" to "разрывы между группами настроек",
+        "TableSetupScreen.kt" to "разрывы между фракциями и правилами",
+        "RoleEditorScreen.kt" to "разрывы между группами формы",
+        "SeatingScreen.kt" to "разрыв под шапкой и линия между строками уже под условием",
+        "NightSummaryScreen.kt" to "границы «Вслух» и «Себе» — они и есть содержание экрана",
+        "NightBoard.kt" to "разрывы между стадиями конвейера",
+    )
+
     @Test
-    fun `разделитель не рисуется после последнего элемента`() {
+    fun `разделитель списка не рисуется после последней строки`() {
         val offenders = AppSourceTree.files()
+            .filter { it.name !in sectionRules }
             .flatMap { file ->
                 val lines = file.readText().lines()
                 lines.mapIndexedNotNull { i, line ->
                     if (!line.contains("HorizontalDivider(")) return@mapIndexedNotNull null
-                    // Разделитель разрешён, если рядом стоит условие: строкой выше
-                    // или на самой строке. Иначе он безусловный.
                     val guarded = line.contains("if (") ||
-                        (i > 0 && lines[i - 1].trimEnd().let { it.endsWith("{") && it.contains("if (") })
+                        (i > 0 && lines[i - 1].contains("if ("))
                     if (guarded) null else "${file.name}:${i + 1}"
                 }
             }
-        assertEquals(emptyList(), offenders, "разделитель рисуется безусловно — значит и после последнего")
+        assertEquals(
+            emptyList(),
+            offenders,
+            "разделитель рисуется безусловно — значит и после последней строки",
+        )
+    }
+
+    /**
+     * Список разрешённых мест **не разрастается молча**. Каждое новое имя в нём —
+     * это решение, а не способ погасить красный тест.
+     */
+    @Test
+    fun `список секционных линий закрыт`() {
+        assertEquals(6, sectionRules.size, "в списке секционных линий прибавилось имя — это решение")
+        sectionRules.forEach { (file, reason) ->
+            assertEquals(true, reason.isNotBlank(), "$file попал в список без причины")
+        }
     }
 }
 ```
@@ -842,13 +882,14 @@ class DividerRuleTest {
 - [ ] **Step 2: Прогнать и убедиться, что падает**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*DividerRuleTest*'`
-Expected: FAIL, в списке — `ClubScreen.kt:158`, `ClubScreen.kt:184`, `ArchiveScreen.kt:143`
-и, возможно, `GameCardScreen.kt:87`
+Expected: FAIL. В отчёте — `ClubScreen.kt:158`, `ClubScreen.kt:184`, `ArchiveScreen.kt:143`,
+`RoleListScreen.kt:143`, `RoleListScreen.kt:161`, `StatsScreen.kt:122`,
+`GameOverScreen.kt:115`, `GameCardScreen.kt:87`
 
 - [ ] **Step 3: Поставить условие в каждом месте из отчёта**
 
-Открыть каждый файл из отчёта. В `ClubScreen.kt` и `ArchiveScreen.kt` списки строятся
-`itemsIndexed` либо `items` внутри `LazyColumn`. Привести каждое место к виду
+Открыть каждый файл из отчёта. Все восемь мест — линии внутри цикла по строкам списка.
+Привести каждое к виду
 
 ```kotlin
                             if (index < items.lastIndex) {
@@ -856,18 +897,19 @@ Expected: FAIL, в списке — `ClubScreen.kt:158`, `ClubScreen.kt:184`, `A
                             }
 ```
 
-где `index` — индекс из `itemsIndexed`, а `items` — список, по которому идёт цикл.
-Если цикл сейчас `items(...)` без индекса — заменить на `itemsIndexed(...)` и завести
-`index` первым параметром лямбды.
+где `index` — индекс текущей строки, `items` — список, по которому идёт цикл.
 
-**Заголовки секций разделителем не закрываются:** линия принадлежит списку строк,
-а не группе. Если в отчёте оказалось место, где `HorizontalDivider` стоит после
-заголовка, — его не «условить», а убрать.
+**Если цикл сейчас без индекса** (`items(list) { item -> ... }` или `forEach`), заменить
+на `itemsIndexed(list) { index, item -> ... }` либо `forEachIndexed { index, item -> ... }`
+и взять `index` оттуда.
+
+**Если строки идут секциями** (клуб: гости и клуб; роли: свои, встроенные, скрытые), условие
+берёт `lastIndex` **своей** секции: линия закрывает секцию не снизу, а между её строками.
 
 - [ ] **Step 4: Прогнать и убедиться, что проходит**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*DividerRuleTest*'`
-Expected: PASS
+Expected: PASS, два теста
 
 - [ ] **Step 5: Прогнать весь модуль**
 
@@ -877,14 +919,18 @@ Expected: PASS
 - [ ] **Step 6: Коммит**
 
 ```bash
-git add app/src/main/kotlin/me/strlnkv/mafia/app/club/ClubScreen.kt \
-        app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveScreen.kt \
+git add app/src/main/kotlin/me/strlnkv/mafia/app/ \
         app/src/test/kotlin/me/strlnkv/mafia/app/common/DividerRuleTest.kt
-git commit -m "fix: разделитель стоит между элементами, а не после каждого
+git commit -m "fix: разделитель стоит между строками списка, а не после каждой
 
-Хвостовая линия закрывала список снизу и читалась как начало следующего
-элемента, которого нет. Видно это только на последнем экране прокрутки,
-поэтому проверка читает текст программы, а не кадр."
+Хвостовая линия закрывала список снизу и читалась как начало следующей
+строки, которой нет. Видно это только на последнем экране прокрутки,
+поэтому проверка читает текст программы, а не кадр.
+
+У правила есть граница: линия между секциями принадлежит разрыву между
+группами, а не последнему элементу. Такие места перечислены поимённо
+с причиной у каждого — список с доводами дешевле догадливой проверки,
+которая однажды пропустит настоящее нарушение."
 ```
 
 ---
