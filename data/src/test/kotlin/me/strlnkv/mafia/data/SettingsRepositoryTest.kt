@@ -121,6 +121,7 @@ class SettingsRepositoryTest {
             skipVoteOnMajority = true,
             factionMayShootItsOwn = true,
             foulLimit = 3,
+            speechSeconds = 90,
             keepScreenOn = false,
             gameBrightness = 0.75f,
             ignoreSystemFontScaleInGame = true,

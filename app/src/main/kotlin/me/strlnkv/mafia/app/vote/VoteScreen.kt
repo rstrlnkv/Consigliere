@@ -50,6 +50,7 @@ import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
+import me.strlnkv.mafia.app.common.SpeechTimer
 import me.strlnkv.mafia.app.common.UndoWords
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -113,6 +114,8 @@ fun VoteScreen(
     /** Сколько фолов у места и до какого порога — для метки на плитке и шапки листа. */
     fouls: Map<SeatNo, Int>,
     foulLimit: Int,
+    /** Длина речи в секундах; ноль — часов на экране нет. Настройка ведущего, не стола. */
+    speechSeconds: Int,
     modifier: Modifier = Modifier,
 ) {
     // `remember` без ключей — намеренно. Ключ (например, номер круга) пересоздал бы
@@ -152,6 +155,9 @@ fun VoteScreen(
                             color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.weight(1f),
                         )
+                        // Часы встают в **уже существующую** строку дня: сетка мест дороже
+                        // всего остального на этом экране (§7), и своей строки часам не дают.
+                        SpeechTimer(seconds = speechSeconds)
                     }
 
                     // Лента кругов — один и тот же индикатор на все три состояния дня, как

@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!--
+      Единственное разрешение приложения, и берётся оно ради одной вещи: гонг конца минуты
+      речи вибрирует, когда комната шумная. Устанавливается вместе с приложением, ничего
+      не спрашивает у ведущего и не даёт доступа ни к чему, кроме моторчика.
+    -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="Мафия"

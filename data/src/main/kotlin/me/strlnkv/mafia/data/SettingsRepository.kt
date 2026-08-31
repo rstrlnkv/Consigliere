@@ -54,6 +54,7 @@ internal class DataStoreSettingsRepository(
     private val skipVote = booleanPreferencesKey("skip_vote_on_majority")
     private val ownFire = booleanPreferencesKey("faction_may_shoot_its_own")
     private val foulLimit = intPreferencesKey("foul_limit")
+    private val speechSeconds = intPreferencesKey("speech_seconds")
     private val keepScreenOn = booleanPreferencesKey("keep_screen_on")
     private val gameBrightness = floatPreferencesKey("game_brightness")
     private val ignoreFontScale = booleanPreferencesKey("ignore_system_font_scale_in_game")
@@ -82,6 +83,7 @@ internal class DataStoreSettingsRepository(
             // Порог зажимается здесь, как и яркость: по нему выводят человека из партии,
             // и число из чужой записи не должно удалить его на первом же фоле.
             foulLimit = (prefs[foulLimit] ?: defaults.foulLimit).coerceIn(0, MAX_FOUL_LIMIT),
+            speechSeconds = (prefs[speechSeconds] ?: defaults.speechSeconds).coerceIn(0, MAX_SPEECH_SECONDS),
             keepScreenOn = prefs[keepScreenOn] ?: defaults.keepScreenOn,
             // Число из файла зажимается здесь, а не на экране: окно светит по нему, и
             // единица с чужой запятой означала бы полную яркость в тёмной комнате.
@@ -103,6 +105,7 @@ internal class DataStoreSettingsRepository(
         prefs[skipVote] = settings.skipVoteOnMajority
         prefs[ownFire] = settings.factionMayShootItsOwn
         prefs[foulLimit] = settings.foulLimit
+        prefs[speechSeconds] = settings.speechSeconds
         prefs[keepScreenOn] = settings.keepScreenOn
         prefs[gameBrightness] = settings.gameBrightness
         prefs[ignoreFontScale] = settings.ignoreSystemFontScaleInGame

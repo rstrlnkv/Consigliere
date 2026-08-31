@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.settings
 
 import kotlinx.coroutines.flow.Flow
 import me.strlnkv.mafia.data.HostSettings
+import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
 import me.strlnkv.mafia.data.SettingsRepository
 import me.strlnkv.mafia.data.gameBrightnessOrDefault
 import me.strlnkv.mafia.engine.DealMode
@@ -40,6 +41,14 @@ class SettingsViewModel(private val settings: SettingsRepository) {
 
     suspend fun setIgnoreSystemFontScaleInGame(on: Boolean) {
         settings.update { it.copy(ignoreSystemFontScaleInGame = on) }
+    }
+
+    /**
+     * Длина речи. Ноль — часов на экране дня нет вовсе, и это законный выбор: клуб может
+     * не давать минуту по часам.
+     */
+    suspend fun setSpeechSeconds(seconds: Int) {
+        settings.update { it.copy(speechSeconds = seconds.coerceIn(0, MAX_SPEECH_SECONDS)) }
     }
 
     suspend fun setDealMode(mode: DealMode) {

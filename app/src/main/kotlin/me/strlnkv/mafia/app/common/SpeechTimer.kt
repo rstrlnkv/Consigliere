@@ -1,0 +1,149 @@
+package me.strlnkv.mafia.app.common
+
+import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+
+/**
+ * Минута речи — числом на экране дня.
+ *
+ * **Не круг речей, а часы.** Очередь говорящих приложение не ведёт: ведущий и так знает,
+ * кто следующий, а список, который надо вести пальцем, стоил бы дороже того, что он экономит
+ * (решение владельца). Часы же он вести не может — и это единственное, чего минута требует.
+ *
+ * Стоит в строке дня, справа от её номера: строка уже есть, и часы не отнимают у сетки мест
+ * ни одного dp. Сетка на этом экране дороже всего остального (§7).
+ *
+ * Одно касание — пуск и остановка, долгое — сброс к полной минуте. Второй кнопки нет: рука
+ * ведущего в этот момент занята столом, а не телефоном.
+ */
+@Composable
+fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
+    if (seconds <= 0) return
+    val colors = LocalMafiaColors.current
+    var left by remember(seconds) { mutableIntStateOf(seconds) }
+    var running by remember(seconds) { mutableStateOf(false) }
+    val gong = rememberGong()
+
+    // Секунда отсчитывается сном, а не системными часами: экран живёт ровно столько, сколько
+    // идёт круг, и дрейф в доли секунды за минуту речи ведущему безразличен. Часы, снятые
+    // с `System.currentTimeMillis`, потребовали бы ещё и обработки перевода времени.
+    LaunchedEffect(running, seconds) {
+        while (running && left > 0) {
+            delay(1000)
+            left -= 1
+            if (left == 0) {
+                running = false
+                gong()
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .widthIn(min = TIMER_MIN_WIDTH)
+            .heightIn(min = MafiaButtonSize.TOUCH)
+            .background(if (running) colors.raised else colors.ground, TIMER_SHAPE)
+            .clickable(
+                onClick = { if (left == 0) left = seconds else running = !running },
+                onClickLabel = if (running) "Остановить минуту" else "Пустить минуту",
+            )
+            .padding(horizontal = 10.dp)
+            .semantics { contentDescription = speechTimerAloud(left) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = speechTimerLine(left),
+            // Табличные цифры: строка стоит вплотную к краю и не имеет права дёргаться,
+            // пока число меняется каждую секунду.
+            style = MafiaType.micro.copy(fontFeatureSettings = "tnum"),
+            color = if (left == 0) colors.text else colors.textDim,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Часы словами: «1:00», «0:07». Секунды всегда двумя знаками — иначе строка прыгает. */
+internal fun speechTimerLine(left: Int): String = "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
+
+/** То же вслух: TalkBack прочёл бы «один двоеточие ноль ноль». */
+internal fun speechTimerAloud(left: Int): String = when {
+    left <= 0 -> "минута вышла"
+    left < 60 -> "осталось $left ${plural(left, "секунда", "секунды", "секунд")}"
+    else -> "осталось ${left / 60} мин ${left % 60} с"
+}
+
+/**
+ * Гонг конца минуты: звук и вибрация разом.
+ *
+ * **Звук — потому что его слышит стол.** Ведущему не приходится перебивать говорящего
+ * словами, а говорящий узнаёт о конце минуты сам, как от гонга за настоящим столом.
+ * Вибрация — потому что комната бывает шумной, а телефон у ведущего в руке.
+ *
+ * Тон системный (`ToneGenerator`), а не файл: свой звук пришлось бы класть в сборку, выбирать
+ * громкость и объяснять, почему он звучит не как остальные уведомления телефона.
+ */
+@Composable
+private fun rememberGong(): () -> Unit {
+    val context = LocalContext.current
+    val tone = remember {
+        runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, GONG_VOLUME) }.getOrNull()
+    }
+    // Генератор держит системный ресурс: не отпустив его, экран оставляет за собой канал,
+    // и на десятой партии их не остаётся вовсе.
+    DisposableEffect(tone) { onDispose { tone?.release() } }
+
+    return remember(tone, context) {
+        {
+            tone?.startTone(ToneGenerator.TONE_PROP_BEEP, GONG_MS)
+            vibrator(context)?.let { v ->
+                if (v.hasVibrator()) v.vibrate(VibrationEffect.createOneShot(GONG_MS.toLong(), DEFAULT_AMPLITUDE))
+            }
+        }
+    }
+}
+
+/** `VibratorManager` появился в API 31; ниже — старый путь, который на 31+ объявлен устаревшим. */
+@Suppress("DEPRECATION")
+private fun vibrator(context: Context): Vibrator? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    } else {
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+private const val DEFAULT_AMPLITUDE = VibrationEffect.DEFAULT_AMPLITUDE
+private const val GONG_VOLUME = 80
+private const val GONG_MS = 400
+private val TIMER_MIN_WIDTH = 56.dp
+private val TIMER_SHAPE = RoundedCornerShape(8.dp)

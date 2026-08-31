@@ -358,6 +358,7 @@ fun MafiaApp(data: MafiaData) {
                             scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(on) }
                         },
                         onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
+                        onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
                         onAbout = { appState = appState.go(Screen.About) },
                     )
                 }
@@ -807,6 +808,9 @@ fun MafiaApp(data: MafiaData) {
                             // доигрывается по четырём.
                             fouls = gameState.fouls,
                             foulLimit = gameState.config.foulLimit,
+                            // Длина речи — настройка ведущего: он меняет её между партиями
+                            // одного вечера, а стол собирают один раз.
+                            speechSeconds = hostSettings?.speechSeconds ?: 0,
                             onFoul = { seat, reason -> scope.launch { s.giveFoul(seat, reason) } },
                         )
                         }

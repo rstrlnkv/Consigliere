@@ -26,7 +26,16 @@ class ManifestTest {
             .map { it.groupValues[1] }
             .toSet()
 
-        assertEquals(setOf("me.strlnkv.mafia.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"), permissions)
+        assertEquals(
+            setOf(
+                // Гонг конца минуты речи вибрирует, когда комната шумная. Ставится вместе
+                // с приложением, ничего не спрашивает у ведущего и не даёт доступа ни к чему,
+                // кроме моторчика. Единственное разрешение, взятое решением.
+                "android.permission.VIBRATE",
+                "me.strlnkv.mafia.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            ),
+            permissions,
+        )
     }
 
     /**

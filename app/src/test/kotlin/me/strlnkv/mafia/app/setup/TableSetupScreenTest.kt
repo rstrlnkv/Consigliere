@@ -32,6 +32,9 @@ class TableSetupScreenTest {
 
     private val source: String by lazy { File(root, SOURCE).readText() }
 
+    /** Счётчик живёт в общем: его зовут два экрана. */
+    private val stepperSource: String by lazy { File(root, STEPPER).readText() }
+
     /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
     private fun plate(id: String): String {
         val from = mockups.indexOf("""<div class="plate" id="$id">""")
@@ -227,14 +230,17 @@ class TableSetupScreenTest {
         assertDp(31.9f, button("+"), "«+» ступени XS")
         assertTrue(button("−") < MATERIAL_MIN_WIDTH, "замер обязан показать, что минимум Material шире")
 
-        val stepper = body("private fun Stepper(")
+        // Счётчик переехал в общее: его зовёт и настройка стола, и настройки ведущего
+        // (длина речи). Проверка осталась здесь, потому что мерит она **строку роли** —
+        // то, ради чего знаку и задана ширина.
+        val stepper = stepperSource
         assertEquals(
             2,
             Regex("modifier = Modifier\\.width\\(STEP_SIGN\\),").findAll(stepper).count(),
             "у знаков счётчика снова не задана ширина — оба растянутся до 58 dp",
         )
         assertTrue(
-            "private val STEP_SIGN = MafiaButtonSize.XS.height" in source,
+            "private val STEP_SIGN = MafiaButtonSize.XS.height" in stepperSource,
             "ширина знака счётчика перестала браться с высоты ступени и стала вторым числом",
         )
     }
@@ -281,6 +287,7 @@ class TableSetupScreenTest {
     private companion object {
         const val SCREENS = "docs/design/screens.html"
         const val SOURCE = "app/src/main/kotlin/me/strlnkv/mafia/app/setup/TableSetupScreen.kt"
+        const val STEPPER = "app/src/main/kotlin/me/strlnkv/mafia/app/common/Stepper.kt"
 
         /** Потолок счётчика роли в составе стола. */
         const val ROLE_COUNT_MAX = 20

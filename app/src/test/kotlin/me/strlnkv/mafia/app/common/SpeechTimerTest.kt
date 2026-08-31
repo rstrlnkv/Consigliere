@@ -1,0 +1,81 @@
+package me.strlnkv.mafia.app.common
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
+
+/**
+ * Минута речи: как она читается глазом и как вслух.
+ *
+ * Часы стоят вплотную к краю строки дня и меняются каждую секунду — прыгающая строка
+ * двигала бы соседний текст шестьдесят раз за речь.
+ */
+class SpeechTimerTest {
+
+    @Test
+    fun `секунды всегда двумя знаками`() {
+        assertEquals("1:00", speechTimerLine(60))
+        assertEquals("0:07", speechTimerLine(7))
+        assertEquals("0:00", speechTimerLine(0))
+        assertEquals("1:30", speechTimerLine(90))
+    }
+
+    /**
+     * **Строка не меняет длины ни на одном значении.** Иначе номер дня слева ездил бы
+     * туда-сюда всю минуту: строка одна, и часы стоят в ней справа.
+     */
+    @Test
+    fun `длина строки одна на всю минуту`() {
+        val lengths = (0..MAX_SPEECH_SECONDS).map { speechTimerLine(it).length }.distinct()
+
+        assertEquals(
+            listOf(4),
+            lengths,
+            "строка часов меняет длину: $lengths — номер дня рядом с ней поедет",
+        )
+    }
+
+    /** Двоеточие вслух не читается: TalkBack произнёс бы «один двоеточие ноль ноль». */
+    @Test
+    fun `вслух часы говорят словами, а не знаками`() {
+        assertTrue(":" !in speechTimerAloud(90), speechTimerAloud(90))
+        assertTrue("минута вышла" == speechTimerAloud(0), speechTimerAloud(0))
+        assertTrue("секунд" in speechTimerAloud(7), speechTimerAloud(7))
+        assertTrue("21 секунда" in speechTimerAloud(21), speechTimerAloud(21))
+        assertTrue("5 секунд" in speechTimerAloud(5), speechTimerAloud(5))
+    }
+
+    /**
+     * **Ноль секунд — не «часы на нуле», а «часов нет».** Ведущий, выключивший минуту,
+     * не должен видеть застывший «0:00» в углу: он читается как сломанный таймер.
+     */
+    @Test
+    fun `при нуле часов на экране нет вовсе`() {
+        val code = AppSourceTree.file(TIMER).readText()
+            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
+            .lines().joinToString("\n") { it.substringBefore("//") }
+
+        assertTrue(
+            "if (seconds <= 0) return" in code,
+            "часы рисуются и при выключенной минуте — застывший 0:00 читается как поломка:\n$code",
+        )
+    }
+
+    /**
+     * Гонг отпускает системный ресурс. `ToneGenerator` держит канал вывода; не отпустив его,
+     * экран оставляет канал за собой, и на десятой партии их не остаётся вовсе.
+     */
+    @Test
+    fun `гонг отпускает свой канал`() {
+        val code = AppSourceTree.file(TIMER).readText()
+
+        assertTrue("ToneGenerator(" in code, "гонга больше нет — проверка смотрит в пустоту")
+        assertTrue("onDispose" in code && "release()" in code, "канал тона не отпускается:\n$code")
+    }
+
+    private companion object {
+        const val TIMER = "app/src/main/kotlin/me/strlnkv/mafia/app/common/SpeechTimer.kt"
+    }
+}

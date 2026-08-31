@@ -1,14 +1,14 @@
 package me.strlnkv.mafia.app.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Slider
@@ -26,14 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.BuildConfig
+import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
+import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.brightnessPercent
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.HostSettings
 import me.strlnkv.mafia.data.MAX_GAME_BRIGHTNESS
+import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
 import me.strlnkv.mafia.data.MIN_GAME_BRIGHTNESS
 import me.strlnkv.mafia.engine.DealMode
 
@@ -65,6 +68,7 @@ fun SettingsScreen(
     onGameBrightnessChange: (Float) -> Unit,
     onIgnoreSystemFontScaleChange: (Boolean) -> Unit,
     onDealModeChange: (DealMode) -> Unit,
+    onSpeechSecondsChange: (Int) -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,6 +107,8 @@ fun SettingsScreen(
             checked = settings.ignoreSystemFontScaleInGame,
             onChange = onIgnoreSystemFontScaleChange,
         )
+
+        SpeechRow(seconds = settings.speechSeconds, onChange = onSpeechSecondsChange)
 
         GroupTitle("Умолчания стола")
 
@@ -211,6 +217,51 @@ private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
     }
     HorizontalDivider(color = LocalMafiaColors.current.hairline)
 }
+
+/**
+ * Длина речи — шагами по десять секунд, а не ползунком.
+ *
+ * Ползунок здесь врал бы точностью: минута, полторы и сорок секунд — три числа, между
+ * которыми ведущий выбирает, а не подкручивает. Шаг десять потому, что речь короче
+ * не отмеряют вслух ни в одном регламенте.
+ *
+ * Ноль назван словами: часов не будет вовсе. Это выбор клуба, а не выключенная возможность,
+ * и подпись обязана сказать, что случится, а не что отключено.
+ */
+@Composable
+private fun SpeechRow(seconds: Int, onChange: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(text = "Минута речи", style = MafiaType.body, color = LocalMafiaColors.current.text)
+            Text(
+                text = speechSecondsHint(seconds),
+                style = MafiaType.micro,
+                color = LocalMafiaColors.current.textDim,
+            )
+        }
+        Stepper(
+            value = seconds,
+            onChange = onChange,
+            min = 0,
+            max = MAX_SPEECH_SECONDS,
+            step = SPEECH_STEP,
+        )
+    }
+}
+
+/** Шаг счётчика речи: десять секунд. Короче речь не отмеряют вслух ни в одном регламенте. */
+private const val SPEECH_STEP = 10
+
+/** Что случится при этом числе — словами, а не цифрой рядом с цифрой. */
+internal fun speechSecondsHint(seconds: Int): String = when {
+    seconds <= 0 -> "часов на экране дня нет"
+    seconds % 60 == 0 -> "${seconds / 60} ${plural(seconds / 60, "минута", "минуты", "минут")} на речь"
+    else -> "$seconds ${plural(seconds, "секунда", "секунды", "секунд")} на речь"
+}
+
 
 /**
  * Строка, которая ничего не спрашивает: слева вопрос, справа ответ приложения.

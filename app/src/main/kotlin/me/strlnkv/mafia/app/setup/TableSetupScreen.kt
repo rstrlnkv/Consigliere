@@ -26,6 +26,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonLine
+import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -289,53 +290,6 @@ private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
         Stepper(value = count, onChange = onChange, min = 0, max = 20)
     }
 }
-
-@Composable
-private fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
-    // Промежуток не украшение: у контурных кнопок счёт стоял вплотную к их линиям
-    // и двузначное число упиралось в «+» (§4 разносит соседние ± и по этой причине тоже).
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
-    ) {
-        MafiaOutlinedButton(
-            text = "−",
-            onClick = { if (value > min) onChange(value - 1) },
-            enabled = value > min,
-            size = MafiaButtonSize.XS,
-            modifier = Modifier.width(STEP_SIGN),
-        )
-        Text(
-            text = value.toString(),
-            style = MafiaType.count,
-            color = LocalMafiaColors.current.text,
-            modifier = Modifier.widthIn(min = 28.dp),
-        )
-        MafiaOutlinedButton(
-            text = "+",
-            onClick = { if (value < max) onChange(value + 1) },
-            enabled = value < max,
-            size = MafiaButtonSize.XS,
-            modifier = Modifier.width(STEP_SIGN),
-        )
-    }
-}
-
-/** Промежуток между счётом и знаками счётчика. */
-private val STEP_GAP = 8.dp
-
-/**
- * Ширина знака счётчика — **задана явно, и это не косметика**.
- *
- * `«−»` в ступени XS просит 31.9 dp вместе с полями, а `ButtonDefaults.MinWidth` у Material
- * равен 58: без явной ширины круглый знак выезжал бы в овал почти вдвое шире рисунка, и оба
- * знака вместе с числом отбирали бы у названия роли 60 dp. Рассадка лечит это тем же способом
- * (`SeatingScreen`, ▲▼ шириной 32).
- *
- * Число — высота самой ступени: знак счётчика квадратный, и радиус покоя XS (16) делает
- * из него круг макета. Второй величины здесь нет намеренно — она разошлась бы с высотой молча.
- */
-private val STEP_SIGN = MafiaButtonSize.XS.height
 
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */
 private fun describeError(error: RosterError, state: TableSetupUiState): String = when (error) {
