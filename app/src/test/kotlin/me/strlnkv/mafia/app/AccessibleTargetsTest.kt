@@ -28,6 +28,7 @@ class AccessibleTargetsTest {
     private val glyphTargets = listOf(
         "main/MainScreen.kt" to "MainMenu.SETTINGS",
         "common/RowSign.kt" to "label",
+        "common/BottomRow.kt" to "backLabel",
     )
 
     @Test

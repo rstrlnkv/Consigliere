@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
@@ -46,6 +47,7 @@ import me.strlnkv.mafia.engine.RosterWarning
  */
 @Composable
 fun TableSetupScreen(
+    onBack: () -> Unit,
     state: TableSetupUiState,
     catalog: RoleCatalog,
     onCountChange: (RoleId, Int) -> Unit,
@@ -175,12 +177,21 @@ fun TableSetupScreen(
 
             // Подпись называет, куда ведёт: за составом стола стоит раздача ролей.
             // «Дальше» верно на любом экране и потому не говорит ничего.
-            MafiaButton(
-                text = "Раздать роли",
-                onClick = onNext,
-                enabled = state.canStart,
-                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-            )
+            //
+            // Возврат — на рассадку, знаком слева в том же ряду (`BottomRow`): состав
+            // и рассадку ведущий правит по очереди, и ходить между ними системным жестом
+            // значит не знать, что это можно.
+            BottomRow(
+                onBack = onBack,
+                modifier = Modifier.padding(top = 24.dp),
+            ) {
+                MafiaButton(
+                    text = "Раздать роли",
+                    onClick = onNext,
+                    enabled = state.canStart,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

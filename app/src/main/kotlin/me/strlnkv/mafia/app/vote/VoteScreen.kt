@@ -30,6 +30,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.GameTypeScale
@@ -981,23 +982,20 @@ private fun ColumnScope.Outcome(
             Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
-    // **Отмена ушла из нижнего ряда, и это не вкус, а замер.** Пока она стояла в нём,
-    // «Подвести круг» на предыдущем экране и «переиграть день» на этом занимали одну
-    // и ту же полосу — 2486..2652 px на телефоне владельца, совпадение до пикселя. Ведущий
-    // жмёт «Подвести круг», поднимает глаза объявить исход и жмёт вслепую туда же: следующее
-    // нажатие в ту же точку отменяет весь день.
+    // **Одна строка, и отмена в ней — знаком, а не словом.**
     //
-    // Мастер ночи это правило уже вывел («внизу „Дальше“, и палец идёт туда вслепую весь
-    // мастер») — здесь оно исполняется тем же способом: отмена висит в воздухе под исходом,
-    // нижняя полоса принадлежит одному «Дальше».
-    MafiaOutlinedButton(
-        text = VoteRhythm.UNDO_DAY,
-        onClick = onCancel,
-        size = MafiaButtonSize.S,
-        maxLines = 2,
-        modifier = Modifier.padding(bottom = VoteRhythm.GAP_ABOVE_BUTTON),
-    )
-    MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.fillMaxWidth())
+    // Пока «переиграть день» стояла в нижнем ряду словом во всю половину, она занимала
+    // ту же полосу, что «Подвести круг» на предыдущем экране: 2486..2652 px на телефоне
+    // владельца, совпадение до пикселя. Ведущий подводит круг, поднимает глаза объявить
+    // исход и жмёт вслепую туда же — и отменяет весь день.
+    //
+    // Знак слева ту же ловушку закрывает геометрией: «Подвести круг» стоит во всю ширину,
+    // её центр — 636 px, а знак занимает 71..238. Слепое нажатие в центр приходит
+    // на «Дальше», как и на всех прочих экранах партии. Ряд при этом остался одной строкой
+    // и той же геометрии, что нижний ряд ночи (`BottomRow`).
+    BottomRow(onBack = onCancel, backLabel = VoteRhythm.UNDO_DAY) {
+        MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.weight(1f))
+    }
 }
 
 /**

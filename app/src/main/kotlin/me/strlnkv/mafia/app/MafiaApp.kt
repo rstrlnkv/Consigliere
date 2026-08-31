@@ -481,6 +481,7 @@ fun MafiaApp(data: MafiaData) {
                         "Рассадка открыта без прохода через «Новую партию»"
                     }
                     SeatingScreen(
+                        onBack = { appState = appState.back() },
                         state = seatingVm.state,
                         clubPlayers = activeClubPlayers,
                         onAssignClubPlayer = seatingVm::assignClubPlayer,
@@ -530,6 +531,7 @@ fun MafiaApp(data: MafiaData) {
                         "Настройка стола открыта без рассадки: число игроков приходит оттуда"
                     }
                     TableSetupScreen(
+                        onBack = { appState = appState.back() },
                         state = setupVm.state,
                         catalog = setupVm.catalog,
                         onCountChange = setupVm::setCount,

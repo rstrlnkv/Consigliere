@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.ScrollingName
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -97,6 +98,7 @@ import kotlin.math.abs
  */
 @Composable
 fun SeatingScreen(
+    onBack: () -> Unit,
     state: SeatingUiState,
     clubPlayers: List<ClubPlayer>,
     onAssignClubPlayer: (Int, ClubPlayer) -> Unit,
@@ -255,12 +257,21 @@ fun SeatingScreen(
         // Подпись называет, куда ведёт: за рассадкой стоит состав стола — сколько мафии
         // на этих людей и по каким правилам играют. «Дальше» верно на любом экране
         // и потому не говорит ничего.
-        MafiaButton(
-            text = "Состав стола",
-            onClick = onNext,
-            enabled = state.canProceed,
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-        )
+        //
+        // **Возврат стоит здесь, а не стрелкой в шапке.** Рассадка — первый экран партии,
+        // и выйти с неё было нечем вовсе: стрелку получили справочные экраны, а этот
+        // считается игровым, и на игровых управление живёт внизу (решение владельца).
+        BottomRow(
+            onBack = onBack,
+            modifier = Modifier.padding(24.dp),
+        ) {
+            MafiaButton(
+                text = "Состав стола",
+                onClick = onNext,
+                enabled = state.canProceed,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
