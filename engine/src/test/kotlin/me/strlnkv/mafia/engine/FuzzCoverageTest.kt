@@ -34,6 +34,9 @@ class FuzzCoverageTest {
         val firedActions = mutableSetOf<ActionKind>()
         val voteEnds = mutableSetOf<VoteEnd>()
         var skips = 0
+        val foulsGiven = mutableSetOf<FoulReason>()
+        var fouledOutByLimit = 0
+        var disqualified = 0
 
         repeat(GAMES) { seed ->
             val random = Random(seed)
@@ -52,6 +55,7 @@ class FuzzCoverageTest {
                     roster,
                     raiseAllOnTie = random.nextBoolean(),
                     skipVoteOnMajority = random.nextBoolean(),
+                    foulLimit = listOf(0, 3, 4).random(random),
                 ),
                 seats = roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "И${i + 1}") },
                 roles = roster.keys.map { catalog.role(it) },
@@ -60,6 +64,24 @@ class FuzzCoverageTest {
 
             var guard = 0
             while (game.winState() == WinState.Continue && guard++ < MAX_PHASES) {
+                if (random.nextInt(4) == 0) {
+                    val alive = game.state.alivePlayers.map { it.seat }
+                    if (alive.isNotEmpty()) {
+                        val seat = alive.random(random)
+                        val reason = if (random.nextInt(12) == 0) {
+                            FoulReason.disqualifying.random(random)
+                        } else {
+                            FoulReason.counted.random(random)
+                        }
+                        if (reason.disqualifying || game.state.config.foulLimit > 0) {
+                            foulsGiven += reason
+                            if (game.giveFoul(seat, reason)) {
+                                if (reason.disqualifying) disqualified++ else fouledOutByLimit++
+                            }
+                        }
+                    }
+                }
+                if (game.winState() != WinState.Continue) break
                 when (game.state.phase) {
                     is Phase.Night -> {
                         val actions = NightPlanner.plan(game.state, catalog).mapNotNull { step ->
@@ -128,6 +150,21 @@ class FuzzCoverageTest {
             "эти исходы дня не случились ни разу — путь голосования не проверяется",
         )
         assertTrue(skips > 0, "город ни разу не отказался голосовать — путь VoteSkipped мёртв в переборе")
+
+        assertEquals(
+            emptySet(),
+            FoulReason.entries.toSet() - foulsGiven,
+            "эти причины фола перебор не давал ни разу",
+        )
+        assertTrue(
+            fouledOutByLimit > 0,
+            "порог стола ни разу не вывел место из партии — правило, ради которого он и заведён, " +
+                "в переборе мёртвое",
+        )
+        assertTrue(
+            disqualified > 0,
+            "дисквалифицирующий фол ни разу не сработал — вторая половина механики не проверяется",
+        )
     }
 
     /** Только решённый день несёт исход; вопрос его не несёт по построению. */

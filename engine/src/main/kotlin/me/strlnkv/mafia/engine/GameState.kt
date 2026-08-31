@@ -72,6 +72,18 @@ data class GameState(
     val phase: Phase,
     val lastNightTargets: Map<SeatNo, SeatNo> = emptyMap(),
     val voteProtected: Set<SeatNo> = emptySet(),
+    /**
+     * Сколько фолов у каждого места. Мест без фолов в карте нет — пустая запись и
+     * отсутствие записи это одно и то же, и держать оба значило бы иметь два способа
+     * сказать «фолов нет».
+     *
+     * Счёт живёт **всю партию** и между кругами не сбрасывается: так говорит регламент,
+     * и так это работает за столом — фол помнят до конца игры, а не до утра.
+     *
+     * Мёртвые из карты не вычищаются: место, снятое за фолы, обязано в разборе показать,
+     * сколько их было.
+     */
+    val fouls: Map<SeatNo, Int> = emptyMap(),
     val winner: Faction? = null,
 ) {
     fun player(seat: SeatNo): PlayerState =
@@ -79,6 +91,9 @@ data class GameState(
             ?: throw IllegalArgumentException("Нет места ${seat.value}")
 
     val alivePlayers: List<PlayerState> get() = players.filter { it.alive }
+
+    /** Сколько фолов у места. Ноль — и когда их не давали, и когда карта пуста. */
+    fun foulsOf(seat: SeatNo): Int = fouls[seat] ?: 0
 
     fun roleOf(seat: SeatNo, catalog: RoleCatalog): Role =
         catalog.role(player(seat).roleId ?: throw IllegalStateException("Роль не назначена: ${seat.value}"))

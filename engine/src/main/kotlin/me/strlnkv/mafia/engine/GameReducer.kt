@@ -55,6 +55,22 @@ object GameReducer {
             phase = Phase.Night(event.day + 1),
         )
 
+        // **Одно нажатие ведущего — одно событие.** Порог стола лежит в этой же ленте
+        // (`TableSet`), поэтому свёртка вправе досчитать удаление сама: партия переиграется
+        // по тому порогу, по которому шла, а не по сегодняшнему. Второе событие следом
+        // сломало бы отмену — `undo` снимает одно, и фол вернул бы игрока, оставшись сам.
+        is GameEvent.FoulGiven -> {
+            val count = state.foulsOf(event.seat) + 1
+            val out = event.reason.disqualifying ||
+                (state.config.foulLimit > 0 && count >= state.config.foulLimit)
+            state.copy(
+                fouls = state.fouls + (event.seat to count),
+                players = if (!out) state.players else state.players.map { p ->
+                    if (p.seat == event.seat) kill(p, DeathCause.FOULED_OUT) else p
+                },
+            )
+        }
+
         is GameEvent.PlayerRemoved -> state.copy(
             players = state.players.map { p ->
                 if (p.seat == event.seat) kill(p, DeathCause.HOST_REMOVED) else p

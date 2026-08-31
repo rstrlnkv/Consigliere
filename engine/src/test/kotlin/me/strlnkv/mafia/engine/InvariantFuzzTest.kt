@@ -92,6 +92,24 @@ class InvariantFuzzTest {
             "зерно $seed: за столом сменились места",
         )
 
+        // 8. Фол не забывается: счёт места только растёт. Забытый фол — это порог,
+        //    до которого место не дойдёт никогда, то есть выключенное правило стола.
+        for ((seat, count) in before.fouls) {
+            assertTrue(
+                after.foulsOf(seat) >= count,
+                "зерно $seed: у места ${seat.value} счёт фолов упал с $count до ${after.foulsOf(seat)}",
+            )
+        }
+
+        // 9. Порог стола не переступают: живого места с фолами не меньше порога не бывает.
+        if (after.config.foulLimit > 0) {
+            val over = after.players.filter { it.alive && after.foulsOf(it.seat) >= after.config.foulLimit }
+            assertTrue(
+                over.isEmpty(),
+                "зерно $seed: места ${over.map { it.seat.value }} живы, набрав порог ${after.config.foulLimit}",
+            )
+        }
+
         // 7. Мертвец имеет причину, живой — не имеет. Второе не менее важно: причина
         //    смерти у живого означает, что кто-то записал её раньше самой смерти.
         for (p in after.players) {
@@ -135,11 +153,39 @@ class InvariantFuzzTest {
     // ── Ход партии ───────────────────────────────────────────────────────────────
 
     private fun step(game: Game, random: Random) {
+        giveSomeFouls(game, random)
+        // Фол мог вывести последнее место чужой команды — партия решена, и дальше ходить
+        // некуда. Фасад такой ход не примет, и правильно сделает.
+        if (game.winState() != WinState.Continue) return
         when (game.state.phase) {
             is Phase.Night -> game.commitNight(legalNight(game.state, random))
             is Phase.Day -> playDay(game, random)
             else -> fail("неожиданная фаза ${game.state.phase}")
         }
+    }
+
+    /**
+     * **Фолы даются посреди партии, а не отдельным сюжетом.**
+     *
+     * Так они и случаются за столом: ведущий даёт фол в любой момент — во время речи,
+     * во время голосования, ночью за разговор. Перебор, дающий их только днём, проверял бы
+     * не механику, а собственное расписание.
+     *
+     * Жребий редкий намеренно: партия, где каждое место выбывает по фолам, не доходит
+     * ни до одной ночи и проверяет только сами фолы.
+     */
+    private fun giveSomeFouls(game: Game, random: Random) {
+        if (random.nextInt(4) != 0) return
+        val alive = game.state.alivePlayers.map { it.seat }
+        if (alive.isEmpty()) return
+        val seat = alive.random(random)
+        // Дисквалифицирующие реже: иначе стол пустеет раньше, чем случается вторая ночь.
+        val reason = if (random.nextInt(12) == 0) {
+            FoulReason.disqualifying.random(random)
+        } else {
+            FoulReason.counted.random(random)
+        }
+        if (reason.disqualifying || game.state.config.foulLimit > 0) game.giveFoul(seat, reason)
     }
 
     /**
@@ -225,6 +271,10 @@ class InvariantFuzzTest {
                 roster,
                 raiseAllOnTie = random.nextBoolean(),
                 skipVoteOnMajority = random.nextBoolean(),
+                // Порог берётся из тех, по которым играют: регламентные четыре, клубные три
+                // и ноль — «фолы не считаем». Ноль обязателен: при нём счётный фол вообще
+                // не принимается, и путь этот проверяется только тут.
+                foulLimit = listOf(0, 3, 4).random(random),
             ),
             seats = roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "И${i + 1}") },
             roles = roster.keys.map { catalog.role(it) },

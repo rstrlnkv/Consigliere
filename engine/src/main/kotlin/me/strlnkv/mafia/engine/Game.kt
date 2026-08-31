@@ -118,6 +118,35 @@ class Game(private val catalog: RoleCatalog) {
         apply(GameEvent.PlayerRemoved(seat, reason))
     }
 
+    /**
+     * Ведущий даёт фол.
+     *
+     * **Фасад отказывает в невозможном, а не в спорном.** За что давать фол, решает ведущий
+     * за столом, и приложению об этом судить нечем: список причин — справка регламента,
+     * а не проверка. Отказывает фасад только в том, чего не бывает: фол мёртвому, фол
+     * на закрытой партии, счётный фол за столом, где фолов не считают.
+     *
+     * **Дисквалифицирующая причина работает и при выключенном счёте.** Ноль в
+     * [TableConfig.foulLimit] значит «фолы за этим столом не копят», а не «за подглядывание
+     * ничего не будет»: первое — правило клуба, второе было бы дырой в игре.
+     *
+     * Удаление по порогу считает свёртка — здесь пишется одно событие на одно нажатие.
+     *
+     * @return место выбыло этим фолом.
+     */
+    fun giveFoul(seat: SeatNo, reason: FoulReason): Boolean {
+        requirePlayable()
+        val player = state.players.firstOrNull { it.seat == seat }
+        requireNotNull(player) { "За этим столом нет места ${seat.value}" }
+        require(player.alive) { "Место ${seat.value} уже выбыло" }
+        require(reason.disqualifying || state.config.foulLimit > 0) {
+            "За этим столом фолы не считают: порог ноль"
+        }
+
+        apply(GameEvent.FoulGiven(seat, reason))
+        return !state.player(seat).alive
+    }
+
     /** Отменяется только последнее событие: всё, что после, посчитано по несуществующей истории. */
     fun undo() {
         if (log.isEmpty()) return

@@ -147,6 +147,22 @@ private fun phaseOf(
     is GameEvent.DayEnded,
     -> voteDayPhase(event, config, names)
 
+    /**
+     * Фол — своя строка карточки, и это главное, зачем он записан событием.
+     *
+     * «За что сняли четвёртого» спрашивают вслух через месяц, и счётчик на экране на этот
+     * вопрос не отвечает — он к тому времени не существует. Строка называет причину теми же
+     * словами, которыми ведущий выбрал её за столом.
+     *
+     * Выбывание по порогу карточка **выводит из счёта**, а не ищет вторым событием: событий
+     * на одно нажатие ведущего ровно одно, и порог лежит в столе этой же партии.
+     */
+    is GameEvent.FoulGiven -> CardPhase(
+        title = if (event.reason.disqualifying) "Удаление" else "Фол",
+        lines = listOf("${names.nominative(event.seat)} · ${event.reason.label.replaceFirstChar(Char::lowercase)}"),
+        gone = if (players.firstOrNull { it.seat == event.seat }?.alive == false) listOf(event.seat) else emptyList(),
+    )
+
     is GameEvent.PlayerRemoved -> CardPhase(
         title = when (event.reason) {
             RemovalReason.HOST_DECISION -> "Снят ведущим"

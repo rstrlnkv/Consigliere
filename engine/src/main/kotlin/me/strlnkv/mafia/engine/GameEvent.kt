@@ -3,8 +3,17 @@ package me.strlnkv.mafia.engine
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * Отчего место выбыло.
+ *
+ * `FOULED_OUT` отделён от `HOST_REMOVED` намеренно, хотя фол тоже даёт ведущий: снятие
+ * решением — это «так вышло», а фолы — **правило стола**, у которого есть порог, счёт
+ * и записанная причина. Слить их в одно значило бы потерять единственное, чем они
+ * отличаются: удалённый за фолы ушёл по счёту, а не по усмотрению, — и это первое,
+ * что спрашивают при разборе.
+ */
 @Serializable
-enum class DeathCause { NIGHT_ATTACK, VOTE, HOST_REMOVED }
+enum class DeathCause { NIGHT_ATTACK, VOTE, HOST_REMOVED, FOULED_OUT }
 
 @Serializable
 enum class RemovalReason { HOST_DECISION, LEFT_TABLE }
@@ -88,6 +97,24 @@ sealed interface GameEvent {
     @Serializable
     @SerialName("PlayerRemoved")
     data class PlayerRemoved(val seat: SeatNo, val reason: RemovalReason) : GameEvent
+
+    /**
+     * Ведущий дал фол.
+     *
+     * **Событие, а не счётчик экрана**, по двум причинам сразу. Фол меняет партию: дойдя
+     * до порога стола, он выводит место из игры, и без записи голосование, посчитанное
+     * без этого места, из архива не воспроизвести. И фол — то, что разбирают после игры:
+     * «за что сняли четвёртого» — вопрос, который задают вслух, а счётчик на него не отвечает.
+     *
+     * **Удаление по порогу считает свёртка, и второго события нет.** Порог живёт
+     * в `TableConfig`, а `TableConfig` едет внутри той же ленты — значит партия, сыгранная
+     * вчера на пороге четыре, переигрывается по четырём и сегодня, когда ведущий поставил
+     * три. Первая редакция писала удаление отдельным событием следом, боясь ровно этого,
+     * и ломала отмену: одно нажатие ведущего давало два события, а `undo` снимает одно.
+     */
+    @Serializable
+    @SerialName("FoulGiven")
+    data class FoulGiven(val seat: SeatNo, val reason: FoulReason) : GameEvent
 
     /** winner = null — ничья: живых не осталось. */
     @Serializable
