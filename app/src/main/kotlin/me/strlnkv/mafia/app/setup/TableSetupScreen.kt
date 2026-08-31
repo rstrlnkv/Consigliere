@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.FactionGlyph
@@ -198,16 +201,7 @@ fun TableSetupScreen(
             }
 
             if (state.warnings.isNotEmpty()) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    state.warnings.forEach { warning ->
-                        Text(
-                            text = describeWarning(warning),
-                            style = MafiaType.body,
-                            color = LocalMafiaColors.current.warn,
-                            modifier = Modifier.padding(vertical = 2.dp),
-                        )
-                    }
-                }
+                WarningBox(state.warnings.map(::describeWarning), Modifier.padding(top = 12.dp))
             }
 
             // Подпись называет, куда ведёт: за составом стола стоит раздача ролей.
@@ -278,8 +272,73 @@ private fun describeError(error: RosterError, state: TableSetupUiState): String 
     RosterError.UnusableRole -> "В составе есть роль, которую нельзя разыграть"
 }
 
+/**
+ * Предупреждение **разворачивается до причины**.
+ *
+ * «Чёрных многовато» отвечало на «что не так» и молчало о том, чем это плохо, — а решать
+ * ведущему: предупреждение ничего не блокирует. Вторая фраза и есть то, ради чего строка
+ * стоит на экране: она называет последствие, по которому решают, менять состав или нет.
+ */
 private fun describeWarning(warning: RosterWarning): String = when (warning) {
-    RosterWarning.BlackTooStrong -> "Чёрных многовато для такого числа игроков"
-    RosterWarning.BlackTooWeak -> "Чёрных маловато для такого числа игроков"
-    RosterWarning.TooManyNeutrals -> "Нейтралов много для стола такого размера"
+    RosterWarning.BlackTooStrong ->
+        "Чёрных больше 40 % стола. Мафия почти не проигрывает при таком составе."
+
+    RosterWarning.BlackTooWeak ->
+        "Чёрных меньше четверти стола. Город вычислит их до второй ночи."
+
+    RosterWarning.TooManyNeutrals ->
+        "Нейтралов больше, чем чёрных. Партию решат они, а не противостояние сторон."
 }
+
+/**
+ * Рамка предупреждения: знак «△», текст рядом, волосяной контур цветом внимания.
+ *
+ * **Рамка, а не голая строка.** Предупреждение стояло тем же кеглем, что и всё вокруг,
+ * отличаясь одним цветом, — то есть единственным каналом, и притом слабейшим по §6.
+ * На экране, где ниже стоят счётчики ролей, оно читалось ещё одной подписью к ним.
+ *
+ * **Знак «△», а не «!».** Треугольник — знак предостережения, восклицательный — знак
+ * ошибки, а ошибки на этом экране блокируют кнопку и живут в `ReasonLine`. Два разных
+ * сорта сообщений обязаны выглядеть по-разному, иначе блокировка перестаёт читаться
+ * как блокировка.
+ *
+ * Заливки нет: §4 отдаёт единственную заливку экрана главному действию, а цвет внимания
+ * залитой площадью в бюджет света §2 не помещается вовсе.
+ */
+@Composable
+private fun WarningBox(lines: List<String>, modifier: Modifier = Modifier) {
+    val colors = LocalMafiaColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(WARNING_RADIUS))
+            .border(1.dp, colors.warn.copy(alpha = WARNING_BORDER), RoundedCornerShape(WARNING_RADIUS))
+            .padding(14.dp),
+    ) {
+        Text(
+            text = "△",
+            style = MafiaType.body,
+            color = colors.warn,
+            modifier = Modifier.padding(end = 10.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            lines.forEachIndexed { index, line ->
+                Text(
+                    text = line,
+                    style = MafiaType.body,
+                    color = colors.warn,
+                    modifier = Modifier.padding(top = if (index == 0) 0.dp else 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Скругление рамки предупреждения — то же 14, что у малых кнопок главного экрана. */
+private val WARNING_RADIUS = 14.dp
+
+/**
+ * Насколько контур рамки тише текста в ней. Полным цветом внимания контур спорил бы
+ * с текстом за взгляд, а прочитать надо текст: контур только очерчивает, где он кончается.
+ */
+private const val WARNING_BORDER = 0.5f
