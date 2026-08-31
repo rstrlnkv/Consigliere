@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -41,10 +42,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -55,8 +60,8 @@ import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -420,16 +425,7 @@ private fun SeatTileView(
             NightFace(tile = tile, ink = ink, width = width, height = height, marks = marks)
         }
 
-        if (ink.diagonal) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawLine(
-                    color = colors.textInert.copy(alpha = SeatGridMetrics.DEAD_DIAGONAL_ALPHA),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = SeatGridMetrics.DEAD_DIAGONAL.toPx(),
-                )
-            }
-        }
+        if (ink.skull) DeadSkull(color = colors.textInert)
 
         if (tile.actingColor != null && ink.ruler) {
             ActingRuler(color = tile.actingColor, shape = shape)
@@ -855,3 +851,45 @@ fun factionColor(faction: Faction): Color = factionColor(faction, LocalMafiaColo
 /** Радиус 16 из shape scale. Плитка **не морфит** при нажатии: §4 требует нулевого отклика. */
 /** Радиус плитки. **Пара «покой → нажато» ей не положена** — см. довод в `SeatTileView`. */
 private val TILE_SHAPE = RoundedCornerShape(16.dp)
+
+/**
+ * Череп у выбывшего места.
+ *
+ * **Раньше здесь была диагональ через всю плитку**, и читалась она не тем: перечёркнутая
+ * ячейка говорит «поле выключено», а выключить надо не ячейку, а человека. Череп говорит
+ * про состояние игрока и стоит там же, где стоят остальные пометки места, — в углу,
+ * не споря с номером и именем за середину.
+ *
+ * Рисуется вектором, как знаки ролей и рисунки навигации: набора значков в приложении нет.
+ * Размер мал намеренно — 12 dp: пометка, а не картинка. Цвет инертный, тот же, каким
+ * набрано имя выбывшего.
+ */
+@Composable
+private fun DeadSkull(color: Color) {
+    Canvas(modifier = Modifier.size(SeatGridMetrics.SKULL).offset(x = 6.dp, y = 5.dp)) {
+        val u = size.minDimension / 14f
+        val line = Stroke(width = 1.1f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        // Купол и челюсть одной ломаной: на двенадцати dp отдельная челюсть слипается
+        // с куполом в пятно, а вместе они остаются черепом.
+        drawPath(
+            Path().apply {
+                moveTo(7f * u, 1.3f * u)
+                cubicTo(4.3f * u, 1.3f * u, 2.4f * u, 3.2f * u, 2.4f * u, 5.7f * u)
+                cubicTo(2.4f * u, 7.2f * u, 3.1f * u, 8.1f * u, 3.8f * u, 8.7f * u)
+                lineTo(3.8f * u, 10.3f * u)
+                cubicTo(3.8f * u, 10.9f * u, 4.3f * u, 11.4f * u, 4.9f * u, 11.4f * u)
+                lineTo(9.1f * u, 11.4f * u)
+                cubicTo(9.7f * u, 11.4f * u, 10.2f * u, 10.9f * u, 10.2f * u, 10.3f * u)
+                lineTo(10.2f * u, 8.7f * u)
+                cubicTo(10.9f * u, 8.1f * u, 11.6f * u, 7.2f * u, 11.6f * u, 5.7f * u)
+                cubicTo(11.6f * u, 3.2f * u, 9.7f * u, 1.3f * u, 7f * u, 1.3f * u)
+                close()
+            },
+            color = color,
+            style = line,
+        )
+        drawCircle(color, 1.15f * u, Offset(5.2f * u, 6.2f * u))
+        drawCircle(color, 1.15f * u, Offset(8.8f * u, 6.2f * u))
+    }
+}

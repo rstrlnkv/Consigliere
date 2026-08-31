@@ -368,7 +368,7 @@ class NightTilesTest {
                 6 to SeatState.DEAD,
             ),
             tiles.associate { it.seatNo.value to seatState(it) },
-            "чёрные недоступны как цель, но живы: диагональ и `textInert` — не про них",
+            "чёрные недоступны как цель, но живы: череп и `textInert` — не про них",
         )
     }
 

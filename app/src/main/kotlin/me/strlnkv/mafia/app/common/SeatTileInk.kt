@@ -50,8 +50,8 @@ data class SeatTileInk(
     val name: Color,
     /** `null` — границы нет вовсе. */
     val border: Color?,
-    /** Диагональ через плитку. Только у мёртвого. */
-    val diagonal: Boolean,
+    /** Череп на плитке. Только у мёртвого. */
+    val skull: Boolean,
     /** Значок фракции. **Гасится только смертью** — недопустимая цель его сохраняет. */
     val glyph: Boolean,
     val tappable: Boolean,
@@ -106,7 +106,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         number = colors.textDim,
         name = colors.text,
         border = colors.border,
-        diagonal = false,
+        skull = false,
         glyph = true,
         tappable = true,
         ruler = true,
@@ -120,7 +120,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         name = colors.ground,
         // Границы нет: инвертированная плитка и есть граница.
         border = null,
-        diagonal = false,
+        skull = false,
         glyph = true,
         tappable = true,
         ruler = false,
@@ -135,7 +135,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         name = colors.textDim,
         // Граница до `outlineVariant`: она есть, значит место на столе, а не дыра.
         border = colors.hairline,
-        diagonal = false,
+        skull = false,
         glyph = true,
         tappable = false,
         // **Линейка остаётся.** Шаг мафии при запрете стрелять в своих сажает сюда всех
@@ -150,7 +150,7 @@ fun seatTileInk(state: SeatState, colors: MafiaColors): SeatTileInk = when (stat
         number = colors.textInert,
         name = colors.textInert,
         border = null,
-        diagonal = true,
+        skull = true,
         glyph = false,
         tappable = false,
         ruler = false,
