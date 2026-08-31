@@ -18,7 +18,7 @@ import me.strlnkv.mafia.engine.RosterWarning
 import me.strlnkv.mafia.engine.TableConfig
 
 data class TableSetupUiState(
-    val playerCount: Int = SeatingViewModel.DEFAULT_PLAYER_COUNT,
+    val playerCount: Int = SeatViewModel.DEFAULT_PLAYER_COUNT,
     val roster: Map<RoleId, Int> = emptyMap(),
     val dealMode: DealMode = DealMode.MANUAL,
     val firstNightIsIntro: Boolean = true,
@@ -41,7 +41,7 @@ data class TableSetupUiState(
  * или руками правленный — по одним и тем же правилам.
  *
  * **Число игроков этот экран получает, а не задаёт.** Оно приходит с рассадки готовым
- * ([SeatingViewModel]) и здесь не меняется вовсе: ведущий сперва видит, кто пришёл, и уже
+ * ([SeatViewModel]) и здесь не меняется вовсе: ведущий сперва видит, кто пришёл, и уже
  * на этот состав решает, сколько мафии. Прежде порядок был обратный, и число игроков он был
  * обязан назвать до того, как их посчитал.
  *
@@ -52,7 +52,7 @@ data class TableSetupUiState(
 class TableSetupViewModel(
     val catalog: RoleCatalog,
     private val settings: SettingsRepository,
-    playerCount: Int = SeatingViewModel.DEFAULT_PLAYER_COUNT,
+    playerCount: Int = SeatViewModel.DEFAULT_PLAYER_COUNT,
     remembered: HostSettings = HostSettings(),
 ) {
 
@@ -62,7 +62,7 @@ class TableSetupViewModel(
         // который держит те же границы. Проверка стоит затем, что дверь однажды переставили —
         // и если её переставят снова, упасть должно здесь, с этой строкой, а не в подсказчике
         // ролей, который про рассадку ничего не знает.
-        require(playerCount >= SeatingViewModel.MIN_PLAYER_COUNT) {
+        require(playerCount >= SeatViewModel.MIN_PLAYER_COUNT) {
             "Мест за столом $playerCount, ниже четырёх рассадка пускать не должна"
         }
     }

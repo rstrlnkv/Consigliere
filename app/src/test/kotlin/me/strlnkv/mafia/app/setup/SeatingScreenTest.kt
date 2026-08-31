@@ -4,10 +4,12 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.SeatColumn
+import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -97,7 +99,7 @@ class SeatingScreenTest {
     @Test
     fun `счётчик мест стоит внизу, между списком и главной кнопкой`() {
         val screen = source.substringAfter("fun SeatingScreen(").substringBefore("\nprivate fun ")
-        val list = screen.indexOf("SeatingView.LIST -> LazyColumn(")
+        val list = screen.indexOf("SeatView.LIST -> LazyColumn(")
         val counter = screen.indexOf("SeatCounter(")
         val next = screen.indexOf("""text = "Состав стола",""")
 
@@ -163,6 +165,9 @@ class SeatingScreenTest {
      * выключены, а не спрятаны, иначе при возврате к длинному столу ведущий не найдёт, куда
      * они делись. Экран делал ту же ошибку ступенью выше — прятал весь ряд, когда несущая
      * форма оставалась одна, — и лечится она тем же: ряд стоит всегда, гаснут сегменты.
+     *
+     * Правило пережило разделение на две оси и относится теперь к первой из них: формы
+     * стола стоят все три всегда.
      */
     @Test
     fun `ряд форм не прячется, когда несущая форма остаётся одна`() {
@@ -175,34 +180,65 @@ class SeatingScreenTest {
             "ряд форм снова прячется по числу вариантов",
         )
         assertTrue(
-            "options = TableShape.OFFERED.map" in source,
-            "переключатель показывает не все формы, а подмножество",
+            "options = TableForm.entries.map" in source,
+            "переключатель форм показывает не все формы, а подмножество",
         )
-        assertTrue(
-            "enabled = { it in state.tableShapes }" in source,
-            "непроходящие формы перестали гаснуть — либо исчезли, либо стали нажимаемыми",
-        )
+        assertTrue("enabled = { it in forms }" in source, "непроходящие формы перестали гаснуть")
     }
 
     /**
-     * **Четыре формы в одну строку не встают ни на одном телефоне** — и это замер, а не
-     * опасение. Самая длинная подпись «Только напротив» просит 139 dp вместе с полями пилюли,
-     * все четыре с зазорами — 394, а внутри полей 24 dp на телефоне 360 остаётся 312.
+     * **Две оси, а не плоский ряд из четырёх.**
      *
-     * Меряется самая длинная строка, какую слот может показать, а не образец: набор подписей
-     * тут конечный и известен целиком, так что «самая длинная» — не оценка.
+     * «С торцами» и «Только напротив» — один и тот же длинный стол, за которым сели двумя
+     * способами. Стоя в одном ряду с кругом и квадратом, они читались как две разные мебели,
+     * и ведущему приходилось держать в голове произведение двух вопросов вместо каждого
+     * по отдельности.
+     *
+     * Вторая ось у круга и квадрата **отсутствует, а не спрятана**: за круглым столом
+     * торцов нет, и `seating` там `null` — вопрос не задаётся. Это не то же самое, что
+     * выключенный сегмент из правила выше: выключают вариант, которого этот стол не несёт,
+     * а здесь нет самого вопроса.
      */
     @Test
-    fun `четыре формы не помещаются в одну строку`() {
-        assertDp(139.4f, pill("Только напротив"), "самая длинная подпись формы")
-        assertDp(94.6f, pill("С торцами"))
-        assertDp(80.3f, pill("Квадрат"))
-        assertDp(56.0f, pill("Круг"))
+    fun `форма и рассадка разведены по осям`() {
+        assertEquals(TableForm.OBLONG, TableShape.WITH_HEADS.form)
+        assertEquals(TableForm.OBLONG, TableShape.FACING_ONLY.form)
+        assertEquals(TableSeating.WHOLE, TableShape.WITH_HEADS.seating)
+        assertEquals(TableSeating.FACING, TableShape.FACING_ONLY.seating)
+        assertEquals(null, TableShape.CIRCLE.seating, "у круга торцов нет — вопрос не задаётся")
+        assertEquals(null, TableShape.SQUARE.seating, "у квадрата тоже")
 
-        val row = TableShape.OFFERED.sumOf { pill(shapeTitle(it)).toDouble() } + 3 * GAP
-        assertDp(394.3f, row.toFloat(), "четыре пилюли и три зазора")
-        assertTrue(row > inner(360f), "замер обязан показать, что в 312 dp это не влезает")
-        assertTrue(row > inner(427.6f), "не влезает и на телефоне владельца")
+        // Разложение и сборка обязаны сходиться на всех четырёх фигурах: разойдясь,
+        // они молча меняли бы форму стола при переключении соседней оси.
+        for (shape in TableShape.entries) {
+            assertEquals(shape, tableShapeOf(shape.form, shape.seating), "$shape не собирается обратно")
+        }
+    }
+
+    /**
+     * **Плоский ряд из четырёх не встал бы ни на одном телефоне** — и это замер, а не
+     * опасение. Самая длинная подпись «Только напротив» просит 139 dp вместе с полями
+     * пилюли, все четыре с зазорами — 394, а внутри полей 24 dp на телефоне 360 остаётся
+     * 312. Замер сохранён: он и есть вторая причина развести оси, помимо смысла.
+     *
+     * Разведённые оси меряются тем же способом. Ряд форм помещается, ряд рассадки —
+     * почти: «Друг напротив друга» длиннее всего, что было в плоском ряду, и перенос
+     * пилюль остаётся нужен ему одному.
+     */
+    @Test
+    fun `оси меряются, и перенос пилюль всё ещё нужен`() {
+        val плоский = TableShape.OFFERED.sumOf { pill(shapeTitle(it)).toDouble() } + 3 * GAP
+        assertDp(394.3f, плоский.toFloat(), "четыре пилюли и три зазора")
+        assertTrue(плоский > inner(360f), "замер обязан показать, что в 312 dp это не влезало")
+
+        val формы = TableForm.entries.sumOf { pill(formTitle(it)).toDouble() } + 2 * GAP
+        assertTrue(формы < inner(360f), "ряд форм не помещается в 312 dp: $формы")
+
+        val рассадка = TableSeating.entries.sumOf { pill(seatingTitle(it)).toDouble() } + GAP
+        assertTrue(
+            рассадка > inner(320f),
+            "ряд рассадки стал помещаться на 320 dp — перенос пилюль можно пересматривать",
+        )
     }
 
     /**

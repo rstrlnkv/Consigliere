@@ -47,35 +47,38 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.common.BottomRow
-import me.strlnkv.mafia.app.common.ScrollingName
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ScrollingName
 import me.strlnkv.mafia.app.common.SeatColumn
+import me.strlnkv.mafia.app.common.SeatView
+import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.rememberSeatColumn
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaType
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.ClubPlayer
-import kotlin.math.abs
 
 /**
  * Рассадка — **первый экран новой партии** и два вида одного стола, переключаются они в шапке.
@@ -107,7 +110,7 @@ fun SeatingScreen(
     onFillFromClub: () -> Unit,
     onMove: (Int, Int) -> Unit,
     onSwap: (Int, Int) -> Unit,
-    onViewChange: (SeatingView) -> Unit,
+    onViewChange: (SeatView) -> Unit,
     onShapeChange: (TableShape) -> Unit,
     onAddSeat: () -> Unit,
     onRemoveSeat: () -> Unit,
@@ -120,26 +123,27 @@ fun SeatingScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp)) {
+            // **Переключатель знаками и в углу шапки.** Словами он был `Segmented`,
+            // растянутый по ширине, и занимал строку, которая на этом экране нужна счётчику
+            // мест. Знаки заучивать не приходится: их два, они соседи, и один всегда выбран —
+            // значение второго читается из первого.
+            //
+            // Строка «занято N из M» уехала вниз, к кнопке «Заполнить из клуба»: это отчёт
+            // о том, что кнопка делает, и стоять он должен рядом с ней, а не над списком.
+            //
+            // Вид «Стол» предлагается только там, где схема этот стол несёт. На пятнадцати
+            // игроках переключателя нет вовсе, а не мёртвого сегмента: спрятанный контрол
+            // молчит, но мёртвый обещал бы, что схема появится, если что-то поправить, —
+            // а поправить нечего, схема таких столов пока не умеет.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Рассадка", style = MafiaType.cue, color = LocalMafiaColors.current.text)
-                    Text(
-                        text = "занято ${state.seatedCount} из ${state.requiredCount}",
-                        style = MafiaType.label,
-                        color = LocalMafiaColors.current.textDim,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                // Вид «Стол» предлагается только там, где схема этот стол несёт. На пятнадцати
-                // игроках переключателя нет вовсе, а не мёртвого сегмента: спрятанный контрол
-                // молчит, но мёртвый обещал бы, что схема появится, если что-то поправить, —
-                // а поправить нечего, схема таких столов пока не умеет.
+                Text(
+                    text = "Рассадка",
+                    style = MafiaType.cue,
+                    color = LocalMafiaColors.current.text,
+                    modifier = Modifier.weight(1f),
+                )
                 if (state.canShowTable) {
-                    Segmented(
-                        options = listOf(SeatingView.LIST to "Список", SeatingView.TABLE to "Стол"),
-                        selected = state.shownView,
-                        onSelect = onViewChange,
-                    )
+                    ViewToggle(current = state.shownView, onSelect = onViewChange)
                 }
             }
 
@@ -159,32 +163,36 @@ fun SeatingScreen(
             // Довод макета 04d: форма, пропавшая из ряда, — это форма, которую ведущий будет
             // искать. Прежде ряд исчезал целиком, когда несущая форма оставалась одна, и это
             // ровно та же ошибка одной ступенью выше.
-            if (state.shownView == SeatingView.TABLE) {
+            if (state.shownView == SeatView.TABLE) {
+                // **Две оси вместо плоского ряда из четырёх.** «С торцами» и «Только
+                // напротив» — это один и тот же длинный стол, за которым сели двумя
+                // способами, и стоя рядом с кругом и квадратом они читались как две
+                // разные мебели. Вопросов два: какой стол и как за ним сели.
+                val forms = TableForm.entries.filter { form ->
+                    state.tableShapes.any { it.form == form }
+                }
                 Segmented(
-                    options = TableShape.OFFERED.map { it to shapeTitle(it) },
-                    selected = state.shape,
-                    onSelect = onShapeChange,
-                    enabled = { it in state.tableShapes },
+                    options = TableForm.entries.map { it to formTitle(it) },
+                    selected = state.shape.form,
+                    onSelect = { form -> onShapeChange(tableShapeOf(form, state.shape.seating)) },
+                    enabled = { it in forms },
                     modifier = Modifier.padding(top = 12.dp),
                 )
+
+                // Вторая ось стоит только у прямоугольного: за круглым столом торцов нет,
+                // и вопрос там не прячется, а не задаётся. Ряд, который спрашивает то,
+                // на что нет ответа, — хуже отсутствующего.
+                if (state.shape.form == TableForm.OBLONG) {
+                    Segmented(
+                        options = TableSeating.entries.map { it to seatingTitle(it) },
+                        selected = state.shape.seating ?: TableSeating.WHOLE,
+                        onSelect = { how -> onShapeChange(tableShapeOf(TableForm.OBLONG, how)) },
+                        enabled = { tableShapeOf(TableForm.OBLONG, it) in state.tableShapes },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
 
-            // Разовое действие называют словом — оно тут одно на экран, а не одно
-            // на строку. Живёт в списке: заводят людей списком, а на схеме их
-            // пересаживают (контрол стоит там, где кончается его власть).
-            //
-            // Мёртвая кнопка, когда сажать некого или некуда: пустых мест нет либо весь
-            // клуб уже за столом. Мёртвый путь вперёд честнее кнопки, которая нажимается
-            // и молчит.
-            if (state.shownView == SeatingView.LIST && clubPlayers.isNotEmpty()) {
-                MafiaOutlinedButton(
-                    text = "Заполнить из клуба",
-                    onClick = onFillFromClub,
-                    enabled = state.slots.any { !it.isSeated } && clubPlayers.any { it.id !in seatedIds },
-                    size = MafiaButtonSize.S,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
         }
 
         // Столбец номера считается один раз на весь список — по самому широкому номеру
@@ -192,7 +200,7 @@ fun SeatingScreen(
         val seatColumn = rememberSeatColumn(state.slots.indices.map { it + 1 })
 
         when (state.shownView) {
-            SeatingView.LIST -> LazyColumn(
+            SeatView.LIST -> LazyColumn(
                 modifier = Modifier.weight(1f).padding(horizontal = 24.dp).padding(top = 16.dp),
             ) {
                 // Строки девять и десять брали разную ширину, пока номер стоял под
@@ -218,7 +226,7 @@ fun SeatingScreen(
             // Схема выходит за поля 24 dp — единственное место в приложении, где это
             // разрешено: схема не текст, читать её по колонке не нужно. Поэтому она стоит
             // вне отступов шапки, а не внутри них.
-            SeatingView.TABLE -> TableView(
+            SeatView.TABLE -> TableView(
                 slots = state.slots,
                 shape = state.shape,
                 onSwap = onSwap,
@@ -261,9 +269,38 @@ fun SeatingScreen(
         // **Возврат стоит здесь, а не стрелкой в шапке.** Рассадка — первый экран партии,
         // и выйти с неё было нечем вовсе: стрелку получили справочные экраны, а этот
         // считается игровым, и на игровых управление живёт внизу (решение владельца).
+        // **«Заполнить из клуба» стоит внизу, а не в шапке.** В шапке она сидела над
+        // списком, который сама и заполняет, — то есть между ведущим и результатом
+        // собственного нажатия. Внизу она рядом с отчётом о том, что сделала.
+        //
+        // Живёт в списке: заводят людей списком, а на схеме их пересаживают (контрол стоит
+        // там, где кончается его власть). Мёртвая, когда сажать некого или некуда: пустых
+        // мест нет либо весь клуб уже за столом — мёртвый путь вперёд честнее кнопки,
+        // которая нажимается и молчит.
+        if (state.shownView == SeatView.LIST && clubPlayers.isNotEmpty()) {
+            MafiaOutlinedButton(
+                text = "Заполнить из клуба",
+                onClick = onFillFromClub,
+                enabled = state.slots.any { !it.isSeated } && clubPlayers.any { it.id !in seatedIds },
+                size = MafiaButtonSize.S,
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
+            )
+        }
+
+        // Отчёт о наборе — `micro` и по центру: это не заголовок и не действие, а число,
+        // на которое смотрят раз в несколько касаний. В шапке оно стояло ступенью `label`
+        // под именем экрана и весило там как подзаголовок, хотя подзаголовком не было.
+        Text(
+            text = "занято ${state.seatedCount} из ${state.requiredCount}",
+            style = MafiaType.micro,
+            color = LocalMafiaColors.current.textInert,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 10.dp),
+        )
+
         BottomRow(
             onBack = onBack,
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         ) {
             MafiaButton(
                 text = "Состав стола",
@@ -322,6 +359,17 @@ private fun SeatCounter(
  * Подпись формы в переключателе. `when` без `else` намеренно: выпустят квадрат и круг —
  * компилятор потребует их назвать, а не подставит молча пустую строку.
  */
+internal fun formTitle(form: TableForm): String = when (form) {
+    TableForm.CIRCLE -> "Круг"
+    TableForm.SQUARE -> "Квадрат"
+    TableForm.OBLONG -> "Прямоугольный"
+}
+
+internal fun seatingTitle(how: TableSeating): String = when (how) {
+    TableSeating.WHOLE -> "На весь стол"
+    TableSeating.FACING -> "Друг напротив друга"
+}
+
 internal fun shapeTitle(shape: TableShape): String = when (shape) {
     TableShape.WITH_HEADS -> "С торцами"
     TableShape.FACING_ONLY -> "Только напротив"
@@ -696,7 +744,7 @@ private fun SeatRow(
     var focused by remember { mutableStateOf(false) }
     var fieldWidth by remember { mutableStateOf(0) }
     // Прозвище живёт своим черновиком по той же причине, что и имя: модель его подрезает
-    // ([SeatingViewModel.setNickname]), и без черновика пробел стирался бы под курсором.
+    // ([SeatViewModel.setNickname]), и без черновика пробел стирался бы под курсором.
     // Ключей у `remember` нет и здесь — правило строки одно на оба поля.
     var nicknameDraft by remember { mutableStateOf(slot.nickname) }
     val nickname = if (slot.nickname == nicknameDraft.trim()) nicknameDraft else slot.nickname

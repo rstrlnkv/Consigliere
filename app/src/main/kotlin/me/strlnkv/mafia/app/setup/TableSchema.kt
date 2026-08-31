@@ -8,13 +8,6 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Два вида одного экрана рассадки. «Список» — умолчание и самый быстрый способ **завести**
- * людей: имена вводятся сверху вниз. «Стол» — схема, на которой их **рассаживают** так,
- * как они сидят. Вид живёт в шапке и есть всегда.
- */
-enum class SeatingView { LIST, TABLE }
-
-/**
  * Форма стола — тоже про то, где сидят люди, а не про украшение схемы.
  *
  * Контрол формы живёт **только внутри вида «Стол»**: списку форму задавать нечего, и правило
@@ -356,4 +349,50 @@ object TableSchema {
         return List(count) { first + it * step }
     }
 
+}
+
+/**
+ * Форма стола — то, что стоит в комнате: круг, квадрат, длинный прямоугольник.
+ *
+ * **Ось, а не список.** Четыре формы стояли одним рядом плоско, и «С торцами» с «Только
+ * напротив» читались там как две разные мебели, хотя стол у них один и тот же. Вопросов
+ * на самом деле два — какой стол и как за ним сели, — и ряд, отвечающий сразу на оба,
+ * заставляет ведущего держать в голове их произведение.
+ */
+enum class TableForm { CIRCLE, SQUARE, OBLONG }
+
+/** Как сели за прямоугольный стол. У круга и квадрата вопрос не возникает. */
+enum class TableSeating { WHOLE, FACING }
+
+/** Форма стола [shape] — то есть какая мебель. */
+val TableShape.form: TableForm
+    get() = when (this) {
+        TableShape.CIRCLE -> TableForm.CIRCLE
+        TableShape.SQUARE -> TableForm.SQUARE
+        TableShape.WITH_HEADS, TableShape.FACING_ONLY -> TableForm.OBLONG
+    }
+
+/**
+ * Как сели — или `null` у форм, где садятся единственным способом.
+ *
+ * `null` здесь не «неизвестно», а «вопрос не задаётся»: за круглым столом торцов нет,
+ * и вторая ось на нём не прячется, а отсутствует.
+ */
+val TableShape.seating: TableSeating?
+    get() = when (this) {
+        TableShape.WITH_HEADS -> TableSeating.WHOLE
+        TableShape.FACING_ONLY -> TableSeating.FACING
+        TableShape.CIRCLE, TableShape.SQUARE -> null
+    }
+
+/**
+ * Форма и рассадка обратно в одну из четырёх фигур.
+ *
+ * Прямоугольник без ответа на вторую ось садится «на весь стол»: это тот способ, которым
+ * за длинным столом садятся по умолчанию, и он же первый в порядке переключателя.
+ */
+fun tableShapeOf(form: TableForm, seating: TableSeating?): TableShape = when (form) {
+    TableForm.CIRCLE -> TableShape.CIRCLE
+    TableForm.SQUARE -> TableShape.SQUARE
+    TableForm.OBLONG -> if (seating == TableSeating.FACING) TableShape.FACING_ONLY else TableShape.WITH_HEADS
 }

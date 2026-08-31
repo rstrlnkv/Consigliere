@@ -70,7 +70,7 @@ import me.strlnkv.mafia.app.settings.AboutViewModel
 import me.strlnkv.mafia.app.settings.SettingsScreen
 import me.strlnkv.mafia.app.settings.SettingsViewModel
 import me.strlnkv.mafia.app.setup.SeatingScreen
-import me.strlnkv.mafia.app.setup.SeatingViewModel
+import me.strlnkv.mafia.app.setup.SeatViewModel
 import me.strlnkv.mafia.app.setup.TableSetupScreen
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
@@ -150,7 +150,7 @@ fun MafiaApp(data: MafiaData) {
     // заводимый экран не значит забытый стол: состав и переключатели приезжают из настроек —
     // их снимает `forNewTable` и кладёт обратно `rememberTable` в момент старта партии.
     // Число игроков приезжает не оттуда, а с рассадки: сохранённым оно только открывает
-    // её (`SeatingViewModel.forNewTable`), а решает ведущий, посчитав пришедших.
+    // её (`SeatViewModel.forNewTable`), а решает ведущий, посчитав пришедших.
     var tableSetupViewModel by remember { mutableStateOf<TableSetupViewModel?>(null) }
     // Клуб для рассадки — активные игроки, не полный список: отставленных сажать не из чего.
     val activeClubPlayers by data.players.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -161,7 +161,7 @@ fun MafiaApp(data: MafiaData) {
     // с диска — это «род не спрошен», то же состояние, что у гостя, и раскрытие с ним
     // честно справляется.
     val clubRoster by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    var seatingViewModel by remember { mutableStateOf<SeatingViewModel?>(null) }
+    var seatingViewModel by remember { mutableStateOf<SeatViewModel?>(null) }
     var dealViewModel by remember { mutableStateOf<DealViewModel?>(null) }
     var nightViewModel by remember { mutableStateOf<NightViewModel?>(null) }
     var voteViewModel by remember { mutableStateOf<VoteViewModel?>(null) }
@@ -327,7 +327,7 @@ fun MafiaApp(data: MafiaData) {
                         // он до стола дошёл.
                         onNewGame = {
                             scope.launch {
-                                seatingViewModel = SeatingViewModel.forNewTable(data.settings)
+                                seatingViewModel = SeatViewModel.forNewTable(data.settings)
                                 appState = appState.go(Screen.Seating)
                             }
                         },
@@ -835,7 +835,7 @@ fun MafiaApp(data: MafiaData) {
                                 // собран прошлой партией (`rememberTable`).
                                 onNewGame = {
                                     scope.launch {
-                                        seatingViewModel = SeatingViewModel.forNewTable(data.settings)
+                                        seatingViewModel = SeatViewModel.forNewTable(data.settings)
                                         session = null
                                         appState = AppState(
                                             screen = Screen.Seating,

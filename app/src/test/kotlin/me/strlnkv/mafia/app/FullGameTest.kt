@@ -6,7 +6,7 @@ import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.night.NightPrompt
 import me.strlnkv.mafia.app.night.NightViewModel
 import me.strlnkv.mafia.app.setup.FakeSettingsRepository
-import me.strlnkv.mafia.app.setup.SeatingViewModel
+import me.strlnkv.mafia.app.setup.SeatViewModel
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -66,7 +66,7 @@ class FullGameTest {
     private suspend fun assemble(archive: FakeArchive, id: String): GameSession {
         val settings = FakeSettingsRepository()
 
-        val seating = SeatingViewModel.forNewTable(settings)
+        val seating = SeatViewModel.forNewTable(settings)
         assertEquals(10, seating.state.slots.size, "спортивная десятка — стол по умолчанию")
         names.forEachIndexed { index, name -> seating.assignGuest(index, name) }
         assertTrue(seating.state.canProceed, "рассажены все десять")

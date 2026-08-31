@@ -182,7 +182,7 @@ class TableSetupViewModelTest {
 
         // Ровно то, что делает приложение: число мест открывает рассадку, а рассадка
         // передаёт его столу. Между партиями оно ходит только этой дорогой.
-        val seating = SeatingViewModel.forNewTable(settings)
+        val seating = SeatViewModel.forNewTable(settings)
         assertEquals(13, seating.state.slots.size, "рассадка обязана открыться вчерашним числом мест")
 
         val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = seating.state.slots.size)
@@ -207,15 +207,15 @@ class TableSetupViewModelTest {
     @Test
     fun `empty settings give the suggested table, not an empty one`() = runTest {
         val settings = FakeSettingsRepository()
-        val seating = SeatingViewModel.forNewTable(settings)
+        val seating = SeatViewModel.forNewTable(settings)
         val vm = TableSetupViewModel.forNewTable(
             FakeCustomRoleRepository(),
             settings,
             playerCount = seating.state.slots.size,
         )
 
-        assertEquals(SeatingViewModel.DEFAULT_PLAYER_COUNT, vm.state.playerCount)
-        assertEquals(RosterSuggester.suggest(SeatingViewModel.DEFAULT_PLAYER_COUNT), vm.state.roster)
+        assertEquals(SeatViewModel.DEFAULT_PLAYER_COUNT, vm.state.playerCount)
+        assertEquals(RosterSuggester.suggest(SeatViewModel.DEFAULT_PLAYER_COUNT), vm.state.roster)
         assertEquals(emptyList(), vm.state.errors)
         assertTrue(vm.state.canStart, "первый запуск обязан открываться готовым к игре столом")
     }

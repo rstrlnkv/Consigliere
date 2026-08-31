@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.first
+import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.SettingsRepository
 import me.strlnkv.mafia.engine.Seat
@@ -53,7 +54,7 @@ data class SeatSlot(
 data class SeatingUiState(
     val slots: List<SeatSlot> = emptyList(),
     val error: String? = null,
-    val view: SeatingView = SeatingView.LIST,
+    val view: SeatView = SeatView.LIST,
     val shape: TableShape = TableShape.WITH_HEADS,
 ) {
     val seatedCount: Int get() = slots.count { it.isSeated }
@@ -61,15 +62,15 @@ data class SeatingUiState(
     /**
      * Сколько мест за столом. **Считается по самим местам, а не хранится рядом с ними**:
      * пока число приезжало из настройки стола, оно было отдельным полем и совпадало с длиной
-     * списка по договорённости. Теперь места заводят и убирают здесь ([SeatingViewModel.addSeat],
-     * [SeatingViewModel.removeSeat]), и второе число разошлось бы с первым в первом же кадре
+     * списка по договорённости. Теперь места заводят и убирают здесь ([SeatViewModel.addSeat],
+     * [SeatViewModel.removeSeat]), и второе число разошлось бы с первым в первом же кадре
      * после «убрать место».
      */
     val requiredCount: Int get() = slots.size
 
-    val canAddSeat: Boolean get() = slots.size < SeatingViewModel.MAX_PLAYER_COUNT
+    val canAddSeat: Boolean get() = slots.size < SeatViewModel.MAX_PLAYER_COUNT
 
-    val canRemoveSeat: Boolean get() = slots.size > SeatingViewModel.MIN_PLAYER_COUNT
+    val canRemoveSeat: Boolean get() = slots.size > SeatViewModel.MIN_PLAYER_COUNT
 
     /**
      * Все места заняты — и мест столько, сколько бывает за столом.
@@ -81,7 +82,7 @@ data class SeatingUiState(
      * или следующей правкой экрана.
      */
     val canProceed: Boolean
-        get() = slots.size in SeatingViewModel.MIN_PLAYER_COUNT..SeatingViewModel.MAX_PLAYER_COUNT &&
+        get() = slots.size in SeatViewModel.MIN_PLAYER_COUNT..SeatViewModel.MAX_PLAYER_COUNT &&
             seatedCount == slots.size
 
     /**
@@ -93,7 +94,7 @@ data class SeatingUiState(
      * которую ведущий будет искать (макет 04d).
      *
      * Схема 360 × 470 несёт 12 мест «с торцами», 14 «только напротив», 14 кругом и 16
-     * квадратом, а стол собирается до 24 ([SeatingViewModel.MAX_PLAYER_COUNT]). Выше
+     * квадратом, а стол собирается до 24 ([SeatViewModel.MAX_PLAYER_COUNT]). Выше
      * предела соседние ячейки расходятся меньше чем на ячейку, то есть имя под одной фишкой
      * наезжает на соседнюю.
      *
@@ -110,11 +111,11 @@ data class SeatingUiState(
      * Вид, который экран показывает **на самом деле**.
      *
      * Решение живёт здесь, а не в экране, чтобы у модели и у разметки не было двух разных
-     * мнений: состояние, собранное мимо [SeatingViewModel] — восстановлением или тестом, —
+     * мнений: состояние, собранное мимо [SeatViewModel] — восстановлением или тестом, —
      * тоже не должно уметь открыть схему, которой нет.
      */
-    val shownView: SeatingView
-        get() = if (view == SeatingView.TABLE && !canShowTable) SeatingView.LIST else view
+    val shownView: SeatView
+        get() = if (view == SeatView.TABLE && !canShowTable) SeatView.LIST else view
 }
 
 /**
@@ -137,7 +138,7 @@ data class SeatingUiState(
  * что закрепляется за игроком навсегда. Поэтому перетаскивание ([move]) само по себе
  * гарантирует «без дыр»: пока список слотов не меняет длину, номера остаются 1..N.
  */
-class SeatingViewModel(seatCount: Int) {
+class SeatViewModel(seatCount: Int) {
 
     var state: SeatingUiState by mutableStateOf(fitted(SeatingUiState(slots = List(seatCount) { SeatSlot() })))
         private set
@@ -268,8 +269,8 @@ class SeatingViewModel(seatCount: Int) {
      * ([SeatingUiState.canShowTable]): экран такой сегмент и не рисует, но запрет живёт здесь —
      * иначе он держался бы только на том, что разметку никто не переписал.
      */
-    fun setView(view: SeatingView) {
-        if (view == SeatingView.TABLE && !state.canShowTable) return
+    fun setView(view: SeatView) {
+        if (view == SeatView.TABLE && !state.canShowTable) return
         state = state.copy(view = view)
     }
 
@@ -318,8 +319,8 @@ class SeatingViewModel(seatCount: Int) {
          * Записанное число подрезается границами: настройки переживают версии приложения,
          * и число, верное вчера, границам сегодняшним подчиняться не обязано.
          */
-        suspend fun forNewTable(settings: SettingsRepository): SeatingViewModel =
-            SeatingViewModel(settings.observe().first().lastPlayerCount.coerceIn(MIN_PLAYER_COUNT, MAX_PLAYER_COUNT))
+        suspend fun forNewTable(settings: SettingsRepository): SeatViewModel =
+            SeatViewModel(settings.observe().first().lastPlayerCount.coerceIn(MIN_PLAYER_COUNT, MAX_PLAYER_COUNT))
 
         /**
          * Сколько мест бывает за столом. Границы переехали сюда из настройки стола вместе
