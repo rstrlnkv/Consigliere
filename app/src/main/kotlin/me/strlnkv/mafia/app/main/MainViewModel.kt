@@ -5,11 +5,25 @@ import kotlinx.coroutines.flow.StateFlow
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.GameArchive
+import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.Phase
+
+/**
+ * Где стоит незакрытая партия: фаза и сколько человек ещё в игре.
+ *
+ * Считается из событий, которые всё равно читаются ради проверки читаемости —
+ * второго обхода архива на это не требуется.
+ */
+data class Standing(val phase: Phase, val alive: Int, val total: Int)
 
 data class MainUiState(
     val resumable: ArchivedGame? = null,
+    val standing: Standing? = null,
     val error: String? = null,
 )
+
+/** Одна фраза на все три места, где партия не прочиталась. */
+private const val UNREADABLE = "Недоигранную партию не удалось прочитать"
 
 /**
  * Состояние главного экрана. Настоящая работа здесь одна — «продолжить партию»: убедиться,
@@ -34,10 +48,26 @@ class MainViewModel(private val archive: GameArchive) {
         _state.value = try {
             // Не только запись есть — она ещё и читается: `unfinished()` не разбирает
             // события, и битый архив всплывает только здесь.
-            archive.loadEvents(unfinished.id)
-            MainUiState(resumable = unfinished)
+            //
+            // **Отсюда же берётся всё, что нужно карточке продолжения.** Прежде разбор
+            // событий делался ради одного `true` и выбрасывался; фаза и живые лежат
+            // ровно в нём, и второго чтения архива на них не нужно.
+            // `loadEvents` отдаёт null, когда запись не читается. Прежде результат
+            // выбрасывался, и такая запись молча считалась годной — до первого нажатия
+            // на «Продолжить».
+            val events = archive.loadEvents(unfinished.id)
+                ?: return run { _state.value = MainUiState(error = UNREADABLE) }
+            val replayed = Game.from(events)
+            MainUiState(
+                resumable = unfinished,
+                standing = Standing(
+                    phase = replayed.state.phase,
+                    alive = replayed.state.alivePlayers.size,
+                    total = replayed.state.players.size,
+                ),
+            )
         } catch (broken: IllegalArgumentException) {
-            MainUiState(error = "Недоигранную партию не удалось прочитать: ${broken.message}")
+            MainUiState(error = "$UNREADABLE: ${broken.message}")
         }
     }
 
@@ -48,7 +78,7 @@ class MainViewModel(private val archive: GameArchive) {
         return try {
             GameSession.restore(id, archive)
         } catch (broken: IllegalArgumentException) {
-            _state.value = MainUiState(error = "Недоигранную партию не удалось прочитать: ${broken.message}")
+            _state.value = MainUiState(error = "$UNREADABLE: ${broken.message}")
             null
         }
     }
