@@ -244,7 +244,14 @@ internal fun roleCluster(): List<MenuInk.Solid> {
  * Рисунок на холст. Обводка кладётся целым числом пикселей ([glyphStrokePx]) — половина
  * пикселя размазывается на три и делает контур серым.
  */
-internal fun DrawScope.drawMenuMark(mark: MenuMark, color: Color) {
+internal fun DrawScope.drawMenuMark(mark: MenuMark, color: Color) = drawInk(menuInk(mark), color)
+
+/**
+ * Отрисовка чернил — одна на все наборы: навигацию ([menuInk]) и контролы
+ * ([controlInk]). Вторая копия этого цикла разошлась бы с первой молча и по одной
+ * правке за раз — ровно то, от чего заведён сам [MenuInk].
+ */
+internal fun DrawScope.drawInk(ink: List<MenuInk>, color: Color) {
     val unit = size.minDimension / GLYPH_FIELD
     val line = Stroke(
         width = glyphStrokePx(MENU_STROKE, unit),
@@ -252,21 +259,21 @@ internal fun DrawScope.drawMenuMark(mark: MenuMark, color: Color) {
         join = StrokeJoin.Round,
     )
 
-    menuInk(mark).forEach { ink ->
-        when (ink) {
+    ink.forEach { piece ->
+        when (piece) {
             is MenuInk.Solid -> drawPrimitive(
-                primitive = ink.primitive,
-                center = ink.center * unit,
-                frame = ink.frame * unit,
+                primitive = piece.primitive,
+                center = piece.center * unit,
+                frame = piece.frame * unit,
                 style = null,
                 color = color,
             )
 
-            is MenuInk.Ring -> drawCircle(color, ink.radius * unit, ink.center * unit, style = line)
+            is MenuInk.Ring -> drawCircle(color, piece.radius * unit, piece.center * unit, style = line)
 
-            is MenuInk.Poly -> drawPath(polyPath(ink, unit), color, style = line)
+            is MenuInk.Poly -> drawPath(polyPath(piece, unit), color, style = line)
 
-            is MenuInk.Curve -> drawPath(curvePath(ink, unit), color, style = line)
+            is MenuInk.Curve -> drawPath(curvePath(piece, unit), color, style = line)
         }
     }
 }
