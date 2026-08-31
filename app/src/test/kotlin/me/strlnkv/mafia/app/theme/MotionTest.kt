@@ -38,7 +38,7 @@ class MotionTest {
             MafiaSpring.FAST_EFFECTS to 138,
             MafiaSpring.DEFAULT_EFFECTS to 212,
             MafiaSpring.SLOW_EFFECTS to 300,
-            MafiaSpring.SLOW_SETTLE to 598,
+            MafiaSpring.SLOW_SETTLE to 597,
         )
 
         assertEquals(MafiaSpring.entries.size, settled.size, "пружин стало больше, чем посчитано")
@@ -90,22 +90,20 @@ class MotionTest {
     }
 
     /**
-     * **Седьмая — пара к `slowSpatial`, и отличается ровно затуханием.**
+     * **Седьмая — вне шести схемы, и её число взято замером, а не из набора.**
      *
-     * В схеме `MotionScheme.expressive()` её нет: там шесть, и все три без перелёта быстрее
+     * В `MotionScheme.expressive()` её нет: там шесть, и все три без перелёта быстрее
      * четырёхсот миллисекунд. Понадобилась она листу доски — поверхности почти в рост экрана,
-     * которой нужно медленно и без отдачи. Жёсткость взята у соседа намеренно: разойдись они,
-     * и «медленно» стало бы двумя разными скоростями.
+     * которой нужно медленно и без отдачи.
+     *
+     * Жёсткость выбрана по чужому движению: боковая панель Google Календаря на телефоне
+     * владельца открывается за 457 мс. Лист едет 537 — рядом и чуть медленнее. Числа
+     * не совпадают потому, что таблица считает успокоение до 0.2 %, а лист рисуется
+     * до порога в один пиксель (`RisingSheet.SUBPIXEL`).
      */
     @Test
-    fun `седьмая пружина отличается от медленной пространственной только затуханием`() {
-        assertEquals(MafiaSpring.SLOW_SPATIAL.stiffness, MafiaSpring.SLOW_SETTLE.stiffness)
-        assertTrue(MafiaSpring.SLOW_SPATIAL.overshoots)
-        assertTrue(!MafiaSpring.SLOW_SETTLE.overshoots)
-        assertTrue(
-            settleMillis(MafiaSpring.SLOW_SETTLE) > settleMillis(MafiaSpring.DEFAULT_SPATIAL),
-            "седьмая быстрее той, которую заменила, — а заводилась ради «медленнее»",
-        )
+    fun `седьмая пружина медленнее всех, что без отдачи, и сама без отдачи`() {
+        assertTrue(!MafiaSpring.SLOW_SETTLE.overshoots, "у седьмой появилась отдача — она заводилась ради её отсутствия")
         assertTrue(
             MafiaSpring.entries.filterNot { it.overshoots }.none {
                 it != MafiaSpring.SLOW_SETTLE && settleMillis(it) >= settleMillis(MafiaSpring.SLOW_SETTLE)
