@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -196,5 +197,54 @@ class NightControlsTest {
         assertEquals(needs.sortedBy { it.first.value }, needs, "ширина ряда обязана расти с масштабом")
         assertEquals(needs.map { it.second }.sorted(), needs.map { it.second }, "и ступень вместе с ней")
         assertTrue(needs.last().second == 2, "на двойном масштабе ряд обязан уйти на два этажа")
+    }
+
+    /**
+     * **Ночь заканчивают на мастере, и ряд посчитан под самую широкую подпись** (§14).
+     *
+     * «Закончить» — девять знаков против шести у «Дальше», и на M это разница в 40 dp
+     * по замеру. Ступень, посчитанная по «Дальше», обрезала бы «Закончить» ровно на
+     * последнем шаге ночи — то есть на единственном шаге, где эта кнопка и нужна.
+     *
+     * Проверка держится за ширины, а не за текст экрана: обрезка случается там, где ряд
+     * просит больше, чем ему дали, и поймать её можно только счётом.
+     */
+    @Test
+    fun `ряд считает по самой широкой подписи заливки`() {
+        val board = mafiaButtonTextStyle(MafiaButtonSize.M, filled = false)
+        val filled = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
+
+        for (scale in listOf(1f, 1.3f, 1.5f)) {
+            val дальше = TypeMetrics.width("Дальше", filled, scale)
+            val закончить = TypeMetrics.width("Закончить", filled, scale)
+            assertTrue(закончить > дальше, "«Закончить» перестало быть шире «Дальше» — замер сломан")
+
+            val доска = TypeMetrics.width("Доска", board, scale)
+            val fit = NightControls.fit(row, доска, maxOf(дальше, закончить))
+            assertTrue(
+                fit.stacked || NightControls.rowNeeds(fit, доска, закончить) <= row,
+                "на масштабе $scale ряд с «Закончить» не помещается в $row: ступень ${fit.step}",
+            )
+        }
+    }
+
+    /**
+     * **Мастер знает про конец ночи, а доска — нет.**
+     *
+     * Решение владельца: «это же просто журнал действий игроков». Смотреть и фиксировать —
+     * разные дела, и кнопка, стоявшая в журнале, стоила двух касаний за каждую ночь вечера.
+     */
+    @Test
+    fun `«Закончить» стоит на мастере, а не в журнале`() {
+        val мастер = AppSourceTree.file(
+            "app/src/main/kotlin/me/strlnkv/mafia/app/night/NightScreen.kt",
+        ).readText()
+
+        assertTrue("onClick = onFinishNight" in мастер, "мастер потерял конец ночи")
+        assertTrue("\"Закончить\"" in мастер, "подпись кнопки не «Закончить»")
+        assertTrue(
+            "\"Закончить ночь\"" !in мастер,
+            "вернулась полная подпись: ряд с ней просит 332 dp при 312",
+        )
     }
 }

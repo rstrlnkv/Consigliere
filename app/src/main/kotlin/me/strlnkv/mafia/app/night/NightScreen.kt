@@ -136,6 +136,8 @@ fun NightScreen(
     undoVoteDay: Int?,
     onChoose: (SeatNo) -> Unit,
     onNext: () -> Unit,
+    canFinishNight: Boolean,
+    onFinishNight: () -> Unit,
     onBack: () -> Unit,
     onOpenBoard: () -> Unit,
     onUndoVote: () -> Unit,
@@ -237,9 +239,11 @@ fun NightScreen(
                     hasStep = hasStep,
                     fit = controls,
                     canGoBack = canGoBack,
+                    canFinishNight = canFinishNight,
                     onBack = onBack,
                     onOpenBoard = onOpenBoard,
                     onNext = onNext,
+                    onFinishNight = onFinishNight,
                 )
                 Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
             }
@@ -663,9 +667,11 @@ private fun ColumnScope.Controls(
     hasStep: Boolean,
     fit: NightControls.ControlsFit,
     canGoBack: Boolean,
+    canFinishNight: Boolean,
     onBack: () -> Unit,
     onOpenBoard: () -> Unit,
     onNext: () -> Unit,
+    onFinishNight: () -> Unit,
 ) {
     val back: @Composable () -> Unit = {
         MafiaOutlinedButton(
@@ -680,6 +686,13 @@ private fun ColumnScope.Controls(
     }
 
     if (!hasStep) {
+        // **Последний шаг ночи, и здесь её и заканчивают** (§14). «Дальше» на этом месте
+        // становится «Закончить»: доска, где кнопка стояла раньше, — журнал, и открывать
+        // журнал ради действия значит платить два касания за каждую ночь вечера.
+        //
+        // Подпись «Закончить», а не «Закончить ночь»: полный ряд просит 332 dp при 312,
+        // а слово «ночь» тут ничего не добавляет — над кнопкой стоит «Заявки собраны».
+        //
         // Ряд держит **высоту своей ступени**, а не своей кнопки: иначе ночь, дошедшая
         // до «Заявки собраны», ужала бы нижний ряд и сдвинула сетку над ним.
         Row(
@@ -691,7 +704,20 @@ private fun ColumnScope.Controls(
         ) {
             back()
             Spacer(Modifier.width(fit.gap))
-            MafiaButton(text = "Доска", onClick = onOpenBoard, modifier = Modifier.weight(1f))
+            MafiaOutlinedButton(
+                text = "Доска",
+                onClick = onOpenBoard,
+                size = MafiaButtonSize.M,
+                padding = fit.boardPadding,
+            )
+            Spacer(Modifier.width(fit.gap))
+            MafiaButton(
+                text = "Закончить",
+                onClick = onFinishNight,
+                enabled = canFinishNight,
+                modifier = Modifier.weight(1f),
+                padding = fit.nextPadding,
+            )
         }
         return
     }
@@ -765,7 +791,14 @@ private fun controlsFit(
     return NightControls.fit(
         rowWidth = width - NightRhythm.SIDE_PAD * 2,
         board = measuredTextWidth(measurer, density, board, "Доска"),
-        next = measuredTextWidth(measurer, density, next, "Дальше"),
+        // Меряется **самая широкая** подпись заливки, а не та, что стоит сейчас: «Дальше»
+        // шесть знаков, «Закончить» девять, и ступень, посчитанная по «Дальше», обрезала бы
+        // «Закончить» ровно на последнем шаге ночи. Ступень задаёт высоту, а высота входит
+        // в ритм, — считать её по текущему шагу значило бы двигать сетку под пальцем.
+        next = maxOf(
+            measuredTextWidth(measurer, density, next, "Дальше"),
+            measuredTextWidth(measurer, density, next, "Закончить"),
+        ),
     )
 }
 

@@ -666,6 +666,22 @@ fun MafiaApp(data: MafiaData) {
                             // в партии не меняется ничего, откатывать нечего (§9в).
                             onBack = vm::previous,
                             onOpenBoard = { boardOpen = true },
+                            canFinishNight = vm.finished,
+                            // **Ночь сводится отсюда, а не с доски** (§14): доска — журнал,
+                            // и открывать её ради действия, к журналу не относящегося, значит
+                            // платить два касания за каждую ночь вечера.
+                            onFinishNight = {
+                                scope.launch {
+                                    val night = vm.night
+                                    val actionsSnapshot = vm.draft.actions()
+                                    val outcome = vm.commit()
+                                    nightOutcome = outcome
+                                    nightOutcomeActions = actionsSnapshot
+                                    nightOutcomeNumber = night
+                                    boardOpen = false
+                                    appState = appState.go(Screen.NightSummary)
+                                }
+                            },
                             // Партия возвращается в тот день, а мастер этой ночи отбрасывается:
                             // ночь ещё не началась, и черновик, собранный по столу, в котором
                             // жив другой набор игроков, был бы черновиком не этой ночи.
@@ -851,6 +867,8 @@ fun MafiaApp(data: MafiaData) {
                 RisingSheet(
                     visible = boardOpen && appState.screen == Screen.Night,
                     onDismiss = { boardOpen = false },
+                    // Журнал прилегает по содержимому: см. KDoc `NightBoard`.
+                    hugContent = true,
                 ) {
                     GameScreenScale(ScaledGameScreen.NIGHT_BOARD) {
                         NightBoard(
@@ -861,20 +879,7 @@ fun MafiaApp(data: MafiaData) {
                             steps = boardVm.steps,
                             draft = boardVm.draft,
                             events = boardSession.events,
-                            finished = boardVm.finished,
                             waitingFor = boardVm.waitingFor,
-                            onFinishNight = {
-                                scope.launch {
-                                    val night = boardVm.night
-                                    val actionsSnapshot = boardVm.draft.actions()
-                                    val outcome = boardVm.commit()
-                                    nightOutcome = outcome
-                                    nightOutcomeActions = actionsSnapshot
-                                    nightOutcomeNumber = night
-                                    boardOpen = false
-                                    appState = appState.go(Screen.NightSummary)
-                                }
-                            },
                         )
                     }
                 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -70,6 +72,16 @@ import me.strlnkv.mafia.app.theme.motionSpec
  *
  * @param peek сколько экрана под ним остаётся видно **под полосами системы**, а не от края:
  *   полоска, съеденная часами, ничего ведущему не показывает.
+ * @param hugContent лист встаёт по высоте содержимого, а не в рост экрана.
+ *
+ *   Умолчание — `false`, и это не робость: лист постоянной высоты обещает постоянное
+ *   расстояние от пальца до первой строки, и справочнику, который открывают ради одного
+ *   ответа, это дороже плотности. Прилегать по содержимому имеет смысл там, где содержимое
+ *   и есть ответ, а его мало: журнал ночи на 428 × 932 кончается на 546 dp, и 373 dp пустоты
+ *   под ним ведущий читал как «дальше что-то есть, но не прогружается».
+ *
+ *   Потолок высоты при этом остаётся: лист, доросший до верхнего края, съел бы [peek],
+ *   то есть единственный ответ на «куда я вернусь».
  */
 @Composable
 fun BoxScope.RisingSheet(
@@ -77,6 +89,7 @@ fun BoxScope.RisingSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     peek: Dp = SHEET_PEEK,
+    hugContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalMafiaColors.current
@@ -189,11 +202,18 @@ fun BoxScope.RisingSheet(
                 .semantics { contentDescription = "Закрыть доску" },
         )
 
+        // Потолок берётся из окна, а не из размеров устройства: конфигурация на части
+        // устройств меряет экран без системных полос, и лист промахивался бы мимо полоски
+        // ровно на них. Тот же довод, которым живёт проверка `SystemBarsTest`.
+        val ceiling = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } - topInset - peek
+
         Column(
             modifier = modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxSize()
-                .padding(top = topInset + peek)
+                .then(
+                    if (hugContent) Modifier.fillMaxWidth().heightIn(max = ceiling)
+                    else Modifier.fillMaxSize().padding(top = topInset + peek)
+                )
                 .onSizeChanged { height = it.height }
                 .graphicsLayer { translationY = shift.value * size.height }
                 .clip(SHEET_SHAPE)
