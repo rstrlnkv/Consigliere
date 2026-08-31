@@ -513,4 +513,65 @@ class TableSchemaTest {
             }
         }
     }
+
+    /**
+     * **Почему круг не «несёт любое число, если уменьшать фишки».**
+     *
+     * Такое решение было принято и отменено этим замером. Проверка считает ту же лестницу,
+     * что описана в KDoc `TableSchema.carries`, и держит её числами: пока она зелёная,
+     * довод за предел 14 стоит на арифметике, а не на памяти.
+     *
+     * Считается по тем же точкам, что рисует схема, но своей ячейкой: сжимать ячейку внутри
+     * `TableSchema` незачем — вопрос был именно «а если сжать».
+     */
+    @Test
+    fun `уменьшение ячейки не окупает круг`() {
+        fun carriesWith(seats: Int, cellWidth: Float, cellHeight: Float): Boolean {
+            val spots = TableSchema.spots(TableShape.CIRCLE, seats)
+            for (spot in spots) {
+                if (spot.x - cellWidth / 2 < 0f || spot.x + cellWidth / 2 > TableSchema.WIDTH_DP) return false
+                if (spot.y - cellHeight / 2 < 0f || spot.y + cellHeight / 2 > TableSchema.HEIGHT_DP) return false
+            }
+            for (i in spots.indices) {
+                for (j in i + 1 until spots.size) {
+                    val a = spots[i]
+                    val b = spots[j]
+                    if (abs(a.x - b.x) < cellWidth && abs(a.y - b.y) < cellHeight) return false
+                }
+            }
+            return true
+        }
+
+        fun limit(scale: Float): Int = (4..SeatViewModel.MAX_PLAYER_COUNT).last { seats ->
+            carriesWith(seats, TableSchema.CELL_WIDTH_DP * scale, TableSchema.CELL_HEIGHT_DP * scale)
+        }
+
+        // **Сжатие работает — и в этом вся беда.** Стол на 24 круг несёт, но только
+        // с половинной ячейкой: фишка 22 dp, имя 5.5 sp. Довод за предел не в том, что
+        // не помещается, а в том, чем за это платят.
+        val половина = limit(0.5f)
+        assertTrue(
+            половина >= SeatViewModel.MAX_PLAYER_COUNT,
+            "половинная ячейка перестала нести 24 — таблица в KDoc разошлась с замером",
+        )
+        assertTrue(
+            TableSchema.CHIP_DP * 0.5f < 36f,
+            "фишка половинной ячейки вдруг стала пригодной под палец — предел можно пересматривать",
+        )
+
+        // Цена шага, на котором фишка ещё остаётся фишкой: 0.8 даёт 35 dp под палец
+        // и 8.8 sp под имя, а покупает всего два места.
+        assertTrue(
+            limit(0.8f) - limit(1f) <= 2,
+            "уменьшение ячейки на пятую часть стало окупаться — лестницу надо пересчитать",
+        )
+
+        // Фишка обязана оставаться целью касания хотя бы настолько, насколько она ею
+        // была: 44 dp — уже уступка §4, и уходить ниже неё схема не имеет права.
+        assertTrue(
+            TableSchema.CHIP_DP >= 36f,
+            "фишка ушла под 36 dp — по схеме перетаскивают, а не смотрят",
+        )
+    }
+
 }
