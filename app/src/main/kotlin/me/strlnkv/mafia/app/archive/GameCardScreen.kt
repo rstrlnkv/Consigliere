@@ -42,7 +42,6 @@ import me.strlnkv.mafia.app.theme.MafiaType
 @Composable
 fun GameCardScreen(
     card: GameCard,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Столбец номера один на весь список раскрытия и считается по самому широкому номеру
@@ -75,8 +74,9 @@ fun GameCardScreen(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                // Возврат в шапке — XS: это не действие карточки, а выход из неё (§4).
-                MafiaOutlinedButton(text = "Назад", onClick = onBack, size = MafiaButtonSize.XS)
+                // **Возврата в шапке нет.** Карточка стала листом (§6), а у листа три
+                // выхода и без кнопки: свайп вниз, касание полоски архива над ним и
+                // системное «назад». Четвёртая дверь только объясняла бы три остальных.
             }
         }
 

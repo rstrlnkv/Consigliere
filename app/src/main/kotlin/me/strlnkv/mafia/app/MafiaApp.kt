@@ -254,7 +254,16 @@ fun MafiaApp(data: MafiaData) {
     // можно было только словом в шапке — а заходят туда каждую ночь, за «Закончить ночь».
     BackHandler(enabled = boardOpen) { boardOpen = false }
 
-    BackHandler(enabled = !boardOpen) {
+    // То же и про карточку партии: она лист над архивом, и «назад» обязано закрывать её,
+    // а не уводить из архива, оставив лист висеть в состоянии.
+    //
+    // Условие включает экран, а не только наличие карточки: карточка переживает уход
+    // из архива (её держит `remember` всего приложения), и без этой половины «назад»
+    // с главного экрана закрывало бы невидимый лист.
+    val cardOpen = gameCard != null && appState.screen == Screen.Archive
+    BackHandler(enabled = cardOpen) { gameCard = null }
+
+    BackHandler(enabled = !boardOpen && !cardOpen) {
         appState = appState.back()
     }
 
@@ -411,10 +420,12 @@ fun MafiaApp(data: MafiaData) {
                         // что успело случиться.
                         onOpen = { entry ->
                             scope.launch {
-                                archiveViewModel.open(entry, clubRoster)?.let {
-                                    gameCard = it
-                                    appState = appState.go(Screen.GameCard)
-                                }
+                                // **Лист, а не экран** (§6). Карточку смотрят и закрывают
+                                // подряд по нескольким партиям вечера, и экран стоил бы
+                                // каждому такому взгляду ухода из архива и возврата в него —
+                                // вместе с пересчётом списка. Тот же довод, которым доска
+                                // ночи и карточка игрока стали листами.
+                                archiveViewModel.open(entry, clubRoster)?.let { gameCard = it }
                             }
                         },
                         // Спросили на экране — здесь уже только исполнение. Идущая сессия
@@ -434,14 +445,6 @@ fun MafiaApp(data: MafiaData) {
                     StatsScreen(onBack = { appState = appState.back() }, state = statsState)
                 }
 
-                Screen.GameCard -> {
-                    val card = gameCard
-                    if (card == null) {
-                        PlaceholderScreen("Карточка партии", onTap = { appState = appState.back() })
-                    } else {
-                        GameCardScreen(card = card, onBack = { appState = appState.back() })
-                    }
-                }
 
                 Screen.Club -> {
                     val clubState by clubViewModel.state.collectAsStateWithLifecycle()
@@ -883,6 +886,17 @@ fun MafiaApp(data: MafiaData) {
                 }
                 }
                 }
+            }
+
+            // **Карточка партии — лист поверх архива** (§6), той же породы, что доска ночи.
+            // Своего экрана у неё больше нет, и вместе с экраном ушёл вопрос возврата:
+            // лист закрывается свайпом, касанием полоски и системным «назад», а кнопка
+            // «Назад» четвёртым способом только объясняла бы три остальных.
+            //
+            // Живёт вне ветки `when` по той же причине, что и доска: экран под ним обязан
+            // остаться собранным, иначе архив пересчитает список на каждый взгляд в карточку.
+            RisingSheet(visible = cardOpen, onDismiss = { gameCard = null }) {
+                gameCard?.let { card -> GameCardScreen(card = card) }
             }
 
             // **Доска — слой поверх мастера, а не подмена ему.** Ведущий зовёт её по нескольку
