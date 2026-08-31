@@ -14,12 +14,17 @@ import kotlin.test.assertTrue
 class NightRhythmTest {
 
     /**
-     * 367 — то самое число, по которому §7а считает, помещается ли стол: 355 ритма §7
+     * 371 — то самое число, по которому §7а считает, помещается ли стол: 359 ритма §7
      * и 12 dp между инсетом статуса и лентой фаз.
+     *
+     * Было 367, и четыре dp прибавило нижнее поле: 20 → 24, как у всех остальных
+     * пятнадцати экранов. Ночь и день ведущий чередует каждый круг, палец идёт вниз
+     * вслепую, а цель ездила между ними на эти самые 4 dp (замер на телефоне владельца:
+     * низ кнопки 36.3 dp от края ночью против 40.0 днём при одинаковой кнопке 56.1).
      */
     @Test
     fun `the header and the controls add up to the number the spec sizes devices by`() {
-        assertEquals(367.dp, NightRhythm.headerAndControls())
+        assertEquals(371.dp, NightRhythm.headerAndControls())
         assertEquals(12.dp, NightRhythm.TOP_GAP, "граница с системными пикселями обязана быть видимой")
     }
 

@@ -63,7 +63,7 @@ class NightFitTest {
 
         assertDp(84.75f, fit.grid.tileWidth, "ширину задаёт экран")
         assertDp(94.2f, SeatGridMetrics.proportionalHeight(fit.grid.tileWidth), "пропорция просила бы столько")
-        assertDp(73f, fit.grid.tileHeight, "остаток даёт меньше — он и берётся")
+        assertDp(72f, fit.grid.tileHeight, "остаток даёт меньше — он и берётся")
     }
 
     /**
@@ -241,8 +241,8 @@ class NightFitTest {
             assertDp(62f, fit.grid.tileWidth)
         }
 
-        assertDp(61.5f, gestures.grid.tileHeight, "жесты")
-        assertDp(67.5f, threeButtons.grid.tileHeight, "три кнопки")
+        assertDp(59.5f, gestures.grid.tileHeight, "жесты")
+        assertDp(65.5f, threeButtons.grid.tileHeight, "три кнопки")
     }
 
     // ── Порядок уступок фиксирован ───────────────────────────────────────────────
@@ -324,9 +324,9 @@ class NightFitTest {
 
         assertEquals(76.dp, drawn.cueTwoRows)
         assertEquals(80.dp, real.cueTwoRows, "две строки по 40 — это 80, и они не срезаются до 76")
-        assertEquals(367.dp, NightRhythm.headerAndControls())
+        assertEquals(371.dp, NightRhythm.headerAndControls())
         assertEquals(
-            371.dp,
+            375.dp,
             NightRhythm.headerAndControls(cueSlot = real.cueTwoRows),
             "шапка выросла на замер, а не осталась при своём числе",
         )
@@ -446,9 +446,9 @@ class NightFitTest {
         val fit = NightRhythm.layout(404.dp, seats = 10, screenWidth = 320.dp, rows = measured)
 
         assertTrue(fit.strained, "на этом экране плитку держит пол касания")
-        assertDp(54.5f, NightRhythm.gridSpace(404.dp, fit.fit), "остаток, оставленный шапкой")
+        assertDp(50.5f, NightRhythm.gridSpace(404.dp, fit.fit), "остаток, оставленный шапкой")
         assertDp(104f, fit.grid.height, "рост сетки по полу касания — больше остатка")
-        assertDp(54.5f, fit.gridBox, "рамка сетки равна остатку, а не росту")
+        assertDp(50.5f, fit.gridBox, "рамка сетки равна остатку, а не росту")
         assertFalse(fit.headerCramped, "сама шапка на этом экране помещается")
 
         assertHeaderWhole(available = 404.dp, layout = fit)
