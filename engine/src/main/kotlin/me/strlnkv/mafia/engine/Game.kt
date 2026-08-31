@@ -151,8 +151,22 @@ class Game(private val catalog: RoleCatalog) {
             "Команда не стреляет в своих: ${ownFire.joinToString { it.target.value.toString() }}"
         }
 
-        val outcome = NightResolver.resolve(state, catalog, actions)
-        apply(GameEvent.NightResolved(night, actions, outcome))
+        // **Заявки уезжают в архив в каноническом порядке, а не в том, в каком их ввели.**
+        //
+        // Ночь одновременна по построению: живые снимаются один раз до конвейера, и «сперва
+        // выстрел, потом проверка» в ней не значит ничего. Порядок ввода — шум ведущего:
+        // он зависит от того, в каком углу экрана палец оказался первым.
+        //
+        // Множества исхода канонизируются внутри резолвера ровно по этому доводу, а список
+        // заявок его не получал — и две записи одной и той же ночи расходились побайтово.
+        // Нашёл перебор инвариантов; ни одного читателя, зависящего от порядка, нет:
+        // свёртка агрегирует множествами, карточка партии печатает заявки списком
+        // и всё равно зовёт `distinct`.
+        val canonical = actions.sortedWith(
+            compareBy({ it.actorSeat.value }, { it.roleId.value }, { it.abilityIndex }, { it.target.value }),
+        )
+        val outcome = NightResolver.resolve(state, catalog, canonical)
+        apply(GameEvent.NightResolved(night, canonical, outcome))
         return outcome
     }
 

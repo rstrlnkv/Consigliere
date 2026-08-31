@@ -123,8 +123,15 @@ class FacadeFuzzTest {
 
     private fun startedGame(random: Random): Game {
         val playerCount = random.nextInt(6, 15)
-        val roster = RosterSuggester.suggest(playerCount)
-        val roles = roster.flatMap { (id, n) -> List(n) { id } }.shuffled(random)
+        // Половина партий идёт подсказанным составом (так играют за столом), половина —
+        // случайным из всего каталога: подсказчик знает восемь ролей из двадцати одной,
+        // и без второй половины тринадцать механик не проверялись бы никогда.
+        val (roster, roles) = if (random.nextBoolean()) {
+            val suggested = RosterSuggester.suggest(playerCount)
+            suggested to suggested.flatMap { (id, n) -> List(n) { id } }.shuffled(random)
+        } else {
+            RandomRoster.seats(playerCount, random)
+        }
         val game = Game(catalog)
         game.start(
             config = TableConfig(roster),
