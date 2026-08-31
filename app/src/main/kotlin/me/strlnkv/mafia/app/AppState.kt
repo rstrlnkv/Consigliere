@@ -120,7 +120,19 @@ data class AppState(
     fun startGame(at: Screen = Screen.Night): AppState =
         copy(screen = at, backStack = emptyList(), inGame = true)
 
-    fun finishGame(): AppState = copy(screen = Screen.GameOver, backStack = emptyList())
+    /**
+     * Партия кончилась — и **`inGame` гаснет вместе с ней**.
+     *
+     * Пока флаг оставался поднятым, сохранённое состояние экрана итога говорило «партия
+     * идёт», и восстановление после пересоздания активности поднимало закрытую партию
+     * в мастер ночи на фазе `Finished`: экран без единого действия и без выхода, потому
+     * что `back()` при `inGame` не делает ничего.
+     *
+     * Возврат с итога от этого не появляется: его запрещает отдельная ветка `back()` —
+     * с конца партии выходят двумя названными дверями, «Архив» и «Новая партия».
+     */
+    fun finishGame(): AppState =
+        copy(screen = Screen.GameOver, backStack = emptyList(), inGame = false)
 
 
     fun back(): AppState = when {

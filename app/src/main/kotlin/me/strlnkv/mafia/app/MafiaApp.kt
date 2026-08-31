@@ -1,5 +1,11 @@
 package me.strlnkv.mafia.app
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import me.strlnkv.mafia.app.common.MafiaButton
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -229,12 +235,21 @@ fun MafiaApp(data: MafiaData) {
     // ключ эффекта — сам идентификатор, и повторный проход по той же партии его не запустит.
     LaunchedEffect(restoredGameId) {
         val id = restoredGameId
-        if (id != null && session == null && appState.inGame) {
+        // Экран итога из этого исключён: партия там уже закрыта, поднимать её значит
+        // открыть мастер ночи на фазе `Finished` — то есть на экране, у которого
+        // для этой фазы нет ни одного действия.
+        if (id != null && session == null && appState.inGame && appState.screen != Screen.GameOver) {
             GameSession.restore(id, data.archive)?.let { openRestored(it) }
         }
     }
 
-    BackHandler {
+    // §9б: «системная кнопка „назад" внутри партии закрывает лист или доску, и больше
+    // не делает ничего». Листы голосования это соблюдали своими обработчиками, доска — нет:
+    // она живёт не экраном, а флагом, и общий обработчик при `inGame` молчал. Закрыть её
+    // можно было только словом в шапке — а заходят туда каждую ночь, за «Закончить ночь».
+    BackHandler(enabled = boardOpen) { boardOpen = false }
+
+    BackHandler(enabled = !boardOpen) {
         appState = appState.back()
     }
 
@@ -597,6 +612,13 @@ fun MafiaApp(data: MafiaData) {
                                 setupVm.rememberTable()
                                 val newSession = GameSession(id, game, setupVm.catalog, data.archive)
                                 session = newSession
+                                // **Запоминается и свежая партия, не только поднятая из архива.**
+                                // Без этой строки партия, начатую раздачей, приложение
+                                // не находило после пересоздания активности: `appState`
+                                // возвращался с `inGame = 1`, а поднимать было нечего —
+                                // и экран партии оказывался без выхода, потому что `back()`
+                                // при `inGame` не делает ничего.
+                                restoredGameId = id
                                 boardOpen = false
 
                                 if (config.firstNightIsIntro) {
@@ -623,9 +645,7 @@ fun MafiaApp(data: MafiaData) {
                     val s = session
                     val vm = nightViewModel
                     if (s == null || vm == null) {
-                        // Голосование/День ещё не построены (Task 12/13) — восстановленная партия,
-                        // остановленная там, показывает нейтральный экран по фазе, а не мастер.
-                        PlaceholderScreen("Ночь", subtitle = s?.let { "фаза: ${it.state.value.phase}" })
+                        LostSession(onLeave = ::returnToMain)
                     } else if (boardOpen) {
                         NightBoard(
                             night = vm.night,
@@ -701,7 +721,7 @@ fun MafiaApp(data: MafiaData) {
                     val vm = nightViewModel
                     val outcome = nightOutcome
                     if (s == null || vm == null || outcome == null) {
-                        PlaceholderScreen("Разбор ночи")
+                        LostSession(onLeave = ::returnToMain)
                     } else {
                         NightSummaryScreen(
                             night = nightOutcomeNumber,
@@ -740,7 +760,7 @@ fun MafiaApp(data: MafiaData) {
                     val s = session
                     val vm = voteViewModel
                     if (s == null || vm == null) {
-                        PlaceholderScreen("Голосование")
+                        LostSession(onLeave = ::returnToMain)
                     } else {
                         val gameState by s.state.collectAsStateWithLifecycle()
                         // Контроллер захватывает состояние партии один раз и живёт с ним весь
@@ -832,6 +852,46 @@ fun MafiaApp(data: MafiaData) {
 
         }
     }
+    }
+}
+
+/**
+ * **Партия идёт, а показать её нечем — и отсюда обязан быть выход.**
+ *
+ * Так бывает ровно в одном случае: навигация вернулась после пересоздания активности,
+ * говорит «партия шла», а сессия не поднялась. Партия при этом цела — она в архиве,
+ * и «Продолжить» на главном экране её найдёт; заперто не хранилище, а приложение:
+ * `back()` внутри партии не делает ничего, и три экрана партии рисовали заметку без
+ * единой цели касания.
+ *
+ * Поэтому выход тут не украшение, а единственная работа экрана. Слово вместо заметки:
+ * ведущему надо сказать, что партия не потеряна, — иначе он решит, что потерял вечер.
+ */
+@Composable
+private fun LostSession(onLeave: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Партия не открылась",
+            style = MafiaType.cue,
+            color = LocalMafiaColors.current.text,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = "Она цела и лежит в архиве. Открой её кнопкой «Продолжить партию».",
+            style = MafiaType.body,
+            color = LocalMafiaColors.current.textDim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        MafiaButton(
+            text = "На главный",
+            onClick = onLeave,
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        )
     }
 }
 
