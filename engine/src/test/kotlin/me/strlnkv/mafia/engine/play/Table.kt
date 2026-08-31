@@ -6,6 +6,7 @@ import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
+import me.strlnkv.mafia.engine.NightPlanner
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
@@ -88,12 +89,23 @@ class Table private constructor(
     fun blocks(by: Int, at: Int) = Claim(by, ActionKind.BLOCK, at)
     fun defends(by: Int, at: Int) = Claim(by, ActionKind.PROTECT_VOTE, at)
 
+    /**
+     * Заявка собирается **из плана ночи**, как её собирает приложение, а не из роли места.
+     *
+     * Разница не косметическая: коллективная способность — одна на фракцию, даже если её
+     * носят разные роли, и шаг у неё записан на **ведущую** роль (наименьший `wakeOrder`).
+     * Дон, стреляющий вместе с мафией, подаёт заявку от имени мафии — так устроен `NightStep`,
+     * и так его читает фасад. Стенд, собиравший заявку от роли места, показывал бы игру,
+     * в которую приложение не играет.
+     */
     private fun Claim.toAction(): NightAction {
-        val roleId = roleBySeat.getValue(by)
-        val role = catalog.role(roleId)
-        val index = role.abilities.indexOfFirst { it.action == action }
-        require(index >= 0) { "у места $by (${role.name}) нет действия $action" }
-        return NightAction(SeatNo(by), roleId, index, SeatNo(at))
+        val plan = NightPlanner.plan(game.state, catalog)
+        val step = plan.firstOrNull { step ->
+            SeatNo(by) in step.actorSeats &&
+                catalog.role(step.roleId).abilities[step.abilityIndex].action == action
+        }
+        requireNotNull(step) { "этой ночью место $by действием $action не ходит" }
+        return NightAction(SeatNo(by), step.roleId, step.abilityIndex, SeatNo(at))
     }
 
     /** Тот же ход, но с номером способности, выбранным вручную, — для проверок движка. */

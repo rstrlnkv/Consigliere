@@ -94,6 +94,11 @@ class Game(private val catalog: RoleCatalog) {
         // ночь»; поэтому здесь не повтор проверки, а вторая дверь. Свёртке запрет не передан
         // нарочно и ни при каком положении переключателя: в архиве уже лежат ночи, сыгранные
         // по старому правилу, и открываться они обязаны.
+        // **Порядок здесь значит.** Сверка со столом идёт первой, потому что запрет выстрела
+        // в своего читает способность по номеру: на кривом номере он падал бы
+        // `IndexOutOfBoundsException` раньше, чем фасад успел бы отказать словами.
+        requireNightIsPlayable(actions)
+
         val ownFire = actions.filter {
             NightPlanner.isForbiddenOwnShot(state, catalog, it.roleId, it.abilityIndex, it.target)
         }
@@ -104,6 +109,50 @@ class Game(private val catalog: RoleCatalog) {
         val outcome = NightResolver.resolve(state, catalog, actions)
         apply(GameEvent.NightResolved(night, actions, outcome))
         return outcome
+    }
+
+    /**
+     * **Заявка отвечает столу, а не себе самой.**
+     *
+     * До этой проверки фасад сторожил ровно две вещи — что ночь не пустая и что нет
+     * запрещённого выстрела в своего. Всё остальное держал `NightPlanner.allowedTargets`,
+     * то есть **подсказка экрану**. Подсказка умирает вместе с экраном: заявка, пришедшая
+     * из архива, из другой сборки или из ошибки вёрстки, проходила насквозь и меняла исход
+     * партии. Стенд движка показал каждый случай отдельной сыгранной ночью
+     * (`play/HolesTest.kt`): стрелок с одной разовой способностью убивал двоих, доктор лечил
+     * себя вопреки `NOT_SELF`, мирный стрелял от имени мафии, а кривой номер способности
+     * ронял ночь голым `IndexOutOfBoundsException`.
+     *
+     * Правило проекта требует обратного и записано дословно: «умирает подсказка
+     * пользователю, а не проверка фасада… невозможное состояние в архив попадать не должно».
+     *
+     * **В свёртку это не переносится ни при каких условиях.** В архиве лежат ночи, сыгранные
+     * по прежним правилам, и открываться они обязаны — тот же довод, по которому запрет
+     * выстрела в своего живёт здесь, а не в `GameReducer`.
+     */
+    private fun requireNightIsPlayable(actions: List<NightAction>) {
+        if (actions.isEmpty()) return
+        val plan = NightPlanner.plan(state, catalog).associateBy { it.roleId to it.abilityIndex }
+
+        val twice = actions.groupingBy { it.actorSeat to it.abilityIndex }.eachCount()
+            .filterValues { it > 1 }.keys
+        require(twice.isEmpty()) {
+            val who = twice.joinToString { "место ${it.first.value}, способность ${it.second}" }
+            "Одна способность ходит за ночь один раз: $who"
+        }
+
+        for (action in actions) {
+            val step = plan[action.roleId to action.abilityIndex]
+            requireNotNull(step) {
+                "Этой ночью роль ${action.roleId.value} способностью ${action.abilityIndex} не ходит"
+            }
+            require(action.actorSeat in step.actorSeats) {
+                "Место ${action.actorSeat.value} не носит роль ${action.roleId.value} на этом шаге"
+            }
+            require(action.target in NightPlanner.allowedTargets(state, catalog, step, action.actorSeat)) {
+                "Место ${action.target.value} — недопустимая цель для ${action.roleId.value}"
+            }
+        }
     }
 
     /**
