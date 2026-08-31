@@ -2,15 +2,18 @@ package me.strlnkv.mafia.app.over
 
 import java.io.File
 import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.data.Gender
-import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.RemovalReason
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -20,8 +23,6 @@ import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import me.strlnkv.mafia.engine.VoteRound
 import me.strlnkv.mafia.engine.WinState
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * Экран конца партии проверяется на настоящих партиях, а не на собранном руками состоянии:
@@ -381,9 +382,7 @@ class GameOverScreenTest {
     }
 
     private val root: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SCREENS).isFile) dir = dir.parentFile
-        dir ?: File(".")
+        AppSourceTree.repoRoot()
     }
 
     private val mockups: String by lazy { File(root, SCREENS).readText() }

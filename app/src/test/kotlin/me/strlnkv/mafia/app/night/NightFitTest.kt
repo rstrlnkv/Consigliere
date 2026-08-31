@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 
@@ -522,10 +523,6 @@ class NightFitTest {
     }
 
     private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, "app/src/main/kotlin").isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), "app/src/main/kotlin")
+        AppSourceTree.root("app/src/main/kotlin")
     }
 }

@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.roles.priorityOf
 import me.strlnkv.mafia.engine.ActionKind
@@ -293,9 +294,7 @@ class NightPipelineTest {
     }
 
     private fun resolverSource(): File {
-        var dir: File? = File(".").absoluteFile
-        while (dir != null && !File(dir, RESOLVER).isFile) dir = dir.parentFile
-        val file = File(dir ?: File("."), RESOLVER)
+        val file = AppSourceTree.file(RESOLVER)
         assertTrue(file.isFile, "не найден $RESOLVER — тест смотрит в пустоту")
         return file
     }

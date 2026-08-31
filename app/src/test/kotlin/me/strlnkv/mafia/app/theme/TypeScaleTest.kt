@@ -5,6 +5,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * **Шкала §3 и `MafiaType` называют одни и те же числа.**
@@ -89,9 +90,7 @@ class TypeScaleTest {
     private val sourceRoot: File get() = File(root(), SOURCE)
 
     private fun root(): File {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SPEC).isFile) dir = dir.parentFile
-        val found = dir ?: File(".")
+        val found = AppSourceTree.repoRoot()
         assertTrue(File(found, SPEC).isFile, "не найдена спека — тест смотрит в пустоту")
         return found
     }

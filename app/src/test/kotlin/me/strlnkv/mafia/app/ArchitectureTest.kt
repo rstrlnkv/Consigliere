@@ -56,19 +56,9 @@ class ArchitectureTest {
      * ровно про это. Бросать здесь нельзя: исключение в инициализаторе поля уронило бы все
      * проверки разом, и по красному было бы не понять, дело в архитектуре или в поиске файлов.
      */
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
-    private val sources: List<File> = sourceRoot
-        .walkTopDown()
-        .filter { it.isFile && it.extension == "kt" }
-        .sortedBy { it.path }
-        .toList()
+    private val sources: List<File> = AppSourceTree.files(SOURCE_PATH)
 
     /**
      * Тест, не нашедший исходников, зелен по той же причине, по какой зелен тест без

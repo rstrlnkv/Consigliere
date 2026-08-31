@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * Проверка не на экран, а на **утверждение**: в строке списка не стоит слово, которое
@@ -284,13 +285,7 @@ class ListRowTest {
         return null
     }
 
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"

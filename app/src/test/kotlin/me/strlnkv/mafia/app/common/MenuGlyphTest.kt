@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * Рисунки главного экрана.
@@ -248,11 +249,7 @@ class MenuGlyphTest {
     }
 
     private val root: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        dir ?: File(".")
+        AppSourceTree.repoRoot()
     }
 
     private val sources: List<File> = root.resolve(SOURCE_PATH)

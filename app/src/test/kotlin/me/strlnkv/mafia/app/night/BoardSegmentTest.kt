@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -135,9 +136,7 @@ class BoardSegmentTest {
     }
 
     private val root: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SCREENS).isFile) dir = dir.parentFile
-        dir ?: File(".")
+        AppSourceTree.repoRoot()
     }
 
     private val mockups: String by lazy { File(root, SCREENS).readText() }

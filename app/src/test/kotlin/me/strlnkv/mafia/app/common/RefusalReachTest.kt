@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.common
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * **Выход из отказа обязан быть на экране.**
@@ -55,13 +56,7 @@ class RefusalReachTest {
         assertTrue(it.isFile, "не найден ${it.path} — проверка смотрит в пустоту")
     }
 
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"

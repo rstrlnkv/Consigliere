@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * §9: **всё мгновенно при `reduceMotion`.**
@@ -19,9 +20,7 @@ import kotlin.test.assertTrue
 class ReduceMotionTest {
 
     private val sources: List<File> by lazy {
-        var dir: File? = File(".").absoluteFile
-        while (dir != null && !File(dir, ROOT).isDirectory) dir = dir.parentFile
-        val root = File(dir ?: File("."), ROOT)
+        val root = AppSourceTree.root(ROOT)
         assertTrue(root.isDirectory, "не найдены исходники $ROOT — тест смотрит в пустоту")
         root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
     }

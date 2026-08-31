@@ -5,11 +5,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.ResourceFont
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnitType
-import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isUnspecified
 import java.awt.Font
 import java.awt.font.FontRenderContext
 import java.io.File
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * Замер по самим файлам шрифтов — `golos_text.ttf` и `ibm_plex_mono_*` из `res/font`, тем же
@@ -150,11 +151,7 @@ object TypeMetrics {
      * несуществующий путь, и падает первая же проверка, а не инициализатор поля.
      */
     private val FONT_DIR: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), PATH)
+        AppSourceTree.root(PATH)
     }
 
     private const val PATH = "app/src/main/res/font"

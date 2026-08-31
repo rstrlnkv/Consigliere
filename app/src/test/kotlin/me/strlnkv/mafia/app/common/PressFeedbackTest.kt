@@ -5,6 +5,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * **У каждой цели касания есть ответ на нажатие — и приходит он в тот же кадр.**
@@ -26,9 +27,7 @@ import kotlin.test.assertTrue
 class PressFeedbackTest {
 
     private val root: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, ROOT).isDirectory) dir = dir.parentFile
-        File(dir ?: File("."), ROOT)
+        AppSourceTree.root(ROOT)
     }
 
     private val sources: List<File> by lazy {

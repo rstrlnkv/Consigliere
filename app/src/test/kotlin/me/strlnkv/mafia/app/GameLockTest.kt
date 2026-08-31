@@ -101,10 +101,8 @@ class GameLockTest {
     }
 
     private fun codeOf(rel: String): String {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         val path = "app/src/main/kotlin/me/strlnkv/mafia/app/$rel"
-        while (dir != null && !File(dir, path).isFile) dir = dir.parentFile
-        val file = File(dir ?: File("."), path)
+        val file = AppSourceTree.file(path)
         assertTrue(file.isFile, "не найден $path — проверка смотрит в пустоту")
         return file.readText()
             .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")

@@ -10,6 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.club.FakePlayerRepository
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -178,9 +179,7 @@ class ArchiveDeleteTest {
     // ── Устройство экрана ────────────────────────────────────────────────────────
 
     private val source: String by lazy {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, PATH).isFile) dir = dir.parentFile
-        File(dir ?: File("."), PATH).readText()
+        AppSourceTree.file(PATH).readText()
     }
 
     @Test

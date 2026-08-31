@@ -5,6 +5,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.AppState
 import me.strlnkv.mafia.app.Screen
 import me.strlnkv.mafia.data.HostSettings
@@ -76,9 +77,7 @@ class GameBrightnessTest {
      * не может.
      */
     private val declaredScreens: Set<String> by lazy {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, APP_STATE).isFile) dir = dir.parentFile
-        val file = File(dir ?: File("."), APP_STATE)
+        val file = AppSourceTree.file(APP_STATE)
         assertTrue(file.isFile, "не найден $APP_STATE — проверка смотрит в пустоту")
         Regex("""data object ([A-Za-z]+) : Screen""")
             .findAll(file.readText())

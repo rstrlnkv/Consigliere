@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * **Кнопки в приложении — свои, а не Material.**
@@ -261,13 +262,7 @@ class ButtonRegistryTest {
 
     private fun relative(file: File): String = file.path.removePrefix(sourceRoot.path + "/")
 
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private val sources: List<File> =
         sourceRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()

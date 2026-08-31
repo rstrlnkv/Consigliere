@@ -48,9 +48,7 @@ class OrphanDocTest {
     }
 
     private val sources: List<File> by lazy {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, ROOT).isDirectory) dir = dir.parentFile
-        val root = File(dir ?: File("."), ROOT)
+        val root = AppSourceTree.root(ROOT)
         assertTrue(root.isDirectory, "не найдены исходники $ROOT")
         root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
     }

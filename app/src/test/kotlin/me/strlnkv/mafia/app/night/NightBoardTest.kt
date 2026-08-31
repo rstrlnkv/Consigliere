@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -206,9 +207,7 @@ class NightBoardTest {
     private val board = source("night/NightBoard.kt")
 
     private fun source(path: String): File {
-        var dir: File? = File(".").absoluteFile
-        while (dir != null && !File(dir, MAIN + path).isFile) dir = dir.parentFile
-        val file = File(dir ?: File("."), MAIN + path)
+        val file = AppSourceTree.file(MAIN + path)
         assertTrue(file.isFile, "не найден $path — тест смотрит в пустоту")
         return file
     }

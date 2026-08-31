@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
 import me.strlnkv.mafia.app.common.BRIEFING_KNOW
 import me.strlnkv.mafia.app.common.BRIEFING_LABELS
@@ -26,11 +27,7 @@ import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
 class DealCardTest {
 
     private val source: String = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SCREEN).isFile) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SCREEN).let { if (it.isFile) it.readText() else "" }
+        AppSourceTree.file(SCREEN).let { if (it.isFile) it.readText() else "" }
     }
 
     /** Тело `RoleCard`: от объявления до закрывающей скобки в первой позиции строки. */

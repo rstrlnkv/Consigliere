@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatState
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.seatState
@@ -448,13 +449,7 @@ class NightTilesTest {
         return calls
     }
 
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private fun source(path: String): File = File(sourceRoot, path).also {
         assertTrue(it.isFile, "не найден ${it.path} — проверка смотрит в пустоту")

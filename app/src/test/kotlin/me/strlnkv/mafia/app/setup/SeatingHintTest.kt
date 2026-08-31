@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * Две вещи про подсказку из клуба, которых не видно в её поведении и которые ломаются
@@ -23,9 +24,7 @@ class SeatingHintTest {
 
     private val source: String by lazy {
         val root = run {
-            var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-            while (dir != null && !File(dir, SOURCE_PATH).isDirectory) dir = dir.parentFile
-            File(dir ?: File("."), SOURCE_PATH)
+            AppSourceTree.root(SOURCE_PATH)
         }
         File(root, "me/strlnkv/mafia/app/setup/SeatingScreen.kt").readText()
     }

@@ -38,13 +38,7 @@ class ButtonLabelTest {
             "и добавляет третье слово",
     )
 
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private val labels: List<AppString> by lazy {
         sourceRoot.walkTopDown()

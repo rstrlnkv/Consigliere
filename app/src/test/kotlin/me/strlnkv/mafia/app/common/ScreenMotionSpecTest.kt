@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.theme.MafiaSpring
 
 /**
@@ -20,9 +21,7 @@ import me.strlnkv.mafia.app.theme.MafiaSpring
 class ScreenMotionSpecTest {
 
     private val spec: String by lazy {
-        var dir: File? = File(".").absoluteFile
-        while (dir != null && !File(dir, SPEC).isFile) dir = dir.parentFile
-        val file = File(dir ?: File("."), SPEC)
+        val file = AppSourceTree.file(SPEC)
         assertTrue(file.isFile, "не найдена спека $SPEC — тест смотрит в пустоту")
         file.readText()
     }

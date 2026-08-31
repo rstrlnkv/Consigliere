@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.deal.IntroRhythm
 import me.strlnkv.mafia.app.night.NightRhythm
 import me.strlnkv.mafia.app.vote.VoteRhythm
@@ -212,13 +213,7 @@ class PinnedHeaderTest {
         )
     }
 
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"

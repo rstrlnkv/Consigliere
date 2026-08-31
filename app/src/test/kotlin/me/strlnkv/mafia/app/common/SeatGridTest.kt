@@ -11,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.theme.Golos
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -297,21 +298,11 @@ class SeatGridTest {
     }
 
     private val seatGridSource: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        val path = "app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt"
-        while (dir != null && !File(dir, path).isFile) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), path)
+        AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt")
     }
 
     private val scrollingNameSource: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        val path = "app/src/main/kotlin/me/strlnkv/mafia/app/common/ScrollingName.kt"
-        while (dir != null && !File(dir, path).isFile) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), path)
+        AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/ScrollingName.kt")
     }
 
     /** Тест, не нашедший исходника, зелен по той же причине, по какой зелен тест без утверждений. */

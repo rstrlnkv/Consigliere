@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Role
@@ -105,11 +106,7 @@ class TableCatalogTest {
     }
 
     private fun sourceFile(name: String): File {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        val root = File(dir ?: File("."), SOURCE_PATH)
+        val root = AppSourceTree.root(SOURCE_PATH)
         val file = root.walkTopDown().firstOrNull { it.isFile && it.name == name }
         assertTrue(file != null, "не найден $name в $SOURCE_PATH — тест смотрит в пустоту")
         return file

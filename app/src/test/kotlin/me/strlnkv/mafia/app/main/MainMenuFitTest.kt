@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -496,11 +497,7 @@ class MainMenuFitTest {
     }
 
     private val mainScreen: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, PATH).isFile) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), PATH).also {
+        AppSourceTree.file(PATH).also {
             assertTrue(it.isFile, "не найден $PATH — проверка смотрит в пустоту")
         }
     }

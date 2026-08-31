@@ -89,9 +89,7 @@ class ScreenSaverTest {
      * на первом же прогоне.
      */
     private fun source(rel: String): String {
-        var dir: File? = File(".").absoluteFile
-        while (dir != null && !File(dir, rel).isFile) dir = dir.parentFile
-        val file = File(dir ?: File("."), rel)
+        val file = AppSourceTree.file(rel)
         assertTrue(file.isFile, "не найден $rel — тест смотрит в пустоту")
         return file.readText()
             .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")

@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.night.phaseTitle
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
@@ -141,9 +142,7 @@ class WakeOrderTest {
         "${ability.action}|${ability.reveals}|${ability.actor}|${ability.target}"
 
     private val root: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE).isFile) dir = dir.parentFile
-        dir ?: File(".")
+        AppSourceTree.repoRoot()
     }
 
     private companion object {

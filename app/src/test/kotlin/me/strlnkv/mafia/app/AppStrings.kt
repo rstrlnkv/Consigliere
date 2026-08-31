@@ -27,23 +27,13 @@ internal object AppStrings {
      * из `app/`, а путь отсчитывается от корня репозитория. Не нашли — остаётся заведомо
      * несуществующий путь, и падает проверка, которая ровно про это.
      */
-    private val sourceRoot: File = run {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        File(dir ?: File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     val sourcesFound: Boolean get() = sourceRoot.isDirectory
 
     val fileCount: Int get() = files.size
 
-    private val files: List<File> = sourceRoot
-        .walkTopDown()
-        .filter { it.isFile && it.extension == "kt" }
-        .sortedBy { it.path }
-        .toList()
+    private val files: List<File> = AppSourceTree.files(SOURCE_PATH)
 
     /** Всё, что написано в кавычках, в порядке чтения файлов. */
     val all: List<AppString> by lazy {
