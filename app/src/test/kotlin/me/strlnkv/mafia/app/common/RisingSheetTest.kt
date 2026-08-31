@@ -83,21 +83,21 @@ class RisingSheetTest {
      * о движении, которого ведущий не звал, а доску он вызывает пальцем.
      */
     @Test
-    fun `лист едет пространственной пружиной, подложка — эффектной`() {
+    fun `лист едет пространственной пружиной, а подложка следует за ним`() {
         val used = Regex("MafiaSpring\\.(\\w+)").findAll(sheet).map { it.groupValues[1] }.distinct().toList()
 
         assertEquals(
-            listOf("DEFAULT_EFFECTS", "DEFAULT_SPATIAL"),
-            used.sorted(),
+            listOf("DEFAULT_SPATIAL"),
+            used,
             "пружины листа изменились: $used",
         )
         assertTrue(
-            Regex("shift[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_SPATIAL").containsMatchIn(sheet),
+            "motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
             "лист поехал не пространственной пружиной — приезд снова встанет как вкопанный",
         )
         assertTrue(
-            Regex("dim[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_EFFECTS").containsMatchIn(sheet),
-            "подложка гаснет пространственной пружиной — перелёт по прозрачности мигает",
+            "alpha = (1f - shift.value) * SCRIM_ALPHA" in sheet,
+            "подложка перестала следовать за листом: своей пружиной она догоняла бы палец",
         )
         assertTrue(
             "motionSpec" in sheet,
@@ -118,7 +118,7 @@ class RisingSheetTest {
     @Test
     fun `сдвиг живёт в слое отрисовки, а не в композиции`() {
         assertTrue(
-            "graphicsLayer { translationY = shift * size.height }" in sheet,
+            "graphicsLayer { translationY = shift.value * size.height }" in sheet,
             "лист снова едет композицией — работа доски ляжет на первый кадр анимации",
         )
         assertTrue(
@@ -126,12 +126,16 @@ class RisingSheetTest {
             "содержимое листа снова входит в дерево тем же кадром, которым начинает ехать",
         )
         assertTrue(
-            "if (present)" in sheet && "finishedListener = { if (!visible) present = false }" in sheet,
+            "if (present)" in sheet,
             "лист снимается с дерева не по концу движения: уход оборвётся на полпути",
         )
+        // Ворота дерева — флаг, а не сдвиг. Сдвиг меняется шестьдесят раз в секунду
+        // (сто двадцать на экране владельца), и условие по нему пересобирало бы доску
+        // каждый кадр проезда. Внутри лямбд жеста и слоя он читается законно: там это
+        // не композиция.
         assertTrue(
-            Regex("if \\((visible \\|\\| )?shift").containsMatchIn(sheet).not(),
-            "сдвиг снова читается в композиции — доска пересоберётся каждый кадр проезда",
+            "if (visible || shift" !in sheet,
+            "ворота дерева снова по сдвигу — доска пересоберётся каждый кадр проезда",
         )
     }
 
@@ -144,7 +148,7 @@ class RisingSheetTest {
     fun `при выключенных анимациях лист не едет`() {
         assertTrue("motionSpec" in sheet, "пружину зовут мимо ворот — `reduceMotion` перестанет соблюдаться")
         assertTrue(
-            "MafiaSpring.DEFAULT_SPATIAL.spec()" !in sheet && "MafiaSpring.DEFAULT_EFFECTS.spec()" !in sheet,
+            "MafiaSpring.DEFAULT_SPATIAL.spec()" !in sheet,
             "пружина зовётся напрямую, минуя ворота:\n$sheet",
         )
     }

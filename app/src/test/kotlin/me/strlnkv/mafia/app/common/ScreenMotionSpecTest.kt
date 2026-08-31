@@ -67,17 +67,21 @@ class ScreenMotionSpecTest {
     @Test
     fun `лист доски приезжает пружиной, которую называет спека`() {
         assertTrue(
-            "Снизу `defaultSpatial`, подложка `defaultEffects`" in section,
-            "§9б перестала называть пружины листа",
+            "Снизу `defaultSpatial`" in section,
+            "§9б перестала называть пружину листа",
+        )
+        assertTrue(
+            "Подложка **следует за листом**" in section,
+            "§9б перестала называть, чем живёт подложка",
         )
         val sheet = AppSourceTree.file(SHEET).readText()
         assertTrue(
-            Regex("shift[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_SPATIAL").containsMatchIn(sheet),
+            "motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
             "лист приезжает не той пружиной, которую называет спека",
         )
         assertTrue(
-            Regex("dim[\\s\\S]{0,200}MafiaSpring\\.DEFAULT_EFFECTS").containsMatchIn(sheet),
-            "подложка гаснет не той пружиной, которую называет спека",
+            "alpha = (1f - shift.value) * SCRIM_ALPHA" in sheet,
+            "подложка перестала следовать за листом, как того просит спека",
         )
     }
 

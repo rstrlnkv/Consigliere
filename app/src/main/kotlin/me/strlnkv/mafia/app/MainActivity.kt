@@ -13,6 +13,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.common.ScreenMode
+import me.strlnkv.mafia.app.common.highestRefreshRate
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
 
@@ -80,10 +82,54 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // **Экран умеет больше, чем приложение просит, и по умолчанию даёт меньшее.**
+        //
+        // Android 15 раздаёт частоту по «категориям»: окно, которое ничего не просит,
+        // получает `normal`. На телефоне владельца это 60 Гц при экране, стоящем в режиме
+        // 120: `renderFrameRate 90.0, frameRateCategoryRate {normal=60.0, high=90.0}`.
+        // Анимация поднимала до 90 и упиралась — до 120 не доходила никогда, и владелец
+        // увидел это раньше, чем любой замер: «как будто 60 кадров».
+        //
+        // Просится **число, а не категория**: `high` на этом же телефоне значит 90, то есть
+        // категорией потолка не достать. И просится максимум **того же разрешения** — тот же
+        // список герц телефон предлагает и на меньшем размере, и выбор мимо размера сменил бы
+        // разрешение посреди партии.
+        //
+        // Просьба, а не закрепление режима: система поднимает частоту, пока кадры и вправду
+        // идут, и опускает, когда приложение стоит. Ведущий держит телефон включённым всю
+        // партию, и платить за плавность неподвижным экраном нечем.
+        requestHighestRefreshRate()
+
         setContent {
             MafiaTheme {
                 MafiaApp(data)
             }
+        }
+    }
+
+    /**
+     * Попросить у системы самую высокую частоту, какую экран даёт при нынешнем разрешении.
+     *
+     * До API 35 просьба идёт окном (`preferredRefreshRate`) — она закрепляет режим, пока окно
+     * в фокусе. С API 35 просьба идёт корневым видом, и система соблюдает её **по кадрам**:
+     * поднимает, пока кадры идут, опускает, когда приложение стоит.
+     */
+    private fun requestHighestRefreshRate() {
+        val display = display ?: return
+        val active = display.mode
+        val wanted = highestRefreshRate(
+            modes = display.supportedModes.map { ScreenMode(it.physicalWidth, it.physicalHeight, it.refreshRate) },
+            current = ScreenMode(active.physicalWidth, active.physicalHeight, active.refreshRate),
+        )
+
+        // Просьба подаётся **двумя способами разом**, и это не подстраховка наугад.
+        // `preferredRefreshRate` — оконная: она просит систему выбрать режим экрана и живёт,
+        // пока окно в фокусе. `requestedFrameRate` — покадровая (API 35): система поднимает
+        // частоту, пока кадры идут, и опускает, когда приложение стоит. Первая без второй
+        // на этом телефоне не сработала — экран остался на 90 при заявленных 165.
+        window.attributes = window.attributes.also { it.preferredRefreshRate = wanted }
+        if (Build.VERSION.SDK_INT >= 35) {
+            window.decorView.requestedFrameRate = wanted
         }
     }
 }

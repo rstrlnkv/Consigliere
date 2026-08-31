@@ -1,7 +1,11 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -10,25 +14,37 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.motionSpec
 
@@ -37,18 +53,12 @@ import me.strlnkv.mafia.app.theme.motionSpec
  *
  * **Слой, а не экран.** Доску ведущий вызывает и убирает по нескольку раз за ночь, и всё это
  * время мастер ночи стоит за ней: полоска экрана над листом — не украшение, а ответ
- * на «куда я вернусь». Пока доска подменяла экран целиком, возврат был предположением;
- * теперь он виден.
+ * на «куда я вернусь». Пока доска подменяла экран целиком, возврат был предположением.
  *
  * **Поверхность доходит до нижнего края экрана** (§7б, тот же довод, что был у верхнего):
  * лист, отступивший вместе с фоном, оставил бы под собой полосу `ground`, а сразу над ней
- * свою поверхность — шов ровно того вида, который §7б и чинит. Поэтому фон рисуется до края,
- * а по инсетам отступает **содержимое** листа.
- *
- * **Движение — единственное в приложении, которое едет через весь экран, и это оправдано
- * ровно здесь.** §9б запрещает сдвиг уходящему экрану, потому что сдвиг обещает дорогу
- * обратно, которой у фазы нет. У листа она есть и в ней весь смысл: он приходит оттуда,
- * куда уйдёт.
+ * свою поверхность — шов. Поэтому фон рисуется до края, а по инсетам отступает
+ * **содержимое** листа.
  *
  * **Пружина с перелётом**, как её и называет §9б: «лист выбора, доска — снизу
  * `defaultSpatial`». Перелёт читается как масса, и без него лист почти в рост экрана
@@ -69,58 +79,102 @@ fun BoxScope.RisingSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalMafiaColors.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     val topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
-    // **Положение и прозрачность едут разными пружинами** — так устроена сама схема
-    // `MotionScheme.expressive()`, а не подобрано: подложка гаснет эффектной (212 мс),
-    // лист едет пространственной (412 мс, перелёт 1.5 %). Числа не выбраны здесь: §9б спеки
-    // называет их прямо — «лист выбора, доска: снизу `defaultSpatial`, подложка
-    // `defaultEffects`».
-    //
-    // Доля пути, а не пиксели: рост листа знает только слой отрисовки, и спрашивать его
-    // здесь значило бы мерить дважды.
-    // **Лист стоит в дереве, пока не уехал за край, и признак этого — не сам сдвиг.**
-    // Флаг переключается дважды за открытие; сдвиг меняется шестьдесят раз в секунду,
-    // и прочитать его здесь значило бы пересобирать доску каждый кадр проезда.
+    // Числа не выбраны здесь: §9б спеки называет их прямо — «лист выбора, доска: снизу
+    // `defaultSpatial`, подложка `defaultEffects`». Положение и прозрачность едут разными
+    // пружинами, потому что так устроена сама схема: перелёт читается как масса, а
+    // у прозрачности массы нет.
+    val rise = motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)
+
+    // **Доля пути, а не пиксели**: рост листа знает только раскладка, и держать его вторым
+    // числом значило бы мерить дважды. Ноль — лист на месте, единица — за нижним краем.
+    val shift = remember { Animatable(1f) }
+    var height by remember { mutableIntStateOf(0) }
     var present by remember { mutableStateOf(false) }
-    if (visible) present = true
 
-    val shift by animateFloatAsState(
-        targetValue = if (visible) 0f else 1f,
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
-        label = "sheet-rise",
-        finishedListener = { if (!visible) present = false },
-    )
-    val dim by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-        label = "sheet-scrim",
-    )
+    LaunchedEffect(visible) {
+        if (visible) {
+            present = true
+            shift.animateTo(0f, rise)
+        } else if (present) {
+            shift.animateTo(1f, rise)
+            present = false
+        }
+    }
 
-    // **Едет слой, а не содержимое.**
-    //
-    // Сдвиг читается только внутри `graphicsLayer` — то есть в фазе отрисовки, а не
-    // в композиции. Прочитанный в композиции (например, условием `if (shift < 1f)`), он
-    // пересобирал бы доску каждый кадр проезда: шестьдесят сборок списка вместо одной.
-    // Лямбда `graphicsLayer` вдобавок заводит слой отрисовки — список команд записывается
-    // один раз, дальше двигается готовая картинка.
-    //
-    // **Рывок, ради которого это писалось, оказался не отсюда.** Владелец увидел дёрганый
-    // приезд, и замер кадров подтвердил: 95-й перцентиль 117 мс при бюджете 16.7. Правкой
-    // это не лечилось — числа не двигались. Замер отладочной сборки против релизной показал
-    // почему: шаг мастера ночи стоил 65 мс на кадр в debug и 5 мс в release, а открытие
-    // доски — 117 мс против 24. Дёргалась сборка, а не движение.
-    //
-    // Слой всё равно оставлен: он верен сам по себе, и проверить его можно рассуждением
-    // о том, где читается анимируемое число, а не замером, который тогда ничего не показал.
+    /** Палец тянет лист: доля пути прибавляется мгновенно, без пружины. */
+    fun drag(deltaPx: Float): Float {
+        if (height <= 0) return 0f
+        val was = shift.value
+        val now = (was + deltaPx / height).coerceIn(0f, 1f)
+        scope.launch { shift.snapTo(now) }
+        return (now - was) * height
+    }
+
+    /**
+     * Палец отпущен — **лист решает по броску, а не только по пути.**
+     *
+     * Быстрый бросок вниз закрывает доску, даже если она сдвинулась на палец: жест уже
+     * сказал, чего хотели, и заставлять дотягивать до середины значит спорить с рукой.
+     * Медленное перетаскивание закрывает по расстоянию. Всё остальное возвращается на место
+     * той же пружиной, которой приезжало, — лист не имеет права остаться между.
+     */
+    fun release(velocityPxPerSec: Float) {
+        val flung = velocityPxPerSec > with(density) { FLING_TO_DISMISS.toPx() }
+        val dragged = shift.value > DISMISS_AT
+        scope.launch {
+            if (flung || dragged) {
+                shift.animateTo(1f, rise)
+                present = false
+                onDismiss()
+            } else {
+                shift.animateTo(0f, rise)
+            }
+        }
+    }
+
+    // **Список внутри листа тянет сам себя, пока ему есть куда.** Это и есть вся разница
+    // между «лист со списком» и «список, который таскают за собой»: палец, ведущий вниз
+    // посреди прокрутки, обязан прокручивать, а дойдя до верха — потянуть лист. Обратный
+    // порядок (лист первым) отнимал бы у списка первый же жест.
+    val nested = remember(height) {
+        object : NestedScrollConnection {
+            // Тянут вверх, а лист уже сдвинут: сперва возвращается лист, потом едет список.
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+                if (available.y < 0 && shift.value > 0f) Offset(0f, drag(available.y)) else Offset.Zero
+
+            // Список докрутился до края и отдал остаток — этим остатком тянут лист.
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset = if (available.y > 0) Offset(0f, drag(available.y)) else Offset.Zero
+
+            // Бросок достаётся листу, только если он уже сдвинут: иначе бросок принадлежит списку.
+            override suspend fun onPreFling(available: Velocity): Velocity =
+                if (shift.value > 0f) {
+                    release(available.y)
+                    available
+                } else {
+                    Velocity.Zero
+                }
+        }
+    }
+
     if (present) {
         // Подложка гасит то, что осталось видно, и **закрывает лист касанием**: полоска
         // экрана над ним — самая близкая к большому пальцу цель, когда лист уже не нужен.
+        //
+        // Прозрачность идёт за пальцем, а не за своей пружиной: пока лист тянут, подложка
+        // обязана светлеть вместе с ним, иначе жест выглядит как движение поверх неподвижного.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = dim }
-                .background(colors.shield.copy(alpha = SCRIM_ALPHA))
+                .graphicsLayer { alpha = (1f - shift.value) * SCRIM_ALPHA }
+                .background(colors.shield)
                 // Без ряби и без морфа: подложка не кнопка, а место, где лист кончается.
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -136,10 +190,51 @@ fun BoxScope.RisingSheet(
                 .align(Alignment.BottomCenter)
                 .fillMaxSize()
                 .padding(top = topInset + peek)
-                .graphicsLayer { translationY = shift * size.height }
+                .onSizeChanged { height = it.height }
+                .graphicsLayer { translationY = shift.value * size.height }
                 .clip(SHEET_SHAPE)
-                .background(colors.raised),
-            content = content,
+                .background(colors.raised)
+                .nestedScroll(nested)
+                // **Жест на всём листе, а не на одной ручке.** Список внутри выигрывает
+                // сам: он глубже в дереве, и жест над ним достаётся ему. Пока перетаскивание
+                // висело только на ручке, шапка листа — полоса «роли открыты», заголовок,
+                // переключатель сегментов — пальцу не отвечала вовсе, хотя это добрая треть
+                // его высоты. Проверено на телефоне: свайп из списка закрывал, из шапки нет.
+                .draggable(
+                    state = rememberDraggableState { delta -> drag(delta) },
+                    orientation = Orientation.Vertical,
+                    onDragStopped = { velocity -> release(velocity) },
+                ),
+        ) {
+            DragHandle()
+            content()
+        }
+    }
+}
+
+/**
+ * Полоска над содержимым — **обещание, а не ручка**.
+ *
+ * Тянуть можно за весь лист, и жест висит на нём, а не здесь. Но свайп невидим: лист без
+ * этой полоски выглядит экраном, который просто приехал снизу. Полоска говорит «меня можно
+ * стянуть» единственным способом, каким об этом можно сказать молча.
+ *
+ * Своя цель касания ей поэтому не нужна, а высота ряда нужна: четыре dp рисунка без воздуха
+ * вокруг читались бы царапиной на краю, а не ручкой.
+ */
+@Composable
+private fun DragHandle() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(HANDLE_ROW)
+            .semantics { contentDescription = "Потяни лист вниз, чтобы закрыть доску" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = HANDLE_WIDTH, height = HANDLE_HEIGHT)
+                .background(LocalMafiaColors.current.border, RoundedCornerShape(HANDLE_HEIGHT / 2)),
         )
     }
 }
@@ -167,3 +262,21 @@ private val SHEET_SHAPE = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
  * листа.
  */
 private const val SCRIM_ALPHA = 0.6f
+
+/** Ряд полоски: воздух вокруг рисунка, чтобы четыре dp читались ручкой, а не царапиной. */
+private val HANDLE_ROW = MafiaButtonSize.TOUCH
+
+private val HANDLE_WIDTH = 32.dp
+private val HANDLE_HEIGHT = 4.dp
+
+/**
+ * Доля пути, после которой отпущенный лист уезжает, а не возвращается.
+ *
+ * Треть, а не половина: лист тянут вниз большим пальцем от верха экрана, и дотянуть его
+ * до середины — это перехват телефона. Половина была бы честной для листа, который тащат
+ * мышью.
+ */
+private const val DISMISS_AT = 0.33f
+
+/** Бросок, после которого лист уезжает независимо от пройденного пути. */
+private val FLING_TO_DISMISS = 600.dp
