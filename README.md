@@ -22,7 +22,8 @@ Android-приложение для того, кто ведёт настольн
 
 ```bash
 ./gradlew test
-ANDROID_SERIAL=<серийник> ./gradlew :app:installDebug
+ANDROID_SERIAL=<серийник> ./gradlew :app:installDebug   # поставить на телефон
+./gradlew :app:assembleDebug                            # собрать APK → builds/
 ```
 
 `ANDROID_SERIAL` обязателен: без него Gradle ставит сборку на все подключённые устройства.
