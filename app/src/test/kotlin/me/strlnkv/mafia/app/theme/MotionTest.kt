@@ -38,6 +38,7 @@ class MotionTest {
             MafiaSpring.FAST_EFFECTS to 138,
             MafiaSpring.DEFAULT_EFFECTS to 212,
             MafiaSpring.SLOW_EFFECTS to 300,
+            MafiaSpring.SLOW_SETTLE to 598,
         )
 
         assertEquals(MafiaSpring.entries.size, settled.size, "пружин стало больше, чем посчитано")
@@ -72,20 +73,45 @@ class MotionTest {
     }
 
     /**
-     * **Пространственные — ровно те три, что перелетают.** Деление выведено из затухания,
-     * а не выписано: пружина, добавленная в схему завтра, попадёт в свою половину сама.
+     * **С отдачей — ровно те три, что и вправду перелетают.** Список выведен из затухания,
+     * а не выписан: пружина, добавленная завтра, попадёт в свою половину сама.
      *
-     * Перелёт читается как масса, и в этом весь смысл деления: позиция и размер массу имеют,
-     * прозрачность — нет, и перелёт по ней читается миганием.
+     * Список этот отвечает на один вопрос — кому нельзя доверить прозрачность. **Чем что
+     * двигать, он не решает**: седьмая пружина двигает лист и отдачи не имеет, и это законно.
      */
     @Test
-    fun `пространственные пружины — ровно те, что перелетают`() {
+    fun `с отдачей — ровно те, что перелетают`() {
         assertEquals(
             listOf(MafiaSpring.FAST_SPATIAL, MafiaSpring.DEFAULT_SPATIAL, MafiaSpring.SLOW_SPATIAL),
-            SPATIAL_SPRINGS,
+            BOUNCY_SPRINGS,
         )
-        assertTrue(SPATIAL_SPRINGS.all { overshootPercent(it) > 0.0 })
-        assertTrue((MafiaSpring.entries - SPATIAL_SPRINGS.toSet()).none { overshootPercent(it) > 0.0 })
+        assertTrue(BOUNCY_SPRINGS.all { overshootPercent(it) > 0.0 })
+        assertTrue((MafiaSpring.entries - BOUNCY_SPRINGS.toSet()).none { overshootPercent(it) > 0.0 })
+    }
+
+    /**
+     * **Седьмая — пара к `slowSpatial`, и отличается ровно затуханием.**
+     *
+     * В схеме `MotionScheme.expressive()` её нет: там шесть, и все три без перелёта быстрее
+     * четырёхсот миллисекунд. Понадобилась она листу доски — поверхности почти в рост экрана,
+     * которой нужно медленно и без отдачи. Жёсткость взята у соседа намеренно: разойдись они,
+     * и «медленно» стало бы двумя разными скоростями.
+     */
+    @Test
+    fun `седьмая пружина отличается от медленной пространственной только затуханием`() {
+        assertEquals(MafiaSpring.SLOW_SPATIAL.stiffness, MafiaSpring.SLOW_SETTLE.stiffness)
+        assertTrue(MafiaSpring.SLOW_SPATIAL.overshoots)
+        assertTrue(!MafiaSpring.SLOW_SETTLE.overshoots)
+        assertTrue(
+            settleMillis(MafiaSpring.SLOW_SETTLE) > settleMillis(MafiaSpring.DEFAULT_SPATIAL),
+            "седьмая быстрее той, которую заменила, — а заводилась ради «медленнее»",
+        )
+        assertTrue(
+            MafiaSpring.entries.filterNot { it.overshoots }.none {
+                it != MafiaSpring.SLOW_SETTLE && settleMillis(it) >= settleMillis(MafiaSpring.SLOW_SETTLE)
+            },
+            "в схеме нашлась пружина без отдачи не быстрее седьмой — тогда седьмая не нужна",
+        )
     }
 
     // ── Экраны ───────────────────────────────────────────────────────────────────
@@ -103,12 +129,12 @@ class MotionTest {
      * пружиной в одной строке — это и есть мигание.
      */
     @Test
-    fun `прозрачность не ездит пространственной пружиной`() {
-        val spatial = SPATIAL_SPRINGS.map { it.name }
+    fun `прозрачность не ездит пружиной с отдачей`() {
+        val bouncy = BOUNCY_SPRINGS.map { it.name }
         val blinking = sources.flatMap { file ->
             file.readText().lines()
                 .filter { line -> Regex("fade(In|Out)\\(|\\.alpha\\(").containsMatchIn(line) }
-                .filter { line -> spatial.any { it in line } }
+                .filter { line -> bouncy.any { it in line } }
                 .map { "${file.name}: ${it.trim()}" }
         }
 

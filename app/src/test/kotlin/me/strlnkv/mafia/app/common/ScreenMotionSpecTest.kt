@@ -67,7 +67,7 @@ class ScreenMotionSpecTest {
     @Test
     fun `лист доски приезжает пружиной, которую называет спека`() {
         assertTrue(
-            "Снизу `defaultSpatial`" in section,
+            "Снизу `slowSettle`" in section,
             "§9б перестала называть пружину листа",
         )
         assertTrue(
@@ -76,7 +76,7 @@ class ScreenMotionSpecTest {
         )
         val sheet = AppSourceTree.file(SHEET).readText()
         assertTrue(
-            "motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
+            "motionSpec<Float>(MafiaSpring.SLOW_SETTLE)" in sheet,
             "лист приезжает не той пружиной, которую называет спека",
         )
         assertTrue(

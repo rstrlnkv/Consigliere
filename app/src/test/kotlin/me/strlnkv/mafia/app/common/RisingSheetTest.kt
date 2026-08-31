@@ -83,17 +83,18 @@ class RisingSheetTest {
      * о движении, которого ведущий не звал, а доску он вызывает пальцем.
      */
     @Test
-    fun `лист едет пространственной пружиной, а подложка следует за ним`() {
+    fun `лист едет медленно и без отдачи, а подложка следует за ним`() {
         val used = Regex("MafiaSpring\\.(\\w+)").findAll(sheet).map { it.groupValues[1] }.distinct().toList()
 
         assertEquals(
-            listOf("DEFAULT_SPATIAL"),
+            listOf("SLOW_SETTLE"),
             used,
             "пружины листа изменились: $used",
         )
         assertTrue(
-            "motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)" in sheet,
-            "лист поехал не пространственной пружиной — приезд снова встанет как вкопанный",
+            "motionSpec<Float>(MafiaSpring.SLOW_SETTLE)" in sheet,
+            "лист поехал другой пружиной: на поверхности такого размера отдача читается " +
+                "не массой, а незакрытой дверью, а всё быстрое — срезом",
         )
         assertTrue(
             "alpha = (1f - shift.value) * SCRIM_ALPHA" in sheet,
@@ -148,7 +149,7 @@ class RisingSheetTest {
     fun `при выключенных анимациях лист не едет`() {
         assertTrue("motionSpec" in sheet, "пружину зовут мимо ворот — `reduceMotion` перестанет соблюдаться")
         assertTrue(
-            "MafiaSpring.DEFAULT_SPATIAL.spec()" !in sheet,
+            "MafiaSpring.SLOW_SETTLE.spec()" !in sheet,
             "пружина зовётся напрямую, минуя ворота:\n$sheet",
         )
     }
