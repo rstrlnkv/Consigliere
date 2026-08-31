@@ -138,9 +138,9 @@ class StatsColumnsTest {
 
         assertDp(82.32f, count, "колонка при масштабе 2.0")
         assertTrue(table > available, "таблица обязана стать шире экрана")
-        assertDp(384.63f, table)
+        assertDp(296.63f, table)
         assertTrue(
-            table - count * 2 - StatsColumns.RATE_DRAWN * 3 >= StatsColumns.NAME_MIN,
+            table - count * 2 - StatsColumns.RATE_DRAWN >= StatsColumns.NAME_MIN,
             "имени осталось меньше минимума — значит, его всё-таки ужали",
         )
     }
@@ -169,12 +169,13 @@ class StatsColumnsTest {
      * получает свои 88, а таблица едет вбок.
      */
     @Test
-    fun `на 320 dp таблица едет вбок и при масштабе 1,0`() {
+    fun `на 320 dp таблица встала ровно в экран`() {
         val available = 320.dp - 24.dp * 2
 
         assertEquals(272.dp, available)
+        // 308 → 272: три колонки процентов ушли, и на 320 dp таблица встала ровно в экран.
         assertEquals(
-            308.dp,
+            272.dp,
             StatsColumns.tableWidth(
                 available,
                 StatsColumns.NAME_MIN,
@@ -256,15 +257,17 @@ class StatsColumnsTest {
      * масштабе 1.0. Выбор тот же, что у ленты фаз (§7а): прокрутка, а не обрез.
      */
     @Test
-    fun `на 360 dp фамилия гонит таблицу вбок`() {
+    fun `на 360 dp длинная фамилия больше не гонит таблицу вбок`() {
         val available = 360.dp - 24.dp * 2
         val name = StatsColumns.column(StatsColumns.NAME_MIN, TypeMetrics.width("Александра Петрова", MafiaType.label))
         val table = StatsColumns.tableWidth(available, name, StatsColumns.COUNT_DRAWN, StatsColumns.RATE_DRAWN)
 
         assertEquals(312.dp, available)
         assertDp(145.66f, name)
-        assertTrue(table > available, "таблица обязана стать шире экрана — иначе имя режется")
-        assertDp(365.66f, table)
+        // Три фракционные колонки ушли в карточку игрока, и таблица сузилась на 108 dp:
+        // длинная фамилия на 360 dp больше не гонит её вбок.
+        assertDp(312f, table, "таблица перестала помещаться на 360 dp")
+        assertTrue(table <= available, "таблица без фракционных колонок обязана помещаться")
     }
 
     /**

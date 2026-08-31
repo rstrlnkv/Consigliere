@@ -9,7 +9,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.measuredTextWidth
-import me.strlnkv.mafia.app.common.percentText
 
 /**
  * Колонки таблицы статистики.
@@ -68,7 +67,7 @@ object StatsColumns {
      * и лживой для имён, которые она же и обрезала бы многоточием.
      */
     fun tableWidth(available: Dp, name: Dp, count: Dp, rate: Dp): Dp =
-        maxOf(available, name + count * 2 + rate * 3)
+        maxOf(available, name + count * 2 + rate)
 }
 
 /** Ширины, посчитанные по содержимому этой таблицы при этом системном масштабе. */
@@ -106,17 +105,11 @@ fun rememberStatsColumns(
     val widestCount = remember(table) {
         table.flatMap { listOf(it.games, it.wins) }.maxOrNull()?.toString().orEmpty()
     }
-    val widestRate = remember(table) {
-        table.flatMap { listOf(it.red, it.black, it.neutral) }
-            .map { percentText(it.winRate) }
-            .maxByOrNull { it.length }
-            .orEmpty()
-    }
     // Самое длинное имя ищется замером, а не по числу знаков: «Ш» и «і» одной длины строки
     // занимают разную ширину, и клуб, где длиннее всех «Илья Ш.», получил бы колонку по нему.
     val names = remember(table) { table.map { it.name } }
 
-    return remember(measurer, density, headerStyle, figureStyle, nameStyle, names, widestCount, widestRate) {
+    return remember(measurer, density, headerStyle, figureStyle, nameStyle, names, widestCount) {
         fun header(text: String) = measuredTextWidth(measurer, density, headerStyle, text)
         fun figure(text: String) =
             if (text.isEmpty()) 0.dp else measuredTextWidth(measurer, density, figureStyle, text)
@@ -130,15 +123,9 @@ fun rememberStatsColumns(
                 StatsColumns.COUNT_DRAWN,
                 maxOf(header(COUNT_HEADERS[0]), header(COUNT_HEADERS[1]), figure(widestCount)),
             ),
-            rate = StatsColumns.column(
-                StatsColumns.RATE_DRAWN,
-                maxOf(
-                    header(RED_SIGN),
-                    header(BLACK_SIGN),
-                    header(NEUTRAL_SIGN),
-                    figure(widestRate),
-                ),
-            ),
+            // Колонка доли: заголовок «доля» и дорожка полоски под ним. Числа в ней
+            // больше нет — мерить нечего, кроме заголовка и самой дорожки.
+            rate = StatsColumns.column(StatsColumns.RATE_DRAWN, header(SHARE_HEADER)),
         )
     }
 }
@@ -147,10 +134,11 @@ fun rememberStatsColumns(
 internal val COUNT_HEADERS = listOf("партий", "побед")
 
 /**
- * Фракции — три примитива, и в шапке таблицы стоят они же: круг у красных, ромб у чёрных,
- * треугольник у нейтралов. Здесь это знаки шрифта, а не нарисованные фигуры: проход
- * Material 3 заменит их настоящими, и колонки от этого не сдвинутся.
+ * Заголовок колонки доли.
+ *
+ * **Три фракционных знака ушли отсюда вместе со своими колонками.** Проценты по фракциям —
+ * независимые данные: из «партий» и «побед» они не выводятся, и по ним считают, а не
+ * сравнивают. Таблица нужна, чтобы окинуть взглядом весь клуб, и три колонки, требующие
+ * чтения, ей мешали. Разбивка переехала в карточку игрока, куда идут за подробностями.
  */
-internal const val RED_SIGN = "●"
-internal const val BLACK_SIGN = "◆"
-internal const val NEUTRAL_SIGN = "▲"
+internal const val SHARE_HEADER = "доля"

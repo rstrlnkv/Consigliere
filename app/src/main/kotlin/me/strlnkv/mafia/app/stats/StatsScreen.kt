@@ -1,13 +1,16 @@
 package me.strlnkv.mafia.app.stats
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -188,9 +191,7 @@ private fun TableHeader(columns: StatsColumnWidths, tableWidth: Dp, sideways: Sc
         COUNT_HEADERS.forEach { title ->
             HeaderCell(text = title, width = columns.count, color = LocalMafiaColors.current.textInert)
         }
-        HeaderCell(text = RED_SIGN, width = columns.rate, color = LocalMafiaColors.current.factionRed)
-        HeaderCell(text = BLACK_SIGN, width = columns.rate, color = LocalMafiaColors.current.factionBlack)
-        HeaderCell(text = NEUTRAL_SIGN, width = columns.rate, color = LocalMafiaColors.current.factionNeutral)
+        HeaderCell(text = SHARE_HEADER, width = columns.rate, color = LocalMafiaColors.current.textInert)
     }
 }
 
@@ -247,26 +248,56 @@ private fun PlayerRow(
 
         Figure(text = "${player.games}", width = columns.count, color = LocalMafiaColors.current.textDim)
         Figure(text = "${player.wins}", width = columns.count, color = LocalMafiaColors.current.textDim)
-        RateCell(player.red, columns.rate)
-        RateCell(player.black, columns.rate)
-        RateCell(player.neutral, columns.rate)
+        ShareBar(wins = player.wins, games = player.games, width = columns.rate)
     }
 }
 
 /**
- * Клетка винрейта. Ярче остального она становится только на выбросе — не за высокий
- * процент, а за перекос в любую сторону. Прочерк, если за эту сторону человек не играл,
- * тише всего: там нет не числа, там нет партий.
+ * Доля побед — полоской, а не числом.
+ *
+ * Число здесь **выводится из двух соседних**: доля это победы, делённые на партии, и обе
+ * величины стоят слева в той же строке. Выводимое число — первый кандидат на картинку:
+ * читать его незачем, а сравнивать поперёк столбца хочется постоянно, и полоска
+ * сравнивается **без чтения**.
+ *
+ * Три фракционных процента ушли с таблицы в карточку игрока: они независимые данные,
+ * из соседних чисел не выводятся, и по ним считают — а таблица нужна, чтобы окинуть
+ * взглядом весь клуб.
+ *
+ * Дорожка рисуется всегда, даже при нуле партий: пустое место читалось бы как «данных
+ * нет», а нет здесь не данных, а побед.
  */
 @Composable
-private fun RateCell(record: FactionRecord, width: Dp) {
-    val color = when {
-        record.games == 0 -> LocalMafiaColors.current.textInert
-        record.outlier -> LocalMafiaColors.current.text
-        else -> LocalMafiaColors.current.textDim
+private fun ShareBar(wins: Int, games: Int, width: Dp) {
+    val colors = LocalMafiaColors.current
+    val share = if (games == 0) 0f else wins.toFloat() / games
+    Box(
+        modifier = Modifier.width(width).padding(start = StatsColumns.GAP),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(SHARE_BAR)
+                .height(SHARE_THICK)
+                .background(colors.hairline),
+        ) {
+            if (share > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(share)
+                        .height(SHARE_THICK)
+                        .background(colors.textDim),
+                )
+            }
+        }
     }
-    Figure(text = percentText(record.winRate), width = width, color = color)
 }
+
+/** Длина дорожки доли. Короче колонки процента, которую она заменила: числу нужны знаки, полоске — нет. */
+private val SHARE_BAR = 40.dp
+
+/** Толщина полоски. Волосяная линия под ней стала бы швом, а не дорожкой. */
+private val SHARE_THICK = 3.dp
 
 @Composable
 private fun Figure(text: String, width: Dp, color: Color) {

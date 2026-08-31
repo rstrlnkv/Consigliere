@@ -32,6 +32,12 @@ data class StatsUiState(
     val today: LocalDate = LocalDate.ofEpochDay(0),
     /** false — архив ещё не читали. Пустой экран и пустая статистика это разные вещи. */
     val loaded: Boolean = false,
+    /**
+     * Чтение отказало. **Третье состояние, а не оттенок пустого:** без него экран при
+     * отказе репозитория говорил «Считать пока нечего» — то есть врал спокойным текстом.
+     * Клуб и архив такое состояние держат с самого начала.
+     */
+    val error: String? = null,
 )
 
 /**
@@ -61,8 +67,18 @@ class StatsViewModel(
     val state: StateFlow<StatsUiState> = _state
 
     suspend fun refresh() {
-        val club = players.observeAll().first()
-        val archived = archive.observeAll().first()
+        val club = try {
+            players.observeAll().first()
+        } catch (broken: Exception) {
+            _state.value = StatsUiState(loaded = true, error = "Клуб не удалось прочитать: ${broken.message}")
+            return
+        }
+        val archived = try {
+            archive.observeAll().first()
+        } catch (broken: Exception) {
+            _state.value = StatsUiState(loaded = true, error = "Архив не удалось прочитать: ${broken.message}")
+            return
+        }
 
         val counted = mutableListOf<CountedGame>()
         var unfinished = 0
