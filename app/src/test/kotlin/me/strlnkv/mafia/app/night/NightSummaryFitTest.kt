@@ -169,9 +169,9 @@ class NightSummaryFitTest {
             .file("app/src/main/kotlin/me/strlnkv/mafia/app/night/NightSummaryScreen.kt")
             .readText()
 
-        assertTrue("\"←\"" in экран, "стрелка отката пропала с разбора")
+        assertTrue("BottomRow(" in экран, "разбор собрал свой нижний ряд вместо общего")
         assertTrue(
-            "contentDescription = \"Отменить сведение ночи\"" in экран,
+            "backLabel = \"Отменить сведение ночи\"" in экран,
             "стрелка отката осталась без имени для TalkBack",
         )
     }

@@ -578,6 +578,7 @@ fun MafiaApp(data: MafiaData) {
                     DealScreen(
                         state = dealVm.state,
                         catalog = setupVm.catalog,
+                        onBack = { appState = appState.back() },
                         onMarkSeat = dealVm::markSeat,
                         onNextRole = dealVm::nextRole,
                         onPreviousRole = dealVm::previousRole,

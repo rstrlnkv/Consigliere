@@ -49,9 +49,15 @@ fun cadenceLabel(cadence: Cadence): String = when (cadence) {
  */
 data class RoleBriefing(val tonight: String, val extra: String?, val know: String)
 
-/** Метки трёх строк. Константами — их же меряет раскладка, чтобы задать ширину столбца. */
+/**
+ * Метки трёх строк.
+ *
+ * **«Дополнительно», а не «И ещё».** Метка стала заголовком над текстом, а не подписью
+ * сбоку, и в этой роли «И ещё» звучит не названием раздела, а продолжением предыдущей
+ * фразы — то есть ровно тем, чем заголовок быть не должен.
+ */
 const val BRIEFING_TONIGHT = "Ночью"
-const val BRIEFING_EXTRA = "И ещё"
+const val BRIEFING_EXTRA = "Дополнительно"
 const val BRIEFING_KNOW = "Знай"
 
 val BRIEFING_LABELS = listOf(BRIEFING_TONIGHT, BRIEFING_EXTRA, BRIEFING_KNOW)

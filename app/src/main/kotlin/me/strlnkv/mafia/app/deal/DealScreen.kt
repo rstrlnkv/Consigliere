@@ -43,6 +43,7 @@ import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
 import me.strlnkv.mafia.app.common.BRIEFING_KNOW
 import me.strlnkv.mafia.app.common.BRIEFING_LABELS
 import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
+import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
@@ -79,6 +80,13 @@ fun DealScreen(
     onMarkShown: (SeatNo) -> Unit,
     onAdvance: () -> Unit,
     onFinish: () -> Unit,
+    /**
+     * Возврат к составу стола. **Дверь рисуется** (§12): системное «назад» отсюда уже
+     * работает, но невидимая дверь — это дверь, которой не пользуются. Рассадка и состав
+     * стола рисуют её нижним рядом, и раздача, стоящая между ними и партией, обязана
+     * рисовать её тем же способом и на том же месте.
+     */
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val activity = LocalContext.current as? Activity
@@ -100,6 +108,7 @@ fun DealScreen(
             DealMode.MANUAL -> IntroNight(
                 state = state,
                 catalog = catalog,
+                onBack = onBack,
                 onMarkSeat = onMarkSeat,
                 onNextRole = onNextRole,
                 onPreviousRole = onPreviousRole,
@@ -107,6 +116,7 @@ fun DealScreen(
             )
             DealMode.APP_DEALS -> AppDeal(
                 state = state,
+                onBack = onBack,
                 catalog = catalog,
                 onMarkShown = onMarkShown,
                 onAdvance = onAdvance,
@@ -128,6 +138,7 @@ fun DealScreen(
 private fun IntroNight(
     state: DealUiState,
     catalog: RoleCatalog,
+    onBack: () -> Unit,
     onMarkSeat: (SeatNo) -> Unit,
     onNextRole: () -> Unit,
     onPreviousRole: () -> Unit,
@@ -218,15 +229,15 @@ private fun IntroNight(
                 modifier = Modifier.weight(1f).padding(top = IntroRhythm.GRID_TOP),
             )
 
-            Row(
+            // Возврат на первом вопросе ведёт из ночи знакомства обратно к составу стола,
+            // дальше — на предыдущий вопрос. Одна кнопка на два адреса, потому что для
+            // ведущего это одно действие: шаг назад. Вслух она поэтому и зовётся по адресу.
+            BottomRow(
+                onBack = if (state.questionIndex > 0) onPreviousRole else onBack,
+                backLabel = if (state.questionIndex > 0) "Предыдущая роль" else "Состав стола",
                 modifier = Modifier
-                    .fillMaxWidth()
                     .padding(top = IntroRhythm.GAP_UNDER_GRID, bottom = IntroRhythm.BOTTOM_PAD),
             ) {
-                if (state.questionIndex > 0) {
-                    MafiaOutlinedButton(text = "Назад", onClick = onPreviousRole)
-                    Spacer(Modifier.width(12.dp))
-                }
                 MafiaButton(
                     text = if (state.isLastQuestion) "Готово" else "Дальше",
                     onClick = { if (state.isLastQuestion) onFinish() else onNextRole() },
@@ -242,6 +253,7 @@ private fun IntroNight(
 private fun AppDeal(
     state: DealUiState,
     catalog: RoleCatalog,
+    onBack: () -> Unit,
     onMarkShown: (SeatNo) -> Unit,
     onAdvance: () -> Unit,
     onFinish: () -> Unit,
@@ -342,12 +354,18 @@ private fun AppDeal(
             }
         }
 
-        MafiaButton(
-            text = if (state.isLastSeat) "Закончить раздачу" else "Передал",
-            onClick = { if (state.isLastSeat) onFinish() else onAdvance() },
-            enabled = alreadyShown,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
-        )
+        BottomRow(
+            onBack = onBack,
+            backLabel = "Состав стола",
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+        ) {
+            MafiaButton(
+                text = if (state.isLastSeat) "Закончить раздачу" else "Передал",
+                onClick = { if (state.isLastSeat) onFinish() else onAdvance() },
+                enabled = alreadyShown,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -385,14 +403,6 @@ private fun RoleCard(role: Role, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
     val briefing = roleBriefing(role)
 
-    // Ширина столбца меток считается по содержимому, а не назначается числом (§7): в макете
-    // стоит 56 dp, но это число снято с одного кегля и одной ширины экрана, а метки растут
-    // вместе с системным масштабом. Меряются **все три** метки, берётся самая широкая —
-    // столбец обязан держать «Ночью» и тогда, когда на карточке стоит «Знай».
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val labelWidth = BRIEFING_LABELS.maxOf { measuredTextWidth(measurer, density, BriefingLabel, it.uppercase()) }
-
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         RoleGlyph(role = role, size = 64.dp)
         Text(
@@ -419,35 +429,40 @@ private fun RoleCard(role: Role, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            BriefingRow(BRIEFING_TONIGHT, briefing.tonight, labelWidth, colors.text)
-            // Строка «И ещё» отсутствует у роли с одной заявкой, и это отсутствие настоящее.
-            // Две другие стоят всегда: пропавший узел неотличим от «здесь ничего и не было».
-            briefing.extra?.let { BriefingRow(BRIEFING_EXTRA, it, labelWidth, colors.text) }
-            BriefingRow(BRIEFING_KNOW, briefing.know, labelWidth, colors.textDim)
+            BriefingRow(BRIEFING_TONIGHT, briefing.tonight, colors.text)
+            // Раздел «Дополнительно» отсутствует у роли с одной заявкой, и это отсутствие
+            // настоящее. Два других стоят всегда: пропавший узел неотличим от «здесь ничего
+            // и не было».
+            briefing.extra?.let { BriefingRow(BRIEFING_EXTRA, it, colors.text) }
+            BriefingRow(BRIEFING_KNOW, briefing.know, colors.textDim)
         }
     }
 }
 
 /**
- * Ряд инструкции: метка слева, текст справа.
+ * Раздел инструкции: **заголовок строкой, текст под ним**.
  *
- * Метка выровнена по первой строке текста, а не по центру ряда: текст переносится, метка нет,
- * и центрированная метка уезжала бы вниз тем сильнее, чем длиннее строка.
+ * Прежде метка стояла колонкой слева, и у этого была цена, которую видно только на живой
+ * роли: столбец меток съедал ширину у текста на всех трёх строках сразу — ради выравнивания
+ * трёх слов, — а длинная фраза от этого переносилась лишний раз. У игрока две секунды и один
+ * взгляд, и читать он должен сверху вниз, а не змейкой через две колонки.
+ *
+ * Заодно исчез замер: столбец приходилось мерить по самой широкой из трёх меток, потому что
+ * иначе он ездил бы от роли к роли. Заголовку над текстом мерить нечего.
  */
 @Composable
-private fun BriefingRow(label: String, text: String, labelWidth: Dp, color: Color) {
-    Row(modifier = Modifier.fillMaxWidth()) {
+private fun BriefingRow(label: String, text: String, color: Color) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label.uppercase(),
             style = BriefingLabel,
             color = LocalMafiaColors.current.textDim,
-            modifier = Modifier.width(labelWidth).padding(top = 3.dp),
         )
         Text(
             text = text,
             style = MafiaType.body,
             color = color,
-            modifier = Modifier.weight(1f).padding(start = 12.dp),
+            modifier = Modifier.padding(top = 3.dp),
         )
     }
 }

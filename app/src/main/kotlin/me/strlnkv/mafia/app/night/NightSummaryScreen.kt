@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -158,19 +159,15 @@ fun NightSummaryScreen(
             // семь справочных экранов: возврат — это возврат туда, откуда пришли. Пришли
             // с мастера ночи, и ночь там ещё правится, пока не начат день.
             //
-            // Обе кнопки ступенью M и в один ряд (§18). Ширина стрелки — та же
-            // `NightControls.BACK_WIDTH`, что у возврата на мастере: два возврата подряд,
-            // разной ширины, палец читал бы как две разные кнопки.
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                MafiaOutlinedButton(
-                    text = "←",
-                    onClick = onCancel,
-                    size = MafiaButtonSize.M,
-                    modifier = Modifier
-                        .width(NightControls.BACK_WIDTH)
-                        .semantics { contentDescription = "Отменить сведение ночи" },
-                )
-                Spacer(Modifier.width(12.dp))
+            // Ряд общий (`BottomRow`), а не собранный здесь: возврат обязан стоять на том
+            // же месте и той же ширины, что на рассадке, составе стола и раздаче. Свой ряд
+            // разошёлся бы с общим на первой же правке — молча, потому что рядом они
+            // никогда не стоят.
+            BottomRow(
+                onBack = onCancel,
+                backLabel = "Отменить сведение ночи",
+                modifier = Modifier.padding(top = 16.dp),
+            ) {
                 MafiaButton(
                     text = "Дальше",
                     onClick = onContinue,
