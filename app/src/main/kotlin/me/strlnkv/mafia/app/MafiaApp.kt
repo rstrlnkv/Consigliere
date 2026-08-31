@@ -848,16 +848,14 @@ fun MafiaApp(data: MafiaData) {
                 ) {
                     NightBoard(
                         night = boardVm.night,
-                        players = boardSession.state.value.players,
+                        state = boardSession.state.value,
                         names = seatNames,
                         catalog = boardSession.catalog,
                         steps = boardVm.steps,
                         draft = boardVm.draft,
-                        config = boardSession.state.value.config,
                         events = boardSession.events,
                         finished = boardVm.finished,
                         waitingFor = boardVm.waitingFor,
-                        onBack = { boardOpen = false },
                         onFinishNight = {
                             scope.launch {
                                 val night = boardVm.night

@@ -42,8 +42,17 @@ class ArchitectureTest {
      * `NightDraft.kt` в списке нет и быть не должно: он собирает выбор ведущего и не считает
      * ничего до «Закончить ночь» — резолвер ему не нужен вовсе.
      */
-    private val mayTouchTheRules =
-        setOf("GameSession.kt", "VoteController.kt", "NightViewModel.kt", "DealViewModel.kt")
+    private val mayTouchTheRules = mapOf(
+        "GameSession.kt" to "фасад партии: он и есть дверь экранов к движку",
+        "VoteController.kt" to "круг дня ведёт `VoteResolver`, а не экран",
+        "NightViewModel.kt" to "шаги ночи планирует `NightPlanner`, а не мастер",
+        "DealViewModel.kt" to "роли раздаёт `RoleDealer`",
+        // Доска **предсказывает** сведение: показывает, что движок посчитает, если
+        // закончить ночь сейчас. Считает это тот же `NightResolver`, которым ночь и сведётся
+        // по «Закончить ночь». Свой расчёт на его месте был бы вторым изложением правил ночи
+        // — расходящимся с первым ровно в тот день, когда правила поправят.
+        "NightBoard.kt" to "предсказание сведения тем же резолвером, которым ночь сведётся",
+    )
 
     /** Пакеты экранов: они говорят с репозиториями из `:data`, а не с базой под ними. */
     private val screenPackages = listOf("night", "vote", "setup", "archive", "stats")
@@ -117,7 +126,7 @@ class ArchitectureTest {
     @Test
     fun `only the places named here reach for the rules`() {
         val offenders = sources
-            .filter { it.name !in mayTouchTheRules }
+            .filter { it.name !in mayTouchTheRules.keys }
             .mapNotNull { file ->
                 val touched = ruleTypes.filter { rule -> file.readText().touches(rule) }
                 if (touched.isEmpty()) null else "${file.name}: $touched"
@@ -140,7 +149,7 @@ class ArchitectureTest {
      */
     @Test
     fun `every place named here really does reach for the rules`() {
-        val idle = mayTouchTheRules.sorted().filter { name ->
+        val idle = mayTouchTheRules.keys.sorted().filter { name ->
             val file = sources.firstOrNull { it.name == name }
                 ?: return@filter true
             ruleTypes.none { rule -> file.readText().touches(rule) }

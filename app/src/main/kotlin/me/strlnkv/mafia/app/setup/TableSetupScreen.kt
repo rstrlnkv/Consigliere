@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.FactionHeadline
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -110,7 +111,7 @@ fun TableSetupScreen(
                 item {
                     FactionHeadline(
                         faction = faction,
-                        count = factionCount(roles, state.roster),
+                        count = factionCount(roles, state.roster).toString(),
                         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
                     )
                 }
@@ -229,44 +230,9 @@ private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
-/**
- * Заголовок фракции — **знак, слово и счёт**: «Чёрные · 3» (макет 03).
- *
- * Знак стоял на каждой строке роли и там ничего не называл: у шестнадцати строк подряд
- * он повторяется вдоль экрана и превращается в колонку одинаковых фигур, а группировка
- * уже сказала то же самое. В заголовке он называет группу **один раз** — то самое правило,
- * по которому знак живёт там, где повторяется, а слово там, где действие называют.
- *
- * Счёт здесь не украшение и не сумма ради суммы. Стол собирают **по фракциям**: вопрос
- * ведущего — «сколько чёрных на десятерых», а не «сколько донов». Считать это глазами
- * по столбцу счётчиков он был вынужден на каждой правке.
- *
- * **Цвет знака остаётся нейтральным**, хотя макет красит его фракцией. Причина в соседе:
- * `factionNeutral` — бледный янтарь, и стоит он на одном экране с блоком предупреждений,
- * который янтарём и владеет (§2). Фракцию здесь несут фигура и группировка.
- */
-@Composable
-private fun FactionHeadline(faction: Faction, count: Int, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        FactionGlyph(
-            faction = faction,
-            modifier = Modifier.padding(end = HEADLINE_GAP),
-            color = LocalMafiaColors.current.textDim,
-        )
-        Text(
-            text = "${factionLabel(faction)} · $count",
-            style = MafiaType.label,
-            color = LocalMafiaColors.current.textDim,
-        )
-    }
-}
-
 /** Сколько мест за столом занимает фракция: её роли, сложенные по составу. */
 internal fun factionCount(roles: List<Role>, roster: Map<RoleId, Int>): Int =
     roles.sumOf { roster[it.id] ?: 0 }
-
-/** Промежуток между знаком фракции и её именем — 8 dp по `sechead` макетов. */
-private val HEADLINE_GAP = 8.dp
 
 /**
  * Что значит выбранный порог — словами под счётчиком.

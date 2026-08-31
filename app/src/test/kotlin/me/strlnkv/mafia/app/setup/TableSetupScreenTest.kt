@@ -144,10 +144,14 @@ class TableSetupScreenTest {
      *
      * Проверяется исходный текст, потому что обратная правка — одна строка, и в диффе она
      * выглядит как «вернули фракцию туда, где её видно».
+     *
+     * Сам заголовок живёт теперь в общем (`common/FactionHeadline.kt`): его позвал второй
+     * экран — доска, где та же группа отвечает на тот же вопрос уже в партии. Здесь остаётся
+     * проверить, что состав стола зовёт его и не рисует знак сам.
      */
     @Test
     fun `знак фракции зовёт заголовок, а не строка роли`() {
-        val headline = body("private fun FactionHeadline(")
+        val headline = File(root, HEADLINE).readText()
         assertTrue("FactionGlyph(" in headline, "заголовок фракции перестал рисовать знак")
         assertTrue(
             """text = "${'$'}{factionLabel(faction)} · ${'$'}count",""" in headline,
@@ -158,10 +162,11 @@ class TableSetupScreenTest {
             "знак фракции вернулся в строку роли: он повторяется вдоль экрана и там не называет",
         )
         assertEquals(
-            1,
+            0,
             Regex("FactionGlyph\\(").findAll(source).count(),
-            "знак фракции на составе стола зовут не из одного места",
+            "состав стола снова рисует знак фракции сам, минуя общий заголовок",
         )
+        assertTrue("FactionHeadline(" in source, "состав стола перестал звать общий заголовок фракции")
     }
 
     /**
@@ -288,6 +293,7 @@ class TableSetupScreenTest {
         const val SCREENS = "docs/design/screens.html"
         const val SOURCE = "app/src/main/kotlin/me/strlnkv/mafia/app/setup/TableSetupScreen.kt"
         const val STEPPER = "app/src/main/kotlin/me/strlnkv/mafia/app/common/Stepper.kt"
+        const val HEADLINE = "app/src/main/kotlin/me/strlnkv/mafia/app/common/FactionHeadline.kt"
 
         /** Потолок счётчика роли в составе стола. */
         const val ROLE_COUNT_MAX = 20

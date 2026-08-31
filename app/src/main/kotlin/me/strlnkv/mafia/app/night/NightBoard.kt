@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -33,9 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.archive.voteDayPhase
 import me.strlnkv.mafia.app.common.ChoicePill
+import me.strlnkv.mafia.app.common.FactionHeadline
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
-import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.SeatNames
@@ -43,7 +45,10 @@ import me.strlnkv.mafia.app.common.SpineItem
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
+import me.strlnkv.mafia.engine.GameState
+import me.strlnkv.mafia.engine.NightResolver
 import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -93,13 +98,11 @@ import me.strlnkv.mafia.engine.TableConfig
 @Composable
 fun NightBoard(
     night: Int,
-    players: List<PlayerState>,
+    state: GameState,
     names: SeatNames,
     catalog: RoleCatalog,
     steps: List<NightStep>,
     draft: NightDraft,
-    /** Стол, каким его собрали: по нему день без голосования отличает правило от решения. */
-    config: TableConfig,
     /**
      * События партии — из них читается сегмент «Голоса». Целиком, а не последним днём:
      * пока партия идёт, доска — **единственное** место, где прошедший день вообще виден.
@@ -109,7 +112,6 @@ fun NightBoard(
     finished: Boolean,
     /** Чего ждёт «Закончить ночь», пока она серая, — или `null`, когда ждать нечего. */
     waitingFor: String?,
-    onBack: () -> Unit,
     onFinishNight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -136,14 +138,40 @@ fun NightBoard(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()),
         ) {
+            // **Шапка листа, а не шапка экрана**, и отсюда обе правки против первой редакции.
+            //
+            // Ступень `question`, а не `cue`. `cue` — реплика мастера, самый крупный Golos
+            // после результата, и лист печатал ею на месте мастера другой сорт вещи: ведущий,
+            // стягивающий лист туда-обратно по пять раз за ночь, видел одну величину,
+            // говорящую два разных сорта вещей.
+            //
+            // Слова «Доска» нет: оно отвечает на вопрос, которого нет. Ведущий секунду назад
+            // нажал кнопку с этим словом, и лист приехал из-под неё.
+            //
+            // Кнопки «Назад» нет: выходов из листа и без неё три — свайп вниз, касание
+            // по полоске мастера над листом и системный возврат. Освободившееся место занято
+            // тем, за чем лист открывают: сведена ночь или чего ещё ждут.
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
             ) {
-                Text(text = "Доска · Ночь $night", style = MafiaType.cue, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
-                // Тот же вид, что у «Назад» карточки партии: заголовочный возврат в приложении
-                // один, и второй его вид разошёлся бы с первым на первой же правке.
-                MafiaOutlinedButton(text = "Назад", onClick = onBack, size = MafiaButtonSize.XS)
+                Text(
+                    text = "Ночь $night",
+                    style = MafiaType.question,
+                    color = LocalMafiaColors.current.text,
+                    modifier = Modifier.weight(1f),
+                )
+                // **Только «пройдены», и только когда пройдены.** Чего ещё ждут, говорит
+                // причина под мёртвой кнопкой (§4) — там же, где ведущий на неё и нажмёт.
+                // Первая редакция печатала `waitingFor` и здесь, и там: на экране стояли
+                // две одинаковые строки, верхняя без кнопки, к которой относится.
+                if (waitingFor == null) {
+                    Text(
+                        text = "все шаги пройдены",
+                        style = MafiaType.micro,
+                        color = LocalMafiaColors.current.textDim,
+                    )
+                }
             }
 
             // Столбец номера один на весь список и считается по самому широкому номеру
@@ -153,7 +181,7 @@ fun NightBoard(
             //
             // Считается один раз на всю доску, а не по сегменту: колонка, переезжающая
             // при переключении, читалась бы как переезд списка.
-            val numberColumn = rememberSeatColumn(players.map { it.seat.value })
+            val numberColumn = rememberSeatColumn(state.players.map { it.seat.value })
 
             // Сегмент живёт ровно столько, сколько открыта доска: закрыв и открыв её,
             // ведущий обязан снова увидеть ночь. Доску открывают, чтобы свести ночь,
@@ -163,7 +191,23 @@ fun NightBoard(
 
             when (tab) {
                 BoardTab.NIGHT -> {
-                    val stages = boardStages(players, steps, draft, catalog, names)
+                    // **Ответ проверки берётся сведением черновика, а не догадкой.**
+                    //
+                    // Доска говорила «шериф проверил Глеба» и молчала о том, что он увидел, —
+                    // а приходят на неё в том числе за этим. Ответ считает тот же
+                    // `NightResolver`, которым ночь сведётся по «Закончить ночь», и словом
+                    // его называет тот же `checkVerdict`, что и разбор.
+                    //
+                    // **Черновик, а не запись**: ответ меняется вместе с ним. Введут блок
+                    // после проверки — проверка станет снятой, и доска перепишет строку
+                    // в ту же секунду. Это верно: доска показывает, что движок посчитает
+                    // **сейчас**, а не что он посчитал бы, будь ночь закончена раньше.
+                    val verdicts = remember(state, draft, catalog) {
+                        NightResolver.resolve(state, catalog, draft.actions())
+                            .checks
+                            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog) }
+                    }
+                    val stages = boardStages(state.players, steps, draft, catalog, names, verdicts)
                     val pipeline = stages.onPipeline()
 
                     LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
@@ -200,6 +244,25 @@ fun NightBoard(
                     // кнопка мертва, пока не заполнены заявки, и под ней словами сказано,
                     // чего не хватает ([waitingFor]).
                     Column(modifier = Modifier.padding(top = 24.dp)) {
+                        // **Причина стоит над кнопкой, а не под ней, и слот у неё закреплён.**
+                        //
+                        // §4 велит держать причину под мёртвой кнопкой, и для формы, где
+                        // кнопка кончает прокрутку, это верно. Здесь кнопка закреплена нижним
+                        // рядом, и «под ней» — это между кнопкой и жестовой полосой: последнее
+                        // место в порядке чтения и первое, куда не смотрят. Сверху причина
+                        // читается раньше кнопки, к которой относится, — «нельзя, потому что».
+                        //
+                        // Слот закреплён по той же причине, по какой закреплены слоты шапки
+                        // мастера (§7а): появляясь и исчезая, строка двигала бы список над
+                        // собой на свою высоту. Высота — одна строка `label`, и больше ей
+                        // взяться неоткуда: счёт шагов не переносится ни при каком столе.
+                        Box(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = REASON_SLOT),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (waitingFor != null) ReasonLine(text = waitingFor, top = 0.dp, bottom = 0.dp)
+                        }
+
                         // M — ступень §4 для «закончить ночь», названная там дословно, и те же
                         // 56 dp, что стояли здесь своим числом. Недоступная кнопка теперь несёт
                         // вид лесенки: волосяной контур без заливки, а не серую плиту.
@@ -208,30 +271,72 @@ fun NightBoard(
                             onClick = onFinishNight,
                             enabled = finished,
                             size = MafiaButtonSize.M,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
                         )
-
-                        if (waitingFor != null) {
-                            Text(
-                                text = waitingFor,
-                                style = MafiaType.label,
-                                color = LocalMafiaColors.current.textDim,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
                     }
                 }
 
                 BoardTab.VOTES -> BoardVotes(
                     events = events,
-                    config = config,
+                    config = state.config,
                     names = names,
                     modifier = Modifier.weight(1f).padding(top = 16.dp),
                 )
 
+                // **Стол разложен по фракциям, а не по местам.** Вопрос, с которым сюда
+                // приходят, — «кто он» и «сколько кого осталось», и оба отвечаются группой:
+                // ведущий ищет чёрных, а не место номер семь. Порядок групп и пропуск пустых
+                // — те же, что на настройке стола (`Faction.entries`, `FactionHeadline`):
+                // второй порядок фракций в приложении разошёлся бы с первым молча.
+                //
+                // Место при этом остаётся на своём номере внутри группы: столбец номеров
+                // общий на весь список, и глаз находит место цифрой, а не позицией.
                 BoardTab.SEATS -> LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
-                    items(players, key = { it.seat.value }) { player ->
-                        BoardSeatRow(player, catalog, numberColumn)
+                    val byFaction = state.players.groupBy { it.roleId?.let(catalog::role)?.faction }
+
+                    Faction.entries.forEach { faction ->
+                        val seats = byFaction[faction].orEmpty()
+                        if (seats.isEmpty()) return@forEach
+
+                        item(key = "head-${faction.name}") {
+                            FactionHeadline(
+                                faction = faction,
+                                count = aliveOf(seats),
+                                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+                            )
+                        }
+                        items(seats, key = { it.seat.value }) { player ->
+                            BoardSeatRow(player, catalog, numberColumn)
+                        }
+                    }
+
+                    // Места без роли группы не имеют и стоят последними без заголовка.
+                    // За ночь такого не бывает — роли розданы до неё, — но свёртка обязана
+                    // пережить любую записанную историю, и молча терять место нельзя.
+                    val roleless = byFaction[null].orEmpty()
+                    if (roleless.isNotEmpty()) {
+                        items(roleless, key = { it.seat.value }) { player ->
+                            BoardSeatRow(player, catalog, numberColumn)
+                        }
+                    }
+
+                    // **Итог внизу, а не вверху.** Дробь по фракциям стоит над каждой
+                    // группой, и общая — там, где список кончается: ведущий досчитывает
+                    // взглядом сверху вниз и внизу же получает сумму, а не сверяет её
+                    // с началом экрана.
+                    item(key = "total") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            Text(
+                                text = "Живых · " + aliveOf(state.players),
+                                style = MafiaType.label,
+                                color = LocalMafiaColors.current.text,
+                            )
+                        }
                     }
                 }
             }
@@ -496,3 +601,20 @@ private fun BoardSeatRow(
         }
     }
 }
+
+/**
+ * Слот причины над кнопкой: одна строка `label` с её межстрочным.
+ *
+ * Закреплён, а не выведен из содержимого: пустой и занятый слот обязаны быть одной высоты,
+ * иначе список над ними ездит на каждом шаге ночи (§7а, тот же довод, что у слотов шапки).
+ */
+private val REASON_SLOT = 20.dp
+
+/**
+ * Живых из всех — дробью, а не двумя числами в разных местах.
+ *
+ * Ведущий спрашивает «сколько чёрных осталось» и держит в уме второе число, чтобы понять,
+ * много это или мало. Дробь отвечает целиком: «2 / 3» — потеряли одного, «1 / 3» — двоих.
+ */
+private fun aliveOf(players: List<PlayerState>): String =
+    "${players.count { it.alive }} / ${players.size}"

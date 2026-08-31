@@ -310,21 +310,52 @@ class NightViewModelTest {
         assertTrue(vm.finished)
     }
 
+    /**
+     * **Считаются шаги, а не заявки.** Ведущий вправе пройти шаг, не выбрав цели, и кнопка
+     * оживёт: она ждёт конца мастера, а не заполненного черновика.
+     */
     @Test
-    fun `an unfinished wizard names the steps the night is still waiting for`() = runTest {
+    fun `an unfinished wizard counts the steps the night is still waiting for`() = runTest {
         val vm = NightViewModel(session())
         vm.choose(SeatNo(6)) // черновик заполняется, но мастер стоит на первом шаге
 
         assertFalse(vm.finished)
-        assertEquals("остались шаги: Мафия, Шериф, Доктор", vm.waitingFor)
+        assertEquals("осталось 3 шага", vm.waitingFor)
     }
 
     @Test
-    fun `the waiting steps shrink as the wizard walks`() = runTest {
+    fun `the waiting count shrinks as the wizard walks`() = runTest {
         val vm = NightViewModel(session())
         vm.next()
 
-        assertEquals("остались шаги: Шериф, Доктор", vm.waitingFor)
+        assertEquals("осталось 2 шага", vm.waitingFor)
+
+        vm.next()
+        assertEquals("остался 1 шаг", vm.waitingFor, "единственный шаг склоняется в единственном числе")
+    }
+
+    /**
+     * **Строка не растёт со столом, и в этом весь смысл счёта.**
+     *
+     * Перечисление ролей давало на полном каталоге 212 знаков — четыре строки в 60 dp, —
+     * и укорачивалось с каждым шагом, двигая список над собой. Счёт не переносится ни при
+     * каком столе: длиннее «осталось 20 шагов» он не бывает.
+     */
+    @Test
+    fun `строка ожидания не растёт со столом`() = runTest {
+        val vm = NightViewModel(session())
+        val lengths = buildList {
+            while (!vm.finished) {
+                vm.waitingFor?.let { add(it.length) }
+                vm.next()
+            }
+        }
+
+        assertTrue(lengths.isNotEmpty(), "мастер кончился, не сказав ни разу, чего ждёт")
+        assertTrue(
+            lengths.all { it <= "осталось 20 шагов".length },
+            "строка ожидания переросла самый длинный возможный счёт: $lengths",
+        )
     }
 
     @Test

@@ -267,8 +267,17 @@ private val SHEET_SHAPE = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
  */
 private const val SCRIM_ALPHA = 0.6f
 
-/** Ряд полоски: воздух вокруг рисунка, чтобы четыре dp читались ручкой, а не царапиной. */
-private val HANDLE_ROW = MafiaButtonSize.TOUCH
+/**
+ * Ряд полоски — **воздух вокруг рисунка, а не цель касания**.
+ *
+ * Тянут весь лист, а не ручку: жест висит на `Column` листа, и полоске остаётся сказать,
+ * что лист тянется. Целью касания она была первую редакцию, и стоила 48 dp — целую ступень
+ * `TOUCH` — над предупреждением, которое обязано быть первым, что видит глаз.
+ *
+ * Тридцать два — ступень XS, тот же рост, которым живёт знак счётчика: самая мелкая мера
+ * приложения, у которой есть имя.
+ */
+private val HANDLE_ROW = MafiaButtonSize.XS.height
 
 private val HANDLE_WIDTH = 32.dp
 private val HANDLE_HEIGHT = 4.dp

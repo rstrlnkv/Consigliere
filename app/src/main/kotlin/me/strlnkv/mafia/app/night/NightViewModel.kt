@@ -7,6 +7,7 @@ import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.factionActorNoun
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.Cadence
@@ -102,25 +103,28 @@ class NightViewModel(private val session: GameSession) {
 
     val finished: Boolean get() = draft.finished
 
-    /**
-     * Чего ждёт «Закончить ночь», пока она недоступна, — или `null`, когда ждать нечего.
+        /**
+     * Чего ждёт «Закончить ночь», пока она серая, — **числом, а не перечислением**.
      *
-     * Условие само по себе верное: непройденный шаг значит, что роль не будили, и это
-     * решение ведущего, а не мелочь. Но серая кнопка без слов — тупик за живым столом,
-     * поэтому причина называет **что именно** осталось, а не «пройдите мастер».
+     * Перечисление ролей росло со столом: двадцать просыпающихся ролей каталога дают
+     * 212 знаков, то есть четыре строки в 60 dp на поле 312. Строка при этом укорачивалась
+     * с каждым шагом, и окно списка над ней прыгало на 16–32 dp — ровно то движение сетки
+     * между шагами, которое §7 запрещает.
      *
-     * Коллективный шаг называется фракцией, а не ролью-представителем, — по той же
-     * причине, что и в `wakeStack` и в самом `NightPrompt`: «Дон просыпается» на общем
-     * выстреле было бы враньём. Слово берётся из `NightText`, а не пишется заново.
+     * Счёт не растёт никогда и не переносится. **Который именно шаг остался, доска говорит
+     * и без него**: конвейер над кнопкой помечает непройденные стадии словами «Шаг ещё
+     * не прошли», а лента фаз мастера показывает их поимённо. Третье изложение того же
+     * стоило бы четырёх строк и прыгающей сетки.
+     *
+     * Считаются **шаги, а не заявки**: кнопка оживает по `draft.finished`, то есть когда
+     * мастер дошёл до конца, — ведущий вправе пройти шаг, не выбрав цели.
      */
     val waitingFor: String?
         get() {
             if (finished) return null
-            val names = steps.drop(draft.index).map { step ->
-                val role = catalog.role(step.roleId)
-                if (step.actor == Actor.FACTION) factionActorNoun(role.faction) else role.name
-            }
-            return "остались шаги: " + names.joinToString(", ")
+            val left = steps.size - draft.index
+            return "остал" + (if (left % 10 == 1 && left % 100 != 11) "ся" else "ось") +
+                " $left " + plural(left, "шаг", "шага", "шагов")
         }
 
     /** Можно ли шагнуть назад — со самого первого носителя самого первого шага некуда. */

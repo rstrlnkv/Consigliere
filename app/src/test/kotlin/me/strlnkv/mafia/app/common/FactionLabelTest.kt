@@ -62,12 +62,15 @@ class FactionLabelTest {
     }
 
     /**
-     * Все три экрана берут слова отсюда, а не пишут свои. Третий — список ролей: копия стояла
+     * Все три места берут слова отсюда, а не пишут свои. Третье — список ролей: копия стояла
      * и там, строчными и с тем же рассогласованием, «красная / чёрная / нейтрал».
+     *
+     * Состав стола словарь больше не зовёт сам: он зовёт `FactionHeadline`, а тот — словарь.
+     * Заголовок фракции переехал в общее, когда его позвал второй экран — доска.
      */
     @Test
-    fun `редактор роли, состав стола и список ролей зовут общий словарь`() {
-        for (path in listOf("roles/RoleEditorScreen.kt", "roles/RoleListScreen.kt", "setup/TableSetupScreen.kt")) {
+    fun `редактор роли, заголовок фракции и список ролей зовут общий словарь`() {
+        for (path in listOf("roles/RoleEditorScreen.kt", "roles/RoleListScreen.kt", "common/FactionHeadline.kt")) {
             val text = source(path).readText()
 
             assertTrue("factionLabel(" in text, "$path не зовёт общий словарь фракций")

@@ -96,11 +96,17 @@ internal fun boardStages(
     draft: NightDraft,
     catalog: RoleCatalog,
     names: SeatNames,
+    /**
+     * Что увидел проверяющий, по местам. Пусто у стадий, где проверок нет, и у мест,
+     * чью заявку снял блок: снятая проверка ответа не даёт, и приписать ей его значило бы
+     * показать ведущему то, чего движок не посчитал.
+     */
+    verdicts: Map<SeatNo, String> = emptyMap(),
 ): List<BoardStage> {
     val vote = ActionKind.PROTECT_VOTE
     val kinds = if (players.any { it.carries(vote, catalog) }) PIPELINE + vote else PIPELINE
 
-    return kinds.map { kind -> stageOf(kind, players, steps, draft, catalog, names) }
+    return kinds.map { kind -> stageOf(kind, players, steps, draft, catalog, names, verdicts) }
 }
 
 /**
@@ -133,9 +139,10 @@ private fun stageOf(
     draft: NightDraft,
     catalog: RoleCatalog,
     names: SeatNames,
+    verdicts: Map<SeatNo, String>,
 ): BoardStage {
     val ofKind = steps.withIndex().filter { (_, step) -> kind in actionsOf(step, catalog) }
-    val claims = ofKind.flatMap { (_, step) -> claimsOf(step, draft, catalog, names) }
+    val claims = ofKind.flatMap { (_, step) -> claimsOf(step, draft, catalog, names, verdicts) }
 
     val reason = when {
         claims.isNotEmpty() -> null
@@ -168,6 +175,7 @@ private fun claimsOf(
     draft: NightDraft,
     catalog: RoleCatalog,
     names: SeatNames,
+    verdicts: Map<SeatNo, String>,
 ): List<BoardClaim> = when (step.actor) {
     Actor.FACTION -> {
         val target = draft.choiceFor(step, step.actorSeats.first())
@@ -178,9 +186,17 @@ private fun claimsOf(
         }
     }
 
+    // **Ответ проверки дописывается к заявке, а не встаёт отдельной строкой.** Это одно
+    // событие ночи — «посмотрел и увидел», — и разрывать его на две строки значило бы
+    // заставить ведущего складывать их глазами, читая вслух.
+    //
+    // Дописывается только там, где ответ есть: у нечековых заявок его нет по смыслу,
+    // у снятых блоком — по расчёту, и тире, ведущее в пустоту, соврало бы про обе.
     Actor.SOLO -> step.actorSeats.sorted().mapNotNull { seat ->
         val target = draft.choiceFor(step, seat) ?: return@mapNotNull null
-        BoardClaim(seat, claimText(step.roleId, step.abilityIndex, target, catalog, names))
+        val claim = claimText(step.roleId, step.abilityIndex, target, catalog, names)
+        val verdict = verdicts[seat]
+        BoardClaim(seat, if (verdict == null) claim else "$claim — $verdict")
     }
 }
 
