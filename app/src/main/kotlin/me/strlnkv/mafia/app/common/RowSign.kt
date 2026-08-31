@@ -3,9 +3,11 @@ package me.strlnkv.mafia.app.common
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -118,7 +120,8 @@ fun RowSignButton(
 ) {
     Box(
         modifier = modifier
-            .size(ListRow.SLOT)
+            .height(ListRow.SLOT)
+            .widthIn(min = ListRow.SLOT)
             .clickable(onClick = onClick, role = Role.Button, onClickLabel = label)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -160,7 +163,11 @@ fun RowSignButton(
  * был бы нарушен, если бы это была кнопка Material; это не она — это текст с целью касания,
  * поэтому чужих радиусов и чужой индикации в шапке не остаётся.
  *
- * Цель касания — [ListRow.SLOT], тот же слот, что у знака в строке.
+ * Цель касания — [ListRow.SLOT], тот же слот, что у знака в строке. **Ширину слово берёт
+ * себе**, а высоту оставляет слоту: закреплённые 48 dp ломали «Готово» на две строки —
+ * «Готов» и «о», — то есть делали ровно то, против чего §7 написан, только переносом
+ * вместо обрезки. Знак в ширину слота помещается, слово — нет, и спорить с ним не о чем:
+ * шапка всё равно кончается правым краем экрана.
  */
 @Composable
 fun ListModeButton(editing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -168,7 +175,8 @@ fun ListModeButton(editing: Boolean, onClick: () -> Unit, modifier: Modifier = M
     val colors = LocalMafiaColors.current
     Box(
         modifier = modifier
-            .size(ListRow.SLOT)
+            .height(ListRow.SLOT)
+            .widthIn(min = ListRow.SLOT)
             .clickable(onClick = onClick, role = Role.Button, onClickLabel = label)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -184,7 +192,7 @@ fun ListModeButton(editing: Boolean, onClick: () -> Unit, modifier: Modifier = M
                 ControlGlyph(mark = ControlMark.EDIT, color = colors.textDim, size = MENU_GLYPH_MIN)
             }
         } else {
-            Text(text = label, style = MafiaType.body, color = colors.text)
+            Text(text = label, style = MafiaType.body, color = colors.text, maxLines = 1)
         }
     }
 }
