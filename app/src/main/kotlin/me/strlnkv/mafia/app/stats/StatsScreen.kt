@@ -56,8 +56,10 @@ import me.strlnkv.mafia.app.theme.MafiaType
 fun StatsScreen(
     onBack: () -> Unit,state: StatsUiState, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        BackArrow(onClick = onBack)
-        Text(text = "Статистика", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
+            Text(text = "Статистика", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        }
 
         // Счётчик появляется, только когда есть что считать: «в счёт: 0 партий из 0»
         // над словами «партий пока нет» — это одно и то же, сказанное дважды.

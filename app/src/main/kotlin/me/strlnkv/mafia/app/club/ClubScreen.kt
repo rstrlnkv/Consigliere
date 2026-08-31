@@ -100,8 +100,8 @@ fun ClubScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            BackArrow(onClick = onBack)
             Row(verticalAlignment = Alignment.CenterVertically) {
+                BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
                 Text(
                     text = "Игроки",
                     style = MafiaType.cue,

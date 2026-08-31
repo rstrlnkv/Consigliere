@@ -71,8 +71,10 @@ fun SettingsScreen(
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
     ) {
-        BackArrow(onClick = onBack)
-        Text(text = "Настройки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
+            Text(text = "Настройки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        }
 
         if (settings == null) return@Column
 

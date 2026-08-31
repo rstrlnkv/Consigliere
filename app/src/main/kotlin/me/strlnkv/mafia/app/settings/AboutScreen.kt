@@ -79,7 +79,7 @@ fun AboutScreen(
         // от большого пальца месте экрана, у которого нижняя треть пуста. Экранов с возвратом
         // было четыре из десяти и в трёх разных видах; теперь вид один.
         Row(modifier = Modifier.fillMaxWidth()) {
-            BackArrow(onClick = onBack)
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
         }
 
         AppIcon(modifier = Modifier.padding(top = 16.dp))

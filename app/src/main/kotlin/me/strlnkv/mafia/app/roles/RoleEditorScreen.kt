@@ -102,8 +102,8 @@ fun RoleEditorScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 24.dp),
         ) {
-        BackArrow(onClick = onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
                 text = if (draft.editing == null) "Новая роль" else "Роль",
                 style = MafiaType.cue,
@@ -123,6 +123,14 @@ fun RoleEditorScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
+
+        // **Причина стоит под строкой, о которой говорит, а не под кнопкой.**
+        //
+        // §4 велит держать её под мёртвой кнопкой, и для кнопки, у которой причин много,
+        // это верно. Здесь причина одна и одна и та же: «Роль без названия ведущему
+        // не назвать». Под кнопкой она заставляла глаз идти с низа экрана обратно к полю;
+        // под полем — показывает пальцу, куда нажать. Решение владельца.
+        (draft.problem ?: error)?.let { ReasonLine(it) }
 
         FeminineFormField(
             value = draft.nameFeminine,
@@ -233,9 +241,6 @@ fun RoleEditorScreen(
                 )
             }
 
-            // **Причина стоит под мёртвой кнопкой, а не над ней** (§4). Над кнопкой она
-            // читалась подписью к последнему полю формы и объясняла не то, что мертво.
-            (draft.problem ?: error)?.let { ReasonLine(it) }
         }
     }
 }
