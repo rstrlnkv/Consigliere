@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BottomRow
+import me.strlnkv.mafia.app.common.FoulSheet
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.GameTypeScale
@@ -58,6 +59,7 @@ import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.FoulReason
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.VoteEnd
@@ -103,6 +105,14 @@ fun VoteScreen(
     onCancel: () -> Unit,
     /** Единственный выход из отказа по системному масштабу — снять его с игровых экранов. */
     onIgnoreScale: () -> Unit,
+    /**
+     * Ведущий даёт фол. День — то место, где их дают: игрок говорит свою минуту, а этот
+     * экран стоит перед ведущим все десять минут круга речей.
+     */
+    onFoul: (SeatNo, FoulReason) -> Unit,
+    /** Сколько фолов у места и до какого порога — для метки на плитке и шапки листа. */
+    fouls: Map<SeatNo, Int>,
+    foulLimit: Int,
     modifier: Modifier = Modifier,
 ) {
     // `remember` без ключей — намеренно. Ключ (например, номер круга) пересоздал бы
@@ -117,6 +127,9 @@ fun VoteScreen(
     // Сколько голов не хватило в последней попытке — экран говорит это словами и возвращает
     // ведущего к кругу. Держится до следующей попытки: круг от этого не меняется.
     var skipMissed: Int? by remember { mutableStateOf<Int?>(null) }
+    // Кому дают фол. Без ключей по той же причине, что и `picking`: лист живёт ровно
+    // столько, сколько открыт.
+    var fouling: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
 
     // Ширина и высота нужны раньше раскладки: по ним считается и шкала §7а, и лестница
     // уступок. Меряется **весь экран**, а не остаток внутри полей, — той же величиной
@@ -187,6 +200,8 @@ fun VoteScreen(
                                 asking = true
                             },
                             onIgnoreScale = onIgnoreScale,
+                            fouls = fouls,
+                            onFoul = { seat -> fouling = seat },
                         )
                     }
                 }
@@ -206,6 +221,20 @@ fun VoteScreen(
                         onSetVoters(candidate, voters)
                         picking = null
                     },
+                )
+            }
+
+            fouling?.let { seat ->
+                FoulSheet(
+                    seat = seat,
+                    name = names.nominative(seat),
+                    fouls = fouls[seat] ?: 0,
+                    limit = foulLimit,
+                    onPick = { reason ->
+                        onFoul(seat, reason)
+                        fouling = null
+                    },
+                    onCancel = { fouling = null },
                 )
             }
 
@@ -244,6 +273,8 @@ private fun ColumnScope.Round(
     skipMissed: Int?,
     onAskSkip: () -> Unit,
     onIgnoreScale: () -> Unit,
+    fouls: Map<SeatNo, Int>,
+    onFoul: (SeatNo) -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -365,9 +396,15 @@ private fun ColumnScope.Round(
                 // в плитку: седьмая рука уже не помещается, а обрезанный список врёт
                 // не про длину, а про состав (`SeatNoteLine`).
                 noteShort = voters.takeIf { it.isNotEmpty() }?.let(VoteRhythm::handsNote),
+                fouls = fouls[player.seat] ?: 0,
             )
         },
         onTap = onPick,
+        // **Долгое нажатие свободно только здесь.** На сетке ночи оно показывает роль, пока
+        // палец держат, — и это ровно тот жест, ради которого плитка его завела. Днём роли
+        // на плитке нет, и жест достаётся фолу: игрок говорит, ведущий не отрывает глаз
+        // от стола и не ищет кнопку.
+        onLongPress = onFoul,
         // Форма приходит посчитанной, а не выводится сеткой из отданной ей рамки: иначе
         // день и ночь считали бы одну и ту же геометрию порознь и разошлись бы молча
         // на одном и том же столе. `weight` при этом остаётся: он отдаёт сетке ровно

@@ -13,6 +13,11 @@ data class HostSettings(
     val skipVoteOnMajority: Boolean = false,
     /** Команда может стрелять в своих. Как и у стола, умолчание — «нельзя». */
     val factionMayShootItsOwn: Boolean = false,
+    /**
+     * Сколько фолов до удаления. Регламент говорит четыре; клубы играют и по три, и вовсе
+     * без фолов — тогда ноль.
+     */
+    val foulLimit: Int = 4,
     val keepScreenOn: Boolean = true,
     /**
      * Яркость окна, пока лампы погашены: доля полной яркости экрана, от [MIN_GAME_BRIGHTNESS]
@@ -62,3 +67,14 @@ const val MAX_GAME_BRIGHTNESS = 1f
 fun gameBrightnessOrDefault(value: Float?): Float =
     if (value == null || value.isNaN()) HostSettings().gameBrightness
     else value.coerceIn(MIN_GAME_BRIGHTNESS, MAX_GAME_BRIGHTNESS)
+
+/**
+ * Потолок порога фолов.
+ *
+ * Шесть, а не четыре: регламент останавливается на четырёх, но потолок здесь защищает
+ * не от нестандартного клуба, а от испорченной записи — число из чужого файла не должно
+ * ни удалять человека на первом фоле, ни делать порог недостижимым. Клуб, играющий по пять,
+ * приложению не враг.
+ */
+const val MAX_FOUL_LIMIT = 6
+

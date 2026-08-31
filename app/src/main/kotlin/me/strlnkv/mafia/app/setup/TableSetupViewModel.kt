@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.data.CustomRoleRepository
 import me.strlnkv.mafia.data.HostSettings
+import me.strlnkv.mafia.data.MAX_FOUL_LIMIT
 import me.strlnkv.mafia.data.SettingsRepository
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -25,6 +26,8 @@ data class TableSetupUiState(
     val raiseAllOnTie: Boolean = true,
     val skipVoteOnMajority: Boolean = false,
     val factionMayShootItsOwn: Boolean = false,
+    /** Сколько фолов до удаления. Ноль — за этим столом фолы не считают. */
+    val foulLimit: Int = 4,
     val errors: List<RosterError> = emptyList(),
     val warnings: List<RosterWarning> = emptyList(),
 ) {
@@ -102,6 +105,14 @@ class TableSetupViewModel(
         state = state.copy(factionMayShootItsOwn = value)
     }
 
+    /**
+     * Порог фолов. Зажимается здесь, а не на кнопках: счётчик ±1 легко увести за край
+     * длинным нажатием, а по этому числу человека выводят из партии.
+     */
+    fun setFoulLimit(value: Int) {
+        state = state.copy(foulLimit = value.coerceIn(0, MAX_FOUL_LIMIT))
+    }
+
     fun tableConfig(): TableConfig = state.let { s ->
         TableConfig(
             roster = s.roster,
@@ -111,6 +122,7 @@ class TableSetupViewModel(
             raiseAllOnTie = s.raiseAllOnTie,
             skipVoteOnMajority = s.skipVoteOnMajority,
             factionMayShootItsOwn = s.factionMayShootItsOwn,
+            foulLimit = s.foulLimit,
         )
     }
 
@@ -131,6 +143,7 @@ class TableSetupViewModel(
                 raiseAllOnTie = state.raiseAllOnTie,
                 skipVoteOnMajority = state.skipVoteOnMajority,
                 factionMayShootItsOwn = state.factionMayShootItsOwn,
+                foulLimit = state.foulLimit,
                 lastRoster = state.roster,
             )
         }
@@ -183,6 +196,7 @@ class TableSetupViewModel(
             raiseAllOnTie = saved.raiseAllOnTie,
             skipVoteOnMajority = saved.skipVoteOnMajority,
             factionMayShootItsOwn = saved.factionMayShootItsOwn,
+            foulLimit = saved.foulLimit,
             errors = report.errors,
             warnings = report.warnings,
         )

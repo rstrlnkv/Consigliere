@@ -557,6 +557,7 @@ fun MafiaApp(data: MafiaData) {
                         onRaiseAllOnTieChange = setupVm::setRaiseAllOnTie,
                         onSkipVoteOnMajorityChange = setupVm::setSkipVoteOnMajority,
                         onFactionMayShootItsOwnChange = setupVm::setFactionMayShootItsOwn,
+                        onFoulLimitChange = setupVm::setFoulLimit,
                         onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
@@ -801,6 +802,12 @@ fun MafiaApp(data: MafiaData) {
                             // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
                             // Выход из него один и тот же на всех игровых экранах.
                             onIgnoreScale = { turnOffGameFontScale() },
+                            // Счёт фолов и порог приезжают из партии, а не из настроек:
+                            // порог едет внутри стола, и партия, собранная вчера на четырёх,
+                            // доигрывается по четырём.
+                            fouls = gameState.fouls,
+                            foulLimit = gameState.config.foulLimit,
+                            onFoul = { seat, reason -> scope.launch { s.giveFoul(seat, reason) } },
                         )
                         }
                     }

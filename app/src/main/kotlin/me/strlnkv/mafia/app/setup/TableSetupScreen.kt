@@ -29,6 +29,7 @@ import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.data.MAX_FOUL_LIMIT
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Role
@@ -59,6 +60,7 @@ fun TableSetupScreen(
     onRaiseAllOnTieChange: (Boolean) -> Unit,
     onSkipVoteOnMajorityChange: (Boolean) -> Unit,
     onFactionMayShootItsOwnChange: (Boolean) -> Unit,
+    onFoulLimitChange: (Int) -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -155,6 +157,24 @@ fun TableSetupScreen(
                 onChange = onFactionMayShootItsOwnChange,
             )
 
+            // **Число, а не переключатель.** Регламент говорит четыре, клубы играют и по три;
+            // ноль — «фолы не считаем», и это тоже правило клуба, а не выключенная функция.
+            // Счётчик тот же, что у ролей выше: ведущий уже знает, как он работает.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Фолов до удаления", style = MafiaType.body, color = LocalMafiaColors.current.text)
+                    Text(
+                        text = foulLimitHint(state.foulLimit),
+                        style = MafiaType.micro,
+                        color = LocalMafiaColors.current.textDim,
+                    )
+                }
+                Stepper(value = state.foulLimit, onChange = onFoulLimitChange, min = 0, max = MAX_FOUL_LIMIT)
+            }
+
             if (state.errors.isNotEmpty()) {
                 Column(modifier = Modifier.padding(top = 20.dp)) {
                     state.errors.forEach { error ->
@@ -246,6 +266,18 @@ internal fun factionCount(roles: List<Role>, roster: Map<RoleId, Int>): Int =
 
 /** Промежуток между знаком фракции и её именем — 8 dp по `sechead` макетов. */
 private val HEADLINE_GAP = 8.dp
+
+/**
+ * Что значит выбранный порог — словами под счётчиком.
+ *
+ * Ноль без подписи читался бы как «сломано» или «не задано». Он не «выключено», а решение
+ * клуба: фолы не копят, но за подглядывание и оскорбления место всё равно уходит немедленно.
+ */
+internal fun foulLimitHint(limit: Int): String = when (limit) {
+    0 -> "фолы не считают, но за грубое удаляют сразу"
+    4 -> "как в регламенте"
+    else -> "клубное правило; в регламенте четыре"
+}
 
 @Composable
 private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {

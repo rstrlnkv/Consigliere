@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,6 +110,14 @@ data class SeatTile(
      * шире плитки не бывают ни при каком столе.
      */
     val noteShort: String? = null,
+    /**
+     * Сколько фолов у места. Ноль не рисуется вовсе: метка на каждой плитке перестала бы
+     * означать «у него есть фолы» и стала бы частью рисунка плитки.
+     *
+     * Рисуется точками, а не числом, и до четырёх: считать точки быстрее, чем читать цифру,
+     * а больше четырёх фолов не бывает ни при одном пороге — на четвёртом место уходит.
+     */
+    val fouls: Int = 0,
 )
 
 /**
@@ -133,6 +142,12 @@ fun SeatGrid(
     onTap: (SeatNo) -> Unit,
     modifier: Modifier = Modifier,
     form: SeatGridForm? = null,
+    /**
+     * Долгое нажатие по месту. `null` — жест занят показом роли (`SeatTile.roleName`):
+     * два действия на одном жесте не разведёшь, а роль под пальцем — то, ради чего этот
+     * жест на плитке и появился.
+     */
+    onLongPress: ((SeatNo) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
     // Поле, которое занимает сверху номер места, — по замеру, один раз на всю сетку.
@@ -153,7 +168,7 @@ fun SeatGrid(
         val plan = (form ?: seatGridForm(tiles.size, maxWidth, maxHeight)).fitInto(maxHeight)
 
         if (plan.sideScroll) {
-            SideScrollGrid(tiles = tiles, form = plan, marks = marks, onTap = onTap)
+            SideScrollGrid(tiles = tiles, form = plan, marks = marks, onTap = onTap, onLongPress = onLongPress)
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(plan.columns),
@@ -182,6 +197,7 @@ fun SeatGrid(
                         height = plan.tileHeight,
                         marks = marks,
                         onTap = onTap,
+                            onLongPress = onLongPress,
                     )
                 }
             }
@@ -229,6 +245,7 @@ private fun BoxScope.SideScrollGrid(
     form: SeatGridForm,
     marks: SeatTileMarks,
     onTap: (SeatNo) -> Unit,
+    onLongPress: ((SeatNo) -> Unit)?,
 ) {
     val colors = LocalMafiaColors.current
 
@@ -259,6 +276,7 @@ private fun BoxScope.SideScrollGrid(
                                     height = form.tileHeight,
                                     marks = marks,
                                     onTap = onTap,
+                                        onLongPress = onLongPress,
                                 )
                             }
                         }
@@ -320,6 +338,7 @@ private fun SeatTileView(
     height: Dp,
     marks: SeatTileMarks,
     onTap: (SeatNo) -> Unit,
+    onLongPress: ((SeatNo) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
     val ink = seatTileInk(seatState(tile), colors)
@@ -363,7 +382,16 @@ private fun SeatTileView(
                     tryAwaitRelease()
                     revealing = false
                 },
-                onLongPress = { revealing = true },
+                // **Один жест — одно действие.** Где плитка носит роль, долгое нажатие
+                // показывает её; где не носит — даёт фол. Обоих сразу не бывает, и выбор
+                // делает не плитка, а экран: тот, кто дал ей `roleName`, жест уже занял.
+                onLongPress = when (onLongPress) {
+                    null -> { _ -> revealing = true }
+                    else -> { _ ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongPress(tile.seatNo)
+                    }
+                },
                 onTap = { onTap(tile.seatNo) },
             )
         }
@@ -407,6 +435,8 @@ private fun SeatTileView(
             ActingRuler(color = tile.actingColor, shape = shape)
         }
 
+        if (tile.fouls > 0) FoulDots(count = tile.fouls, ink = ink)
+
         if (revealing && tile.roleName != null) {
             Box(
                 modifier = Modifier
@@ -420,6 +450,40 @@ private fun SeatTileView(
         }
     }
 }
+
+/**
+ * Фолы места — точками в нижнем левом углу плитки.
+ *
+ * **Точками, а не числом.** Счёт фолов ведущий читает боковым зрением, пока смотрит
+ * на говорящего: три точки видно, не переводя взгляд, а цифру надо прочесть. Тот же довод,
+ * по которому лента фаз показывает колонки, а не номер шага.
+ *
+ * Больше четырёх не бывает: регламентный порог — четыре, и на четвёртом место уходит.
+ * Клуб может поставить три — тогда четвёртой точки не будет никогда, и это верно:
+ * лишняя точка обещала бы запас, которого нет.
+ *
+ * Цвет — краска номера, а не своя: номер и точки это две служебные метки одного веса,
+ * и на выбранном месте они обязаны перевернуться вместе с плиткой. Своя краска была бы
+ * пятым каналом в `SeatTileInk` — там их четыре, и каждый чему-то отвечает.
+ */
+@Composable
+private fun BoxScope.FoulDots(count: Int, ink: SeatTileInk) {
+    Row(
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = FOUL_DOTS_PAD, bottom = FOUL_DOTS_PAD),
+        horizontalArrangement = Arrangement.spacedBy(FOUL_DOT_GAP),
+    ) {
+        repeat(count.coerceAtMost(FOUL_DOTS_MAX)) {
+            Box(modifier = Modifier.size(FOUL_DOT).background(ink.number, CircleShape))
+        }
+    }
+}
+
+private val FOUL_DOT = 4.dp
+private val FOUL_DOT_GAP = 3.dp
+private val FOUL_DOTS_PAD = 6.dp
+
+/** Больше четырёх фолов не бывает: на четвёртом место уходит при любом пороге стола. */
+private const val FOUL_DOTS_MAX = 4
 
 /**
  * Линейка «действует на шаге»: 2 dp по нижнему краю, цветом фракции, **внутри плитки**.

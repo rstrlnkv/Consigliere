@@ -73,6 +73,15 @@ class GameSession(
     suspend fun removePlayer(seat: SeatNo, reason: me.strlnkv.mafia.engine.RemovalReason) =
         record { game.removePlayer(seat, reason) }
 
+    /**
+     * Ведущий даёт фол. Возвращает `true`, если место выбыло этим фолом — по порогу стола
+     * или потому, что причина дисквалифицирующая.
+     *
+     * Событие одно на нажатие, и отмена снимает ровно его: выбывание досчитывает свёртка.
+     */
+    suspend fun giveFoul(seat: SeatNo, reason: me.strlnkv.mafia.engine.FoulReason): Boolean =
+        record { game.giveFoul(seat, reason) }
+
     suspend fun undo() = record { game.undo() }
 
     suspend fun finish(finishedAt: Long) {

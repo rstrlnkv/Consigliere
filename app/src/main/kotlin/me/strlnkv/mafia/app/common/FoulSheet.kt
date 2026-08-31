@@ -1,0 +1,129 @@
+package me.strlnkv.mafia.app.common
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.FoulReason
+import me.strlnkv.mafia.engine.SeatNo
+
+/**
+ * За что ведущий даёт фол этому месту.
+ *
+ * **Список, а не форма.** Причина выбирается одним касанием и закрывает лист: фол дают,
+ * пока игрок ещё говорит, и второе подтверждение стоило бы дороже самого фола. Ошибку
+ * снимает отмена — она есть и стоит одно нажатие, как и сам фол.
+ *
+ * **Дисквалифицирующие отделены полосой и словом**, а не порядком: они не прибавляют счёт,
+ * а заканчивают партию для этого места немедленно. Ведущий, промахнувшийся мимо строки
+ * в полумраке, обязан промахнуться внутри своей половины, а не через границу.
+ *
+ * Счёт места стоит в шапке рядом с порогом: «фолов 2 из 4» отвечает на вопрос, который
+ * ведущий задаёт до нажатия, а не после. При пороге ноль сказано словами, что счёт
+ * не ведут, — и счётные причины тогда не показываются вовсе: показать и отказать
+ * было бы хуже, чем не показать.
+ */
+@Composable
+fun FoulSheet(
+    seat: SeatNo,
+    name: String,
+    fouls: Int,
+    limit: Int,
+    onPick: (FoulReason) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val colors = LocalMafiaColors.current
+    BackHandler { onCancel() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.raised)
+            .padding(SHEET_PAD),
+    ) {
+        Text(
+            text = "${seat.value} · $name",
+            style = MafiaType.cue,
+            color = colors.text,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = foulScoreLine(fouls, limit),
+            style = MafiaType.micro,
+            color = colors.textDim,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+        )
+
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (limit > 0) {
+                items(FoulReason.counted, key = { it.name }) { reason ->
+                    ReasonRow(label = reason.label, onClick = { onPick(reason) })
+                }
+            }
+            item {
+                Text(
+                    text = "удаление сразу",
+                    style = MafiaType.label,
+                    color = colors.textDim,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+                )
+            }
+            items(FoulReason.disqualifying, key = { it.name }) { reason ->
+                ReasonRow(label = reason.label, onClick = { onPick(reason) })
+            }
+        }
+
+        // Ряд из одного знака: действие листа — сам выбор строки, и вторая кнопка
+        // «Готово» подтверждала бы то, что уже случилось.
+        BottomRow(
+            onBack = onCancel,
+            backLabel = "Закрыть, не давая фола",
+            modifier = Modifier.padding(top = 12.dp),
+        ) {}
+    }
+}
+
+/**
+ * Счёт места словами: «фолов 2 из 4».
+ *
+ * Порог ноль назван прямо, а не пропуском: пустая строка на его месте читалась бы
+ * как «фолов нет», а это другое утверждение — их не считают вовсе.
+ */
+internal fun foulScoreLine(fouls: Int, limit: Int): String = when {
+    limit <= 0 -> "фолы за этим столом не считают"
+    else -> "фолов $fouls из $limit"
+}
+
+@Composable
+private fun ReasonRow(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ListRow.FLOOR)
+            .clickable(onClick = onClick, onClickLabel = label),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, style = MafiaType.body, color = LocalMafiaColors.current.text)
+    }
+}
+
+private val SHEET_PAD = 24.dp
