@@ -79,8 +79,8 @@ fun ArchiveScreen(
     var asking by remember { mutableStateOf<ArchiveEntry?>(null) }
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+        BackArrow(onClick = onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
                 text = "Архив",
                 style = MafiaType.cue,

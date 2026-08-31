@@ -95,6 +95,20 @@ data class SeatTile(
     val count: Int? = null,
     /** Третья строка под именем: кто голосует за это место, куда уже ушла эта рука, «×2» мэра. */
     val note: String? = null,
+    /**
+     * Короткая замена [note] на случай, когда полная не влезает в плитку.
+     *
+     * Нужна ровно там, где строка растёт с числом мест: список проголосовавших
+     * («1 · 2 · 3 · 4 · 5 · 6») занимает 71.6 dp в окне 76.7 и **седьмую руку уже
+     * не вмещает**. Обрезка здесь молчалива и врёт не про длину, а про **состав**:
+     * плитка скажет «за него 1·2·3·4·5·6», когда голосовали ещё и седьмой с девятым,
+     * и ничем не покажет, что чего-то не хватает. Семь голосов из десяти живых —
+     * обычный исход круга, а не край.
+     *
+     * Пусто здесь означает «у этой строки короткой формы нет и не нужно»: «×2» и «→ 3»
+     * шире плитки не бывают ни при каком столе.
+     */
+    val noteShort: String? = null,
 )
 
 /**
@@ -433,9 +447,7 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp, height: Dp, m
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SeatNameLine(name = tile.name, color = ink.name, tileWidth = width)
-            if (tile.note != null) {
-                Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
-            }
+            SeatNoteLine(tile = tile, color = ink.name, tileWidth = width)
         }
     }
 }
@@ -477,10 +489,48 @@ private fun VotingFace(
                 },
             )
             SeatNameLine(name = tile.name, color = ink.name, tileWidth = width)
-            if (tile.note != null) {
-                Text(text = tile.note, style = MafiaType.micro, color = ink.name, maxLines = 1)
+            SeatNoteLine(tile = tile, color = ink.name, tileWidth = width)
+        }
+    }
+}
+
+/**
+ * Третья строка плитки — **и она не врёт про состав**.
+ *
+ * Полная строка рисуется, пока помещается; не поместилась — на её место встаёт короткая
+ * форма ([SeatTile.noteShort]), а не обрезок. Разница не косметическая: имя, обрезанное
+ * посередине, врёт про длину, а список голосовавших, обрезанный посередине, **врёт про то,
+ * кто голосовал**, и молчит об этом. §7: «молчаливой обрезки нет ни при каком масштабе».
+ *
+ * Маятник сюда не годится, хотя рядом и стоит: имя за столом одно и его ждут целиком,
+ * а список рук читают взглядом на спорном круге — ждать, пока он проедет, ведущий не станет.
+ * Число вместо перечисления отвечает на тот же вопрос и не растёт.
+ *
+ * Если короткой формы нет, а полная не влезла, строки не будет вовсе: соврать хуже,
+ * чем промолчать, — но такого случая в приложении нет, и он проверяется
+ * (`SeatGridTest`).
+ */
+@Composable
+private fun SeatNoteLine(tile: SeatTile, color: Color, tileWidth: Dp) {
+    val note = tile.note ?: return
+    val style = MafiaType.micro
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val window = SeatNameRule.room(tileWidth)
+
+    val shown = remember(note, tile.noteShort, style, density, window) {
+        with(density) {
+            fun fits(text: String) = measurer.measure(text, style, maxLines = 1).size.width.toDp() <= window
+            when {
+                fits(note) -> note
+                tile.noteShort?.let(::fits) == true -> tile.noteShort
+                else -> null
             }
         }
+    }
+
+    if (shown != null) {
+        Text(text = shown, style = style, color = color, maxLines = 1)
     }
 }
 

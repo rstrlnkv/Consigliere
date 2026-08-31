@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.vote
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.archive.plural
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.SeatGridForm
@@ -253,6 +254,16 @@ object VoteRhythm {
      * Теперь «снять руку» и «переиграть день» (`UNDO_DAY`): общих слов ноль. Словарь взят
      * с листа выбора — там ведущий и «отмечает все поднятые руки».
      */
+    /**
+     * Сколько рук поднято за место — короткой строкой, на случай, когда перечисление мест
+     * в плитку не влезает.
+     *
+     * Отвечает на тот же вопрос, что и список, и **не растёт**: «10 рук» шире «6 рук»
+     * ровно на один знак, а перечисление растёт на 11.9 dp за каждое место.
+     */
+    fun handsNote(voters: Collection<SeatNo>): String =
+        "${voters.size} ${plural(voters.size, "рука", "руки", "рук")}"
+
     const val UNDO_VOTE = "снять руку"
 
     /**

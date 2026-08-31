@@ -358,6 +358,10 @@ private fun ColumnScope.Round(
                 eligible = player.seat in ui.standing,
                 count = ui.tally[player.seat] ?: 0,
                 note = voters.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.value.toString() },
+                // Короткая форма на случай, когда мест в списке больше, чем влезает
+                // в плитку: седьмая рука уже не помещается, а обрезанный список врёт
+                // не про длину, а про состав (`SeatNoteLine`).
+                noteShort = voters.takeIf { it.isNotEmpty() }?.let(VoteRhythm::handsNote),
             )
         },
         onTap = onPick,

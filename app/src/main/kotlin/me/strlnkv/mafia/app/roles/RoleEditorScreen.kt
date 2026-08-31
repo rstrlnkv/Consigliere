@@ -102,8 +102,8 @@ fun RoleEditorScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 24.dp),
         ) {
+        BackArrow(onClick = onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
                 text = if (draft.editing == null) "Новая роль" else "Роль",
                 style = MafiaType.cue,

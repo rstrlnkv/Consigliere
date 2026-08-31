@@ -116,6 +116,36 @@ class BackReachTest {
         )
     }
 
+    /**
+     * **Стрелка прижата к левому полю экрана и стоит своей строкой.**
+     *
+     * Отцентрованная в своей цели 48 dp, она встаёт на 15 dp правее поля экрана и не
+     * совпадает по левому краю ни с заголовком, ни со строками списка под ним. Поставленная
+     * в одну строку с заголовком, она сдвигает вправо уже его — на все 48. Оба раза
+     * ломается одно и то же: **общая левая линейка экрана**, на которой держатся поля 24 dp,
+     * одинаковые у всех шестнадцати экранов.
+     *
+     * Найдено владельцем на телефоне после первой редакции.
+     */
+    @Test
+    fun `стрелка стоит на левом поле экрана, а не сдвигает заголовок`() {
+        val arrow = codeOf("common/BackArrow.kt")
+        assertTrue(
+            "contentAlignment = Alignment.CenterStart" in arrow,
+            "знак снова отцентрован в цели касания — он встанет на 15 dp правее поля экрана",
+        )
+
+        for (rel in reference) {
+            val code = codeOf(rel)
+            val at = code.indexOf("BackArrow(")
+            val line = code.substring(at, minOf(code.length, at + 160)).lineSequence().first()
+            assertTrue(
+                "padding(end" !in line,
+                "$rel: стрелке снова отбили правый край — значит она вернулась в строку заголовка",
+            )
+        }
+    }
+
     private fun codeOf(rel: String): String {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         val path = "app/src/main/kotlin/me/strlnkv/mafia/app/$rel"
