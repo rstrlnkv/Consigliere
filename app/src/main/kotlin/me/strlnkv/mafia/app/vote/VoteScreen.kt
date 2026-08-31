@@ -2,8 +2,11 @@ package me.strlnkv.mafia.app.vote
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -52,8 +58,11 @@ import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.SpeechTimer
 import me.strlnkv.mafia.app.common.UndoWords
+import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.foulScoreLine
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
+import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
@@ -62,6 +71,8 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.FoulReason
 import me.strlnkv.mafia.engine.PlayerState
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.VoteEnd
 import me.strlnkv.mafia.engine.VoteStep
@@ -96,6 +107,8 @@ fun VoteScreen(
     ui: VoteUiState,
     players: List<PlayerState>,
     names: SeatNames,
+    /** Нужен слою действий: назвать роль и фракцию места словами. */
+    catalog: RoleCatalog,
     onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
     onFinishRound: () -> Unit,
     onAnswerRaiseAll: (Boolean) -> Unit,
@@ -133,6 +146,10 @@ fun VoteScreen(
     // Кому дают фол. Без ключей по той же причине, что и `picking`: лист живёт ровно
     // столько, сколько открыт.
     var fouling: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
+    // Место, над которым открыт слой действий. Долгое нажатие ведёт сюда, а не сразу
+    // в лист фолов: жест один и тот же во всех фазах, а значит и открывать он обязан
+    // одно и то же — карточку места, с которой уже выбирают, что с местом делать.
+    var acting: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
 
     // Ширина и высота нужны раньше раскладки: по ним считается и шкала §7а, и лестница
     // уступок. Меряется **весь экран**, а не остаток внутри полей, — той же величиной
@@ -207,7 +224,7 @@ fun VoteScreen(
                             },
                             onIgnoreScale = onIgnoreScale,
                             fouls = fouls,
-                            onFoul = { seat -> fouling = seat },
+                            onFoul = { seat -> acting = seat },
                         )
                     }
                 }
@@ -227,6 +244,25 @@ fun VoteScreen(
                         onSetVoters(candidate, voters)
                         picking = null
                     },
+                )
+            }
+
+            // **Слой действий над плиткой.** Прежде долгое нажатие открывало лист фолов
+            // во весь экран — то есть отвечало на вопрос «что с ним сделать» единственным
+            // ответом, не задав вопроса. Карточка называет место и показывает, что про него
+            // известно, а фол становится одним из действий, а не жестом.
+            acting?.takeIf { !ui.finished }?.let { seat ->
+                SeatActionLayer(
+                    seat = seat,
+                    name = names.nominative(seat),
+                    role = players.firstOrNull { it.seat == seat }?.roleId?.let(catalog::role),
+                    fouls = fouls[seat] ?: 0,
+                    limit = foulLimit,
+                    onFoul = {
+                        acting = null
+                        fouling = seat
+                    },
+                    onDismiss = { acting = null },
                 )
             }
 
@@ -1137,4 +1173,99 @@ internal fun outcomeAside(outcome: VoteOutcome, alive: Int): String? = when (out
     }
 }
 
+/**
+ * Карточка места поверх круга: **кто это, что про него известно и что с ним можно сделать**.
+ *
+ * Открывается долгим нажатием — тем же жестом, каким открывался лист фолов. Жест сохранён,
+ * ответ на него изменился: лист фолов был единственным ответом на незаданный вопрос, а
+ * вопрос у ведущего в этот момент шире — «кто на седьмом месте и что у него». Карточка
+ * задаёт вопрос вслух и оставляет фол одним из ответов.
+ *
+ * **Роль названа.** Экран этот стоит перед ведущим, а не перед столом (§9в): ширма закрывает
+ * то, что видно со стороны, а не то, что ведущий держит в руке. Ночью роли и так открыты
+ * на доске, и прятать их днём значило бы заставлять ведущего вспоминать состав.
+ *
+ * **Карточка стоит выше центра.** По центру она вставала ровно на середину сетки, то есть
+ * закрывала собой то место, про которое рассказывает. Подъём — [CARD_RISE], и он не
+ * «немного повыше на глаз»: это высота ряда плиток вместе с зазором, то есть ровно столько,
+ * чтобы плитка выехала из-под карточки целиком.
+ */
+@Composable
+private fun BoxScope.SeatActionLayer(
+    seat: SeatNo,
+    name: String,
+    role: Role?,
+    fouls: Int,
+    limit: Int,
+    onFoul: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalMafiaColors.current
+    BackHandler { onDismiss() }
 
+    // Подложка гасит остальные плитки и закрывает слой касанием: слой открыт жестом,
+    // и закрываться он обязан тем, что под рукой, а не поиском кнопки.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.shield.copy(alpha = SCRIM))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+                onClickLabel = "Закрыть карточку места",
+            ),
+    )
+
+    Column(
+        modifier = Modifier
+            .align(Alignment.Center)
+            .offset(y = -CARD_RISE)
+            .padding(horizontal = 32.dp)
+            .clip(RoundedCornerShape(CARD_RADIUS))
+            .background(colors.raised)
+            .padding(20.dp),
+    ) {
+        Text(
+            text = "${seat.value} · $name",
+            style = MafiaType.question,
+            color = colors.text,
+        )
+        // Фракция и роль одной строкой и цветом фракции: два слова про одно, и разводить
+        // их по строкам значило бы обещать, что это разные сведения.
+        Text(
+            text = if (role == null) "роль не назначена" else "${factionLabel(role.faction).lowercase()} · ${role.name}",
+            style = MafiaType.micro,
+            color = if (role == null) colors.textInert else markColor(role.faction, colors),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(
+            text = foulScoreLine(fouls, limit),
+            style = MafiaType.micro,
+            color = colors.textDim,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        MafiaButton(
+            text = "Дать фол",
+            onClick = onFoul,
+            size = MafiaButtonSize.S,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
+    }
+}
+
+/**
+ * На сколько карточка поднята над центром: цель касания плюс зазор сетки.
+ *
+ * Числа взяты у сетки, а не подобраны на глаз. Подъём обязан вынести из-под карточки ту
+ * плитку, про которую она рассказывает, и `TARGET` — нижняя граница роста плитки: ниже
+ * цели касания сетка плитку не рисует. Больше брать нельзя — карточка уедет в шапку круга
+ * и закроет счёт, ради которого шапка и стоит.
+ */
+private val CARD_RISE = SeatGridMetrics.TARGET + SeatGridMetrics.GAP
+
+/** Скругление карточки — то же 28, что у карточки показа роли и у листа (§4). */
+private val CARD_RADIUS = 28.dp
+
+/** Насколько гаснут плитки под слоем. Та же доля, что у подложки листа. */
+private const val SCRIM = 0.6f

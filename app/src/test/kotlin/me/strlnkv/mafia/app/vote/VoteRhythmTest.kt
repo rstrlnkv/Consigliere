@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.app.common.PhaseColumn
 import me.strlnkv.mafia.app.common.SeatGridMetrics
@@ -788,6 +789,50 @@ class VoteRhythmTest {
             1,
             сколько,
             "корень «голос» в шапке $сколько раза: ${шапка.filter { "голос" in it.lowercase() }}",
+        )
+    }
+
+    /**
+     * **Долгое нажатие открывает карточку места, а не сразу лист фолов.**
+     *
+     * Жест сохранён — он один и тот же во всех фазах, — а ответ на него изменился: лист
+     * фолов отвечал на «что с ним сделать», не задав вопроса, хотя вопрос ведущего шире.
+     * Карточка называет место, роль и счёт фолов, и фол в ней — одно из действий.
+     *
+     * Проверка держится за проводку, а не за подписи: подпись можно переписать, и
+     * переписанная она прошла бы мимо поиска молча.
+     */
+    @Test
+    fun `долгое нажатие ведёт в слой действий`() {
+        val экран = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt")
+            .readText()
+
+        assertTrue("onFoul = { seat -> acting = seat }" in экран, "долгое нажатие снова открывает лист фолов")
+        assertTrue("SeatActionLayer(" in экран, "слой действий пропал с круга")
+        assertTrue(
+            экран.indexOf("SeatActionLayer(") < экран.indexOf("fouling?.let"),
+            "слой действий рисуется после листа фолов — лист окажется под ним",
+        )
+    }
+
+    /**
+     * **Карточка стоит выше центра, и подъём взят у сетки.**
+     *
+     * По центру она вставала ровно на то место, про которое рассказывает. Подъём обязан
+     * вынести плитку из-под карточки целиком — то есть быть не меньше роста плитки,
+     * а рост плитки сетка не опускает ниже цели касания.
+     */
+    @Test
+    fun `карточка места поднята над центром на рост плитки`() {
+        val экран = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt")
+            .readText()
+
+        assertTrue("offset(y = -CARD_RISE)" in экран, "карточка вернулась в центр сетки")
+        assertTrue(
+            "SeatGridMetrics.TARGET + SeatGridMetrics.GAP" in экран,
+            "подъём карточки перестал считаться по сетке",
         )
     }
 }

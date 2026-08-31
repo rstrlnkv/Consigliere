@@ -801,6 +801,7 @@ fun MafiaApp(data: MafiaData) {
                             // доигрывается по четырём.
                             fouls = gameState.fouls,
                             foulLimit = gameState.config.foulLimit,
+                            catalog = s.catalog,
                             // Длина речи — настройка ведущего: он меняет её между партиями
                             // одного вечера, а стол собирают один раз.
                             speechSeconds = hostSettings?.speechSeconds ?: 0,
