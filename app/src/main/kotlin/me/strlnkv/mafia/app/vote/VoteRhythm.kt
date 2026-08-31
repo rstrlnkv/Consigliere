@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.archive.plural
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.GridLadder
 import me.strlnkv.mafia.app.common.SeatGridForm
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatTileContent
@@ -690,84 +691,24 @@ const val UNDO_VOTE = "снять руку"
         chrome: List<Dp>,
         tileFloor: Dp,
     ): Layout {
-        require(chrome.isNotEmpty()) { "Лестница пуста: раскладку не по чему считать" }
-        val columns = SeatGridMetrics.columns(seats)
-        val gridRows = SeatGridMetrics.rows(seats, columns)
-        val tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns)
-        // Цель та же, что у ночи, но не ниже пола режима: плитка, дошедшая до своего пола,
-        // уже держит содержимое целиком, и требовать от неё 56 там, где содержимое просит 65,
-        // значило бы мерить один режим меркой другого.
-        val target = maxOf(SeatGridMetrics.TARGET, tileFloor)
-
-        chrome.forEachIndexed { step, taken ->
-            val space = available - taken
-            if (tile(tileWidth, space, gridRows, tileFloor) >= target) {
-                return Layout(step, form(columns, gridRows, tileWidth, tileFloor, space), space, false)
-            }
-        }
-
-        // Третья уступка имеет смысл только там, где рядов больше двух: при ⌈N/cols⌉ ≤ 2
-        // перестройка в две строки не убирает ни одного ряда, а колонок добавляет.
-        val rebuild = gridRows > 2
-        val finalColumns = if (rebuild) (seats + 1) / 2 else columns
-        val finalRows = if (rebuild) 2 else gridRows
-
-        if (rebuild) {
-            chrome.forEachIndexed { step, taken ->
-                val space = available - taken
-                if (tile(tileWidth, space, finalRows, tileFloor) >= target) {
-                    return Layout(
-                        step,
-                        form(finalColumns, finalRows, tileWidth, tileFloor, space, sideScroll = true),
-                        space,
-                        false,
-                    )
-                }
-            }
-        }
-
-        // Уступки кончились. Плитка встаёт на свой пол, а сетка — **обычная, а не в две
-        // строки**: боковая прокрутка забирает высоту, которой и так нет, и ниже пола
-        // не опускается ни та, ни другая. Зато обычная сетка прокручивается по вертикали
-        // сама, и все шестнадцать мест остаются доступны — срезанным не остаётся ни одно.
-        val space = available - chrome.last()
+        val rung = GridLadder.climb(
+            available = available,
+            seats = seats,
+            screenWidth = screenWidth,
+            chrome = chrome,
+            floor = tileFloor,
+        )
         return Layout(
-            chrome.lastIndex,
-            form(columns, gridRows, tileWidth, tileFloor, space, scrolls = true),
-            space,
-            strained = true,
+            step = rung.step,
+            grid = rung.grid,
+            space = rung.space,
+            // **День считает зажатым сам факт последней ступени.** У круга ступеней много
+            // и все мелкие: дойдя до последней, он уже отдал всё, что мог, и предлагать
+            // снять масштабирование поздно не будет. Ночь считает строже — там шапка
+            // отдаёт слоты по одному (`NightRhythm.layout`).
+            strained = rung.exhausted,
         )
     }
-
-    /**
-     * Высота плитки при этом бюджете.
-     *
-     * **Потолок пропорции поднимается до пола содержимого, когда они пересекаются.** На 320 dp
-     * пропорция 80/72 даёт 68.9, а лицо голосования при системном масштабе 1.5 просит 84.3:
-     * оставленный потолок означал бы обрезку имени краем плитки — то есть ровно то, против
-     * чего написан §7. Форма плитки — предпочтение, вместимость — требование.
-     */
-    private fun tile(tileWidth: Dp, space: Dp, rows: Int, floor: Dp): Dp {
-        val ceiling = maxOf(SeatGridMetrics.proportionalHeight(tileWidth), floor)
-        return minOf(ceiling, SeatGridMetrics.heightBudget(space, rows))
-    }
-
-    private fun form(
-        columns: Int,
-        rows: Int,
-        tileWidth: Dp,
-        floor: Dp,
-        space: Dp,
-        sideScroll: Boolean = false,
-        scrolls: Boolean = false,
-    ) = SeatGridForm(
-        columns = columns,
-        rows = rows,
-        tileWidth = tileWidth,
-        tileHeight = tile(tileWidth, space, rows, floor).coerceAtLeast(floor),
-        sideScroll = sideScroll,
-        scrolls = scrolls,
-    )
 
     /** Число из одной [digit], длиной с самое длинное число, какое здесь бывает. */
     private fun widest(max: Int, digit: Int): String =

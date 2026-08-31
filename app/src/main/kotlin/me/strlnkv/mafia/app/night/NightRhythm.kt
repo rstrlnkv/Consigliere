@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameTypeScale
+import me.strlnkv.mafia.app.common.GridLadder
 import me.strlnkv.mafia.app.common.SeatGridForm
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 
@@ -408,45 +409,25 @@ object NightRhythm {
         screenWidth: Dp = DRAWN_WIDTH,
         rows: SlotRows = SlotRows(),
     ): NightLayout {
-        val columns = SeatGridMetrics.columns(seats)
-        val gridRows = SeatGridMetrics.rows(seats, columns)
-        val tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns)
         val ladder = ladder(rows)
-
-        ladder.forEach { step ->
-            val height = tileHeight(step, available, tileWidth, gridRows)
-            if (height >= SeatGridMetrics.TARGET) {
-                return layoutOf(step, available, form(columns, gridRows, tileWidth, height), strained = false)
-            }
-        }
-
-        // Третья уступка имеет смысл только там, где рядов больше двух: при ⌈N/cols⌉ ≤ 2
-        // перестройка в две строки не убирает ни одного ряда, а колонок добавляет.
-        val rebuild = gridRows > 2
-        val finalColumns = if (rebuild) (seats + 1) / 2 else columns
-        val finalRows = if (rebuild) 2 else gridRows
-
-        if (rebuild) {
-            ladder.forEach { step ->
-                val height = tileHeight(step, available, tileWidth, finalRows)
-                if (height >= SeatGridMetrics.TARGET) {
-                    return layoutOf(
-                        step,
-                        available,
-                        form(finalColumns, finalRows, tileWidth, height, sideScroll = true),
-                        strained = false,
-                    )
-                }
-            }
-        }
-
-        val last = ladder.last()
-        val wanted = tileHeight(last, available, tileWidth, finalRows)
+        val rung = GridLadder.climb(
+            available = available,
+            seats = seats,
+            screenWidth = screenWidth,
+            // Лестница знает только, сколько высоты забирает ступень; что именно на ней
+            // ужато — дело ночи, и ступень возвращается обратно по индексу.
+            chrome = ladder.map { headerAndControls(it.gapAroundGroup, it.cueSlot, it.ribbon, it.actionSlot, it.questionSlot) },
+        )
         return layoutOf(
-            last,
-            available,
-            form(finalColumns, finalRows, tileWidth, wanted.coerceAtLeast(SeatGridMetrics.FLOOR), rebuild),
-            strained = wanted < SeatGridMetrics.FLOOR,
+            fit = ladder[rung.step],
+            available = available,
+            grid = rung.grid,
+            // **Ночь считает зажатость строже, чем день, и это не разнобой.** Кнопка
+            // «не масштабировать игровые экраны» появляется по этому признаку, а мастер
+            // ночи — единственный экран, где шапка отдаёт слоты по одному: дойти до
+            // последней ступени он может и не тронув цель касания. Зажат он тогда, когда
+            // плитка ушла ниже пола, а не когда лестница кончилась.
+            strained = rung.exhausted && rung.wanted < SeatGridMetrics.FLOOR,
         )
     }
 
@@ -487,14 +468,6 @@ object NightRhythm {
         )
     }
 
-    private fun form(
-        columns: Int,
-        rows: Int,
-        tileWidth: Dp,
-        tileHeight: Dp,
-        sideScroll: Boolean = false,
-    ) = SeatGridForm(columns, rows, tileWidth, tileHeight, sideScroll)
-
     /**
      * Сколько высоты остаётся сетке на этом шаге лестницы.
      */
@@ -505,6 +478,4 @@ object NightRhythm {
         headerAndControls(fit.gapAroundGroup, fit.cueSlot, fit.ribbon, fit.actionSlot, fit.questionSlot)
 
     /** Плитка, которую просит этот шаг лестницы, — **до пола**: по ней и решают, попал ли шаг. */
-    private fun tileHeight(fit: NightFit, available: Dp, tileWidth: Dp, rows: Int): Dp =
-        SeatGridMetrics.tileHeight(tileWidth, gridSpace(available, fit), rows)
 }
