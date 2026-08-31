@@ -19,6 +19,21 @@ sealed interface RevealedInfo {
     @Serializable
     @SerialName("OfRole")
     data class OfRole(val roleId: RoleId) : RevealedInfo
+
+    /**
+     * **Ответ «да или нет» на вопрос об одной конкретной роли.**
+     *
+     * Так проверяет дон: он ищет шерифа и узнаёт только, шериф перед ним или нет.
+     * Прежде дон получал точную роль ([OfRole]) и узнавал заодно доктора, красотку
+     * и всех остальных — это сильнее, чем даёт любой свод правил, и ведущему такое
+     * вслух не объявишь одним словом.
+     *
+     * [sought] хранится в ответе, а не выводится из роли проверяющего: партия читается
+     * из архива тем каталогом, с которым её собрали, и вопрос обязан пережить правку роли.
+     */
+    @Serializable
+    @SerialName("Match")
+    data class Match(val sought: RoleId, val matched: Boolean) : RevealedInfo
 }
 
 @Serializable

@@ -111,13 +111,18 @@ class RoleCatalog private constructor(
             priority = Priority.ATTACK,
         )
 
-        private fun check(reveals: Reveals, cadence: Cadence = Cadence.EVERY_NIGHT) = Ability(
+        private fun check(
+            reveals: Reveals,
+            cadence: Cadence = Cadence.EVERY_NIGHT,
+            seeks: RoleId? = null,
+        ) = Ability(
             action = ActionKind.CHECK,
             reveals = reveals,
             target = TargetRule.NOT_SELF,
             cadence = cadence,
             actor = Actor.SOLO,
             priority = Priority.CHECK,
+            seeks = seeks,
         )
 
         private fun protectNight(target: TargetRule, sharesTargetWith: Int? = null) = Ability(
@@ -177,7 +182,14 @@ class RoleCatalog private constructor(
                 role(BuiltInRoles.MAFIA, "Мафия", Faction.BLACK, wakeOrder = 20, abilities = listOf(attack(Actor.FACTION))),
                 role(
                     BuiltInRoles.DON, "Дон", Faction.BLACK, wakeOrder = 21,
-                    abilities = listOf(attack(Actor.FACTION), check(Reveals.EXACT_ROLE)),
+                    // **Дон ищет шерифа, а не узнаёт роль.** Точная роль давала ему заодно
+                    // доктора, красотку и всех прочих — сильнее любого свода правил, и
+                    // ведущему такое не объявишь одним словом. Теперь ответ ровно тот,
+                    // который произносят за столом: «шериф» или «не шериф».
+                    abilities = listOf(
+                        attack(Actor.FACTION),
+                        check(Reveals.ROLE_MATCH, seeks = BuiltInRoles.SHERIFF),
+                    ),
                 ),
                 role(BuiltInRoles.GODFATHER, "Крёстный", Faction.BLACK, wakeOrder = 22, abilities = listOf(attack(Actor.FACTION)), passive = Passive.SHOWS_AS_RED, nameFeminine = "Крёстная"),
                 role(BuiltInRoles.SILENT, "Тихушник", Faction.BLACK, wakeOrder = 23, abilities = listOf(attack(Actor.FACTION)), passive = Passive.IMMUNE_TO_BLOCK, nameFeminine = "Тихушница"),

@@ -22,12 +22,49 @@ class NightResolverCheckTest {
         assertEquals(RevealedInfo.OfFaction(Faction.RED), outcome.checks.single().revealed)
     }
 
+    /**
+     * **Дон ищет шерифа и узнаёт «да или нет».**
+     *
+     * Прежде он получал точную роль и узнавал заодно доктора, красотку и всех остальных —
+     * сильнее, чем даёт любой свод правил, и ведущему такое не объявишь одним словом.
+     * Живая партия на стенде это и показала: проверив мирного, дон услышал «мирный».
+     */
     @Test
-    fun `don sees the exact role`() {
+    fun `don asks whether the target is the sheriff`() {
         val state = gameWith(listOf(BuiltInRoles.DON, BuiltInRoles.SHERIFF, BuiltInRoles.CIVILIAN))
         val donCheckIndex = catalog.role(BuiltInRoles.DON).abilities.indexOfFirst { it.action == ActionKind.CHECK }
-        val outcome = NightResolver.resolve(state, catalog, listOf(NightAction(seat(1), BuiltInRoles.DON, donCheckIndex, seat(2))))
-        assertEquals(RevealedInfo.OfRole(BuiltInRoles.SHERIFF), outcome.checks.single().revealed)
+
+        val found = NightResolver.resolve(
+            state, catalog, listOf(NightAction(seat(1), BuiltInRoles.DON, donCheckIndex, seat(2))),
+        )
+        assertEquals(
+            RevealedInfo.Match(BuiltInRoles.SHERIFF, matched = true),
+            found.checks.single().revealed,
+        )
+
+        val missed = NightResolver.resolve(
+            state, catalog, listOf(NightAction(seat(1), BuiltInRoles.DON, donCheckIndex, seat(3))),
+        )
+        assertEquals(
+            RevealedInfo.Match(BuiltInRoles.SHERIFF, matched = false),
+            missed.checks.single().revealed,
+            "мирный обязан читаться как «не шериф», а не как «мирный»",
+        )
+    }
+
+    /**
+     * **Пассив, врущий про цвет, не врёт про роль.** Крёстный показывается шерифу красным —
+     * и всё равно не шериф: подмена живёт на фракции, а вопрос дона о роли.
+     */
+    @Test
+    fun `the godfather is still not the sheriff`() {
+        val state = gameWith(listOf(BuiltInRoles.DON, BuiltInRoles.GODFATHER, BuiltInRoles.CIVILIAN))
+        val donCheckIndex = catalog.role(BuiltInRoles.DON).abilities.indexOfFirst { it.action == ActionKind.CHECK }
+
+        val outcome = NightResolver.resolve(
+            state, catalog, listOf(NightAction(seat(1), BuiltInRoles.DON, donCheckIndex, seat(2))),
+        )
+        assertEquals(RevealedInfo.Match(BuiltInRoles.SHERIFF, matched = false), outcome.checks.single().revealed)
     }
 
     @Test

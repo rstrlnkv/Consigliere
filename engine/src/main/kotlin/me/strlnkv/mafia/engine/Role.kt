@@ -9,7 +9,16 @@ enum class Faction { RED, BLACK, NEUTRAL }
 enum class ActionKind { BLOCK, CHECK, PROTECT_NIGHT, PROTECT_VOTE, ATTACK }
 
 @Serializable
-enum class Reveals { FACTION, EXACT_ROLE }
+enum class Reveals {
+    /** Красный или чёрный. Так проверяет шериф — и так же его обманывают пассивы. */
+    FACTION,
+
+    /** Точная роль. Остаётся для самодельных ролей: ведущий вправе завести провидца. */
+    EXACT_ROLE,
+
+    /** Одна роль, «да или нет». Так дон ищет шерифа; какую именно роль — в `Ability.seeks`. */
+    ROLE_MATCH,
+}
 
 @Serializable
 enum class TargetRule {
@@ -76,6 +85,13 @@ data class Ability(
     val actor: Actor,
     val priority: Int,
     val sharesTargetWith: Int? = null,
+    /**
+     * Кого ищет проверка вида [Reveals.ROLE_MATCH]. У прочих проверок пусто.
+     *
+     * Поле, а не зашитый в движок «дон ищет шерифа»: ведущий вправе завести роль,
+     * которая ищет маньяка или доктора, и правило от этого не меняется.
+     */
+    val seeks: RoleId? = null,
 )
 
 /**

@@ -9,6 +9,7 @@ import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Reveals
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * Как часто способность можно применить — словами.
@@ -67,12 +68,12 @@ val BRIEFING_LABELS = listOf(BRIEFING_TONIGHT, BRIEFING_EXTRA, BRIEFING_KNOW)
  * Первая заявка — «Ночью», остальные — «И ещё». Порядок берётся из `abilities` как есть:
  * у всех встроенных ролей первой стоит та способность, с которой роль встречает ночь.
  */
-fun roleBriefing(role: Role): RoleBriefing {
+fun roleBriefing(role: Role, catalog: RoleCatalog = RoleCatalog.builtIn()): RoleBriefing {
     val claims = role.abilities.groupClaims()
     return RoleBriefing(
-        tonight = claims.firstOrNull()?.let { tonightLine(it) } ?: "Спишь. Тебя не будят.",
+        tonight = claims.firstOrNull()?.let { tonightLine(it, catalog) } ?: "Спишь. Тебя не будят.",
         extra = claims.drop(1).takeIf { it.isNotEmpty() }
-            ?.joinToString(" ") { claim -> "Отдельно ${sentences(claim).joinToString(" ").replaceFirstChar(Char::lowercase)}" },
+            ?.joinToString(" ") { claim -> "Отдельно ${sentences(claim, catalog).joinToString(" ").replaceFirstChar(Char::lowercase)}" },
         know = knowLine(role),
     )
 }
@@ -103,19 +104,19 @@ private fun List<Ability>.groupClaims(): List<List<Ability>> {
  * в «Знай». Назвать её тут третий раз пришлось бы новым падежом, то есть шестым словарём
  * фракции, — а именно так разъехались первые три (`FactionLabelTest`).
  */
-private fun tonightLine(claim: List<Ability>): String {
+private fun tonightLine(claim: List<Ability>, catalog: RoleCatalog): String {
     val opening = if (claim.first().actor == Actor.FACTION) {
         "Просыпаешься вместе со своими и ${claimPhrase(claim)}."
     } else {
-        sentences(claim).first()
+        sentences(claim, catalog).first()
     }
-    return (listOf(opening) + sentences(claim).drop(1)).joinToString(" ")
+    return (listOf(opening) + sentences(claim, catalog).drop(1)).joinToString(" ")
 }
 
 /** Заявка предложениями: что делаешь, что узнаёшь, как часто. */
-private fun sentences(claim: List<Ability>): List<String> = listOfNotNull(
+private fun sentences(claim: List<Ability>, catalog: RoleCatalog): List<String> = listOfNotNull(
     claimPhrase(claim).replaceFirstChar(Char::uppercase) + ".",
-    revealsSentence(claim),
+    revealsSentence(claim, catalog),
     cadenceSentence(claim.first()),
 )
 
@@ -152,10 +153,17 @@ fun abilityVerb(action: ActionKind): String = when (action) {
  * словаря, которым приложение отвечает на проверку (§8): игрок читает на карточке ровно
  * то слово, которое ведущий назовёт ему ночью.
  */
-private fun revealsSentence(claim: List<Ability>): String? {
+private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog): String? {
     val check = claim.firstOrNull { it.action == ActionKind.CHECK } ?: return null
     return when (check.reveals) {
         Reveals.EXACT_ROLE -> "Узнаёшь его роль."
+        // Вопрос называется **целиком**: «узнаёшь, шериф ли он» — теми же словами,
+        // какими ведущий объявит ответ ночью. «Узнаёшь, совпало ли» не сказало бы,
+        // о чём вопрос, а у разных ролей он разный. Имя искомой роли берётся из каталога:
+        // ведущий вправе переименовать шерифа, и карточка обязана назвать его так же,
+        // как назовёт ночь.
+        Reveals.ROLE_MATCH -> check.seeks
+            ?.let { "Узнаёшь, ${catalog.role(it).name.lowercase()} ли он." }
         Reveals.FACTION -> "Узнаёшь, ${factionVerdict(Faction.BLACK).lowercase()} ли он."
         null -> null
     }

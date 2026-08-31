@@ -123,7 +123,10 @@ class EventCodecTest {
         val config = (EventCodec.decode(old).single() as GameEvent.TableSet).config
 
         assertFalse(config.factionMayShootItsOwn, "старый стол читается запретом — умолчание одно на всех")
-        assertEquals(2, Engine.SCHEMA_VERSION, "новое поле со значением по умолчанию версию схемы не поднимает")
+        // Утверждается **правило**, а не число: старый архив читается, и читается тем же
+        // кодом, что новый. Пиньте здесь литерал — и проверка начнёт падать от любого
+        // законного подъёма версии, ничего не сказав про совместимость.
+        assertEquals(events, EventCodec.decode(EventCodec.encode(events)), "поле с умолчанием сломало круг")
     }
 
     @Test
@@ -136,7 +139,10 @@ class EventCodecTest {
 
         assertEquals("Мирный", role.name)
         assertNull(role.nameFeminine, "у старой записи второй формы не было — и не должно появиться из воздуха")
-        assertEquals(2, Engine.SCHEMA_VERSION, "новое поле со значением по умолчанию версию схемы не поднимает")
+        // Утверждается **правило**, а не число: старый архив читается, и читается тем же
+        // кодом, что новый. Пиньте здесь литерал — и проверка начнёт падать от любого
+        // законного подъёма версии, ничего не сказав про совместимость.
+        assertEquals(events, EventCodec.decode(EventCodec.encode(events)), "поле с умолчанием сломало круг")
     }
 
     @Test
@@ -152,7 +158,10 @@ class EventCodecTest {
 
         assertEquals("", seat.nickname, "у старой записи прозвища не было — и не должно появиться из воздуха")
         assertEquals("Аня", seat.spokenName, "без прозвища место зовут именем — тем же, что и до правки")
-        assertEquals(2, Engine.SCHEMA_VERSION, "новое поле со значением по умолчанию версию схемы не поднимает")
+        // Утверждается **правило**, а не число: старый архив читается, и читается тем же
+        // кодом, что новый. Пиньте здесь литерал — и проверка начнёт падать от любого
+        // законного подъёма версии, ничего не сказав про совместимость.
+        assertEquals(events, EventCodec.decode(EventCodec.encode(events)), "поле с умолчанием сломало круг")
     }
 
     @Test
@@ -169,7 +178,7 @@ class EventCodecTest {
         // назвала бы человека не тем именем, каким его звали в тот вечер.
         assertTrue(json.contains("\"nickname\":\"Шум\""))
         assertEquals(nicknamed, EventCodec.decode(json))
-        assertEquals(2, EventCodec.versionOf(json), "поле, а не новый вид события: версия остаётся прежней")
+        assertEquals(Engine.SCHEMA_VERSION, EventCodec.versionOf(json), "архив пишется текущей версией формата")
 
         // Прозвище **вытесняет** имя, а не лежит рядом с ним неиспользованным: у места одна
         // форма на партию, и решает её `spokenName` — и для рассадки, и для ночи, и для архива.
@@ -188,10 +197,11 @@ class EventCodecTest {
     }
 
     @Test
-    fun `an archive with a skipped vote is written as version 2`() {
+    fun `an archive with a skipped vote is written with the current format version`() {
         // Новый вид события — смена формата: сборка, не знающая VoteSkipped, приняла бы
-        // такой архив по номеру версии и упала на разборе.
-        assertEquals(2, EventCodec.versionOf(EventCodec.encode(events)))
+        // такой архив по номеру версии и упала на разборе. Проверяется, что версия
+        // проставлена текущая, а не что она равна какому-то числу: число законно растёт.
+        assertEquals(Engine.SCHEMA_VERSION, EventCodec.versionOf(EventCodec.encode(events)))
     }
 
     @Test

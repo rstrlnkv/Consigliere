@@ -137,7 +137,10 @@ class AbilityTextTest {
     fun `проверка называет, что узнаёшь`() {
         assertTrue("Узнаёшь, мафия ли он." in briefing(BuiltInRoles.SHERIFF).tonight)
         assertTrue("Узнаёшь его роль." in briefing(BuiltInRoles.SEER).tonight)
-        assertTrue("Узнаёшь его роль." in briefing(BuiltInRoles.DON).extra.orEmpty())
+        assertTrue(
+            "Узнаёшь, шериф ли он." in briefing(BuiltInRoles.DON).extra.orEmpty(),
+            "дон снова узнаёт точную роль вместо ответа про шерифа",
+        )
     }
 
     // ── Частота: значений два, а не три ──────────────────────────────────────────

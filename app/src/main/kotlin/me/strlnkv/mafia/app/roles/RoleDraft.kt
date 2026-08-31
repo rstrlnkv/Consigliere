@@ -160,7 +160,11 @@ data class RoleDraft(
     private fun wordFor(fault: RoleFault): String = when (fault.problem) {
         RoleProblem.BLANK_NAME -> "Роль без названия ведущему не назвать"
         RoleProblem.CHECK_WITHOUT_REVEALS ->
-            "Проверка обязана что-то показывать: фракцию или точную роль"
+            "Проверка обязана что-то показывать: фракцию, точную роль или одну искомую"
+        RoleProblem.ROLE_MATCH_WITHOUT_SEEKS ->
+            "Проверка «та ли это роль» обязана назвать, какую роль ищет"
+        RoleProblem.SEEKS_WITHOUT_ROLE_MATCH ->
+            "Искомая роль названа у проверки, которая ищет не роль"
         RoleProblem.COLLECTIVE_ONCE_PER_GAME ->
             "«Один раз за партию» считается по игроку, а не по фракции"
         RoleProblem.COLLECTIVE_REPEAT_RULE ->

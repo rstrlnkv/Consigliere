@@ -10,6 +10,15 @@ enum class RoleProblem {
     COLLECTIVE_REPEAT_RULE,
     SHARED_TARGET_BROKEN_LINK,
     SHARED_TARGET_MISMATCH,
+
+    /**
+     * Проверка «да или нет» не сказала, кого ищет. Такая роль дошла бы до первой же ночи
+     * и уронила бы её: резолверу нечего сравнивать с ролью цели.
+     */
+    ROLE_MATCH_WITHOUT_SEEKS,
+
+    /** Роль, которую ищут, названа у проверки, которая ищет не роль. */
+    SEEKS_WITHOUT_ROLE_MATCH,
 }
 
 /** Одна претензия к роли. abilityIndex = null — претензия к самой роли, а не к способности. */
@@ -31,6 +40,12 @@ object RoleValidator {
             }
             if (ability.action != ActionKind.CHECK && ability.reveals != null) {
                 faults += RoleFault(RoleProblem.REVEALS_ON_NON_CHECK, index)
+            }
+            if (ability.reveals == Reveals.ROLE_MATCH && ability.seeks == null) {
+                faults += RoleFault(RoleProblem.ROLE_MATCH_WITHOUT_SEEKS, index)
+            }
+            if (ability.reveals != Reveals.ROLE_MATCH && ability.seeks != null) {
+                faults += RoleFault(RoleProblem.SEEKS_WITHOUT_ROLE_MATCH, index)
             }
             if (ability.priority !in 1..99) {
                 faults += RoleFault(RoleProblem.PRIORITY_OUT_OF_RANGE, index)

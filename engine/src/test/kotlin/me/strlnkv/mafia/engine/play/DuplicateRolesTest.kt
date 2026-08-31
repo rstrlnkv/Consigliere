@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.engine.play
 
 import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.WinState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,5 +171,39 @@ class DuplicateRolesTest {
         t.vote(6 to 3)
         val refusal = runCatching { t.nightRaw(t.claimRaw(by = 1, ability = 0, at = 6)) }.exceptionOrNull()
         assertTrue(refusal is IllegalArgumentException, "потраченный выстрел сработал второй раз")
+    }
+
+    /**
+     * **Два дона ищут шерифа порознь, и каждый получает свой ответ.**
+     *
+     * Проверка дона теперь отвечает «да или нет» об одной роли, и дубль этой роли —
+     * тот же случай, что дубль шерифа: шаг один, мест в нём двое, ответов два.
+     */
+    @Test
+    fun `два дона получают по своему ответу про шерифа`() {
+        val t = Table.of(
+            1 to BuiltInRoles.DON,
+            2 to BuiltInRoles.DON,
+            3 to BuiltInRoles.SHERIFF,
+            4 to BuiltInRoles.CIVILIAN,
+            5 to BuiltInRoles.CIVILIAN,
+        )
+
+        val night = t.night(
+            t.shoots(by = 1, at = 5),
+            t.checks(by = 1, at = 3),
+            t.checks(by = 2, at = 4),
+        )
+
+        assertEquals(2, night.checks.size, "два дона принесли не два ответа")
+        assertEquals(
+            RevealedInfo.Match(BuiltInRoles.SHERIFF, matched = true),
+            night.checks.first { it.checkerSeat.value == 1 }.revealed,
+        )
+        assertEquals(
+            RevealedInfo.Match(BuiltInRoles.SHERIFF, matched = false),
+            night.checks.first { it.checkerSeat.value == 2 }.revealed,
+            "мирный обязан читаться как «не шериф», а не как «мирный»",
+        )
     }
 }

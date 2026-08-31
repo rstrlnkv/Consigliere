@@ -222,7 +222,26 @@ private fun verbPlural(action: ActionKind): String = when (action) {
 fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog): String = when (revealed) {
     is RevealedInfo.OfFaction -> factionVerdict(revealed.faction)
     is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
+    // **Тот же словарь, что у шерифа, только про роль.** Дон спрашивает «шериф ли это»,
+    // и ведущий обязан прочитать ответ вслух не задумываясь: «Шериф» или «Шерифа нет».
+    // Имя роли берётся из каталога **той** партии — ведущий мог переименовать её с тех пор.
+    is RevealedInfo.Match -> roleVerdict(catalog.role(revealed.sought).name, revealed.matched)
 }
+
+/**
+ * Ответ на вопрос об одной роли: **«Шериф» или «Не шериф»**.
+ *
+ * Форма выбрана отрицанием, а не родительным падежом, и это не вкус. У мафии пара
+ * «Мафия / Мафии нет» написана руками и верна навсегда; у роли имя приходит **из каталога**,
+ * в том числе самодельное, и склонять его в коде нечем: «Шерифа нет» получается приписыванием
+ * буквы, а «Красоткаа нет» — тем же приписыванием. Отрицание работает с любым именем,
+ * которое ведущий заведёт.
+ *
+ * «Да» и «нет» были бы ещё короче и хуже: они не называют, о чём вопрос, а вопрос
+ * у разных ролей разный.
+ */
+fun roleVerdict(roleName: String, matched: Boolean): String =
+    if (matched) roleName else "Не ${roleName.replaceFirstChar(Char::lowercase)}"
 
 /** Три ответа на один вопрос — сам словарь, отдельно от того, что в него попало. */
 fun factionVerdict(faction: Faction): String = when (faction) {

@@ -55,9 +55,18 @@ object NightResolver {
                 // роль через `?.`. Проверка ведёт себя так же, а не роняет всю ночь.
                 val targetRole = state.player(action.target).roleId?.let { catalog.role(it) }
                     ?: return@mapNotNull null
-                val revealed = when (ability(action, catalog).reveals) {
+                val ability = ability(action, catalog)
+                val revealed = when (ability.reveals) {
                     Reveals.FACTION -> RevealedInfo.OfFaction(shownFaction(targetRole))
                     Reveals.EXACT_ROLE -> RevealedInfo.OfRole(targetRole.id)
+                    // Ответ «да или нет» об одной роли. Пассивы, врущие про фракцию,
+                    // сюда не вмешиваются нарочно: они подменяют **цвет**, а не роль,
+                    // и крёстный, показывающийся красным, всё равно не шериф.
+                    Reveals.ROLE_MATCH -> RevealedInfo.Match(
+                        sought = ability.seeks
+                            ?: throw IllegalStateException("Проверка на роль без `seeks`: ${action.roleId.value}"),
+                        matched = targetRole.id == ability.seeks,
+                    )
                     null -> throw IllegalStateException("Проверка без reveals: ${action.roleId.value}")
                 }
                 CheckResult(action.actorSeat, action.target, revealed)

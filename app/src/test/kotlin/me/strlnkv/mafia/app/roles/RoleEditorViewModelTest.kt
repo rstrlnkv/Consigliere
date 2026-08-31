@@ -62,7 +62,7 @@ class RoleEditorViewModelTest {
         vm.change(vm.draftNow().withAbility(0, AbilityDraft(action = ActionKind.CHECK, reveals = null)))
 
         assertEquals(
-            "Проверка обязана что-то показывать: фракцию или точную роль",
+            "Проверка обязана что-то показывать: фракцию, точную роль или одну искомую",
             vm.draftNow().problem,
         )
         assertFalse(vm.save())

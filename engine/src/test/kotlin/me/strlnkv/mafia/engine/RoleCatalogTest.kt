@@ -35,7 +35,8 @@ class RoleCatalogTest {
         val check = don.abilities.single { it.action == ActionKind.CHECK }
         assertEquals(Actor.FACTION, attack.actor)
         assertEquals(Actor.SOLO, check.actor)
-        assertEquals(Reveals.EXACT_ROLE, check.reveals)
+        assertEquals(Reveals.ROLE_MATCH, check.reveals, "дон снова узнаёт точную роль")
+        assertEquals(BuiltInRoles.SHERIFF, check.seeks, "дон ищет не шерифа")
     }
 
     @Test
@@ -213,7 +214,7 @@ class RoleCatalogTest {
             "beauty|Красотка|RED|11|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null;PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "thief|Вор|BLACK|12|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
             "mafia|Мафия|BLACK|20|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
-            "don|Дон|BLACK|21|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null;CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE",
+            "don|Дон|BLACK|21|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null;CHECK,SOLO,EVERY_NIGHT,NOT_SELF,ROLE_MATCH",
             "godfather|Крёстный|BLACK|22|SHOWS_AS_RED|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
             "silent|Тихушник|BLACK|23|IMMUNE_TO_BLOCK|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
             "lawyer|Адвокат|BLACK|24|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
