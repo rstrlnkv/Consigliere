@@ -28,6 +28,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.SectionTitle
+import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType

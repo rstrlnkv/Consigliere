@@ -171,7 +171,10 @@ class ArchitectureTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"
         const val ENGINE_PACKAGE = "me.strlnkv.mafia.engine"
+        const val COMMON = "app/src/main/kotlin/me/strlnkv/mafia/app/common"
     }
+
+
     /**
      * **Порядок мест обещан движком, и экран его не переписывает.**
      *
@@ -197,4 +200,82 @@ class ArchitectureTest {
                 "Правило живёт в `Game.start`; вторая его запись переживёт первую и соврёт",
         )
     }
+    // ── Слои пакетов ────────────────────────────────────────────────────────────
+
+    /**
+     * **Общий код не знает ни одного экрана.**
+     *
+     * `common` — то, чем пользуются все; экран — то, что пользуется. Стрелка в обратную
+     * сторону означает, что «общее» на самом деле принадлежит одному экрану, а остальные
+     * берут его взаймы.
+     *
+     * Так и было, дважды: `SeatNames` звал склонение имени из клуба, а разбор способностей —
+     * слово о фракции из ночи. Оба слова общие, и в клубе с ночью они оказались потому, что
+     * клуб и ночь попросили первыми.
+     */
+    @Test
+    fun `common knows no screen`() {
+        val guilty = AppSourceTree.files("$COMMON")
+            .flatMap { file ->
+                Regex("""^import me\.strlnkv\.mafia\.app\.(\w+)\.""", RegexOption.MULTILINE)
+                    .findAll(file.readText())
+                    .map { it.groupValues[1] }
+                    .filter { it !in setOf("common", "theme") }
+                    .map { "${file.name} → $it" }
+            }
+            .distinct()
+
+        assertEquals(
+            emptyList(),
+            guilty,
+            "общий код импортирует экран: $guilty. Значит это не общий код, а чужой",
+        )
+    }
+
+    /**
+     * **Два экрана не держатся друг за друга.**
+     *
+     * Кольцо между пакетами значит, что ни один из двух нельзя прочитать, понять или
+     * перенести без другого. Заводятся кольца не замыслом, а словами: слово живёт там, где
+     * его написали первым, и второй экран берёт его взаймы, а первый через месяц берёт
+     * взаймы у второго.
+     *
+     * Так собралось четыре кольца сразу — на числительных, на роде игрока, на доле
+     * в процентах, на мерах ленты фаз и на слове отмены. Ни одно из пяти не было решением;
+     * каждое было тем, что «уже написано вон там».
+     */
+    @Test
+    fun `no two screen packages hold on to each other`() {
+        val edges = mutableMapOf<String, MutableSet<String>>()
+        for (file in AppSourceTree.files()) {
+            val own = file.parentFile.name.takeIf { it != "app" } ?: "root"
+            Regex("""^import me\.strlnkv\.mafia\.app\.(\w+)\.""", RegexOption.MULTILINE)
+                .findAll(file.readText())
+                .map { it.groupValues[1] }
+                .filter { it != own }
+                .forEach { edges.getOrPut(own) { mutableSetOf() }.add(it) }
+        }
+
+        val rings = edges.keys.flatMap { a ->
+            edges[a].orEmpty().mapNotNull { b -> if (a in edges[b].orEmpty()) listOf(a, b).sorted() else null }
+        }.distinct().map { it.joinToString(" ↔ ") }.filterNot { it in allowedRings }
+
+        assertEquals(
+            emptyList(),
+            rings,
+            "экраны снова держатся друг за друга: $rings. Разорвать кольцо — значит " +
+                "положить общее слово в общее место, а не одолжить его у соседа",
+        )
+    }
+
+    /**
+     * Кольцо, которое разорвать нельзя переносом слова, — с причиной, а не с разрешением.
+     *
+     * Карточка партии показывает разбор ночи целиком (`buildSections`), а доска ночи
+     * называет фазу дня словарём карточки (`voteDayPhase`). Это не общее слово, а два
+     * готовых куска экрана, которые каждый показывает у себя; развязывается такое переносом
+     * самого разбора в общее, а это уже не переименование, а решение о том, чей он.
+     */
+    private val allowedRings = setOf("archive ↔ night")
+
 }

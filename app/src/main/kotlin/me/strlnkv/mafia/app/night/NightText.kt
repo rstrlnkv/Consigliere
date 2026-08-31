@@ -1,6 +1,8 @@
 package me.strlnkv.mafia.app.night
 
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.factionActorNoun
+import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.RevealedInfo
@@ -12,25 +14,6 @@ import me.strlnkv.mafia.engine.SeatNo
  * чтобы «Мафия стреляет» на шаге и «Мафия стреляет в Лену» на доске не разъехались
  * в двух независимо написанных строках.
  */
-
-/**
- * Как называется фракция, когда ходит целиком. Чёрные за столом — «Мафия», а не
- * «Чёрные»: роль-представитель между ночами не закреплена, поэтому цвет был
- * единственным честным словом, но говорят не так.
- *
- * Слово единственного числа, и глагол к нему согласуют `wakeVerb`, `actionLabel` и
- * `factionClaim` через `factionActorIsSingular` — чтобы «Мафия стреляют» не собралось
- * где-нибудь заново.
- *
- * Это **имя группы, которая ходит**, а не ответ на вопрос «кто он». Отвечает [checkVerdict],
- * и словарь у него свой: там «Мафии нет» стоит против «Мафия», а тут против «Мафия» стоит
- * «Красные» — потому что красные просыпаются группой и звать её по-другому нечем.
- */
-fun factionActorNoun(faction: Faction): String = when (faction) {
-    Faction.RED -> "Красные"
-    Faction.BLACK -> "Мафия"
-    Faction.NEUTRAL -> "Нейтралы"
-}
 
 /**
  * Согласуется ли слово фракции с глаголом единственного числа. Публично, потому что реплика
@@ -243,9 +226,3 @@ fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog): String = when (r
 fun roleVerdict(roleName: String, matched: Boolean): String =
     if (matched) roleName else "Не ${roleName.replaceFirstChar(Char::lowercase)}"
 
-/** Три ответа на один вопрос — сам словарь, отдельно от того, что в него попало. */
-fun factionVerdict(faction: Faction): String = when (faction) {
-    Faction.RED -> "Мафии нет"
-    Faction.BLACK -> "Мафия"
-    Faction.NEUTRAL -> "Нейтрал"
-}

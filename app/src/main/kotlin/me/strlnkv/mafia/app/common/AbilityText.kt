@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import me.strlnkv.mafia.app.night.factionVerdict
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor

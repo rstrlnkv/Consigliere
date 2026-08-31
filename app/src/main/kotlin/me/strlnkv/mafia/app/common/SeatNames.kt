@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import me.strlnkv.mafia.app.club.accusativeOf
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo

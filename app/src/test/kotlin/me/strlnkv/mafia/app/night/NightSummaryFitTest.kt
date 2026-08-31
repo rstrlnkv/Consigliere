@@ -3,12 +3,13 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.TypeMetrics
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.RibbonTitleStyle
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
  * **Почему «Вслух» едет вместе со списком, а не стоит над ним.**

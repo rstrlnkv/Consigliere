@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.night.actionVerbPlural
 import me.strlnkv.mafia.app.night.actionVerbSingular
-import me.strlnkv.mafia.app.night.factionVerdict
+import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.app.roles.actionLabel
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor

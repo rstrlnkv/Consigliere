@@ -1,6 +1,6 @@
 package me.strlnkv.mafia.app.archive
 
-import me.strlnkv.mafia.app.club.gendersBySeat
+import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.Section
 import me.strlnkv.mafia.app.night.buildSections

@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.club
 
+import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
 

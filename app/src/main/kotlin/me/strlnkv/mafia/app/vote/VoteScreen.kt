@@ -39,22 +39,23 @@ import me.strlnkv.mafia.app.common.LocalGameTypeScale
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.PhaseColumn
+import me.strlnkv.mafia.app.common.PhaseRibbon
 import me.strlnkv.mafia.app.common.PinnedSlot
+import me.strlnkv.mafia.app.common.RIBBON_SAMPLE
+import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
+import me.strlnkv.mafia.app.common.UndoWords
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
-import me.strlnkv.mafia.app.night.PhaseColumn
-import me.strlnkv.mafia.app.night.PhaseRibbon
-import me.strlnkv.mafia.app.night.RIBBON_SAMPLE
-import me.strlnkv.mafia.app.night.RibbonTitleStyle
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.PlayerState
@@ -480,7 +481,7 @@ private fun ColumnScope.UndoRow(
         )
         if (last != null) {
             MafiaOutlinedButton(
-                text = VoteRhythm.UNDO_VOTE,
+                text = UndoWords.VOTE,
                 onClick = { onSetVoters(last.second, ui.votersFor(last.second).toSet() - last.first) },
                 size = MafiaButtonSize.XS,
             )
@@ -618,7 +619,7 @@ private fun roundSlots(
         measurer,
         density,
         mafiaButtonTextStyle(MafiaButtonSize.XS, filled = false),
-        VoteRhythm.UNDO_VOTE,
+        UndoWords.VOTE,
     ) + MafiaButtonSize.XS.padding * 2
     val castRoom = (width - undoButton - VoteRhythm.BUTTON_GAP).coerceAtLeast(0.dp)
     return VoteRhythm.RoundSlots(
@@ -1019,7 +1020,7 @@ private fun ColumnScope.Outcome(
     // её центр — 636 px, а знак занимает 71..238. Слепое нажатие в центр приходит
     // на «Дальше», как и на всех прочих экранах партии. Ряд при этом остался одной строкой
     // и той же геометрии, что нижний ряд ночи (`BottomRow`).
-    BottomRow(onBack = onCancel, backLabel = VoteRhythm.UNDO_DAY) {
+    BottomRow(onBack = onCancel, backLabel = UndoWords.DAY) {
         MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.weight(1f))
     }
 }

@@ -93,7 +93,7 @@ class BottomRowTest {
     fun `знак возврата называет себя, и на исходе круга — своим словом`() {
         assertTrue("contentDescription = backLabel" in codeOf("common/BottomRow.kt"))
         assertTrue(
-            "backLabel = VoteRhythm.UNDO_DAY" in codeOf("vote/VoteScreen.kt"),
+            "backLabel = UndoWords.DAY" in codeOf("vote/VoteScreen.kt"),
             "на исходе круга стрелка называется «Назад», хотя отменяет день",
         )
     }

@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.roles
 
+import me.strlnkv.mafia.app.common.phaseTitle
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor

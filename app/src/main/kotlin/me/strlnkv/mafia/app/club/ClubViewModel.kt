@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.common.Evening
+import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.app.stats.CountedGame
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.stats.countedGame

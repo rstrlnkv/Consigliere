@@ -5,8 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,19 +18,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
@@ -45,27 +45,36 @@ import me.strlnkv.mafia.app.common.LocalGameTypeScale
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.PhaseColumn
+import me.strlnkv.mafia.app.common.PhaseRibbon
 import me.strlnkv.mafia.app.common.PinnedSlot
+import me.strlnkv.mafia.app.common.RIBBON_SAMPLE
+import me.strlnkv.mafia.app.common.RibbonRoleStyle
+import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
-import me.strlnkv.mafia.app.common.cadenceLabel
+import me.strlnkv.mafia.app.common.UndoWords
+import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.actingRulerShown
+import me.strlnkv.mafia.app.common.cadenceLabel
+import me.strlnkv.mafia.app.common.factionActorNoun
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.gameSlotRefusal
+import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.measuredRowsHeight
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
-import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
+import me.strlnkv.mafia.app.common.phaseColumns
 import me.strlnkv.mafia.app.common.pinnedToSlot
-import me.strlnkv.mafia.app.vote.VoteRhythm
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.motionSpec
+import me.strlnkv.mafia.app.vote.VoteRhythm
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
-import me.strlnkv.mafia.engine.Cadence
 import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.Cadence
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.NightStep
 import me.strlnkv.mafia.engine.PlayerState
@@ -431,7 +440,7 @@ private fun Header(
         if (undoVoteDay != null) {
             Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
             MafiaOutlinedButton(
-                text = VoteRhythm.UNDO_DAY,
+                text = UndoWords.DAY,
                 onClick = onUndoVote,
                 size = MafiaButtonSize.S,
                 modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),

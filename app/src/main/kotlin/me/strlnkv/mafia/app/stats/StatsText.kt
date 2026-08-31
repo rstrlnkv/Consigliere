@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import me.strlnkv.mafia.app.archive.eveningTitle
-import me.strlnkv.mafia.app.archive.plural
+import me.strlnkv.mafia.app.common.plural
 
 /**
  * Русские слова к тому, что [StatsTally] знает числами. Тот же приём, что в `ArchiveText`
@@ -43,15 +43,6 @@ private fun count(n: Int, one: String, many: String): String {
     val verb = plural(n, one, many, many)
     return if (n == 1) "одна $verb" else "$n $verb"
 }
-
-/**
- * Винрейт в процентах — или прочерк, если за эту сторону человек не играл.
- *
- * Прочерк, а не «0 %»: ноль — это результат, а здесь результата нет вовсе, и подставить
- * его на место отсутствующего значит обвинить человека в партиях, которых он не играл.
- */
-fun percentText(rate: Double?): String =
-    if (rate == null) "—" else "${(rate * 100).roundToInt()} %"
 
 /**
  * Когда игрока звали в последний раз. Календарной подписью — той же, что в архиве:

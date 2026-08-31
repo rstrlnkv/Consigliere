@@ -1,10 +1,16 @@
 package me.strlnkv.mafia.app.night
 
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.engine.Faction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.WakeItem
+import me.strlnkv.mafia.app.common.WakeStatus
+import me.strlnkv.mafia.app.common.currentPhaseIndex
+import me.strlnkv.mafia.app.common.label
+import me.strlnkv.mafia.app.common.phaseColumns
+import me.strlnkv.mafia.app.common.ribbonRows
+import me.strlnkv.mafia.engine.Faction
 
 /**
  * Лента фаз читается из `wakeOrder` и больше ниоткуда. Проверяется ровно то, что нельзя

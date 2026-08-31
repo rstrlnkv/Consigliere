@@ -1,8 +1,18 @@
 package me.strlnkv.mafia.app.night
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.app.common.WakeStatus
+import me.strlnkv.mafia.app.common.label
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
@@ -15,14 +25,6 @@ import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class NightViewModelTest {
 

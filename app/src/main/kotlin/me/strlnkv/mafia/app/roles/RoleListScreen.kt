@@ -39,7 +39,7 @@ import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
-import me.strlnkv.mafia.app.night.factionVerdict
+import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind

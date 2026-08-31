@@ -8,14 +8,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.FakeTextLayout
+import me.strlnkv.mafia.app.common.PhaseColumn
 import me.strlnkv.mafia.app.common.SeatGridMetrics
+import me.strlnkv.mafia.app.common.UndoWords
+import me.strlnkv.mafia.app.common.WakeItem
+import me.strlnkv.mafia.app.common.WakeStatus
+import me.strlnkv.mafia.app.common.columnStatus
+import me.strlnkv.mafia.app.common.currentPhaseIndex
+import me.strlnkv.mafia.app.common.phaseTitle
 import me.strlnkv.mafia.app.night.NightRhythm
-import me.strlnkv.mafia.app.night.PhaseColumn
-import me.strlnkv.mafia.app.night.WakeItem
-import me.strlnkv.mafia.app.night.WakeStatus
-import me.strlnkv.mafia.app.night.columnStatus
-import me.strlnkv.mafia.app.night.currentPhaseIndex
-import me.strlnkv.mafia.app.night.phaseTitle
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.Phase
@@ -239,18 +240,18 @@ class VoteRhythmTest {
      */
     @Test
     fun `две отмены не делят ни одного слова`() {
-        assertEquals("снять руку", VoteRhythm.UNDO_VOTE)
-        assertEquals("переиграть день", VoteRhythm.UNDO_DAY)
+        assertEquals("снять руку", UndoWords.VOTE)
+        assertEquals("переиграть день", UndoWords.DAY)
 
         fun words(s: String) = s.lowercase().split(" ", "-").filter { it.length > 2 }.toSet()
         assertEquals(
             emptySet(),
-            words(VoteRhythm.UNDO_VOTE) intersect words(VoteRhythm.UNDO_DAY),
+            words(UndoWords.VOTE) intersect words(UndoWords.DAY),
             "две отмены снова делят слово — в темноте их не различить",
         )
         assertEquals(
-            VoteRhythm.UNDO_VOTE.first().isUpperCase(),
-            VoteRhythm.UNDO_DAY.first().isUpperCase(),
+            UndoWords.VOTE.first().isUpperCase(),
+            UndoWords.DAY.first().isUpperCase(),
             "две кнопки одной семьи пишутся с разного регистра",
         )
     }

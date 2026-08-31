@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.app.common.WakeItem
+import me.strlnkv.mafia.app.common.WakeStatus
+import me.strlnkv.mafia.app.common.factionActorNoun
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.Cadence
@@ -59,28 +62,6 @@ sealed interface NightPrompt {
         val checkResult: RevealedInfo?,
     ) : NightPrompt
 }
-
-/**
- * Что стало со строкой ленты фаз. `SPENT` — не разновидность `PAST`: пройденный шаг вернётся
- * следующей ночью, а потраченный `ONCE_PER_GAME` не вернётся уже никогда, и ведущему это
- * надо видеть до конца партии, а не гадать, почему роль перестала просыпаться.
- */
-enum class WakeStatus { PAST, CURRENT, FUTURE, SPENT }
-
-/**
- * Одна строка ленты фаз — порядок пробуждения этой ночи. Как и `NightPrompt`,
- * `faction`/`roleName` взаимоисключающи по той же причине: коллективный шаг не хранит
- * роль-представителя, экрану неоткуда её напечатать.
- *
- * `wakeOrder` едет сюда, потому что колонку ленты задаёт он и только он: десятки — фаза,
- * единицы — порядок внутри неё. Экран не пересчитывает это правило и не знает второго.
- */
-data class WakeItem(
-    val faction: Faction?,
-    val roleName: String?,
-    val wakeOrder: Int,
-    val status: WakeStatus,
-)
 
 /**
  * Мастер ночи: ведёт `NightDraft` по шагам `NightPlanner`, шаг за шагом, носитель за

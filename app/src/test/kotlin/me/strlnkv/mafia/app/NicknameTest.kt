@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.archive.voteDayPhase
-import me.strlnkv.mafia.app.club.accusativeOf
+import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText

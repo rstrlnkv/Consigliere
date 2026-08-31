@@ -1,4 +1,4 @@
-package me.strlnkv.mafia.app.club
+package me.strlnkv.mafia.app.common
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

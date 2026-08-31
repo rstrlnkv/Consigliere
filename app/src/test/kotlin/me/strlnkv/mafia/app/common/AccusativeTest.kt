@@ -1,8 +1,9 @@
-package me.strlnkv.mafia.app.club
+package me.strlnkv.mafia.app.common
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import me.strlnkv.mafia.app.common.accusativeOf
 
 class AccusativeTest {
 

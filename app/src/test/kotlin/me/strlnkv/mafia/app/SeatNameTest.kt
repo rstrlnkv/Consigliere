@@ -1,6 +1,6 @@
 package me.strlnkv.mafia.app
 
-import me.strlnkv.mafia.app.club.accusativeOf
+import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText

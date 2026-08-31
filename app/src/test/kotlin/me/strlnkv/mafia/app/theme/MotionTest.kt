@@ -8,6 +8,7 @@ import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.PhaseRibbon
 import me.strlnkv.mafia.app.common.SeatNameRule
 
 /**
@@ -209,7 +210,7 @@ class MotionTest {
         "night/NightScreen.kt",
         "night/NightBoard.kt",
         "night/NightSummaryScreen.kt",
-        "night/PhaseRibbon.kt",
+        "common/PhaseRibbon.kt",
         "vote/VoteScreen.kt",
         "common/SeatGrid.kt",
         "common/ScrollingName.kt",

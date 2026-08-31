@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.GridLadder
+import me.strlnkv.mafia.app.common.RibbonMetrics
 import me.strlnkv.mafia.app.common.SeatGridForm
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 
@@ -49,14 +50,10 @@ object NightRhythm {
     val TOP_PAD = 10.dp
 
     /** Строка заголовка колонки — нарисованная. Настоящую высоту снимает замер (см. [SlotRows]). */
-    val RIBBON_HEAD_ROW = 14.dp
-
-    /** Волосяная линия под заголовком: 7 до неё, 8 после. Числа ритма, а не текста. */
-    private val RIBBON_HEAD_RULE = 7.dp
-    private val RIBBON_HEAD_GAP = 8.dp
+    val RIBBON_HEAD_ROW = RibbonMetrics.HEAD_ROW
 
     /** Заголовок колонки с линейкой под ним: 14 текста, 7 до линии, 8 после. */
-    val RIBBON_HEAD = RIBBON_HEAD_ROW + RIBBON_HEAD_RULE + RIBBON_HEAD_GAP
+    val RIBBON_HEAD = RibbonMetrics.HEAD
 
     /** Строка роли в колонке — нарисованная. Пол, а не ответ: настоящую даёт замер. */
     val RIBBON_ROW = 18.dp
@@ -253,7 +250,7 @@ object NightRhythm {
         val questionSlot: Dp get() = maxOf(questionSlot(scale), question)
 
         /** Заголовок колонки с линейкой под ним — по замеру строки заголовка. */
-        val ribbonHead: Dp get() = maxOf(RIBBON_HEAD_ROW, ribbonHeadRow) + RIBBON_HEAD_RULE + RIBBON_HEAD_GAP
+        val ribbonHead: Dp get() = RibbonMetrics.head(ribbonHeadRow)
 
         /**
          * **Полоса ролей ровно в две измеренные строки.** Пол — по строке, а не по полосе:

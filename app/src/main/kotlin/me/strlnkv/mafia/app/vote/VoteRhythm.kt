@@ -3,17 +3,19 @@ package me.strlnkv.mafia.app.vote
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.archive.plural
 import me.strlnkv.mafia.app.common.GameTypeScale
-import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.GridLadder
+import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.common.PhaseColumn
+import me.strlnkv.mafia.app.common.PhaseRibbon
+import me.strlnkv.mafia.app.common.RibbonMetrics
+import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.SeatGridForm
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatTileContent
+import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.pinnedHeaderSlot
-import me.strlnkv.mafia.app.night.NightRhythm
-import me.strlnkv.mafia.app.night.PhaseColumn
-import me.strlnkv.mafia.app.night.WakeStatus
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -109,14 +111,14 @@ object VoteRhythm {
     /**
      * Высота ленты кругов: заголовок колонки с линейкой под ним и ничего больше.
      *
-     * Считается **тем же кодом, которым её считает ночь** ([NightRhythm.SlotRows.ribbonHead]),
+     * Считается **тем же кодом, которым её считает ночь** ([RibbonMetrics.head]),
      * а не сложением тех же чисел заново. Лента у дня и ночи одна, и разойтись двум её
      * замерам нельзя: разница была бы видна не как ошибка, а как «днём лента почему-то ниже».
      *
      * @param headRow замер строки заголовка: `RibbonTitleStyle` на 11 sp при масштабе 1.5
      *   занимает не 14 dp, а около 21, и полосу задаёт замер, а не рисунок.
      */
-    fun ribbonSlot(headRow: Dp): Dp = NightRhythm.SlotRows(ribbonHeadRow = headRow).ribbonHead
+    fun ribbonSlot(headRow: Dp): Dp = RibbonMetrics.head(headRow)
 
     // ── Заголовок круга (11) ─────────────────────────────────────────────────────
 
@@ -255,25 +257,6 @@ object VoteRhythm {
         "${voters.size} ${plural(voters.size, "рука", "руки", "рук")}"
 
     /**
-     * Подпись кнопки снятия. **Разными словами, а не разным окончанием.**
-     *
-     * Раньше здесь стояло «Отменить голос», а на экране исхода — «отменить голосование»:
-     * два разных действия, различимых одним суффиксом и регистром первой буквы. Боковым
-     * зрением в тёмной комнате это одна и та же надпись, а действия у них противоположные
-     * по цене — снять одну руку против переиграть весь день.
-     *
-     * Теперь «снять руку» и «переиграть день» (`UNDO_DAY`): общих слов ноль. Словарь взят
-     * с листа выбора — там ведущий и «отмечает все поднятые руки».
-     */
-const val UNDO_VOTE = "снять руку"
-
-    /**
-     * Подпись отмены всего дня. Стоит здесь, рядом с [UNDO_VOTE], намеренно: их читают
-     * рядом, и разойтись они должны на глаз, а не по коду.
-     */
-    const val UNDO_DAY = "переиграть день"
-
-    /**
      * Рост ряда со снятием: **не ниже цели касания, но и не ниже собственной подписи**.
      *
      * Кнопка ступени XS рисуется на 32 и занимает 48 (цель касания), а подпись «Отдано 10
@@ -405,7 +388,7 @@ const val UNDO_VOTE = "снять руку"
      * от системной полосы: верхний край — единственное место экрана, где контент
      * соседствует с чужими пикселями.
      */
-    val GAP_ABOVE_RIBBON = NightRhythm.TOP_GAP
+    val GAP_ABOVE_RIBBON = RibbonMetrics.TOP_GAP
 
     val GAP_ABOVE_TITLE = 16.dp
     val GAP_ABOVE_SCORE = 8.dp

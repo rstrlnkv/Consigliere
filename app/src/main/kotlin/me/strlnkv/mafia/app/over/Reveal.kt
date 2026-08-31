@@ -12,8 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.club.GenderedPhrase
-import me.strlnkv.mafia.app.club.roleNameFor
+import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.roleNameFor
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.factionColor

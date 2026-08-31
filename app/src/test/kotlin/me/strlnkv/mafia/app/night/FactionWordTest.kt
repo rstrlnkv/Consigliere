@@ -1,7 +1,11 @@
 package me.strlnkv.mafia.app.night
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppStrings
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -14,9 +18,6 @@ import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * **У одного факта одно имя, и это имя — не цвет** (§8).
@@ -180,6 +181,11 @@ class FactionWordTest {
             written.size,
             "ответ проверки написан не в одном месте, а в ${written.size}: $written",
         )
-        assertEquals("NightText.kt", written.single().file, "словарь живёт в NightText.kt")
+        assertEquals(
+            "FactionText.kt",
+            written.single().file,
+            "словарь живёт в общем словаре фракций, а не в словах ночи: спрашивают его ночь, " +
+                "список ролей и разбор способностей, и двое из троих — не ночь",
+        )
     }
 }

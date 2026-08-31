@@ -42,7 +42,7 @@ import me.strlnkv.mafia.app.archive.GameCard
 import me.strlnkv.mafia.app.archive.GameCardScreen
 import me.strlnkv.mafia.app.club.ClubScreen
 import me.strlnkv.mafia.app.club.ClubViewModel
-import me.strlnkv.mafia.app.club.gendersBySeat
+import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.GameScreenScale
 import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.ScaledGameScreen

@@ -121,8 +121,11 @@ class FactionLabelTest {
 
         assertEquals(
             mapOf(
-                "FactionText.kt" to Faction.entries.size,
-                "NightText.kt" to Faction.entries.size * 2,
+                // Три словаря: [factionLabel], [factionVerdict] и [factionActorNoun].
+                // Двое пришли из слов ночи — там их написали первыми, оттуда их звали
+                // список ролей, разбор способностей и лента фаз, то есть общий код
+                // импортировал экран.
+                "FactionText.kt" to Faction.entries.size * 3,
                 "GameOverScreen.kt" to Faction.entries.size,
                 "ArchiveText.kt" to Faction.entries.size,
             ),

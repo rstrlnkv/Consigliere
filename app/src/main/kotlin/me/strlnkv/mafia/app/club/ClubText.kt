@@ -1,8 +1,9 @@
 package me.strlnkv.mafia.app.club
 
-import me.strlnkv.mafia.app.archive.plural
+import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.stats.PlayerStats
-import me.strlnkv.mafia.app.stats.percentText
+import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.data.Gender
 
 /**

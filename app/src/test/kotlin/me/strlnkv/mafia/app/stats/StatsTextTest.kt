@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import me.strlnkv.mafia.app.common.percentText
 
 /**
  * Слова, которые статистика говорит поверх своих чисел. Числа проверяет [StatsTallyTest],

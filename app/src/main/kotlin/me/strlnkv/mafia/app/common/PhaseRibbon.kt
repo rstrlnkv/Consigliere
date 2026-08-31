@@ -1,10 +1,9 @@
-package me.strlnkv.mafia.app.night
+package me.strlnkv.mafia.app.common
 
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +33,33 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.Faction
+
+/**
+ * Что стало со строкой ленты фаз. `SPENT` — не разновидность `PAST`: пройденный шаг вернётся
+ * следующей ночью, а потраченный `ONCE_PER_GAME` не вернётся уже никогда, и ведущему это
+ * надо видеть до конца партии, а не гадать, почему роль перестала просыпаться.
+ *
+ * Живёт рядом с самой лентой, а не в мастере ночи: лентой живёт и день — его круги
+ * горят и тухнут тем же словарём. Пока словарь лежал у ночи, день импортировал ночь
+ * ради трёх состояний, а ночь импортировала у дня слово отмены.
+ */
+enum class WakeStatus { PAST, CURRENT, FUTURE, SPENT }
+
+/**
+ * Одна строка ленты фаз — порядок пробуждения этой ночи. Как и `NightPrompt`,
+ * `faction`/`roleName` взаимоисключающи по той же причине: коллективный шаг не хранит
+ * роль-представителя, экрану неоткуда её напечатать.
+ *
+ * `wakeOrder` едет сюда, потому что колонку ленты задаёт он и только он: десятки — фаза,
+ * единицы — порядок внутри неё. Экран не пересчитывает это правило и не знает второго.
+ */
+data class WakeItem(
+    val faction: Faction?,
+    val roleName: String?,
+    val wakeOrder: Int,
+    val status: WakeStatus,
+)
 
 /**
  * Колонка ленты фаз: заголовок десятка и роли этого десятка сверху вниз.
@@ -205,7 +232,7 @@ fun PhaseRibbon(
      * сама (24 dp), чтобы в неё можно было уехать пальцем до края; день ставит ленту
      * внутрь уже отступленной колонки экрана, и вторые 24 dp были бы отступом от отступа.
      */
-    sidePad: Dp = NightRhythm.SIDE_PAD,
+    sidePad: Dp = RIBBON_SIDE_PAD,
 ) {
     val colors = LocalMafiaColors.current
     val current = currentPhaseIndex(columns)
@@ -312,3 +339,45 @@ private fun RoleLine(item: WakeItem) {
         maxLines = 1,
     )
 }
+
+/**
+ * Поле ленты по умолчанию — то же, которым ночь стоит во всю ширину экрана.
+ *
+ * Число живёт здесь, а не в ритме ночи, откуда пришло: лента общая, и её умолчание —
+ * её собственная мера. `NightRhythm.SIDE_PAD` этому числу равен и остаётся мерой ночи,
+ * которой она отступает **всё остальное**.
+ */
+private val RIBBON_SIDE_PAD = 24.dp
+
+/**
+ * Меры самой ленты — те, что не зависят от того, чью ленту рисуют.
+ *
+ * Жили в ритме ночи, и ритм голосования брал их оттуда: `VoteRhythm.ribbonSlot` считал
+ * полосу **тем же кодом**, что и ночь, — иначе два замера разошлись бы на первой же правке
+ * ритма ленты. Правило верное, место чужое: пока меры лежали у ночи, день импортировал ночь,
+ * а ночь импортировала у дня слово отмены, и два экрана держались кольцом ради двух чисел.
+ */
+object RibbonMetrics {
+
+    /** Воздух над лентой — граница с системой, а не отступ ритма. */
+    val TOP_GAP = 12.dp
+
+    /** Строка заголовка колонки — нарисованная. Настоящую высоту снимает замер. */
+    val HEAD_ROW = 14.dp
+
+    /** Волосяная линия под заголовком: 7 до неё, 8 после. Числа ритма, а не текста. */
+    private val HEAD_RULE = 7.dp
+    private val HEAD_GAP = 8.dp
+
+    /** Заголовок колонки с линейкой под ним: 14 текста, 7 до линии, 8 после. */
+    val HEAD = HEAD_ROW + HEAD_RULE + HEAD_GAP
+
+    /**
+     * Заголовок с линейкой **по замеру строки**: ритм задаёт пол, замер — рост.
+     *
+     * Одна формула на ночь и на день. Совпадать двум замерам мало — они обязаны быть
+     * одним замером.
+     */
+    fun head(headRow: Dp): Dp = maxOf(HEAD_ROW, headRow) + HEAD_RULE + HEAD_GAP
+}
+

@@ -1,8 +1,9 @@
 package me.strlnkv.mafia.app.night
 
-import me.strlnkv.mafia.app.club.GenderedPhrase
-import me.strlnkv.mafia.app.club.roleNameFor
+import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.factionActorNoun
+import me.strlnkv.mafia.app.common.roleNameFor
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor

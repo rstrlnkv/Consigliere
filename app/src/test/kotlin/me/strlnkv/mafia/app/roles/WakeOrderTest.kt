@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
-import me.strlnkv.mafia.app.night.phaseTitle
+import me.strlnkv.mafia.app.common.phaseTitle
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction

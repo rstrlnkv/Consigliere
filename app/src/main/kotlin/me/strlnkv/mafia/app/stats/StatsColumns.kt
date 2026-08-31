@@ -9,6 +9,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.common.percentText
 
 /**
  * Колонки таблицы статистики.
