@@ -18,9 +18,44 @@ class Game(private val catalog: RoleCatalog) {
         state = GameReducer.reduce(state, event, catalog)
     }
 
-    /** Собрать стол: состав, места, роли — снимок, которым партия будет читаться и годы спустя. */
+    /**
+     * Собрать стол: состав, места, роли — снимок, которым партия будет читаться и годы спустя.
+     *
+     * **Стол проверяется здесь, а не на первой ночи.** До этой проверки `start` сторожил
+     * одно — «стол уже собран», — а `RosterValidator` звал **только экран настройки**,
+     * то есть правило держала вёрстка. Роль с `CHECK` без `reveals` проходила молча и роняла
+     * движок посреди первой ночи (`NightResolver`: «Проверка без reveals»); состав, не
+     * сходящийся с числом мест, доживал до раздачи; два места под одним номером — до первого
+     * обращения к месту.
+     *
+     * Живой путь спасало то, что и состав, и роли берутся из одного каталога — то есть
+     * согласованность двух экранов, а не тип. Механизм был построен, проводки не было.
+     *
+     * **Каталог берётся из `roles`, а не из каталога ведущего.** Партия проверяется теми
+     * ролями, с которыми её записали: правка роли в редакторе не должна задним числом
+     * делать собранный стол незаконным.
+     */
     fun start(config: TableConfig, seats: List<Seat>, roles: List<Role>) {
         check(events.isEmpty()) { "Стол уже собран" }
+
+        val numbers = seats.map { it.no }
+        require(numbers.size == numbers.toSet().size) {
+            val twice = numbers.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            "Номера мест повторяются: ${twice.map { it.value }.sorted()}"
+        }
+
+        // **Фасад отказывает в невозможном, а не в неразумном** — и `RosterError` смешивает
+        // то и другое. `UnknownRole`, `UnusableRole` и `CountMismatch` делают партию
+        // несчитаемой: первая роняет каталог, вторая — резолвер посреди ночи, третья
+        // не даёт раздать роли. `NoBlack` и `NoRed` — совет ведущему: стол без чёрных
+        // движок считает честно и доводит до `NO_ONE_ALIVE`, и такая партия проверкой
+        // описана (`GameEndingTest`). Запретить её здесь значило бы отнять у движка
+        // законный исход ради правила, место которому — экран настройки.
+        val fatal = setOf(RosterError.UnknownRole, RosterError.UnusableRole, RosterError.CountMismatch)
+        val errors = RosterValidator.validate(config.roster, seats.size, RoleCatalog.of(roles))
+            .errors.filter { it in fatal }
+        require(errors.isEmpty()) { "Этим столом играть нельзя: ${errors.joinToString()}" }
+
         apply(GameEvent.TableSet(config, seats, roles))
     }
 
@@ -51,9 +86,19 @@ class Game(private val catalog: RoleCatalog) {
         apply(GameEvent.RolesAssigned(bySeat))
     }
 
-    /** Игрок выбывает вне ночи и голосования: решение ведущего или уход со стола. */
+    /**
+     * Игрок выбывает вне ночи и голосования: решение ведущего или уход со стола.
+     *
+     * **Место обязано быть за этим столом и живым.** Свёртка на несуществующем месте
+     * не делает ничего, на мёртвом — тоже, и это её законная терпимость: она обязана
+     * переиграть любую записанную историю. Но событие при этом записывалось, и в архиве
+     * оставалось удаление, которого не было, — карточка партии его показывала.
+     */
     fun removePlayer(seat: SeatNo, reason: RemovalReason) {
         requirePlayable()
+        val player = state.players.firstOrNull { it.seat == seat }
+        requireNotNull(player) { "За этим столом нет места ${seat.value}" }
+        require(player.alive) { "Место ${seat.value} уже выбыло" }
         apply(GameEvent.PlayerRemoved(seat, reason))
     }
 
@@ -168,6 +213,16 @@ class Game(private val catalog: RoleCatalog) {
         }
 
         val step = VoteResolver.next(state, rounds)
+
+        // **Ответ пишется только на заданный вопрос.** Ветки разбирались по порядку, и когда
+        // голосование решалось само, а `raiseAllAnswer` приходил непустым, в архив всё равно
+        // уезжал ответ — прямо против того, что обещает поле события: «null, если до вопроса
+        // не дошло». Архив утверждал, что город отвечал на «поднимать всех», хотя его никто
+        // не спрашивал.
+        require(raiseAllAnswer == null || step is VoteStep.RaiseAll) {
+            "Города не спрашивали, поднимать ли всех: голосование решилось само ($step)"
+        }
+
         val eliminated = when {
             raiseAllAnswer != null && step is VoteStep.RaiseAll ->
                 VoteResolver.afterRaiseAll(state, step.candidates, raiseAllAnswer)

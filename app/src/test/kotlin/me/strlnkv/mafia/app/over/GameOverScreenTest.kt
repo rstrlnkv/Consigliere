@@ -7,6 +7,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.data.Gender
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
@@ -226,6 +227,12 @@ class GameOverScreenTest {
     /**
      * `GameReducer` держит первую причину смерти настоящей — раскрытие обязано держать ту же.
      * Рука ведущего на уже изгнанном месте не переписывает «изгнан» на «снят ведущим».
+     *
+     * **Событие кладётся свёрткой, а не фасадом, и это не обход, а разные двери.** Фасад
+     * такой вызов теперь отказывает («Место 5 уже выбыло»): удаление мёртвого — невозможный
+     * ход, и в архив он попадать не должен. А свёртка обязана переиграть **любую записанную
+     * историю**, включая ту, что записана прошлой сборкой, — и вот её терпимость здесь
+     * и проверяется. Позвать сюда фасад значило бы проверять не тот слой.
      */
     @Test
     fun `a later removal does not rewrite an already recorded fate`() {
@@ -243,7 +250,7 @@ class GameOverScreenTest {
         )
         game.commitNight(actions = emptyList())
         game.commitVote(listOf(VoteRound(candidates = listOf(SeatNo(5)), votes = mapOf(SeatNo(5) to 3))))
-        game.removePlayer(SeatNo(5), RemovalReason.HOST_DECISION)
+        game.apply(GameEvent.PlayerRemoved(SeatNo(5), RemovalReason.HOST_DECISION))
 
         assertEquals("голосование, день 1", fateOf(game, 5))
     }

@@ -7,6 +7,7 @@ import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.NightPlanner
+import me.strlnkv.mafia.engine.RemovalReason
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
@@ -124,6 +125,10 @@ class Table private constructor(
         lastVote = step
         return step
     }
+
+    /** Игрок ушёл из-за стола или снят ведущим. */
+    fun remove(seat: Int, reason: RemovalReason = RemovalReason.LEFT_TABLE) =
+        game.removePlayer(SeatNo(seat), reason)
 
     /** День без голосования — город разошёлся или его не спрашивали. */
     fun endDay() = game.endDay()
