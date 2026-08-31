@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.deal
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.pinnedHeaderSlot
 
 /**
@@ -45,7 +46,16 @@ object IntroRhythm {
 
     /** Зазор под сеткой, нижний ряд и отступ под ним — то, что стоит между сеткой и краем. */
     val GAP_UNDER_GRID = 16.dp
-    val CONTROLS = 56.dp
+    /**
+     * Управление шагом — M, а не L: L (96) съедали высоту, которая нужнее сетке (§10).
+     *
+     * **Спрашивается у самой ступени, а не пишется числом.** Резерв под ряд управления —
+     * это и есть рост кнопки, которая в нём стоит; литерал 56 стоял здесь и в ритме второго
+     * экрана, то есть высота ступени M была записана в приложении четырежды. Правка лесенки
+     * не дошла бы ни до одного из двух резервов, и оба соврали бы молча — а врут резервы
+     * не вёрсткой, а сеткой, съехавшей между шагами.
+     */
+    val CONTROLS = MafiaButtonSize.M.height
     val BOTTOM_PAD = 8.dp
 
     /**

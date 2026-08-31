@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.GridLadder
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.RibbonMetrics
 import me.strlnkv.mafia.app.common.SeatGridForm
 import me.strlnkv.mafia.app.common.SeatGridMetrics
@@ -167,8 +168,16 @@ object NightRhythm {
         return available - undo - (controls - CONTROLS).coerceAtLeast(0.dp)
     }
 
-    /** Управление шагом — M (56), а не L (96): 96 съедали высоту, которая нужнее сетке (§10). */
-    val CONTROLS = 56.dp
+    /**
+     * Управление шагом — M, а не L: L (96) съедали высоту, которая нужнее сетке (§10).
+     *
+     * **Спрашивается у самой ступени, а не пишется числом.** Резерв под ряд управления —
+     * это и есть рост кнопки, которая в нём стоит; литерал 56 стоял здесь и в ритме второго
+     * экрана, то есть высота ступени M была записана в приложении четырежды. Правка лесенки
+     * не дошла бы ни до одного из двух резервов, и оба соврали бы молча — а врут резервы
+     * не вёрсткой, а сеткой, съехавшей между шагами.
+     */
+    val CONTROLS = MafiaButtonSize.M.height
 
     /**
      * **Нижнее поле — 24, как у всех остальных пятнадцати экранов.**
