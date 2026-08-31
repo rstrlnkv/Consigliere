@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.EnteringRow
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -132,7 +133,7 @@ fun ArchiveScreen(
                     SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size))
                 }
 
-                itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry ->
+                itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry -> EnteringRow(index) {
                     ArchiveGameRow(
                         entry = entry,
                         zone = state.zone,
@@ -144,7 +145,7 @@ fun ArchiveScreen(
                     if (index < evening.games.lastIndex) {
                         HorizontalDivider(color = LocalMafiaColors.current.hairline)
                     }
-                }
+                } }
             }
         }
     }

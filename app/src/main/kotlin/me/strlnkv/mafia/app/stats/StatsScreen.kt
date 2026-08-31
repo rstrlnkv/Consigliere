@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.EnteringRow
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.RisingSheet
@@ -142,12 +143,12 @@ fun StatsScreen(
 
                     item(key = "шапка таблицы") { TableHeader(columns, tableWidth, sideways) }
 
-                    itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player ->
+                    itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player -> EnteringRow(index) {
                         PlayerRow(player, columns, tableWidth, sideways, onOpen = { opened = player })
                         if (index < state.table.lastIndex) {
                             HorizontalDivider(color = LocalMafiaColors.current.hairline)
                         }
-                    }
+                    } }
                 }
             }
         }

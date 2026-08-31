@@ -160,6 +160,19 @@ class NightBoardTest {
         assertTrue("SpineItem(" !in aside, "блок под конвейером снова встал на нитку")
     }
 
+    /**
+     * **Журнал отвечает на «всё ли я ввёл».** Кнопка ушла на мастер (§14), а вместе с ней
+     * пропала и строка под ней — `waitingFor` приходил в доску и не печатался нигде.
+     * Найдено на телефоне: параметр был, ответа не было.
+     */
+    @Test
+    fun `журнал говорит, сколько шагов осталось`() {
+        val text = board.readText()
+
+        assertTrue("waitingFor ?: " in text, "журнал снова молчит о незаполненных шагах")
+        assertTrue("все шаги пройдены" in text, "журнал перестал говорить, что ночь полна")
+    }
+
     private val board = source("night/NightBoard.kt")
     private val appFile = source("MafiaApp.kt")
 

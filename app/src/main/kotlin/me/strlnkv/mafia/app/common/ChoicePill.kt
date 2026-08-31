@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -76,6 +77,20 @@ fun ChoicePill(
         animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
         label = "pill-morph",
     )
+    val edge by animateColorAsState(
+        targetValue = if (selected && enabled) colors.border else colors.hairline,
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "pill-edge",
+    )
+    val ink by animateColorAsState(
+        targetValue = when {
+            !enabled -> colors.textInert
+            selected -> colors.text
+            else -> colors.textDim
+        },
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "pill-ink",
+    )
 
     Box(
         modifier = modifier
@@ -89,11 +104,7 @@ fun ChoicePill(
             .heightIn(min = TOUCH)
             .wrapContentHeight(Alignment.CenterVertically)
             .heightIn(min = HEIGHT)
-            .border(
-                1.dp,
-                if (selected && enabled) colors.border else colors.hairline,
-                RoundedCornerShape(radius),
-            )
+            .border(1.dp, edge, RoundedCornerShape(radius))
             .clip(RoundedCornerShape(radius))
             .padding(horizontal = PAD),
         contentAlignment = Alignment.Center,
@@ -103,15 +114,7 @@ fun ChoicePill(
                 it()
                 Spacer(Modifier.width(GLYPH_GAP))
             }
-            Text(
-                text = text,
-                style = MafiaType.label,
-                color = when {
-                    !enabled -> colors.textInert
-                    selected -> colors.text
-                    else -> colors.textDim
-                },
-            )
+            Text(text = text, style = MafiaType.label, color = ink)
         }
     }
 }

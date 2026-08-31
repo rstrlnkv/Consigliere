@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.ChoicePill
+import me.strlnkv.mafia.app.common.EnteringRow
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -203,7 +204,7 @@ fun ClubScreen(
                             }
                         }
 
-                        itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
+                        itemsIndexed(shown, key = { _, it -> it.id }) { index, player -> EnteringRow(index) {
                             ClubPlayerRow(
                                 player = player,
                                 record = state.records[player.id],
@@ -215,7 +216,7 @@ fun ClubScreen(
                             if (index < shown.lastIndex) {
                                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
                             }
-                        }
+                        } }
                     }
                 }
             }

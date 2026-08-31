@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.EnteringRow
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -143,7 +144,7 @@ fun RoleListScreen(
             if (roleListCustomEmpty(state)) {
                 item { EmptyCustomNote() }
             } else {
-                itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role ->
+                itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role -> EnteringRow(index) {
                     RoleRow(
                         role = role,
                         idle = role.id in state.idle,
@@ -157,7 +158,7 @@ fun RoleListScreen(
                     if (index < state.custom.lastIndex) {
                         HorizontalDivider(color = LocalMafiaColors.current.hairline)
                     }
-                }
+                } }
             }
 
             // **Скрытые роли уходят из «Встроенных» и появляются своим разделом — только
@@ -174,7 +175,7 @@ fun RoleListScreen(
             val tucked = state.builtIn.filter { it.id in hidden }
 
             item { SectionTitle("Встроенные") }
-            itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role ->
+            itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role -> EnteringRow(index) {
                 val changed = role.id in state.overridden
                 RoleRow(
                     role = role,
@@ -192,12 +193,12 @@ fun RoleListScreen(
                 if (index < shown.lastIndex) {
                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
-            }
+            } }
 
             if (editing && tucked.isNotEmpty()) {
                 item { SectionTitle("Скрытые · ${tucked.size}") }
                 item { HiddenNote() }
-                itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role ->
+                itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role -> EnteringRow(index) {
                     RoleRow(
                         role = role,
                         // Скрытая роль набрана инертным — тем же, чем набрана роль,
@@ -214,7 +215,7 @@ fun RoleListScreen(
                     if (index < tucked.lastIndex) {
                         HorizontalDivider(color = LocalMafiaColors.current.hairline)
                     }
-                }
+                } }
             }
 
             // Место под кнопкой: без него последняя строка списка уезжает под неё,
