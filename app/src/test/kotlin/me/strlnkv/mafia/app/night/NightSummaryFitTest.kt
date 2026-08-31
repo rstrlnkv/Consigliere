@@ -7,7 +7,9 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
+import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -133,6 +135,44 @@ class NightSummaryFitTest {
         assertTrue(
             abs(actual.value - expected) < 0.5f,
             "$what: ожидалось $expected dp, вышло ${actual.value} dp",
+        )
+    }
+
+    /**
+     * **Почему подпись отката стала стрелкой.**
+     *
+     * Проверка считает то, на что жаловался владелец: «отменить сведение» не помещалось.
+     * Половина ряда на 320 dp — это (272 − 12) / 2 = 130 dp, минус поля ступени. Подпись
+     * не встаёт туда уже при масштабе 1.0, а `maxLines = 1` резала её молча.
+     *
+     * Если проверка однажды упадёт — значит подпись стала помещаться, и стрелку можно
+     * пересматривать. Пока падает не она, а подпись.
+     */
+    @Test
+    fun `«отменить сведение» не помещалось в половину ряда`() {
+        val подпись = TypeMetrics.width("отменить сведение", mafiaButtonTextStyle(MafiaButtonSize.S, filled = false), 1f)
+        val половина = (272.dp - 12.dp) / 2 - 16.dp * 2
+
+        assertTrue(
+            подпись > половина,
+            "подпись $подпись встала в $половина — довод за стрелку пропал, кнопку можно вернуть",
+        )
+    }
+
+    /**
+     * Стрелка обязана быть названа словами: TalkBack прочитает «←» как «стрелка влево»
+     * или промолчит вовсе, и ведущий, идущий по экрану на слух, откатит ночь вслепую.
+     */
+    @Test
+    fun `стрелка отката названа словами`() {
+        val экран = me.strlnkv.mafia.app.AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/night/NightSummaryScreen.kt")
+            .readText()
+
+        assertTrue("\"←\"" in экран, "стрелка отката пропала с разбора")
+        assertTrue(
+            "contentDescription = \"Отменить сведение ночи\"" in экран,
+            "стрелка отката осталась без имени для TalkBack",
         )
     }
 

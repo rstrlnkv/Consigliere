@@ -23,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -143,16 +145,30 @@ fun NightSummaryScreen(
                 }
             }
 
-            // Ступени §4 называют эти две кнопки поимённо: S — «отменить сведение ночи»,
-            // M — «Дальше». Залитая от перехода на лесенку **не изменилась в размере**:
-            // M это те же 56 dp, которые тут стояли своим числом. Значит и световой бюджет
-            // §2 под неё пересчитывать не нужно — владелец решил кнопку оставить.
+            // **Вместо подписи — стрелка.** «Отменить сведение» не помещалось: половина
+            // ширины на 320 dp — это 130 dp, а подпись просит 137 на 13 sp и 178 на 17 —
+            // то есть не помещалась она уже при масштабе 1.0 и резалась как «отменить
+            // свед». Молчаливая обрезка на кнопке отката §7 запрещает прямо.
+            //
+            // Сокращать было нечего: «Отменить» без «сведения» на разборе ночи двусмысленно
+            // (отменить чью заявку?), а объяснять кнопку двумя строками — значит на экране,
+            // который читают вслух за столом, завести абзац под кнопкой.
+            //
+            // Стрелка эту двусмысленность снимает тем же способом, каким её снимают все
+            // семь справочных экранов: возврат — это возврат туда, откуда пришли. Пришли
+            // с мастера ночи, и ночь там ещё правится, пока не начат день.
+            //
+            // Обе кнопки ступенью M и в один ряд (§18). Ширина стрелки — та же
+            // `NightControls.BACK_WIDTH`, что у возврата на мастере: два возврата подряд,
+            // разной ширины, палец читал бы как две разные кнопки.
             Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 MafiaOutlinedButton(
-                    text = "отменить сведение",
+                    text = "←",
                     onClick = onCancel,
-                    size = MafiaButtonSize.S,
-                    modifier = Modifier.weight(1f),
+                    size = MafiaButtonSize.M,
+                    modifier = Modifier
+                        .width(NightControls.BACK_WIDTH)
+                        .semantics { contentDescription = "Отменить сведение ночи" },
                 )
                 Spacer(Modifier.width(12.dp))
                 MafiaButton(
