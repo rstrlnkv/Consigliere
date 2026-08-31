@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.AppIdentity
 import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
 import me.strlnkv.mafia.app.theme.motionSpec
@@ -136,7 +137,7 @@ fun MainScreen(
 private fun MainHeader(onSettings: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().heightIn(min = MainMenu.HEADER)) {
         Text(
-            text = "Мафия",
+            text = AppIdentity.NAME,
             style = MainMenu.TITLE,
             color = LocalMafiaColors.current.text,
             modifier = Modifier.align(Alignment.Center),

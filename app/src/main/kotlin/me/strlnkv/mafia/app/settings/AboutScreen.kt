@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.AppIdentity
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.R
@@ -158,7 +159,7 @@ private fun AppIcon(modifier: Modifier = Modifier) {
  */
 @Composable
 private fun NameRow(modifier: Modifier = Modifier) {
-    val name = "Мафия"
+    val name = AppIdentity.NAME
     val nameStyle = MafiaType.result
 
     if (!BuildConfig.DEBUG) {
