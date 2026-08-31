@@ -204,7 +204,8 @@ fun FateRow(
             style = MafiaType.label,
             color = fate.faction?.let { factionColor(it) } ?: colors.textInert,
             maxLines = 1,
-            modifier = Modifier.width(columns.role).padding(start = SeatColumn.GAP),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = SeatColumn.GAP).width(columns.role),
         )
         Text(
             text = fate.fate,
@@ -212,7 +213,8 @@ fun FateRow(
             color = if (fate.alive) colors.textDim else colors.textInert,
             textAlign = TextAlign.End,
             maxLines = 1,
-            modifier = Modifier.width(columns.fate).padding(start = SeatColumn.GAP),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = SeatColumn.GAP).width(columns.fate),
         )
     }
 }
@@ -245,19 +247,29 @@ fun FateHeader(numberColumn: Dp, columns: FateColumns, modifier: Modifier = Modi
             text = "роль",
             style = MafiaType.micro,
             color = colors.textInert,
-            modifier = Modifier.width(columns.role).padding(start = SeatColumn.GAP),
+            modifier = Modifier.padding(start = SeatColumn.GAP).width(columns.role),
         )
         Text(
             text = "судьба",
             style = MafiaType.micro,
             color = colors.textInert,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(columns.fate).padding(start = SeatColumn.GAP),
+            modifier = Modifier.padding(start = SeatColumn.GAP).width(columns.fate),
         )
     }
 }
 
-/** Ширины двух правых колонок раскрытия. Одни на весь список — иначе он едет построчно. */
+/**
+ * Ширины двух правых колонок раскрытия. Одни на весь список — иначе он едет построчно.
+ *
+ * **Отступ ставится до ширины, а не после.** `Modifier.width(w).padding(start = gap)` задаёт
+ * ширину `w` **вместе** с отступом, то есть отдаёт тексту `w − gap`, — и роль выходила
+ * на экран как «Красот», а судьба как «голосование, день». Замер при этом сходился:
+ * он мерил текст, а рисовалось на двенадцать dp уже.
+ *
+ * Найдено на телефоне, на итоге партии. В числах этого не видно вовсе: обе половины —
+ * и замер, и ширина — верны по отдельности.
+ */
 data class FateColumns(val role: Dp, val fate: Dp)
 
 /**
