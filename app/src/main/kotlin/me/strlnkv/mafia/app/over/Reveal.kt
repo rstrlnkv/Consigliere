@@ -1,22 +1,30 @@
 package me.strlnkv.mafia.app.over
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.common.GenderedPhrase
-import me.strlnkv.mafia.app.common.roleNameFor
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.factionColor
+import me.strlnkv.mafia.app.common.roleNameFor
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.Gender
@@ -152,8 +160,14 @@ private fun deathLines(events: List<GameEvent>): Map<SeatNo, GenderedPhrase> {
  * масштабе, — и вернулось бы оно молча, первым же вызовом, забывшим параметр.
  */
 @Composable
-fun FateRow(fate: SeatFate, numberColumn: Dp, modifier: Modifier = Modifier) {
-    val nameColor = if (fate.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert
+fun FateRow(
+    fate: SeatFate,
+    numberColumn: Dp,
+    columns: FateColumns,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalMafiaColors.current
+    val nameColor = if (fate.alive) colors.text else colors.textInert
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -162,21 +176,115 @@ fun FateRow(fate: SeatFate, numberColumn: Dp, modifier: Modifier = Modifier) {
             text = fate.seat.value.toString(),
             style = MafiaType.seatNumber,
             color = nameColor,
+            textAlign = TextAlign.End,
             modifier = Modifier.width(numberColumn),
         )
-        Column(modifier = Modifier.weight(1f).padding(start = SeatColumn.GAP)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Start) {
-                if (fate.faction != null) {
-                    FactionGlyph(faction = fate.faction, modifier = Modifier.padding(end = 6.dp))
-                }
-                Text(
-                    text = fate.roleName ?: "без роли",
-                    style = MafiaType.body,
-                    color = fate.faction?.let { factionColor(it) } ?: LocalMafiaColors.current.textDim,
-                )
-            }
-            Text(text = fate.name, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
+        // **Знак отодвинут от цифры зазором столбца, а не подобранным числом.** Прежде
+        // столбец номера кончался вплотную к следующей колонке, и подпись налезала
+        // на цифру ровно на двузначных местах.
+        Box(
+            modifier = Modifier.padding(start = SeatColumn.GAP).width(GLYPH_COLUMN),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (fate.faction != null) FactionGlyph(faction = fate.faction)
         }
-        Text(text = fate.fate, style = MafiaType.label, color = nameColor)
+        // **Игрок, потом роль.** Прежде роль стояла первой строкой, а имя — второй мелким,
+        // и раскрытие отвечало на «кем он был» раньше, чем на «кто он». За столом ищут
+        // человека: фракцию уже несёт знак слева, а роль — своя колонка справа.
+        Text(
+            text = fate.name,
+            style = MafiaType.body,
+            color = nameColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = SeatColumn.GAP),
+        )
+        Text(
+            text = fate.roleName ?: "без роли",
+            style = MafiaType.label,
+            color = fate.faction?.let { factionColor(it) } ?: colors.textInert,
+            maxLines = 1,
+            modifier = Modifier.width(columns.role).padding(start = SeatColumn.GAP),
+        )
+        Text(
+            text = fate.fate,
+            style = MafiaType.micro,
+            color = if (fate.alive) colors.textDim else colors.textInert,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(columns.fate).padding(start = SeatColumn.GAP),
+        )
     }
 }
+
+/**
+ * Заголовки колонок раскрытия.
+ *
+ * Без них «Шериф» и «убит в ночь 1» — два текста подряд, и какой из них что, читается
+ * только по смыслу слов. Работает ровно до первой роли, названной как судьба.
+ */
+@Composable
+fun FateHeader(numberColumn: Dp, columns: FateColumns, modifier: Modifier = Modifier) {
+    val colors = LocalMafiaColors.current
+    Row(modifier = modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+        Text(
+            text = "№",
+            style = MafiaType.micro,
+            color = colors.textInert,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(numberColumn),
+        )
+        Spacer(Modifier.width(SeatColumn.GAP + GLYPH_COLUMN))
+        Text(
+            text = "игрок",
+            style = MafiaType.micro,
+            color = colors.textInert,
+            modifier = Modifier.weight(1f).padding(start = SeatColumn.GAP),
+        )
+        Text(
+            text = "роль",
+            style = MafiaType.micro,
+            color = colors.textInert,
+            modifier = Modifier.width(columns.role).padding(start = SeatColumn.GAP),
+        )
+        Text(
+            text = "судьба",
+            style = MafiaType.micro,
+            color = colors.textInert,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(columns.fate).padding(start = SeatColumn.GAP),
+        )
+    }
+}
+
+/** Ширины двух правых колонок раскрытия. Одни на весь список — иначе он едет построчно. */
+data class FateColumns(val role: Dp, val fate: Dp)
+
+/**
+ * Ширины колонок **замером самого широкого, что этот стол покажет**, а не числом.
+ *
+ * Число из макета верно на одном кегле и одной ширине экрана; роли называет ведущий сам,
+ * а судьбы растут вместе с номером ночи. Меряется всё, что попадёт в столбец, включая
+ * заголовок: заголовок уже, чем содержимое, только пока роли короткие.
+ */
+@Composable
+fun rememberFateColumns(fates: List<SeatFate>): FateColumns {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(fates, measurer, density) {
+        fun widest(style: TextStyle, texts: List<String>): Dp = texts.maxOfOrNull { text ->
+            with(density) { measurer.measure(text, style).size.width.toDp() }
+        } ?: 0.dp
+
+        FateColumns(
+            role = widest(MafiaType.label, fates.map { it.roleName ?: "без роли" } + "роль"),
+            fate = widest(MafiaType.micro, fates.map { it.fate } + "судьба"),
+        )
+    }
+}
+
+/**
+ * Столбец знака фракции. Закреплён, а не по содержимому: у места без роли знака нет,
+ * и колонка, считающая ширину по себе, съезжала бы на таких строках вместе с именем.
+ */
+private val GLYPH_COLUMN = 14.dp

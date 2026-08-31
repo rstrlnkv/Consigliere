@@ -20,7 +20,9 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.SpineItem
 import me.strlnkv.mafia.app.common.rememberSeatColumn
+import me.strlnkv.mafia.app.over.FateHeader
 import me.strlnkv.mafia.app.over.FateRow
+import me.strlnkv.mafia.app.over.rememberFateColumns
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -46,6 +48,7 @@ fun GameCardScreen(
     // Столбец номера один на весь список раскрытия и считается по самому широкому номеру
     // стола: список, у которого он взят числом, переезжает между местами 9 и 10.
     val numberColumn = rememberSeatColumn(card.fates.map { it.seat.value })
+    val fateColumns = rememberFateColumns(card.fates)
 
     LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         item {
@@ -79,12 +82,16 @@ fun GameCardScreen(
 
         phaseSpine(card)
 
+        // Заголовок раздела остаётся: в карточке партии раскрытие — один блок из многих,
+        // и без него таблица начиналась бы прямо под лентой фаз. На экране конца партии
+        // раскрытие единственное, и там подпись снята.
         item {
             SectionTitle(text = "все роли", bottom = 0.dp)
         }
+        item { FateHeader(numberColumn, fateColumns) }
 
         itemsIndexed(card.fates, key = { _, it -> it.seat.value }) { index, fate ->
-            FateRow(fate, numberColumn)
+            FateRow(fate, numberColumn, fateColumns)
             if (index < card.fates.lastIndex) {
                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
             }

@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.over
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -25,12 +27,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
+import me.strlnkv.mafia.app.common.SeatGrid
+import me.strlnkv.mafia.app.common.SeatTile
+import me.strlnkv.mafia.app.common.SeatView
+import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
@@ -89,34 +95,68 @@ fun GameOverScreen(
         label = "winner",
     )
 
+    // Вид живёт столько же, сколько экран: раскрытие смотрят один раз и подряд, и
+    // возвращать ведущего туда, где он смотрел прошлую партию, тут нечего.
+    var view by remember { mutableStateOf(SeatView.LIST) }
+
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Column(modifier = Modifier.fillMaxWidth().alpha(appear)) {
             Text(text = "Партия окончена", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-            Text(
-                text = winnerLine(win),
-                style = MafiaType.result,
-                color = winnerColor(win),
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            // **Переключатель стоит в строке победителя, а не своей строкой.** Своей он
+            // растянулся бы по ширине экрана и весил бы как раздел, хотя переключает вид
+            // одного списка. Тот же угол и тот же знак, что на рассадке: ведущий учит
+            // переключатель один раз.
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text(
+                    text = winnerLine(win),
+                    style = MafiaType.result,
+                    color = winnerColor(win),
+                    modifier = Modifier.weight(1f),
+                )
+                ViewToggle(current = view, onSelect = { view = it })
+            }
         }
-
-        Text(
-            text = "все роли",
-            style = MafiaType.label,
-            color = LocalMafiaColors.current.textDim,
-            modifier = Modifier.padding(top = 24.dp),
-        )
 
         // Столбец номера один на весь стол и считается по самому широкому номеру.
         val numberColumn = rememberSeatColumn(fates.map { it.seat.value })
+        val columns = rememberFateColumns(fates)
 
-        LazyColumn(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
-            itemsIndexed(fates, key = { _, it -> it.seat.value }) { index, fate ->
-                FateRow(fate, numberColumn)
-                if (index < fates.lastIndex) {
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+        // Подписи «все роли» больше нет: у таблицы появились заголовки колонок, и подпись
+        // над ними называла бы список второй раз — причём хуже, чем он называет себя сам.
+        when (view) {
+            SeatView.LIST -> {
+                FateHeader(
+                    numberColumn = numberColumn,
+                    columns = columns,
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+
+                LazyColumn(modifier = Modifier.weight(1f)) {
+                    itemsIndexed(fates, key = { _, it -> it.seat.value }) { index, fate ->
+                        FateRow(fate, numberColumn, columns)
+                        if (index < fates.lastIndex) {
+                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                        }
+                    }
                 }
             }
+
+            // **Под кольцом стоит имя, а не роль.** За столом ищут человека, а фракцию
+            // уже несёт цвет кольца; роль остаётся под долгим нажатием — тем же жестом,
+            // каким её показывает плитка везде.
+            SeatView.TABLE -> SeatGrid(
+                tiles = fates.map { fate ->
+                    SeatTile(
+                        seatNo = fate.seat,
+                        name = fate.name,
+                        faction = fate.faction,
+                        dead = !fate.alive,
+                        roleName = fate.roleName,
+                    )
+                },
+                onTap = {},
+                modifier = Modifier.weight(1f).padding(top = 24.dp),
+            )
         }
 
         // Две двери, а не одна (макет 13). Ведущий после партии делает ровно одно из двух,
