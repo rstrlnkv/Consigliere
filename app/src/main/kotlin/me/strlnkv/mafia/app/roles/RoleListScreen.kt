@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
@@ -35,18 +36,22 @@ import me.strlnkv.mafia.app.common.MafiaFab
 import me.strlnkv.mafia.app.common.MafiaFabSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonLine
+import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.factionVerdict
+import me.strlnkv.mafia.app.common.markColor
+import me.strlnkv.mafia.app.common.roleBriefing
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleId
 
 /**
  * Библиотека ролей: сначала заведённые ведущим, потом встроенные.
@@ -78,8 +83,15 @@ fun RoleListScreen(
     onEdit: (Role) -> Unit,
     onDelete: (Role) -> Unit,
     onRevert: (Role) -> Unit,
+    /** Роли, которыми клуб не играет. Живут в настройках: это свойство клуба, а не роли. */
+    hidden: Set<RoleId>,
+    onHiddenChange: (Role, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Что рассказывает справка — та же тройка, что печатается на карточке показа роли.
+    // Второй текст про ту же роль разошёлся бы с первым молча, а разойтись ему нельзя:
+    // именно эту тройку игрок и прочтёт, когда карточку ему передадут.
+    var explaining: Role? by remember { mutableStateOf(null) }
     // Роли правят реже, чем клуб, а читают их здесь всегда: библиотека — единственная
     // поверхность, где шестнадцать знаков стоят рядом и правило «примитив плюс модификатор»
     // видно целиком. Поэтому список этот из тех, что читают чаще, чем правят, и управление
@@ -140,6 +152,7 @@ fun RoleListScreen(
                         onEdit = { onEdit(role) },
                         onDelete = { onDelete(role) },
                         onRevert = null,
+                        onExplain = { explaining = role },
                     )
                     if (index < state.custom.lastIndex) {
                         HorizontalDivider(color = LocalMafiaColors.current.hairline)
@@ -147,8 +160,21 @@ fun RoleListScreen(
                 }
             }
 
+            // **Скрытые роли уходят из «Встроенных» и появляются своим разделом — только
+            // в правке.**
+            //
+            // Скрытие отвечает на «мы такими не играем»: клуб без ясновидящего листает его
+            // мимо на каждом столе. Спрятанная роль поэтому и из библиотеки уходит с глаз —
+            // иначе список не стал короче, а обзавёлся ещё одной пометкой.
+            //
+            // Раздел возвращается вместе с правкой, потому что вернуть роль иначе было бы
+            // нечем: спрятать её ведущий может, а найти обратно — нет. Число в заголовке
+            // отвечает на «а сколько я вообще спрятал» до того, как раздел развернётся.
+            val shown = state.builtIn.filter { it.id !in hidden }
+            val tucked = state.builtIn.filter { it.id in hidden }
+
             item { SectionTitle("Встроенные") }
-            itemsIndexed(state.builtIn, key = { _, it -> it.id.value }) { index, role ->
+            itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role ->
                 val changed = role.id in state.overridden
                 RoleRow(
                     role = role,
@@ -160,9 +186,34 @@ fun RoleListScreen(
                     // Возврат стоит только у изменённой: у нетронутой возвращать нечего,
                     // и кнопка, ничего не делающая, врёт о состоянии роли.
                     onRevert = if (changed) ({ onRevert(role) }) else null,
+                    onExplain = { explaining = role },
+                    onHide = { onHiddenChange(role, true) },
                 )
-                if (index < state.builtIn.lastIndex) {
+                if (index < shown.lastIndex) {
                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                }
+            }
+
+            if (editing && tucked.isNotEmpty()) {
+                item { SectionTitle("Скрытые · ${tucked.size}") }
+                item { HiddenNote() }
+                itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role ->
+                    RoleRow(
+                        role = role,
+                        // Скрытая роль набрана инертным — тем же, чем набрана роль,
+                        // отброшенная каталогом. Смысл один: за стол она не попадёт.
+                        idle = true,
+                        changed = role.id in state.overridden,
+                        editing = editing,
+                        onEdit = { onEdit(role) },
+                        onDelete = null,
+                        onRevert = null,
+                        onExplain = { explaining = role },
+                        onShow = { onHiddenChange(role, false) },
+                    )
+                    if (index < tucked.lastIndex) {
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    }
                 }
             }
 
@@ -177,6 +228,16 @@ fun RoleListScreen(
             onClick = onCreate,
             modifier = Modifier.align(Alignment.BottomEnd).padding(MafiaFabSize.INSET),
         )
+
+        // **Справка — лист, а не экран.** Её открывают и закрывают подряд по нескольким
+        // ролям («а этот что умеет? а этот?»), и экран на каждый такой вопрос стоил бы
+        // ухода из списка и возврата в него. Тот же довод, которым доска ночи стала листом.
+        explaining?.let { role ->
+            RisingSheet(visible = true, onDismiss = { explaining = null }, hugContent = true) {
+                RoleBrief(role)
+            }
+        }
+
     }
 }
 
@@ -285,6 +346,12 @@ private fun RoleRow(
     onEdit: () -> Unit,
     onDelete: (() -> Unit)?,
     onRevert: (() -> Unit)?,
+    /** Рассказать, в чём суть роли для игрока. Есть у каждой строки и в любом виде. */
+    onExplain: () -> Unit,
+    /** Спрятать из состава стола. Только у встроенной и только в правке. */
+    onHide: (() -> Unit)? = null,
+    /** Вернуть в состав стола. Только у уже спрятанной. */
+    onShow: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -317,19 +384,42 @@ private fun RoleRow(
                 )
             }
             val signs = roleRowSigns(editing, deletable = onDelete != null)
+
+            // **Справка стоит в спокойном виде, и это не отмена §5, а её граница.**
+            // Из спокойной строки правило гонит управление — то, что меняет список.
+            // «i» не меняет ничего, и убрать его в правку значило бы спрятать ответ
+            // на «кто это вообще» за кнопкой «Править», то есть за словом про другое.
+            if (!editing) {
+                RowSignButton(
+                    sign = RowSign.INFO,
+                    label = "Что делает роль: ${role.name}",
+                    onClick = onExplain,
+                )
+            }
+
             onRevert?.takeIf { editing }?.let {
                 MafiaOutlinedButton(text = "Вернуть исходную", onClick = it, size = MafiaButtonSize.S)
             }
-            if (RowSign.REMOVE in signs) {
-                onDelete?.let {
+            if (editing) {
+                // Знак один и тот же на два действия, и это верно: для ведущего оба —
+                // «убрать отсюда». Различает их не рисунок, а раздел, в котором строка
+                // стоит, и подпись для TalkBack, где действие названо словом.
+                onDelete?.takeIf { RowSign.REMOVE in signs }?.let {
                     RowSignButton(sign = RowSign.REMOVE, label = "Удалить роль: ${role.name}", onClick = it)
+                }
+                onHide?.let {
+                    RowSignButton(sign = RowSign.REMOVE, label = "Спрятать роль: ${role.name}", onClick = it)
+                }
+                onShow?.let {
+                    RowSignButton(sign = RowSign.ADD, label = "Вернуть роль: ${role.name}", onClick = it)
                 }
             }
         }
 
         // Роль, отброшенную каталогом, список обязан показать с причиной: она не потеряна,
-        // она не играет, и починка — одно поле в форме.
-        if (idle) {
+        // она не играет, и починка — одно поле в форме. У спрятанной причина написана
+        // над разделом целиком, поэтому строке она не нужна.
+        if (idle && onShow == null) {
             ReasonLine(
                 "Служебное имя «${role.id.value}» занято встроенной ролью: за стол эта роль " +
                     "не попадёт. Открой её и дай другое.",
@@ -387,4 +477,71 @@ internal fun passiveLabel(passive: Passive): String? = when (passive) {
     Passive.SHOWS_AS_RED -> "проверка покажет «${factionVerdict(Faction.RED)}»"
     Passive.SHOWS_AS_BLACK -> "проверка покажет «${factionVerdict(Faction.BLACK)}»"
     Passive.DOUBLE_VOTE -> "два голоса"
+}
+
+/**
+ * Что значит «скрытая» — одной строкой над разделом, а не у каждой строки.
+ *
+ * Слово само по себе двусмысленно: спрятана она от кого — от ведущего или от стола? Ответ
+ * нужен один раз, и стоять он должен там, где раздел начинается, а не повторяться пятнадцать
+ * раз мелким под каждой ролью.
+ */
+@Composable
+private fun HiddenNote() {
+    Text(
+        text = "Не предлагаются в составе стола. Партии, где такая роль уже стоит, её сохранят.",
+        style = MafiaType.micro,
+        color = LocalMafiaColors.current.textInert,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+}
+
+/**
+ * Суть роли для игрока — та же тройка, что печатается на карточке показа.
+ *
+ * **Своих слов у листа нет ни одного.** Текст берётся у `roleBriefing`, то есть у того же
+ * словаря, который игрок прочтёт, когда карточку ему передадут. Второй текст про ту же роль
+ * разошёлся бы с первым молча — и разошёлся бы именно там, где ведущий пересказывает роль
+ * игроку по памяти о прочитанном здесь.
+ *
+ * Обращение поэтому на «ты» и во втором лице: это текст **для игрока**, и ведущий читает
+ * его тем же, кем прочтёт игрок. Строка «Знай» набрана приглушённо — она про то, что о тебе
+ * узнают другие, а не про то, что делаешь ты.
+ */
+@Composable
+private fun RoleBrief(role: Role) {
+    val colors = LocalMafiaColors.current
+    val briefing = roleBriefing(role)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 32.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoleGlyph(role = role, size = 32.dp, modifier = Modifier.padding(end = 12.dp))
+            Column {
+                Text(text = roleTitle(role), style = MafiaType.question, color = colors.text)
+                Text(
+                    text = factionLabel(role.faction),
+                    style = MafiaType.micro,
+                    color = markColor(role.faction, colors),
+                )
+            }
+        }
+
+        BriefSection("Ночью", briefing.tonight, colors.text)
+        briefing.extra?.let { BriefSection("Дополнительно", it, colors.text) }
+        BriefSection("Знай", briefing.know, colors.textDim)
+    }
+}
+
+/** Раздел справки: заголовок строкой, текст под ним — как на карточке показа. */
+@Composable
+private fun BriefSection(label: String, text: String, color: Color) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+        Text(text = label.uppercase(), style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
+        Text(text = text, style = MafiaType.body, color = color, modifier = Modifier.padding(top = 4.dp))
+    }
 }

@@ -890,7 +890,7 @@ class RoleGlyphTest {
     @Test
     fun `знак роли не рисуется без названия роли в том же блоке`() {
         val drawn = sources.filter { it.name != "RoleGlyph.kt" && "RoleGlyph(" in it.readText() }
-        assertEquals(4, drawn.size, "поверхностей со знаком стало ${drawn.size}: ${drawn.map { it.name }}")
+        assertEquals(4, drawn.size, "файлов со знаком стало ${drawn.size}: ${drawn.map { it.name }}")
 
         var checked = 0
         for (file in drawn) {
@@ -905,7 +905,11 @@ class RoleGlyphTest {
                 checked++
             }
         }
-        assertEquals(4, checked, "проверено $checked вызовов знака вместо четырёх")
+        // Пять, а не четыре: библиотека ролей рисует знак дважды — в строке списка
+        // и на листе справки, который эта строка открывает. Число растёт вместе
+        // с поверхностями и обязано быть названо здесь, иначе проверка перестанет
+        // ловить знак, заведённый мимо правила.
+        assertEquals(5, checked, "проверено $checked вызовов знака вместо пяти")
     }
 
     /**

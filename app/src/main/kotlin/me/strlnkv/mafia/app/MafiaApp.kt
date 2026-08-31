@@ -449,6 +449,10 @@ fun MafiaApp(data: MafiaData) {
                         },
                         onDelete = { role -> scope.launch { roleEditorViewModel.delete(role) } },
                         onRevert = { role -> scope.launch { roleEditorViewModel.revert(role) } },
+                        hidden = hostSettings?.hiddenRoles.orEmpty(),
+                        onHiddenChange = { role, hide ->
+                            scope.launch { settingsViewModel.setRoleHidden(role.id, hide) }
+                        },
                     )
                 }
 
@@ -552,7 +556,8 @@ fun MafiaApp(data: MafiaData) {
                         onSkipVoteOnMajorityChange = setupVm::setSkipVoteOnMajority,
                         onFactionMayShootItsOwnChange = setupVm::setFactionMayShootItsOwn,
                         onFoulLimitChange = setupVm::setFoulLimit,
-                        onNext = {
+                        hiddenRoles = hostSettings?.hiddenRoles.orEmpty(),
+                            onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
                                 names = SeatNames.of(seatingVm.seats(), clubRoster),

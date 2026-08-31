@@ -6,6 +6,7 @@ import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
 import me.strlnkv.mafia.data.SettingsRepository
 import me.strlnkv.mafia.data.gameBrightnessOrDefault
 import me.strlnkv.mafia.engine.DealMode
+import me.strlnkv.mafia.engine.RoleId
 
 /**
  * Экран настроек. Модель тонкая намеренно: настройки — это и есть [HostSettings],
@@ -53,5 +54,22 @@ class SettingsViewModel(private val settings: SettingsRepository) {
 
     suspend fun setDealMode(mode: DealMode) {
         settings.update { it.copy(dealMode = mode) }
+    }
+
+    /**
+     * Спрятать роль из состава стола или вернуть её туда.
+     *
+     * **Скрытая роль не удалена.** Встроенную роль удалить нельзя вовсе, а клубу, играющему
+     * без ясновидящего, полтора десятка чужих ролей в списке составе стола мешают каждый
+     * раз. Скрытие — это ответ на «мы такими не играем», а не на «этой роли не существует»:
+     * партии, где роль стоит, продолжают её знать, и вернуть её обратно можно одним знаком.
+     *
+     * Живёт в настройках, а не в библиотеке ролей: это свойство **клуба**, а не роли.
+     * Роль одна и та же у всех, а играют ей не все.
+     */
+    suspend fun setRoleHidden(role: RoleId, hidden: Boolean) {
+        settings.update {
+            it.copy(hiddenRoles = if (hidden) it.hiddenRoles + role else it.hiddenRoles - role)
+        }
     }
 }
