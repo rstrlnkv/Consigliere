@@ -239,7 +239,14 @@ class SeatGridTest {
     fun `линейка обрезается формой плитки`() {
         val body = composableBody("ActingRuler")
 
-        assertTrue("clip(TILE_SHAPE)" in body, "линейка обязана обрезаться формой плитки: $body")
+        // Форма приходит параметром: под пальцем плитка меняет радиус, и линейка обязана
+        // ехать вместе с ней. Обрезка по своей собственной константе разошлась бы с плиткой
+        // ровно на те 138 мс, что идёт морф, — то есть на каждое нажатие.
+        assertTrue("clip(shape)" in body, "линейка обязана обрезаться формой плитки: $body")
+        assertTrue(
+            "ActingRuler(color = tile.actingColor, shape = shape)" in composableBody("SeatTileView"),
+            "плитка перестала отдавать линейке свою форму — под пальцем они разъедутся",
+        )
         assertTrue("Alignment.BottomCenter" in body, "и стоять по нижнему краю внутри неё")
         assertTrue(
             "SeatGridMetrics.ACTING_RULER" in body,

@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,7 +40,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.SeatNo
@@ -291,15 +296,41 @@ private fun SeatTileView(
     val ink = seatTileInk(seatState(tile), colors)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
 
+    // **Плитка отвечала на касание единственная из всех целей приложения — ничем.**
+    //
+    // Отклик всего приложения (`MafiaIndication`) приезжает через `clickable`, а плитка
+    // берёт жест сырым `pointerInput` — иначе долгое нажатие не отличить от обычного.
+    // Значит ни щелчка, ни морфа до сих пор не доставалось самой частой цели партии: место
+    // трогают по нескольку раз за каждый шаг ночи и за каждый круг дня.
+    //
+    // Отклик заводится **на том же детекторе жеста**, а не вторым путём: `onPress` уже
+    // существует и уже дожидается отпускания. Второй `clickable` рядом дал бы два пути
+    // к одному нажатию, и разошлись бы они молча — тот же корень, что у зависшего
+    // голосования и утечки роли на раздаче.
+    // **Морфа здесь нет намеренно, и это не забывчивость.** §4 держит плитку места
+    // единственным компонентом со своей подложкой, который не морфит, и довод у неё
+    // из направления: «выбор плитки — 0 мс, мгновенная инверсия; тактильный отклик
+    // и пиксель одновременны». Морф — движение краёв длиной 138 мс ровно на том контроле,
+    // где потребован ноль. Я эту правку сделал и снял, прочитав таблицу форм: отклика
+    // плитке не хватало, но не того.
+    //
+    // Щелчок при этом обязателен и его-то и не было — направление называет его в одной
+    // строке с мгновенным пикселем.
+    val haptics = LocalHapticFeedback.current
+    val shape = TILE_SHAPE
+
     var tileModifier = Modifier
         .fillMaxWidth()
         .height(height)
-        .background(ink.fill, TILE_SHAPE)
-    ink.border?.let { tileModifier = tileModifier.border(1.dp, it, TILE_SHAPE) }
+        .background(ink.fill, shape)
+    ink.border?.let { tileModifier = tileModifier.border(1.dp, it, shape) }
     if (ink.tappable) {
         tileModifier = tileModifier.pointerInput(tile.seatNo) {
             detectTapGestures(
                 onPress = {
+                    // Щелчок на касании, а не на отпускании: подтверждать надо попадание,
+                    // и подтверждать в тот же кадр (`MafiaIndication`).
+                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     tryAwaitRelease()
                     revealing = false
                 },
@@ -344,7 +375,7 @@ private fun SeatTileView(
         }
 
         if (tile.actingColor != null && ink.ruler) {
-            ActingRuler(color = tile.actingColor)
+            ActingRuler(color = tile.actingColor, shape = shape)
         }
 
         if (revealing && tile.roleName != null) {
@@ -373,8 +404,8 @@ private fun SeatTileView(
  * Кому линейка достаётся, здесь не решается — это `SeatTileInk.ruler` и `actingRulerShown`.
  */
 @Composable
-private fun BoxScope.ActingRuler(color: Color) {
-    Box(modifier = Modifier.matchParentSize().clip(TILE_SHAPE)) {
+private fun BoxScope.ActingRuler(color: Color, shape: RoundedCornerShape) {
+    Box(modifier = Modifier.matchParentSize().clip(shape)) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -699,4 +730,5 @@ fun factionColor(faction: Faction, colors: MafiaColors): Color = when (faction) 
 fun factionColor(faction: Faction): Color = factionColor(faction, LocalMafiaColors.current)
 
 /** Радиус 16 из shape scale. Плитка **не морфит** при нажатии: §4 требует нулевого отклика. */
+/** Радиус плитки. **Пара «покой → нажато» ей не положена** — см. довод в `SeatTileView`. */
 private val TILE_SHAPE = RoundedCornerShape(16.dp)
