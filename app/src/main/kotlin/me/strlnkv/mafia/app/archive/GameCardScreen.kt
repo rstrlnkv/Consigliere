@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,9 +83,11 @@ fun GameCardScreen(
             SectionTitle(text = "все роли", bottom = 0.dp)
         }
 
-        items(card.fates, key = { it.seat.value }) { fate ->
+        itemsIndexed(card.fates, key = { _, it -> it.seat.value }) { index, fate ->
             FateRow(fate, numberColumn)
-            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+            if (index < card.fates.lastIndex) {
+                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+            }
         }
 
         item { Column(modifier = Modifier.padding(bottom = 24.dp)) {} }

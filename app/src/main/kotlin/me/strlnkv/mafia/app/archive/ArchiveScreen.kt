@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -131,7 +132,7 @@ fun ArchiveScreen(
                     SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size))
                 }
 
-                items(evening.games, key = { it.id }) { entry ->
+                itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry ->
                     ArchiveGameRow(
                         entry = entry,
                         zone = state.zone,
@@ -140,7 +141,9 @@ fun ArchiveScreen(
                         onOpen = { onOpen(entry) },
                         onAskDelete = { asking = entry },
                     )
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    if (index < evening.games.lastIndex) {
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    }
                 }
             }
         }

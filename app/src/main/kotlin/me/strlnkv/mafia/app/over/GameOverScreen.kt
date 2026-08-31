@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,9 +111,11 @@ fun GameOverScreen(
         val numberColumn = rememberSeatColumn(fates.map { it.seat.value })
 
         LazyColumn(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
-            items(fates, key = { it.seat.value }) { fate ->
+            itemsIndexed(fates, key = { _, it -> it.seat.value }) { index, fate ->
                 FateRow(fate, numberColumn)
-                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                if (index < fates.lastIndex) {
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                }
             }
         }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -149,13 +150,15 @@ fun ClubScreen(
                     if (state.guests.isNotEmpty()) {
                         item(key = "гости") { GuestsHeader() }
 
-                        items(state.guests, key = { "гость $it" }) { name ->
+                        itemsIndexed(state.guests, key = { _, it -> "гость $it" }) { index, name ->
                             GuestRow(
                                 name = name,
                                 sign = guestRowSign(clubEditing = editing),
                                 onAdmit = { onAdmit(name) },
                             )
-                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            if (index < state.guests.lastIndex) {
+                                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            }
                         }
                     }
 
@@ -172,7 +175,7 @@ fun ClubScreen(
                             }
                         }
 
-                        items(state.players, key = { it.id }) { player ->
+                        itemsIndexed(state.players, key = { _, it -> it.id }) { index, player ->
                             ClubPlayerRow(
                                 player = player,
                                 record = state.records[player.id],
@@ -181,7 +184,9 @@ fun ClubScreen(
                                 onRetire = { onRetire(player.id) },
                                 onUnretire = { onUnretire(player.id) },
                             )
-                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            if (index < state.players.lastIndex) {
+                                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            }
                         }
                     }
                 }

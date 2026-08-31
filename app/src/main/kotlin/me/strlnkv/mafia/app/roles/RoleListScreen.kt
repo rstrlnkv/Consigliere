@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -130,7 +131,7 @@ fun RoleListScreen(
             if (roleListCustomEmpty(state)) {
                 item { EmptyCustomNote() }
             } else {
-                items(state.custom, key = { it.id.value }) { role ->
+                itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role ->
                     RoleRow(
                         role = role,
                         idle = role.id in state.idle,
@@ -140,12 +141,14 @@ fun RoleListScreen(
                         onDelete = { onDelete(role) },
                         onRevert = null,
                     )
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    if (index < state.custom.lastIndex) {
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    }
                 }
             }
 
             item { SectionTitle("Встроенные") }
-            items(state.builtIn, key = { it.id.value }) { role ->
+            itemsIndexed(state.builtIn, key = { _, it -> it.id.value }) { index, role ->
                 val changed = role.id in state.overridden
                 RoleRow(
                     role = role,
@@ -158,7 +161,9 @@ fun RoleListScreen(
                     // и кнопка, ничего не делающая, врёт о состоянии роли.
                     onRevert = if (changed) ({ onRevert(role) }) else null,
                 )
-                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                if (index < state.builtIn.lastIndex) {
+                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                }
             }
 
             // Место под кнопкой: без него последняя строка списка уезжает под неё,
