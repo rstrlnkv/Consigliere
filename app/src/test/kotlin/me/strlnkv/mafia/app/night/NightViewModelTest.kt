@@ -513,8 +513,8 @@ class NightViewModelTest {
         while (!played.finished) played.next()
         assertEquals(NightPrompt.Done, played.prompt, "мастер пройден — ночь полна заявок")
 
-        val empty = nightCopy(NightPrompt.Empty, catalog)
-        val done = nightCopy(NightPrompt.Done, catalog)
+        val empty = nightCopy(NightPrompt.Empty, catalog, gameId = "тест", night = 1)
+        val done = nightCopy(NightPrompt.Done, catalog, gameId = "тест", night = 1)
 
         assertEquals("Действий этой ночью нет", empty.who, "пустая ночь названа своим именем")
         assertNotEquals(empty.who, done.who, "пройденный мастер не отрицает собранные заявки")
@@ -555,8 +555,8 @@ class NightViewModelTest {
      */
     @Test
     fun `частота печатается, только когда она новость`() {
-        val nightly = nightCopy(solo(BuiltInRoles.BODYGUARD), catalog)
-        val once = nightCopy(solo(BuiltInRoles.GUNMAN), catalog)
+        val nightly = nightCopy(solo(BuiltInRoles.BODYGUARD), catalog, gameId = "тест", night = 1)
+        val once = nightCopy(solo(BuiltInRoles.GUNMAN), catalog, gameId = "тест", night = 1)
 
         assertEquals("Защищает", nightly.action)
         assertEquals("", nightly.actionTail, "«каждую ночь» ночью — умолчание, а не новость")
@@ -578,7 +578,7 @@ class NightViewModelTest {
     @Test
     fun `имени действующего в подписи больше нет`() {
         for (roleId in listOf(BuiltInRoles.BODYGUARD, BuiltInRoles.GUNMAN, BuiltInRoles.DOCTOR)) {
-            val tail = nightCopy(solo(roleId), catalog).actionTail
+            val tail = nightCopy(solo(roleId), catalog, gameId = "тест", night = 1).actionTail
             assertTrue(
                 tail == "" || tail == "один раз за партию",
                 "подпись ${catalog.role(roleId).name} говорит «$tail» — это не частота",
@@ -594,10 +594,10 @@ class NightViewModelTest {
      */
     @Test
     fun `счётчик носителей роли не тащит за собой пустую частоту`() {
-        val second = nightCopy(solo(BuiltInRoles.DOCTOR, position = 2, total = 2), catalog)
+        val second = nightCopy(solo(BuiltInRoles.DOCTOR, position = 2, total = 2), catalog, gameId = "тест", night = 1)
         assertEquals("2 из 2", second.actionTail)
 
-        val onceOfTwo = nightCopy(solo(BuiltInRoles.GUNMAN, position = 1, total = 2), catalog)
+        val onceOfTwo = nightCopy(solo(BuiltInRoles.GUNMAN, position = 1, total = 2), catalog, gameId = "тест", night = 1)
         assertEquals("один раз за партию · 1 из 2", onceOfTwo.actionTail, "новость и счётчик стоят рядом")
     }
 

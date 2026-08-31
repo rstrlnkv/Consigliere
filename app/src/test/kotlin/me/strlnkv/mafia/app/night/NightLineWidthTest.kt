@@ -286,16 +286,16 @@ class NightLineWidthTest {
 
     private fun cues(): List<AnnotatedString> =
         prompts.flatMap { prompt ->
-            val copy = nightCopy(prompt, catalog)
+            val copy = nightCopy(prompt, catalog, gameId = "тест", night = 1)
             listOfNotNull(copy.wakeVerb, copy.who).map(::AnnotatedString)
         }.distinctBy { it.text }
 
     private fun actionLines(): List<AnnotatedString> =
-        prompts.mapNotNull { actionLine(nightCopy(it, catalog), colors) }.distinctBy { it.text }
+        prompts.mapNotNull { actionLine(nightCopy(it, catalog, gameId = "тест", night = 1), colors) }.distinctBy { it.text }
 
     private fun questions(): List<AnnotatedString> =
         prompts.map { prompt ->
-            val copy = nightCopy(prompt, catalog)
+            val copy = nightCopy(prompt, catalog, gameId = "тест", night = 1)
             AnnotatedString(checkAnswer(prompt, copy, catalog)?.text ?: copy.question)
         }.distinctBy { it.text }
 

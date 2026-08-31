@@ -128,6 +128,9 @@ fun NightScreen(
     wakeStack: List<WakeItem>,
     players: List<PlayerState>,
     catalog: RoleCatalog,
+    /** Партия и ночь — зерно ночного вопроса: одна и та же ночь всегда звучит одинаково. */
+    gameId: String,
+    night: Int,
     canGoBack: Boolean,
     /** День, голосование которого ещё можно снять, — или `null`, когда снимать нечего. */
     undoVoteDay: Int?,
@@ -139,7 +142,7 @@ fun NightScreen(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = nightCopy(prompt, catalog)
+    val copy = nightCopy(prompt, catalog, gameId, night)
     val columns = phaseColumns(wakeStack)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -157,7 +160,7 @@ fun NightScreen(
         // высота до вычета строки отмены голосования: шкала — свойство экрана, а не ночи,
         // и меняться от того, есть ли что отменять, она не должна.
         val scale = GameTypeScale.forAvailableHeight(maxHeight)
-        val rows = slotRows(measurer, density, scale, maxWidth, catalog, players)
+        val rows = slotRows(measurer, density, scale, maxWidth, catalog, players, gameId, night)
         // Строка «отменить голосование» снимается с экрана **до** расчёта, а не
         // вычитается потом у одной сетки: иначе на низком экране лестница и строка
         // «стол не помещается» считали бы по высоте, которой уже нет, и шапка наехала бы
@@ -181,7 +184,10 @@ fun NightScreen(
         // полом и без масштаба — виноват телефон, а не шрифт, и врать ведущему кнопкой
         // нельзя: он получит прокручиваемую сетку, а не отказ.
         val unscaled =
-            slotRows(measurer, Density(density.density, fontScale = 1f), scale, maxWidth, catalog, players)
+            slotRows(
+                measurer, Density(density.density, fontScale = 1f), scale, maxWidth,
+                catalog, players, gameId, night,
+            )
         val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
         if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
@@ -267,13 +273,16 @@ private fun slotRows(
     width: Dp,
     catalog: RoleCatalog,
     players: List<PlayerState>,
+    gameId: String,
+    night: Int,
 ): NightRhythm.SlotRows {
     val colors = LocalMafiaColors.current
     // Замер не зависит ни от шага, ни от чего-либо ещё, что меняется под пальцем: состав
     // стола заморожен на рассадке, ширина и масштаб — свойства экрана. Пересчитывать сотню
     // строк на каждый тап по плитке незачем.
-    val lines = remember(measurer, density, scale, width, catalog, players, colors) {
-        measuredLines(measurer, density, scale, width, catalog, players, colors)
+    // Ночь входит в ключ: со сменой ночи меняются фразы, а с ними и самая длинная из них.
+    val lines = remember(measurer, density, scale, width, catalog, players, colors, gameId, night) {
+        measuredLines(measurer, density, scale, width, catalog, players, colors, gameId, night)
     }
     return NightRhythm.SlotRows(
         scale = scale,
@@ -316,6 +325,10 @@ private fun measuredLines(
     catalog: RoleCatalog,
     players: List<PlayerState>,
     colors: MafiaColors,
+    // Зерно вопроса. Замер обходит **все** шаги ночи и обязан видеть те же фразы,
+    // какие увидит ведущий: слот меряется по самой длинной из них.
+    gameId: String,
+    night: Int,
 ): MeasuredLines {
     val room = width - NightRhythm.SIDE_PAD * 2
     val cueStyle = scale.cue.pinnedToSlot()
@@ -328,7 +341,7 @@ private fun measuredLines(
     var question = 0.dp
 
     for (prompt in nightSteps(catalog, players)) {
-        val copy = nightCopy(prompt, catalog)
+        val copy = nightCopy(prompt, catalog, gameId, night)
         val who = measuredTextHeight(measurer, density, cueStyle, copy.who, room)
         val verb = copy.wakeVerb?.let { measuredTextHeight(measurer, density, verbStyle, it, room) } ?: 0.dp
         cue = maxOf(cue, verb + who)
@@ -775,7 +788,12 @@ internal data class NightCopy(
  * действий правда не было, во второй ведущий только что ввёл заявки, доска их показывает,
  * и они ждут «Закончить ночь».
  */
-internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = when (prompt) {
+internal fun nightCopy(
+    prompt: NightPrompt,
+    catalog: RoleCatalog,
+    gameId: String,
+    night: Int,
+): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
         who = "Действий этой ночью нет",
@@ -801,7 +819,14 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
             who = factionActorNoun(prompt.faction),
             action = actionLabel(prompt.action, singular),
             actionTail = null,
-            question = questionFor(prompt.action),
+            // Фракция ходит целиком: носителя у шага нет, и позиция в зерно идёт нулём.
+            question = nightQuestion(
+                role = prompt.step.roleId,
+                action = prompt.action,
+                night = night,
+                gameId = gameId,
+                seat = 0,
+            ),
             answerSlot = false,
         )
     }
@@ -831,7 +856,13 @@ internal fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog): NightCopy = w
                     append(prompt.total)
                 }
             },
-            question = questionFor(action),
+            question = nightQuestion(
+                role = prompt.step.roleId,
+                action = action,
+                night = night,
+                gameId = gameId,
+                seat = prompt.actorSeat.value,
+            ),
             answerSlot = action == ActionKind.CHECK,
         )
     }
