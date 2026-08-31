@@ -126,7 +126,7 @@ class PressFeedbackTest {
         val morphing = mapOf(
             "Buttons.kt" to "press-morph",
             "ChoicePill.kt" to "pill-morph",
-            "MainScreen.kt" to "cell-morph",
+            "MainScreen.kt" to "small-morph",
         )
         for ((name, label) in morphing) {
             val code = codeOf(sources.single { it.name == name })

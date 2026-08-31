@@ -10,16 +10,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -36,44 +32,49 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import java.time.ZoneId
 import me.strlnkv.mafia.app.AppIdentity
+import me.strlnkv.mafia.app.archive.timeText
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
- * Главный экран — **сетка два на три**, а не столбец кнопок (§4, макет 01).
+ * Главный экран — **воздух, два действия и мелкий ряд справочников**.
  *
- * Четыре справочника и два действия шестью клетками. Действия здесь не отдельный блок под
- * списком, а пятая и шестая клетки той же сетки: это и снимает вопрос, чем заполнить два
- * на три, если справочников всего четыре.
+ * Сетки два на три здесь больше нет, и разбор отклонил две редакции, прежде чем прийти
+ * к этой. Сводка вечера с сеткой съедала половину высоты; живой журнал событий оказался
+ * перегружен. Обе правки были про количество; принятая — про распределение.
  *
- * **Белая заливка ровно одна — «Продолжить партию».** По ней состояние приложения читается
- * не читая: есть свет в правом нижнем углу — партия не закончена. Столбец из семи кнопок
- * отвечал на тот же вопрос словом в подписи, а сетка отвечает пятном, которое видно раньше,
- * чем экран прочитан.
+ * **К главному экрану у ведущего два вопроса, и оба про действие:** начать новую партию
+ * или вернуться в начатую. Справочники он открывает в разы реже — им хватает мелкой
+ * кнопки внизу, и четыре такие занимают 64 dp вместо прежних 308.
  *
- * **Пустое состояние — макет 01b, и правило у него одно: пропадает то, что ведёт в объект,
- * которого нет.** Продолжать нечего — клетка не мертва, а отсутствует, и «Новая партия»
- * занимает всю нижнюю строку, оставаясь единственной залитой. Остальные четыре называют
- * возможность, а не объект, и живут всегда: мёртвая клетка «Архив партий» рассказала бы
- * новичку ровно столько же, сколько живая, но не дала бы заглянуть.
+ * **Название стоит на одном пикселе с карточкой продолжения и без неё.** Верхний воздух
+ * капнут ([MainMenu.topAir]), нижний забирает остаток; действие и мелкий ряд прижаты
+ * к низу, карточка растёт вверх. До разбора экран перестраивал под пальцем именно главную
+ * кнопку: строка из одной клетки во всю ширину становилась двумя.
  *
- * **Настройки уехали из сетки в шапку.** Шестая клетка сетки нужна была действию, а не
- * настройкам; в шапке они стоят кругом справа от заголовка и не занимают строку.
+ * **Подпись под названием отвечает на вопрос, которого экран себе не задавал.**
+ * «Консильери» — имя программы, но не рассказ о ней: с тем же успехом это могла быть
+ * онлайн-игра, свод правил или таймер.
  *
- * **Экран прокручивается, а не теряет клетки.** Сетка просит 308 dp на любой ширине при
- * системном масштабе 1.0, и с шапкой и полями это 440 — на 320 × 480 с тремя кнопками
- * навигации столько есть не всегда (`MainMenuFitTest` называет дефицит числом). `Column`,
- * которому не хватило высоты, просто рисует то, что влезло; молчаливая обрезка стоила
- * этому экрану двух разделов приложения целиком, и второй раз она не разрешается.
+ * **Заливка по-прежнему ровно одна.** Есть незакрытая партия — она у карточки, и «Новая
+ * партия» уходит в контур; нет — заливка достаётся «Новой партии». По этому пятну
+ * состояние приложения читается не читая.
  *
- * Центрирование при этом остаётся: сетка стоит по центру остатка между шапкой и нижним
- * полем, пока помещается, — за это отвечает `heightIn(min = ...)` внутри прокрутки.
+ * Настройки уехали вниз по центру: круг в шапке был вторым входом в то же место,
+ * а «приподнять всё» без снятия шапки дало бы всего 48 dp.
+ *
+ * Экран прокручивается, а не теряет содержимое: молчаливая обрезка стоила ему двух
+ * разделов приложения целиком, и второй раз она не разрешается.
  */
 @Composable
 fun MainScreen(
@@ -92,8 +93,9 @@ fun MainScreen(
         // а не считается по ритму: инсеты системных полос уже вычтены снаружи (§7б),
         // и вторая копия этого вычитания разошлась бы с первой на следующем телефоне.
         val viewport = maxHeight
-        val below = (viewport - MainMenu.TOP_PAD - MainMenu.HEADER - MainMenu.BOTTOM_PAD)
-            .coerceAtLeast(0.dp)
+        val standing = state.standing
+        val resumable = state.resumable
+        val hasCard = standing != null && resumable != null
 
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(
@@ -103,23 +105,47 @@ fun MainScreen(
                     .padding(horizontal = MainMenu.SIDE_PAD),
             ) {
                 Spacer(modifier = Modifier.height(MainMenu.TOP_PAD))
+                Spacer(modifier = Modifier.height(MainMenu.topAir(viewport, hasCard)))
 
-                MainHeader(onSettings = onSettings)
+                MainTitle()
 
-                Box(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = below),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MainGrid(
-                        state = state,
-                        onContinue = onContinue,
-                        onNewGame = onNewGame,
-                        onClub = onClub,
-                        onArchive = onArchive,
-                        onStats = onStats,
-                        onRoles = onRoles,
+                Spacer(modifier = Modifier.height(MainMenu.bottomAir(viewport, hasCard)))
+
+                if (state.error != null) {
+                    Text(
+                        text = state.error,
+                        style = MafiaType.note,
+                        color = LocalMafiaColors.current.warn,
+                        modifier = Modifier.padding(bottom = MainMenu.CARD_GAP),
                     )
                 }
+
+                if (hasCard) {
+                    ResumeCard(standing = standing, startedAt = resumable.startedAt, onClick = onContinue)
+                    Spacer(modifier = Modifier.height(MainMenu.CARD_GAP))
+                }
+
+                if (hasCard) {
+                    MafiaOutlinedButton(
+                        text = MainMenu.NEW_GAME,
+                        onClick = onNewGame,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    MafiaButton(
+                        text = MainMenu.NEW_GAME,
+                        onClick = onNewGame,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(MainMenu.ROW_GAP))
+
+                SmallRow(onClub = onClub, onRoles = onRoles, onArchive = onArchive, onStats = onStats)
+
+                Spacer(modifier = Modifier.height(MainMenu.ROW_GAP))
+
+                SettingsRow(onClick = onSettings)
 
                 Spacer(modifier = Modifier.height(MainMenu.BOTTOM_PAD))
             }
@@ -128,214 +154,156 @@ fun MainScreen(
 }
 
 /**
- * Шапка: заголовок по центру, настройки прижаты к правому краю той же строки.
+ * Имя приложения и подпись под ним.
  *
- * Подписи под названием нет намеренно. «Пульт ведущего» объясняло приложение самому себе,
- * а счётчик сыгранных партий повторял то, что и так написано в клетке архива.
+ * Имя ступенью `result` (44 sp), а не `cue`: шапки над ним больше нет, и спорить за строку
+ * ему не с кем. Подпись — `note`, тускло: она отвечает на вопрос один раз и потом не мешает.
  */
 @Composable
-private fun MainHeader(onSettings: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth().heightIn(min = MainMenu.HEADER)) {
-        Text(
-            text = AppIdentity.NAME,
-            style = MainMenu.TITLE,
-            color = LocalMafiaColors.current.text,
-            modifier = Modifier.align(Alignment.Center),
-        )
-
-        SettingsSlot(
-            onClick = onSettings,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                // Слот шире круга, и без сдвига круг встал бы на шесть dp левее правого
-                // столбца сетки. Смещается зона касания, а не рисунок: она уходит в поле
-                // экрана, где ей никто не мешает.
-                .offset(x = (MainMenu.HEADER - MainMenu.SETTINGS_CIRCLE) / 2),
-        )
-    }
-}
-
-/**
- * Настройки в шапке. Круг рисуется [MainMenu.SETTINGS_CIRCLE], касание берётся со слота
- * [MainMenu.HEADER] — то же разведение рисунка и пальца, что у знака в строке списка.
- *
- * Подпись для TalkBack обязательна и называет раздел словом: рисунок экономит место
- * на экране, а не смысл.
- */
-@Composable
-private fun SettingsSlot(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun MainTitle() {
     val colors = LocalMafiaColors.current
-    Box(
-        modifier = modifier
-            .size(MainMenu.HEADER)
-            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.SETTINGS)
-            // **Имя узла, а не только имя действия.** `onClickLabel` называет, что случится
-            // по касанию, — но у слота нет ни одного текстового потомка, и без имени TalkBack
-            // читает его как безымянную кнопку. Круг с шестерёнкой — единственная цель
-            // на главном экране, у которой нет подписи рядом; остальные пять зовутся
-            // своим же текстом. Тот же приём, что у `RowSignButton`.
-            .semantics { contentDescription = MainMenu.SETTINGS },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(MainMenu.SETTINGS_CIRCLE)
-                .clip(CircleShape)
-                // Обводка `border`, а не `hairline`: шов между двумя почти чёрными и
-                // контур единственной цели — разная работа. На волосяной линии (1.31:1)
-                // круг выглядел недорисованным рядом с шестью клетками на 3.13:1.
-                .border(MainMenu.HAIRLINE, colors.border, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            MenuGlyph(mark = MenuMark.SETTINGS, color = colors.textDim)
-        }
+    Column(modifier = Modifier.fillMaxWidth().heightIn(min = MainMenu.TITLE_BLOCK)) {
+        Text(text = AppIdentity.NAME, style = MafiaType.result, color = colors.text)
+        Text(
+            text = AppIdentity.TAGLINE,
+            style = MafiaType.note,
+            color = colors.textDim,
+            modifier = Modifier.padding(top = 2.dp),
+        )
     }
 }
 
 /**
- * Сетка. Порядок построчный: справочники в двух верхних строках, действия в нижней.
+ * Карточка продолжения.
  *
- * Обе клетки строки одной высоты — `IntrinsicSize.Min` на строке и `fillMaxHeight` на
- * клетках. Без этого подпись, переехавшая в три строки на крупном системном шрифте,
- * растила бы одну клетку и оставляла соседку короче: сетка переставала быть сеткой ровно
- * там, где её труднее всего заметить, — на чужой настройке шрифта.
+ * Клетка из двух слов не говорила ничего: ведущий, открывший приложение посреди партии,
+ * видел «Продолжить партию» и не знал, где остановился. Здесь названы фаза, цена ошибки
+ * и время начала — всё, что он спросил бы вслух.
+ *
+ * Заливка достаётся ей, а не «Новой партии»: незакрытая партия — единственное на экране,
+ * что требует решения прямо сейчас.
  */
 @Composable
-private fun MainGrid(
-    state: MainUiState,
-    onContinue: () -> Unit,
-    onNewGame: () -> Unit,
-    onClub: () -> Unit,
-    onArchive: () -> Unit,
-    onStats: () -> Unit,
-    onRoles: () -> Unit,
-) {
+private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit) {
+    val colors = LocalMafiaColors.current
+    // Часовой пояс берётся у системы: экран не тестируется отрисовкой, и протаскивать
+    // его через состояние ради одной строки значило бы завести шов там, где его нет.
+    val zone = remember { ZoneId.systemDefault() }
+    val label = "${MainMenu.RESUME}: ${standingPhase(standing.phase)}"
+
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MainMenu.GAP),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MainMenu.CARD)
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.RESUME)
+            .semantics { contentDescription = label }
+            .background(colors.text, RoundedCornerShape(MainMenu.CELL_RADIUS))
+            .clip(RoundedCornerShape(MainMenu.CELL_RADIUS))
+            .padding(horizontal = MainMenu.CELL_PAD_H, vertical = MainMenu.CELL_PAD_V),
+        verticalArrangement = Arrangement.Center,
     ) {
-        CellRow {
-            MenuCell(MainMenu.CLUB, MenuMark.CLUB, onClub, Modifier.weight(1f).fillMaxHeight())
-            MenuCell(MainMenu.ROLES, MenuMark.ROLES, onRoles, Modifier.weight(1f).fillMaxHeight())
-        }
-
-        CellRow {
-            MenuCell(MainMenu.ARCHIVE, MenuMark.ARCHIVE, onArchive, Modifier.weight(1f).fillMaxHeight())
-            MenuCell(MainMenu.STATS, MenuMark.STATS, onStats, Modifier.weight(1f).fillMaxHeight())
-        }
-
-        if (state.resumable == null) {
-            // Продолжать нечего: клетка не мертва, а отсутствует, и её место забирает
-            // «Новая партия» целой строкой. Залитая на экране по-прежнему одна.
-            MenuCell(MainMenu.NEW_GAME, MenuMark.NEW_GAME, onNewGame, Modifier.fillMaxWidth(), filled = true)
-        } else {
-            CellRow {
-                MenuCell(MainMenu.NEW_GAME, MenuMark.NEW_GAME, onNewGame, Modifier.weight(1f).fillMaxHeight())
-                MenuCell(
-                    title = MainMenu.RESUME,
-                    mark = MenuMark.RESUME,
-                    onClick = onContinue,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    filled = true,
-                )
-            }
-        }
-
-        state.error?.let { message ->
-            Text(
-                text = message,
-                style = MafiaType.body,
-                color = LocalMafiaColors.current.warn,
-                modifier = Modifier.padding(top = 14.dp),
-            )
-        }
+        Text(text = "Партия идёт", style = MafiaType.micro, color = colors.ground.copy(alpha = CARD_LABEL))
+        Text(
+            text = "${standingPhase(standing.phase)} · ${standingAlive(standing.alive, standing.total)}",
+            style = MafiaType.question,
+            color = colors.ground,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Text(
+            text = "начата в ${timeText(startedAt, zone)}",
+            style = MafiaType.label,
+            color = colors.ground.copy(alpha = CARD_SUB),
+        )
     }
 }
 
-@Composable
-private fun CellRow(content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(MainMenu.GAP),
-        content = content,
-    )
-}
-
 /**
- * Клетка сетки: рисунок сверху, подпись снизу, между ними воздух.
+ * Четыре справочника мелкими кнопками.
  *
- * **Кнопкой лесенки она не стала, и это разбиралось.** Ступени §4 — это высота, паддинг
- * и кегль подписи, стоящей по центру; клетка ставит рисунок и слово по разным краям
- * и живёт на 96 dp, которых в лесенке нет ни у одной кнопки меню. Прецедент тот же, что
- * у [me.strlnkv.mafia.app.common.ChoicePill]: своя поверхность с морфом лесенки, а не
- * кнопка Material — чужих радиусов и чужой индикации на экране не остаётся.
- *
- * Скругление 16 → 12 — ступени карточки из §4, не кнопки: карточка здесь ближайшая родня.
- *
- * **Цель касания вопросов не вызывает и потому проверена отдельно.** Клетка вдвое выше
- * минимума M3, и `minimumInteractiveComponentSize`, из-за которого лесенка ниже 48 не
- * существовала на экране, сюда не достаёт: `Surface` в клетке нет вовсе.
+ * Слово под рисунком остаётся: рисунок навигации называет клетку быстрее подписи, но
+ * заучивать его не приходится ровно потому, что подпись под ним есть (§5).
  */
 @Composable
-private fun MenuCell(
-    title: String,
-    mark: MenuMark,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    filled: Boolean = false,
-) {
+private fun SmallRow(onClub: () -> Unit, onRoles: () -> Unit, onArchive: () -> Unit, onStats: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(MainMenu.SMALL_ROW),
+        horizontalArrangement = Arrangement.spacedBy(MainMenu.SMALL_GAP),
+    ) {
+        SmallButton(MainMenu.CLUB_SHORT, MenuMark.CLUB, onClub, Modifier.weight(1f))
+        SmallButton(MainMenu.ROLES, MenuMark.ROLES, onRoles, Modifier.weight(1f))
+        SmallButton(MainMenu.ARCHIVE_SHORT, MenuMark.ARCHIVE, onArchive, Modifier.weight(1f))
+        SmallButton(MainMenu.STATS, MenuMark.STATS, onStats, Modifier.weight(1f))
+    }
+}
+
+/** Одна мелкая кнопка справочника: рисунок и слово под ним. */
+@Composable
+private fun SmallButton(title: String, mark: MenuMark, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val radius by animateDpAsState(
-        targetValue = if (pressed) MainMenu.CELL_PRESSED_RADIUS else MainMenu.CELL_RADIUS,
+        targetValue = if (pressed) MainMenu.CELL_PRESSED_RADIUS else MainMenu.SMALL_RADIUS,
         // `fastEffects` (§9): форма приходит к цели и встаёт, ничего не обещая переехать.
         animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-        label = "cell-morph",
+        label = "small-morph",
     )
     val shape = RoundedCornerShape(radius)
 
     Column(
         modifier = modifier
-            .heightIn(min = MainMenu.CELL_MIN)
+            .fillMaxWidth()
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
                 role = Role.Button,
             )
-            .then(
-                if (filled) {
-                    Modifier.background(colors.text, shape)
-                } else {
-                    Modifier.border(MainMenu.HAIRLINE, colors.border, shape)
-                },
-            )
-            .clip(shape)
-            .padding(horizontal = MainMenu.CELL_PAD_H, vertical = MainMenu.CELL_PAD_V),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .border(MainMenu.HAIRLINE, colors.hairline, shape)
+            .clip(shape),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MenuGlyph(
-            mark = mark,
-            // На залитой клетке рисунок — тот же фон, приглушённый: полный цвет фона спорил
-            // бы с подписью за первенство, а подпись здесь главная.
-            color = if (filled) colors.ground.copy(alpha = GLYPH_ON_FILL) else colors.textDim,
-            size = MainMenu.GLYPH,
-        )
-
+        MenuGlyph(mark = mark, color = colors.textDim, size = MainMenu.GLYPH)
         Text(
             text = title,
-            style = MainMenu.LABEL,
-            color = if (filled) colors.ground else colors.text,
-            // Подпись не обрезается: «Продолжить партию» встаёт в две строки уже на
-            // масштабе 1.0, а на крупном системном шрифте — в три. Сетка растёт, экран
-            // прокручивается; молчаливая обрезка здесь стоила бы того же, что стоила
-            // уехавшая за край кнопка.
-            maxLines = Int.MAX_VALUE,
-            modifier = Modifier.padding(top = MainMenu.GLYPH_GAP),
+            style = MafiaType.micro,
+            color = colors.textDim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 5.dp),
         )
     }
 }
 
-/** Насколько приглушён рисунок на залитой клетке. */
-private const val GLYPH_ON_FILL = 0.72f
+/**
+ * Настройки внизу по центру.
+ *
+ * Круг в шапке был вторым входом в то же место. Здесь рисунок стоит рядом со словом,
+ * а не вместо него: строка одна на экран, и место под слово есть.
+ */
+@Composable
+private fun SettingsRow(onClick: () -> Unit) {
+    val colors = LocalMafiaColors.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(MainMenu.SETTINGS_ROW)
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.SETTINGS)
+            .semantics { contentDescription = MainMenu.SETTINGS },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            MenuGlyph(mark = MenuMark.SETTINGS, color = colors.textDim, size = MainMenu.GLYPH)
+            Text(text = MainMenu.SETTINGS, style = MafiaType.note, color = colors.textDim)
+        }
+    }
+}
+
+/** Насколько приглушена метка «Партия идёт» на залитой карточке. */
+private const val CARD_LABEL = 0.55f
+
+/** Насколько приглушена строка времени под фразой. */
+private const val CARD_SUB = 0.62f

@@ -256,17 +256,25 @@ class MainMenuFitTest {
      * экран без прокрутки выглядит ровно как экран с прокруткой.
      */
     @Test
-    fun `экран прокручивается, а не обрезает сетку`() {
+    fun `экран прокручивается, а не обрезает содержимое`() {
         assertTrue(
             "verticalScroll(rememberScrollState())" in code,
-            "прокрутка из главного экрана пропала — клетки снова уедут молча",
+            "прокрутка из главного экрана пропала — содержимое снова уедет молча",
         )
         assertTrue("heightIn(min = viewport)" in code, "экран перестал держать высоту окна")
-        assertTrue(
-            "heightIn(min = below)" in code,
-            "сетка перестала стоять по центру остатка — центрирование, ради которого экран и нарисован, ушло",
-        )
     }
+
+    /**
+     * Воздух берётся из ритма, а не из раскладки: раскладка спрашивает [MainMenu.topAir]
+     * и [MainMenu.bottomAir], и потому свойство «название не двигается» держится числом,
+     * а не аккуратностью вёрстки.
+     */
+    @Test
+    fun `воздух берётся из ритма`() {
+        assertTrue("MainMenu.topAir(viewport, hasCard)" in code, "верхний воздух считается мимо ритма")
+        assertTrue("MainMenu.bottomAir(viewport, hasCard)" in code, "нижний воздух считается мимо ритма")
+    }
+
 
     /**
      * Обе клетки строки одной высоты. Держится это `IntrinsicSize.Min` на строке и
@@ -275,17 +283,18 @@ class MainMenuFitTest {
      * на лишнюю строку.
      */
     @Test
-    fun `клетки строки держат одну высоту`() {
-        assertTrue(
-            ".height(IntrinsicSize.Min)" in code,
-            "строка сетки перестала мерить самую высокую клетку",
-        )
+    fun `мелкий ряд делит ширину поровну`() {
         assertEquals(
-            6,
-            Regex("fillMaxHeight\\(\\)").findAll(code).count(),
-            "клеток, тянущихся на высоту строки, стало не шесть",
+            4,
+            Regex("Modifier\\.weight\\(1f\\)").findAll(code).count(),
+            "справочников в мелком ряду стало не четыре",
+        )
+        assertTrue(
+            "height(MainMenu.SMALL_ROW)" in code,
+            "мелкий ряд перестал держать свою высоту — подпись в две строки растянет его молча",
         )
     }
+
 
     /**
      * Список подписей в [MainMenu] обязан оставаться тем же списком, что рисует экран:
@@ -293,15 +302,18 @@ class MainMenuFitTest {
      * в тишине.
      */
     @Test
-    fun `список подписей совпадает с числом клеток в экране`() {
-        val drawn = Regex("MenuCell\\(").findAll(code).count() - 1 // минус объявление самой клетки
-
-        // Пять из списка плюс «Продолжить партию» плюс вторая «Новая партия» в пустом состоянии.
-        assertEquals(MainMenu.TITLES.size + 2, drawn, "клеток в экране не столько, сколько в MainMenu")
-        MainMenu.TITLES.forEach { title ->
-            assertTrue("\"$title\"" in code || "MainMenu." in code, "подпись «$title» экрану неизвестна")
+    fun `подписи мелкого ряда экрану известны`() {
+        listOf("CLUB_SHORT", "ROLES", "ARCHIVE_SHORT", "STATS").forEach { const ->
+            assertTrue("MainMenu." + const in code, "подпись " + const + " экрану неизвестна")
         }
+        assertEquals(
+            4,
+            Regex("SmallButton\\(").findAll(code).count() - 1,
+            "мелких кнопок в экране не четыре",
+        )
     }
+
+
 
     /**
      * **Залитая клетка — одна на экран, и в обоих состояниях.** `ButtonRegistryTest` считает
@@ -310,32 +322,39 @@ class MainMenuFitTest {
      * в файле, и оба в разных ветках одного `if`.
      */
     @Test
-    fun `залитая клетка одна на экран в обоих состояниях`() {
+    fun `заливка на экране ровно одна`() {
+        // Заливок в файле две — карточка продолжения и «Новая партия», — но стоят они
+        // в разных ветках одного `if (hasCard)`, и одновременно на экране их не бывает.
         assertEquals(
-            2,
-            Regex("filled = true").findAll(code).count(),
-            "залитых клеток в файле не две — а их ровно две: «Продолжить партию» и «Новая партия» " +
-                "в пустом состоянии, в разных ветках одного `if`",
+            1,
+            Regex("background\\(colors\\.text").findAll(code).count(),
+            "залитых поверхностей в файле не одна",
         )
         assertTrue(
-            code.indexOf("state.resumable == null") < code.indexOf("filled = true"),
-            "первая залитая стоит раньше развилки — значит, на экране их может оказаться две",
+            code.indexOf("if (hasCard) {") < code.indexOf("MafiaOutlinedButton("),
+            "«Новая партия» уходит в контур не в ветке с карточкой",
+        )
+        assertTrue(
+            "MafiaButton(" in code && "MafiaOutlinedButton(" in code,
+            "«Новая партия» перестала менять вид по состоянию",
         )
     }
+
 
     /**
      * **Настройки в сетке не живут.** Шестая клетка отдана действию, а настройки уехали
      * в шапку; вернувшись в сетку, они снова отняли бы место у «Продолжить партию».
      */
     @Test
-    fun `настройки стоят в шапке, а не в сетке`() {
+    fun `настройки стоят внизу отдельной строкой`() {
         assertTrue(MainMenu.SETTINGS !in MainMenu.TITLES, "настройки вернулись в список клеток")
-        assertTrue("MainHeader" in code, "шапки в экране нет")
+        assertTrue("SettingsRow" in code, "строки настроек внизу нет")
         assertTrue(
-            "MenuCell(MainMenu.SETTINGS" !in code,
-            "настройки снова стали клеткой сетки",
+            "MainHeader" !in code,
+            "круг настроек вернулся в шапку — это второй вход в то же место",
         )
     }
+
 
     /**
      * Подписи клеток держатся в двух словах, как все подписи приложения (§9г). Считается
