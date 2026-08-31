@@ -65,20 +65,20 @@ class ArchiveRowTest {
      * победитель, просочившийся в строку, должен уронить тест, а не разъехаться молча.
      */
     @Test
-    fun `первая строка победителя не называет`() {
-        val winners = listOf(Faction.RED, Faction.BLACK, Faction.NEUTRAL, null)
-
-        for (winner in winners) {
-            val outcome = ArchiveOutcome.Ended(GameEnding(winner, EndingCause.PARITY, Phase.Night(4)))
-            val line = gameLine(entry(outcome), zone)
-
-            assertEquals("21:00 · 10 игроков", line)
-            assertFalse(
-                winnerText(winner) in line,
-                "«$line» повторяет словами то, что уже сказал знак",
-            )
-        }
+    fun `первая строка называет победителя одним словом`() {
+        assertEquals("Красные · 21:00 · 10 игроков", gameLine(entry(ended(Faction.RED)), zone))
+        assertEquals("Чёрные · 21:00 · 10 игроков", gameLine(entry(ended(Faction.BLACK)), zone))
     }
+
+    /**
+     * У прерванной партии победителя нет вовсе, и строка не выдумывает его: она начинается
+     * временем, как начиналась раньше у всех.
+     */
+    @Test
+    fun `у прерванной партии слова победителя нет`() {
+        assertEquals("21:00 · 10 игроков", gameLine(entry(ArchiveOutcome.Interrupted(Phase.Night(1))), zone))
+    }
+
 
     // ── Знак победителя ──────────────────────────────────────────────────────────
 
@@ -139,4 +139,8 @@ class ArchiveRowTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
     }
+
+    /** Доигранная партия с названным победителем. */
+    private fun ended(winner: Faction?) =
+        ArchiveOutcome.Ended(GameEnding(winner, EndingCause.PARITY, Phase.Night(4)))
 }

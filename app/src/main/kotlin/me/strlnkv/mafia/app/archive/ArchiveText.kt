@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import me.strlnkv.mafia.engine.EndingCause
+import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEnding
 import me.strlnkv.mafia.engine.Phase
@@ -84,16 +85,25 @@ private fun causeLine(ending: GameEnding): String = when (ending.cause) {
 }
 
 /**
- * Первая строка: когда началась и сколько играло.
+ * Первая строка: кто победил, когда началась и сколько играло.
  *
- * **Победителя здесь больше нет, и это не потеря.** Его называет фракционный знак, ведущий
- * строку: три силуэта дают списку опору для беглого взгляда — вечер, где три ромба подряд,
- * виден не читая, а слово «победила мафия», повторённое вдоль всего архива, читать
- * приходится. Словами победитель по-прежнему назван — подписью знака для TalkBack
- * ([winnerText]) и в карточке партии, куда за подробностями и идут.
+ * **Победитель назван одним словом, а не фразой** — и прежний довод против слова этим
+ * не отменяется, а уточняется. Довод был такой: «победила мафия», повторённое вдоль всего
+ * архива, читать приходится, а три ромба подряд видны не читая. Он верен ровно про фразу:
+ * длинная, она становится текстурой и съедает начало строки, где стоит время.
+ *
+ * Одно слово ведёт себя иначе. «Чёрные» стоит первым, выравнивается в столбец и читается
+ * тем же беглым взглядом, что и знак, — а знак остаётся на месте и по-прежнему держит
+ * опору для взгляда. Слово нужно там, где знака мало: у нечитаемой записи знака нет вовсе,
+ * а у ничьей он молчит.
  */
-fun gameLine(entry: ArchiveEntry, zone: ZoneId): String =
-    "${timeText(entry.startedAt, zone)} · ${playersText(entry.playerCount)}"
+fun gameLine(entry: ArchiveEntry, zone: ZoneId): String {
+    // Победитель есть только у доигранной партии: у прерванной его нет вовсе,
+    // у ничьей — нет ни у кого, а нечитаемую разбирать нечем.
+    val winner = (entry.outcome as? ArchiveOutcome.Ended)?.ending?.winner?.let { factionLabel(it) }
+    val tail = "${timeText(entry.startedAt, zone)} · ${playersText(entry.playerCount)}"
+    return if (winner == null) tail else "$winner · $tail"
+}
 
 /**
  * Кто победил, словами. Подпись фракционного знака в строке архива и строка карточки партии.

@@ -235,7 +235,7 @@ private fun SpeechRow(seconds: Int, onChange: (Int) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(text = "Минута речи", style = MafiaType.body, color = LocalMafiaColors.current.text)
+            Text(text = "Таймер речи", style = MafiaType.body, color = LocalMafiaColors.current.text)
             Text(
                 text = speechSecondsHint(seconds),
                 style = MafiaType.micro,
