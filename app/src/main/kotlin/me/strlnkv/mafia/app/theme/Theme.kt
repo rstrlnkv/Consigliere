@@ -49,7 +49,7 @@ data class MafiaColors(
     val factionBlack: Color,
     /** Нейтралы — бледное золото, ярче и светлее обеих команд. */
     val factionNeutral: Color,
-    /** Предупреждения настройки и полоса «роли открыты». Не используется как цвет ошибки. */
+    /** Предупреждения настройки и стола. Не используется как цвет ошибки. */
     val warn: Color,
     /** Единственное место, где чистый чёрный уместен — подложка модального листа. */
     val shield: Color,
@@ -110,7 +110,7 @@ val MafiaScheme = darkColorScheme(
     onSecondary = MafiaPalette.ground,
     secondaryContainer = Color(0xFF221F1C),
     onSecondaryContainer = MafiaPalette.text,
-    // Янтарь — только полоса «роли открыты». Красный занят фракцией и не может значить ошибку,
+    // Янтарь — предупреждения. Красный занят фракцией и не может значить ошибку,
     // поэтому `error` — тот же янтарь, а не красный (§2).
     tertiary = MafiaPalette.warn,
     onTertiary = MafiaPalette.ground,

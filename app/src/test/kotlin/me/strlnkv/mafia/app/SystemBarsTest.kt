@@ -173,24 +173,6 @@ class SystemBarsTest {
     }
 
     /**
-     * **Полоса «роли открыты» стоит первой строкой листа.**
-     *
-     * Пока доска была экраном, полоса вставала после отступа по инсетам — иначе уезжала
-     * под часы. Лист начинается ниже полос системы, и её место теперь — его собственный
-     * верх, куда попадает взгляд, когда доска приезжает.
-     */
-    @Test
-    fun `the roles-open band is the first line of the sheet`() {
-        val text = source("night/NightBoard.kt").readText()
-        val band = text.indexOf("RolesOpenBand()")
-        val painted = text.indexOf(".background(MaterialTheme.colorScheme.surfaceContainerHigh)")
-        val content = text.indexOf("calculateBottomPadding()")
-
-        assertTrue(band > painted, "полоса оказалась раньше поверхности листа")
-        assertTrue(band < content, "полоса ушла внутрь содержимого — её увидят не первой")
-    }
-
-    /**
      * Красить полосы нечем, и тема не должна делать вид, что умеет. Прозрачные значения
      * стоят там ради стартового окна — до первого кадра Compose сквозь полосы видно
      * `windowBackground`, то есть тот же `ground`.

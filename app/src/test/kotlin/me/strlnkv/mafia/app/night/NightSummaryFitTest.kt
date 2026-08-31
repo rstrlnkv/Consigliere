@@ -35,8 +35,13 @@ class NightSummaryFitTest {
 
     private val room = 320.dp - SIDE_PAD * 2
 
-    /** Полоса «роли открыты», поля сверху и снизу, отступ до кнопок и сами кнопки. */
-    private val chrome = 20.dp + SIDE_PAD + 16.dp + 56.dp + SIDE_PAD
+    /**
+     * Поля сверху и снизу, отступ до кнопок и сами кнопки.
+     *
+     * Полосы «роли открыты» в этой сумме больше нет: её убрали из приложения решением
+     * владельца, и разбор получил обратно двадцать точек.
+     */
+    private val chrome = SIDE_PAD + 16.dp + 56.dp + SIDE_PAD
 
     /** Отступы и линейки шапки, все до единого. Числа те же, что в `NightSummaryScreen`. */
     private val gaps = 8.dp + 8.dp + 20.dp + 1.dp + 16.dp + 9.dp + 8.dp + 18.dp + 1.dp + 14.dp + 10.dp
