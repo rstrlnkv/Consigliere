@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.stats
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,15 +12,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,11 +38,16 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.ListRow
+import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.SectionTitle
+import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.engine.Faction
 
 /**
  * Статистика клуба.
@@ -63,7 +75,16 @@ fun StatsScreen(
     state: StatsUiState,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+    // Чью карточку смотрят. `null` — таблица.
+    //
+    // **Лист, а не экран.** Карточку открывают и закрывают подряд: ведущий видит «Кирилл —
+    // 41 %», спрашивает «за какую сторону», отвечает себе и спрашивает то же про следующего.
+    // Экран стоил бы каждому такому вопросу полного пересчёта архива — `MafiaApp` сворачивает
+    // его в `LaunchedEffect` при входе на статистику, — а лист экрана не покидает.
+    var opened: PlayerStats? by remember { mutableStateOf<PlayerStats?>(null) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(text = "Статистика", style = MafiaType.cue, color = LocalMafiaColors.current.text)
@@ -122,12 +143,22 @@ fun StatsScreen(
                     item(key = "шапка таблицы") { TableHeader(columns, tableWidth, sideways) }
 
                     itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player ->
-                        PlayerRow(player, columns, tableWidth, sideways)
+                        PlayerRow(player, columns, tableWidth, sideways, onOpen = { opened = player })
                         if (index < state.table.lastIndex) {
                             HorizontalDivider(color = LocalMafiaColors.current.hairline)
                         }
                     }
                 }
+            }
+        }
+    }
+
+        // Свежая карточка на каждый пересчёт: таблица приходит новой при обновлении, и лист,
+        // державший прежний объект, показывал бы числа до пересчёта.
+        opened?.let { player ->
+            val fresh = state.table.firstOrNull { it.playerId == player.playerId } ?: player
+            RisingSheet(visible = true, onDismiss = { opened = null }) {
+                PlayerCard(player = fresh, state = state)
             }
         }
     }
@@ -162,7 +193,7 @@ private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "последняя — ${lastCalledText(player.lastPlayedAt, zone, today)}",
+            text = lastCalledLine(player.lastPlayedAt, zone, today),
             style = MafiaType.micro,
             color = LocalMafiaColors.current.textDim,
         )
@@ -219,11 +250,18 @@ private fun PlayerRow(
     columns: StatsColumnWidths,
     tableWidth: Dp,
     sideways: ScrollState,
+    onOpen: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .horizontalScroll(sideways)
             .width(tableWidth)
+            // Строка — дверь, и потому её пол поднят до цели касания (§4). Действие тут одно
+            // на строку и повторяется во всех четырнадцати; слово, повторённое четырнадцать
+            // раз, перестаёт называть — поэтому кнопки «Подробнее» нет, а есть тап по строке,
+            // как в клубе.
+            .heightIn(min = ListRow.FLOOR)
+            .clickable(onClick = onOpen, onClickLabel = "Как играет: ${player.name}")
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -312,3 +350,175 @@ private fun Figure(text: String, width: Dp, color: Color) {
 
 /** Числа в колонках моноширинные: иначе столбец процентов пляшет от строки к строке. */
 private val FIGURE = MafiaType.micro.copy(fontFamily = FontFamily.Monospace)
+
+/**
+ * Карточка игрока: **та же таблица, только строки в ней фракции, а не люди**.
+ *
+ * Тот же порядок колонок, та же правая выключка, та же полоска — и поля те же 24 dp, что
+ * у экрана, поэтому колонки карточки стоят под колонками таблицы. Ведущий учит одну таблицу.
+ *
+ * **Шапка колонок есть, и это не педантизм.** «12 · 9» различаются только тем, что первое
+ * больше, и без слова над ними это ребус ровно в тот момент, когда числа перестают говорить
+ * сами. Назвать числа словами в строке («12 партий · 9 побед») читалось бы без шапки, но
+ * перестало бы быть колонкой: три строки не выстроились бы, и сравнить их взглядом стало бы
+ * нельзя. Ради колонки таблица и заведена.
+ *
+ * **Три строки в сумме дают ту строку таблицы, по которой ведущий сюда нажал.** Разойдись
+ * сумма — это будет видно глазом, и ради этого разбивка стоит столбиком.
+ */
+@Composable
+private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
+    val colors = LocalMafiaColors.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 24.dp),
+    ) {
+        Text(
+            text = player.name,
+            style = MafiaType.cue,
+            color = if (player.active) colors.text else colors.textDim,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        if (player.games == 0) {
+            // **Три прочерка вместо разбивки не рисуются.** Три прочерка — это не «данных
+            // нет», это «мы посчитали, и вышло ничего»; ведущий прочтёт их как результат.
+            // Разбивка здесь именно отсутствующая, а не пустая.
+            Text(
+                text = "партий пока нет",
+                style = MafiaType.label,
+                color = colors.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Text(
+                text = "Разбивка появится после первой доигранной партии.",
+                style = MafiaType.micro,
+                color = colors.textInert,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            // Ведущий, помнящий, что человек играл вчера, прочтёт «партий пока нет» как
+            // потерю. Строка идёт из свода по клубу, а не из данных игрока: про него самого
+            // приложение ничего такого не знает.
+            if (state.unfinished > 0 || state.unreadable > 0) {
+                Text(
+                    text = "В счёт идут только доигранные: " +
+                        statsScope(state.counted, state.total, state.unfinished, state.unreadable),
+                    style = MafiaType.micro,
+                    color = colors.textInert,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            return@Column
+        }
+
+        // Точное число доли стоит здесь, и это оборотная сторона довода за полоску: полоска
+        // сравнивается поперёк столбца без чтения, а точное число нужно там, где по нему
+        // считают, — и считают по нему тут.
+        Text(
+            text = "партий ${player.games} · побед ${player.wins} · ${percentText(player.winRate)}",
+            style = MafiaType.label,
+            color = colors.textDim,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Text(
+            text = lastCalledLine(player.lastPlayedAt, state.zone, state.today) +
+                if (player.active) "" else " · в отставке",
+            style = MafiaType.micro,
+            color = colors.textInert,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+
+        FactionTable(player, Modifier.padding(top = 24.dp))
+
+        SectionTitle(text = "Роли", top = 24.dp, bottom = 8.dp)
+        // Список идёт целиком, без предела: строка таблицы отвечает «кем его обычно ставят»,
+        // карточка — «кем его ставили». Одной строкой список не собирается: перенесённая
+        // строка перестаёт быть колонкой.
+        player.roles.forEach { tally ->
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Text(text = tally.name, style = MafiaType.note, color = colors.text, modifier = Modifier.weight(1f))
+                Text(text = "${tally.games}", style = FIGURE, color = colors.textDim)
+            }
+        }
+    }
+}
+
+/**
+ * Разбивка по сторонам: и числа, и полоска.
+ *
+ * **Знак и слово стоят вместе, и только здесь.** После сокращения таблицы фракционные знаки
+ * ушли из её шапки вместе со своими колонками, и карточка осталась единственным местом
+ * экрана, где фракция вообще названа. Это словарь классификации, а не ответ проверки —
+ * тот случай, который §8 отделяет от «сообщить про человека, что он такой-то».
+ *
+ * **Три строки остаются даже у того, кто играл за одну сторону.** Убрать пустые значило бы
+ * сказать «он бывает только красным», то есть высказаться о будущем. Прочерк — прямой пример
+ * `textInert` из §2.
+ */
+@Composable
+private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
+    val colors = LocalMafiaColors.current
+    val rows = listOf(
+        Faction.RED to player.red,
+        Faction.BLACK to player.black,
+        Faction.NEUTRAL to player.neutral,
+    )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Text(text = "партий", style = MafiaType.micro, color = colors.textInert, modifier = Modifier.weight(1f))
+            Text(text = "побед", style = MafiaType.micro, color = colors.textInert)
+            Text(
+                text = SHARE_HEADER,
+                style = MafiaType.micro,
+                color = colors.textInert,
+                modifier = Modifier.padding(start = 12.dp).width(SHARE_BAR),
+            )
+        }
+
+        rows.forEachIndexed { index, (faction, record) ->
+            // Линия между строками и только между: список кончается элементом, а не
+            // разделителем (правило всех списков приложения).
+            if (index > 0) HorizontalDivider(color = colors.hairline)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FactionGlyph(faction = faction, modifier = Modifier.padding(end = 8.dp))
+                Text(
+                    text = factionLabel(faction),
+                    style = MafiaType.note,
+                    color = colors.text,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(text = "${record.games}", style = FIGURE, color = colors.textDim)
+                Text(
+                    text = "${record.wins}",
+                    style = FIGURE,
+                    color = colors.textDim,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+                Text(
+                    text = percentText(record.winRate),
+                    style = FIGURE,
+                    // Ярче становится число, а не строка и не полоска: §2 выделяет светлотой
+                    // выброс, а выброс — это доля, а не фракция.
+                    color = if (record.outlier) colors.text else colors.textDim,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+                // Полоска только там, где есть что сравнивать: одна партия даёт 0 % или 100 %
+                // всегда, и полоска во всю строку после единственной партии — самая обидная
+                // ложь, которую этот экран умеет сказать. Число при этом остаётся.
+                Box(modifier = Modifier.padding(start = 8.dp).width(SHARE_BAR)) {
+                    if (record.games >= OUTLIER_MIN_GAMES) {
+                        ShareBar(wins = record.wins, games = record.games, width = SHARE_BAR)
+                    }
+                }
+            }
+        }
+    }
+}

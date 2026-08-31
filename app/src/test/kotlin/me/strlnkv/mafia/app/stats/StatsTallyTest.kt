@@ -313,4 +313,44 @@ class StatsTallyTest {
 
         assertEquals(300L, statsFor("кирилл", stats).lastPlayedAt)
     }
+
+    /**
+     * **Три строки карточки в сумме дают ту строку таблицы, по которой нажали.**
+     *
+     * Ради этого разбивка и стоит столбиком: разойдись сумма, ведущий увидит расхождение
+     * глазом. Первые две тождественности держатся тем, что `Faction.entries` исчерпывает
+     * стороны, третья — тем, что у места ровно одна роль.
+     *
+     * Проверка стоит здесь, а не на экране: расходятся не колонки, а счёт.
+     */
+    @Test
+    fun `разбивка карточки сходится с итогом строки`() {
+        val stats = tally(
+            games = listOf(
+                game(1, Faction.RED, red("аня"), black("глеб"), neutral("настя")),
+                game(2, Faction.BLACK, black("аня"), red("глеб"), neutral("настя")),
+                game(3, null, sheriff("аня"), black("глеб"), neutral("настя")),
+            ),
+            club = listOf(player("аня"), player("глеб"), player("настя")),
+        )
+
+        for (p in stats) {
+            assertEquals(
+                p.games,
+                p.red.games + p.black.games + p.neutral.games,
+                "у ${p.name} партии по сторонам не сходятся с итогом",
+            )
+            assertEquals(
+                p.wins,
+                p.red.wins + p.black.wins + p.neutral.wins,
+                "у ${p.name} победы по сторонам не сходятся с итогом",
+            )
+            assertEquals(
+                p.games,
+                p.roles.sumOf { it.games },
+                "у ${p.name} партии по ролям не сходятся с итогом",
+            )
+        }
+    }
+
 }
