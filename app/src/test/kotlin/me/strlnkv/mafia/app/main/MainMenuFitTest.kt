@@ -505,4 +505,47 @@ class MainMenuFitTest {
     private companion object {
         const val PATH = "app/src/main/kotlin/me/strlnkv/mafia/app/main/MainScreen.kt"
     }
+
+    // ── Воздух вместо сетки ──────────────────────────────────────────────────────
+
+    /**
+     * Верхний воздух капнут, и потому **название не двигается**, когда появляется
+     * карточка продолжения. Съедается только нижний воздух: действие и мелкий ряд
+     * прижаты к низу, карточка растёт вверх.
+     *
+     * До разбора экран перестраивал под пальцем именно главную кнопку — строка из одной
+     * клетки во всю ширину становилась двумя, и «Новая партия» уезжала вдвое.
+     */
+    @Test
+    fun `название стоит на одном месте с карточкой и без неё`() {
+        val viewport = 754.dp
+        assertEquals(
+            MainMenu.topAir(viewport, card = false),
+            MainMenu.topAir(viewport, card = true),
+            "название переехало при появлении карточки",
+        )
+    }
+
+    /** Карточку принимает нижний воздух — весь остаток, и только он. */
+    @Test
+    fun `карточку принимает нижний воздух`() {
+        val viewport = 754.dp
+        val without = MainMenu.bottomAir(viewport, card = false)
+        val with = MainMenu.bottomAir(viewport, card = true)
+        assertDp(
+            (MainMenu.CARD + MainMenu.CARD_GAP).value,
+            without - with,
+            "нижний воздух сел не на высоту карточки",
+        )
+    }
+
+    /** На низком экране до потолка не достать, и доля не даёт воздуху уйти в минус. */
+    @Test
+    fun `на низком экране верхний воздух ужимается`() {
+        assertTrue(
+            MainMenu.topAir(432.dp, card = false) < MainMenu.TOP_AIR_CAP,
+            "на 432 dp верхний воздух упёрся в потолок",
+        )
+        assertTrue(MainMenu.topAir(300.dp, card = true) >= 0.dp, "воздух ушёл в минус")
+    }
 }
