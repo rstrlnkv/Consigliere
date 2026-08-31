@@ -559,7 +559,10 @@ class NightViewModelTest {
         val once = nightCopy(solo(BuiltInRoles.GUNMAN), catalog, gameId = "тест", night = 1)
 
         assertEquals("Защищает", nightly.action)
-        assertEquals("", nightly.actionTail, "«каждую ночь» ночью — умолчание, а не новость")
+        // **`null`, а не пустая строка.** Пустую подпись печатала как хвост и ставила перед
+        // ней разделитель: на телефоне это выглядело как «Идёт ·» — половина строки, которой
+        // нет. Отсутствие хвоста обязано называться отсутствием.
+        assertEquals(null, nightly.actionTail, "«каждую ночь» ночью — умолчание, а не новость")
 
         assertEquals("Стреляет", once.action)
         assertEquals("один раз за партию", once.actionTail)
@@ -580,7 +583,7 @@ class NightViewModelTest {
         for (roleId in listOf(BuiltInRoles.BODYGUARD, BuiltInRoles.GUNMAN, BuiltInRoles.DOCTOR)) {
             val tail = nightCopy(solo(roleId), catalog, gameId = "тест", night = 1).actionTail
             assertTrue(
-                tail == "" || tail == "один раз за партию",
+                tail == null || tail == "один раз за партию",
                 "подпись ${catalog.role(roleId).name} говорит «$tail» — это не частота",
             )
         }

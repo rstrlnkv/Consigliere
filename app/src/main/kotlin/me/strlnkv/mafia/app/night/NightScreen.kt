@@ -530,17 +530,21 @@ private fun ActionSlot(copy: NightCopy, slot: Dp) {
  * Строка это одна, и переноситься она обязана как одна — тогда её и померить можно целиком.
  */
 internal fun actionLine(copy: NightCopy, colors: MafiaColors): AnnotatedString? {
-    if (copy.action == null && copy.actionTail == null) return null
+    // Пустой хвост — то же, что его отсутствие: иначе строка кончается висячим «·».
+    // Проверка стоит и здесь, и на месте сборки: разделитель печатается тут, и защищать
+    // его обязано то место, которое его печатает.
+    val tail = copy.actionTail?.takeIf { it.isNotBlank() }
+    if (copy.action == null && tail == null) return null
     return buildAnnotatedString {
         if (copy.action != null) {
             withStyle(SpanStyle(color = colors.text, fontWeight = FontWeight.SemiBold)) {
                 append(copy.action)
             }
         }
-        if (copy.actionTail != null) {
+        if (tail != null) {
             withStyle(SpanStyle(color = colors.textDim)) {
                 append(" · ")
-                append(copy.actionTail)
+                append(tail)
             }
         }
     }
@@ -888,7 +892,11 @@ internal fun nightCopy(
                     append(" из ")
                     append(prompt.total)
                 }
-            },
+                // **Пустой хвост — это отсутствие хвоста.** `buildString` отдаёт пустую
+                // строку, а не `null`, и подпись печатала висячий разделитель: «Идёт ·»
+                // на каждом шаге роли, которая ходит каждую ночь и ходит одна. Найдено
+                // на телефоне: в числах разницы между «» и `null` не видно.
+            }.ifEmpty { null },
             question = nightQuestion(
                 role = prompt.step.roleId,
                 action = action,

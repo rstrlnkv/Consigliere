@@ -8,6 +8,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GameTypeScale
@@ -343,4 +344,31 @@ class NightLineWidthTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
     }
+
+    /**
+     * **Строка действия не кончается висячим разделителем.**
+     *
+     * `buildString` отдаёт пустую строку, а не `null`, и подпись печатала «Идёт ·» на
+     * каждом шаге роли, которая ходит каждую ночь и ходит одна, — то есть на большинстве
+     * шагов вечера. Найдено на телефоне: в числах разницы между «» и `null` не видно,
+     * а на кадре она — половина строки.
+     */
+    @Test
+    fun `подпись действия не кончается разделителем`() {
+        val строки = listOf(
+            NightCopy("Просыпается", "Красотка", "Идёт", "", "Кому повезло?", false),
+            NightCopy("Просыпается", "Красотка", "Идёт", null, "Кому повезло?", false),
+            NightCopy("Просыпается", "Шериф", "Проверяет", "   ", "Кого?", true),
+        )
+
+        for (copy in строки) {
+            val line = actionLine(copy, colors)?.text
+            assertTrue(line != null, "подпись действия пропала вовсе")
+            assertFalse(
+                line!!.trimEnd().endsWith("·"),
+                "подпись кончается висячим разделителем: «$line»",
+            )
+        }
+    }
+
 }
