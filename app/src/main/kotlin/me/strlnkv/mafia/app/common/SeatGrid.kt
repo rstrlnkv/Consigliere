@@ -379,7 +379,7 @@ private fun SeatTileView(
         SeatNumberMark(
             tile = tile,
             ink = ink,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = SEAT_NUMBER_TOP, end = SEAT_NUMBER_END),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = SeatNameRule.NUMBER_TOP, end = SEAT_NUMBER_END),
         )
 
         if (tile.count != null) {
@@ -698,7 +698,7 @@ fun rememberSeatTileContent(
             measurer.measure(sample, style, maxLines = 1, density = this).size.height.toDp()
         }
         SeatTileContent(
-            numberBand = SEAT_NUMBER_TOP + row(SeatTileType.number(scale), DIGIT_SAMPLE),
+            numberBand = SeatNameRule.NUMBER_TOP + row(SeatTileType.number(scale), DIGIT_SAMPLE),
             count = if (voting) row(SeatTileType.count, DIGIT_SAMPLE) else 0.dp,
             name = row(SeatTileType.name(scale), TEXT_SAMPLE),
             note = if (note) row(MafiaType.micro, TEXT_SAMPLE) else 0.dp,
@@ -706,12 +706,6 @@ fun rememberSeatTileContent(
     }
 }
 
-/**
- * Отступ номера от верхнего края плитки — он же полоса, которую номер у неё просит
- * ([SeatTileContent.numberBand]). Одно число на рисование и на замер: разойдясь, они дали бы
- * пол, посчитанный не по той плитке, которую видно.
- */
-private val SEAT_NUMBER_TOP = 5.dp
 private val SEAT_NUMBER_END = 7.dp
 
 /** Образец строки текста: буква с выносным элементом вверх и вниз — строка полной высоты. */

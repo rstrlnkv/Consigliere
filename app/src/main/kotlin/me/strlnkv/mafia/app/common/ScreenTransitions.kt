@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -63,9 +62,3 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
     }
 }
 
-/**
- * Пружина не имеет длительности, а `AnimatedContent` требует её для `SizeTransform`. Размер
- * между экранами не анимируется вовсе: экраны занимают всю площадь, и «плавно изменить размер»
- * тут значило бы дрожание краёв.
- */
-internal val NO_SIZE_CHANGE = tween<Int>(durationMillis = 0)

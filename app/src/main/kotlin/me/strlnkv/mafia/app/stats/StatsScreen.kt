@@ -50,11 +50,13 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * [StatsUiState] — свод по архиву делает [StatsViewModel], слова к нему подбирает
  * `StatsText.kt`.
  *
- * Краска, шрифты и формы Material 3 сюда ещё не натянуты — это отдельный проход.
  */
 @Composable
 fun StatsScreen(
-    onBack: () -> Unit,state: StatsUiState, modifier: Modifier = Modifier) {
+    onBack: () -> Unit,
+    state: StatsUiState,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))

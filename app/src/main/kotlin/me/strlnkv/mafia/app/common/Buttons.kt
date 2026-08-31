@@ -187,13 +187,6 @@ fun MafiaButton(
      * действия — та самая молчаливая обрезка, которую §7 запрещает.
      */
     padding: Dp = size.padding,
-    /**
-     * Вторая строка — **состояние, а не подпись**: у кнопки продолжения партии она говорит,
-     * какую именно партию продолжат. Подписи держит `ButtonLabelTest` в двух словах, и это
-     * правило второй строки не касается: её читают глазами, стоя перед приложением, а не
-     * боковым зрением на ходу партии. Больше нигде её нет.
-     */
-    subtitle: String? = null,
 ) {
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -223,15 +216,12 @@ fun MafiaButton(
                 )
                 .clip(RoundedCornerShape(radius)),
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = text,
-                    style = mafiaButtonTextStyle(size, filled = true),
-                    maxLines = maxLines,
-                    textAlign = TextAlign.Center,
-                )
-                subtitle?.let { Text(text = it, style = MafiaType.micro, textAlign = TextAlign.Center) }
-            }
+            Text(
+                text = text,
+                style = mafiaButtonTextStyle(size, filled = true),
+                maxLines = maxLines,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
