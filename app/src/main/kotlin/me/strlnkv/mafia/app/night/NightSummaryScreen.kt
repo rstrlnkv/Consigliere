@@ -134,9 +134,7 @@ fun NightSummaryScreen(
                     // Подпись «Себе» без единой строки под ней читалась бы как потеря записи.
                     Text("Ночь ничего не изменила", style = MafiaType.body, color = colors.textDim)
                 }
-                sections.forEachIndexed { index, section ->
-                    AnimatedSection(section = section, delayMillis = index * 40)
-                }
+                sections.forEach { section -> SummarySection(section = section) }
             }
 
             // **Вместо подписи — стрелка.** «Отменить сведение» не помещалось: половина
@@ -205,7 +203,7 @@ private fun Caps(text: String) {
  * заново, чтобы стало понятно, к которой из них он относится.
  */
 @Composable
-private fun AnimatedSection(section: Section, delayMillis: Int) {
+private fun SummarySection(section: Section) {
     Column(modifier = Modifier.padding(bottom = 20.dp)) {
         Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
         section.lines.forEachIndexed { index, line ->

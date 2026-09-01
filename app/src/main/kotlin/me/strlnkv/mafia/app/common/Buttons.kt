@@ -299,10 +299,6 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
     // Растёт из ничего, а не въезжает: у плавающей кнопки нет стороны, откуда ей приезжать,
     // — она лежит над экраном, а не сбоку от него. `FAST_SPATIAL` с её отдачей тут и нужна:
     // это единственное место, где отдача читается массой, а не дрожью.
-    var landed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { landed = true }
-    val scale = 1f
-
     FloatingActionButton(
         onClick = onClick,
         shape = RoundedCornerShape(MafiaFabSize.RADIUS),
@@ -315,11 +311,6 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
             hoveredElevation = 0.dp,
         ),
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                alpha = scale
-            }
             .size(MafiaFabSize.SIDE)
             .semantics { contentDescription = label },
     ) {

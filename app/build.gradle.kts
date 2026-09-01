@@ -18,6 +18,9 @@ plugins {
  * но сколько именно — восстановить нечем: до этой правки никто не считал. Придумать число
  * значило бы соврать в единственном месте приложения, которое существует ради точности.
  */
+/** Имя версии: редакция приложения, решение человека. Номер сборки счётчик ведёт сам. */
+val appVersion = "0.2.0"
+
 val buildNumberFile = file("build-number.txt")
 val buildNumber = buildNumberFile.takeIf { it.isFile }
     ?.readText()?.trim()?.toIntOrNull()
@@ -45,7 +48,7 @@ android {
         // Номер сборки счётчик ведёт сам ([buildNumber]); имя версии остаётся ручным —
         // редакция это решение, а не следствие сборки.
         versionCode = buildNumber
-        versionName = "0.2.0"
+        versionName = appVersion
     }
 
     buildFeatures {
@@ -125,4 +128,31 @@ tasks.matching { it.name == "packageDebug" || it.name == "packageRelease" }.conf
     doLast {
         buildNumberFile.writeText("${buildNumber + 1}\n")
     }
+}
+
+/**
+ * Собранный apk кладётся в `builds/` в корне проекта, именем `consigliere-<версия>-<сборка>.apk`.
+ *
+ * Затем, что apk отдают руками: ставят на телефон, отправляют посмотреть, держат рядом
+ * предыдущий. `app/build/outputs/apk/<вариант>/app-<вариант>.apk` для этого не годится
+ * дважды — путь надо помнить, а имя одинаково у всех сборок, и две версии рядом уже
+ * не положить.
+ *
+ * Документация обещала эту папку с самого начала, а задачи не было: apk копировали
+ * руками и с руками же придуманным именем. Найдено сверкой документов с кодом.
+ *
+ * Папка не едет в историю (`.gitignore`): десять мегабайт на сборку.
+ */
+listOf("debug", "release").forEach { variant ->
+    val collect = tasks.register<Copy>("collect${variant.replaceFirstChar(Char::uppercase)}Apk") {
+        description = "Кладёт собранный $variant-apk в builds/ именем, по которому видно версию и сборку."
+        from(layout.buildDirectory.dir("outputs/apk/$variant")) { include("*.apk") }
+        into(rootProject.layout.projectDirectory.dir("builds"))
+        // Имя файла собирается здесь, а не берётся у AGP: у него оно одинаково для всех
+        // сборок варианта (`app-release.apk`), и две версии рядом уже не положить.
+        rename { "consigliere-$appVersion-$buildNumber-$variant.apk" }
+        includeEmptyDirs = false
+    }
+    tasks.matching { it.name == "assemble${variant.replaceFirstChar(Char::uppercase)}" }
+        .configureEach { finalizedBy(collect) }
 }

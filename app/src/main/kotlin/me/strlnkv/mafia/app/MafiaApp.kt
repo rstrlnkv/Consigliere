@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app
 
 import android.app.Activity
 import android.content.Intent
+import android.provider.Settings
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -620,6 +621,18 @@ fun MafiaApp(data: MafiaData) {
                         state = dealVm.state,
                         catalog = setupVm.catalog,
                         onBack = { appState = appState.back() },
+                        // Раздача — единственный момент, когда телефон уходит из рук ведущего,
+                        // и единственный, где чужой баннер стоит роли. Спрашивается один раз
+                        // за всё время: ответ запоминается любой (§9в).
+                        offerDoNotDisturb = hostSettings?.doNotDisturbOffered == false,
+                        onOpenDoNotDisturb = {
+                            // Режим включает сам ведущий: приложение уводит в настройки звука,
+                            // где он живёт, и не просит доступа к политике уведомлений.
+                            // Настроек может не быть на устройстве без них — тогда экран
+                            // остаётся на месте, как и с почтой в справке.
+                            runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
+                        },
+                        onDoNotDisturbAnswered = { scope.launch { settingsViewModel.markDoNotDisturbOffered() } },
                         onMarkSeat = dealVm::markSeat,
                         onNextRole = dealVm::nextRole,
                         onPreviousRole = dealVm::previousRole,
@@ -692,11 +705,15 @@ fun MafiaApp(data: MafiaData) {
                         // голосование так и стоит последним событием, и предложение верно
                         // на любом шаге мастера.
                         val votedDay = voteViewModel?.takeIf { it.committed }
+                        // Состояние партии читается **подпиской**, а не `state.value`. Прямое
+                        // чтение давало верную картинку только потому, что внутри ночи партия
+                        // не меняется, — то есть держалось на совпадении, а не на коде.
+                        val gameState by s.state.collectAsStateWithLifecycle()
                         GameScreenScale(ScaledGameScreen.NIGHT_MASTER) {
                         NightScreen(
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
-                            players = s.state.value.players,
+                            players = gameState.players,
                             catalog = s.catalog,
                             gameId = s.id,
                             night = vm.night,
@@ -752,12 +769,13 @@ fun MafiaApp(data: MafiaData) {
                     if (s == null || vm == null || outcome == null) {
                         LostSession(onLeave = ::returnToMain)
                     } else {
+                        val gameState by s.state.collectAsStateWithLifecycle()
                         GameScreenScale(ScaledGameScreen.NIGHT_SUMMARY) {
                             NightSummaryScreen(
                                 night = nightOutcomeNumber,
                                 outcome = outcome,
                                 actions = nightOutcomeActions,
-                                players = s.state.value.players,
+                                players = gameState.players,
                                 names = seatNames,
                                 catalog = s.catalog,
                                 // Род читается из клуба сейчас, а не из партии, — как и в раскрытии.
@@ -931,10 +949,11 @@ fun MafiaApp(data: MafiaData) {
                     // Журнал прилегает по содержимому: см. KDoc `NightBoard`.
                     hugContent = true,
                 ) {
+                    val boardState by boardSession.state.collectAsStateWithLifecycle()
                     GameScreenScale(ScaledGameScreen.NIGHT_BOARD) {
                         NightBoard(
                             night = boardVm.night,
-                            state = boardSession.state.value,
+                            state = boardState,
                             names = seatNames,
                             catalog = boardSession.catalog,
                             steps = boardVm.steps,

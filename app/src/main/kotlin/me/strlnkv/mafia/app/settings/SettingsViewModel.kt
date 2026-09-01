@@ -45,6 +45,14 @@ class SettingsViewModel(private val settings: SettingsRepository) {
     }
 
     /**
+     * Предложение «Не беспокоить» показано. Оба ответа ведущего — «открыл настройки»
+     * и «не сейчас» — пишут сюда одно и то же: спрашивать второй раз не о чем (§9в).
+     */
+    suspend fun markDoNotDisturbOffered() {
+        settings.update { it.copy(doNotDisturbOffered = true) }
+    }
+
+    /**
      * Длина речи. Ноль — часов на экране дня нет вовсе, и это законный выбор: клуб может
      * не давать минуту по часам.
      */

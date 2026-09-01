@@ -121,16 +121,14 @@ fun MainScreen(
                     )
                 }
 
-                if (hasCard) {
-                    if (standing != null && resumable != null) {
-                        Column {
-                            ResumeCard(
-                                standing = standing,
-                                startedAt = resumable.startedAt,
-                                onClick = onContinue,
-                            )
-                            Spacer(modifier = Modifier.height(MainMenu.CARD_GAP))
-                        }
+                if (standing != null && resumable != null) {
+                    Column {
+                        ResumeCard(
+                            standing = standing,
+                            startedAt = resumable.startedAt,
+                            onClick = onContinue,
+                        )
+                        Spacer(modifier = Modifier.height(MainMenu.CARD_GAP))
                     }
                 }
 

@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -115,7 +116,7 @@ class MainActivity : ComponentActivity() {
      * поднимает, пока кадры идут, опускает, когда приложение стоит.
      */
     private fun requestHighestRefreshRate() {
-        val display = display ?: return
+        val display = currentDisplay() ?: return
         val active = display.mode
         val wanted = highestRefreshRate(
             modes = display.supportedModes.map { ScreenMode(it.physicalWidth, it.physicalHeight, it.refreshRate) },
@@ -132,4 +133,24 @@ class MainActivity : ComponentActivity() {
             window.decorView.requestedFrameRate = wanted
         }
     }
+
+    /**
+     * Экран, на котором стоит окно.
+     *
+     * `Activity.getDisplay()` заведён в API 30, а приложение живёт с 26: на Android 8–10
+     * вызов **не существует в классе**, и это не деградация частоты, а `NoSuchMethodError`
+     * в `onCreate` — приложение не открылось бы вовсе. Ни один тест этого не ловит:
+     * проверки идут на JVM, а lint назвал ошибку и оказался не прочитан.
+     *
+     * До 30 то же самое спрашивают у оконного менеджера. Он объявлен устаревшим, и правильно:
+     * на нескольких экранах «дисплей по умолчанию» — вопрос без ответа. У приложения одна
+     * Activity в портрете, и второго экрана у неё не бывает.
+     */
+    private fun currentDisplay(): Display? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
 }

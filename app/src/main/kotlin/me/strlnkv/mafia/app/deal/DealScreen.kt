@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.deal
 
-import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +44,7 @@ import me.strlnkv.mafia.app.common.BRIEFING_LABELS
 import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
@@ -87,9 +87,22 @@ fun DealScreen(
      * рисовать её тем же способом и на том же месте.
      */
     onBack: () -> Unit,
+    /**
+     * Показать предложение включить «Не беспокоить». Приходит `true` ровно один раз
+     * за всё время жизни приложения — см. [onDoNotDisturbAnswered].
+     */
+    offerDoNotDisturb: Boolean = false,
+    /** Уводит в системные настройки звука, где живёт режим. Вызывается по кнопке, не сам. */
+    onOpenDoNotDisturb: () -> Unit = {},
+    /** Ответ получен — оба ответа означают «больше не спрашивать». */
+    onDoNotDisturbAnswered: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val activity = LocalContext.current as? Activity
+    // **Activity берётся у `LocalActivity`, а не кастом контекста.** `LocalContext.current`
+    // отдаёт то, что положил ближайший провайдер, и это не обязано быть Activity: при обёртке
+    // контекста каст возвращал `null`, флаг молча не вставал, и экран раздачи оказывался
+    // открыт снимку задачи — без единого признака на экране.
+    val activity = LocalActivity.current
     DisposableEffect(activity) {
         val window = activity?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -102,6 +115,16 @@ fun DealScreen(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val title = if (state.mode == DealMode.MANUAL) "Ночь знакомства" else "Раздача ролей"
             Text(text = title, style = MafiaType.label, color = LocalMafiaColors.current.textDim, modifier = Modifier.weight(1f))
+        }
+
+        if (offerDoNotDisturb) {
+            DoNotDisturbOffer(
+                onOpen = {
+                    onOpenDoNotDisturb()
+                    onDoNotDisturbAnswered()
+                },
+                onSkip = onDoNotDisturbAnswered,
+            )
         }
 
         when (state.mode) {
@@ -122,6 +145,39 @@ fun DealScreen(
                 onAdvance = onAdvance,
                 onFinish = onFinish,
             )
+        }
+    }
+}
+
+/**
+ * **Предложение включить «Не беспокоить» — один раз за всё время, и только здесь** (§9в).
+ *
+ * Всплывающее уведомление приложение подавить не может: такого API нет, и баннер ляжет
+ * поверх роли, которую в этот момент держит игрок. Единственное, что можно сделать честно, —
+ * сказать об этом ведущему там, где это важно, и один раз.
+ *
+ * Не диалог: диалог отнимает экран и требует ответа, а ответ «не сейчас» здесь равноценен
+ * «включил» — оба означают «больше не спрашивай». Строка с двумя кнопками спрашивает
+ * ровно столько, сколько стоит вопрос.
+ *
+ * Кнопка уводит в системные настройки звука, а не включает режим сама: включить «Не беспокоить»
+ * за пользователя приложение не вправе, и разрешения на это оно не просит.
+ */
+@Composable
+private fun DoNotDisturbOffer(onOpen: () -> Unit, onSkip: () -> Unit) {
+    val colors = LocalMafiaColors.current
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(
+            text = "Уведомление ляжет поверх карточки роли. Включить «Не беспокоить»?",
+            style = MafiaType.note,
+            color = colors.textDim,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MafiaOutlinedButton(text = "Открыть настройки", onClick = onOpen, size = MafiaButtonSize.XS)
+            MafiaOutlinedButton(text = "Не сейчас", onClick = onSkip, size = MafiaButtonSize.XS)
         }
     }
 }

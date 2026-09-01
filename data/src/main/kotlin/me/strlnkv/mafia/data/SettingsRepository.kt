@@ -70,6 +70,7 @@ internal class DataStoreSettingsRepository(
     private val lastRoster = stringPreferencesKey("last_roster")
     private val hiddenRoles = stringPreferencesKey("hidden_roles")
     private val voteByCount = booleanPreferencesKey("vote_by_count")
+    private val dndOffered = booleanPreferencesKey("do_not_disturb_offered")
 
     override fun observe(): Flow<HostSettings> = store.data.map(::toHostSettings)
 
@@ -108,6 +109,7 @@ internal class DataStoreSettingsRepository(
             // безопаснее, чем спрятать нужное и заставить искать пропажу.
             hiddenRoles = RosterJson.decodeHidden(prefs[hiddenRoles]),
             voteByCount = prefs[voteByCount] ?: defaults.voteByCount,
+            doNotDisturbOffered = prefs[dndOffered] ?: defaults.doNotDisturbOffered,
         )
     }
 
@@ -127,5 +129,6 @@ internal class DataStoreSettingsRepository(
         prefs[lastRoster] = RosterJson.encode(settings.lastRoster)
         prefs[hiddenRoles] = RosterJson.encodeHidden(settings.hiddenRoles)
         prefs[voteByCount] = settings.voteByCount
+        prefs[dndOffered] = settings.doNotDisturbOffered
     }
 }

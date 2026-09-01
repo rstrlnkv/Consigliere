@@ -85,16 +85,12 @@ fun GameOverScreen(
 ) {
     val fates = remember(players, events, genders) { seatFates(players, events, catalog, genders) }
 
-    var revealed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { revealed = true }
-    val appear = 1f
-
     // Вид живёт столько же, сколько экран: раскрытие смотрят один раз и подряд, и
     // возвращать ведущего туда, где он смотрел прошлую партию, тут нечего.
     var view by remember { mutableStateOf(SeatView.LIST) }
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().alpha(appear)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(text = "Партия окончена", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
             // **Переключатель стоит в строке победителя, а не своей строкой.** Своей он
             // растянулся бы по ширине экрана и весил бы как раздел, хотя переключает вид

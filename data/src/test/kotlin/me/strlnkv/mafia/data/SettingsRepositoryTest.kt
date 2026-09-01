@@ -128,6 +128,7 @@ class SettingsRepositoryTest {
             lastRoster = mapOf(BuiltInRoles.DON to 1, BuiltInRoles.CIVILIAN to 5),
             hiddenRoles = setOf(BuiltInRoles.MANIAC, BuiltInRoles.DON),
             voteByCount = true,
+            doNotDisturbOffered = true,
         )
         onSettings(file) { it.update(stored) }
 

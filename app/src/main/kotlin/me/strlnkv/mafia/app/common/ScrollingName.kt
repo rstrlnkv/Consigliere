@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
 /**
- * **Имя целиком или маятником — но не исчезает** (§6). Одно место на всё приложение,
+ * **Имя целиком или началом наружу — но не исчезает** (§6). Одно место на всё приложение,
  * где это правило исполняется.
  *
  * Правило одно, а окон два, и они не равны: у плитки места это `плитка − 12`
@@ -60,7 +60,7 @@ fun ScrollingName(
     when (SeatNameRule.fitInWindow(name, measured, window)) {
         SeatNameFit.HIDDEN -> Unit
         SeatNameFit.WHOLE -> Text(text = name, style = style, color = color, maxLines = 1, modifier = modifier)
-        SeatNameFit.MARQUEE -> FadedName(
+        SeatNameFit.CLIPPED -> FadedName(
             name = name,
             style = style,
             color = color,
