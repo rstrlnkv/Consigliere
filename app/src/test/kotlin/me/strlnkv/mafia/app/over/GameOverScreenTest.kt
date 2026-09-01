@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
@@ -473,11 +474,26 @@ class GameOverScreenTest {
     @Test
     fun `итог партии переключается между списком и столом`() {
         assertTrue("ViewToggle(" in source, "на итоге партии нет переключателя вида")
-        assertTrue("SeatView.TABLE -> SeatGrid(" in source, "вид «Стол» на итоге партии ничего не рисует")
+        assertTrue("SeatGrid(" in source, "вид «Стол» на итоге партии ничего не рисует")
+        assertTrue("SeatView.TABLE ->" in source, "у переключателя нет ветки стола")
         assertTrue(
             source.indexOf("ViewToggle(") < source.indexOf("SeatView.LIST ->"),
             "переключатель уехал из шапки под список",
         )
+    }
+
+    /**
+     * Сетка после партии стоит вверху остатка. Прижатие к низу — правило экранов, где
+     * по плиткам попадают пальцем; на итоге по ним не попадают, и низ рамки оставлял
+     * под заголовком полтысячи dp пустоты (411 × 891). Разница видна только в вызове:
+     * рамка ушла во внешний `Box`, а сетка выравнивается по верху.
+     */
+    @Test
+    fun `стол на итоге партии встаёт под заголовок`() {
+        val table = source.substringAfter("SeatView.TABLE ->").substringBefore("MafiaOutlinedButton")
+        assertTrue("Modifier.align(Alignment.TopCenter)" in table, "стол на итоге не выровнен по верху")
+        assertFalse("SeatGrid(" in table && "weight(1f).padding" in table.substringAfter("SeatGrid("),
+            "сетка снова получила рамку весом и прижалась к низу")
     }
 
     private val reveal: String =

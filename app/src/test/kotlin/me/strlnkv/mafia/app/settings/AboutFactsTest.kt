@@ -26,18 +26,18 @@ class AboutFactsTest {
         val figures = aboutFigures(version = "0.2.0", build = 2, roles = 21)
 
         assertEquals(listOf("0.2.0", "2", "21"), figures.map { it.value })
-        assertEquals(listOf("версия", "сборка", "ролей"), figures.map { it.caption })
+        assertEquals(listOf("версия", "сборка", "роль"), figures.map { it.caption }, "21 роль, а не «21 ролей»")
 
-        // **Подпись не согласуется с числом и не должна.** Число над ней меняется, подпись
-        // нет: «21 роли» читалось согласованием, которого нет, и при 1 дало бы «1 роли»,
-        // при 5 — «5 роли». Родительный множественного работает меткой при любом числе —
-        // тем же приёмом, каким подписан счётчик модулей в Helm.
-        for (n in listOf(0, 1, 2, 5, 11, 21, 101)) {
-            assertEquals(
-                "ролей",
-                aboutFigures("0.2.0", 2, n).last().caption,
-                "подпись каталога поехала за числом $n",
-            )
+        // **Подпись согласуется с числом.** Неподвижная метка держалась ровно до того
+        // каталога, который у приложения сейчас и есть: двадцать одна роль давала на
+        // экране «21 ролей». Ошибка видна с первого взгляда и стоит дешевле правила,
+        // которое у приложения уже написано (`plural`).
+        val expected = mapOf(
+            0 to "ролей", 1 to "роль", 2 to "роли", 4 to "роли", 5 to "ролей",
+            11 to "ролей", 21 to "роль", 22 to "роли", 101 to "роль", 111 to "ролей",
+        )
+        for ((n, caption) in expected) {
+            assertEquals(caption, aboutFigures("0.2.0", 2, n).last().caption, "подпись при $n")
         }
     }
 
@@ -50,6 +50,7 @@ class AboutFactsTest {
         val figures = aboutFigures(version = "0.2.0", build = 2, roles = null)
 
         assertEquals("", figures.last().value)
+        // Родительное множественное — та форма, которая ни с чем не спорит, пока числа нет.
         assertEquals("ролей", figures.last().caption, "подпись остаётся: слот не должен переехать")
     }
 

@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.settings
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.common.plural
 
 /**
  * Что приложение знает про себя — и ничего сверх того.
@@ -38,10 +39,14 @@ data class AboutFigure(val value: String, val caption: String)
 fun aboutFigures(version: String, build: Int, roles: Int?): List<AboutFigure> = listOf(
     AboutFigure(version, "версия"),
     AboutFigure(build.toString(), "сборка"),
-    // Подпись в родительном множественном — «ролей», а не «роли». Число над ней меняется,
-    // а подпись нет, и «21 роли» читалось согласованием, которого нет: при 1 вышло бы
-    // «1 роли», при 5 — «5 роли». Родительный работает меткой при любом числе.
-    AboutFigure(roles?.toString().orEmpty(), "ролей"),
+    // Подпись склоняется по числу над ней. Неподвижная метка «ролей» была компромиссом
+    // ради того, чтобы подпись не зависела от значения, — и на каталоге из двадцати одной
+    // роли давала «21 ролей»: ошибку, которую видно с первого взгляда. Склонение у
+    // приложения уже своё (`plural`), считать нечего.
+    //
+    // Пока каталог не прочитан, число пусто, а подпись остаётся родительным множественным:
+    // метка держит место под значение и ни с чем не спорит.
+    AboutFigure(roles?.toString().orEmpty(), roles?.let { plural(it, "роль", "роли", "ролей") } ?: "ролей"),
 )
 
 /**

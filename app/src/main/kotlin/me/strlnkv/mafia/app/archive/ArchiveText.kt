@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import me.strlnkv.mafia.engine.EndingCause
 import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEnding
 import me.strlnkv.mafia.engine.Phase
@@ -220,18 +221,3 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm", russian)
 private val DAY = DateTimeFormatter.ofPattern("d MMMM", russian)
 private val DAY_WITH_YEAR = DateTimeFormatter.ofPattern("d MMMM yyyy", russian)
 
-/**
- * 1 партия, 2 партии, 5 партий — включая одиннадцать-четырнадцать, которые всегда «партий».
- *
- * Не `private`: тем же правилом склоняет числа экран статистики. Второй экземпляр этих
- * восьми строк разошёлся бы с этим на первом же исправлении и разошёлся бы молча —
- * правило русских числительных не то, что стоит держать в двух местах.
- */
-internal fun plural(n: Int, one: String, few: String, many: String): String {
-    if (n % 100 in 11..14) return many
-    return when (n % 10) {
-        1 -> one
-        2, 3, 4 -> few
-        else -> many
-    }
-}

@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.over
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -144,19 +145,29 @@ fun GameOverScreen(
             // **Под кольцом стоит имя, а не роль.** За столом ищут человека, а фракцию
             // уже несёт цвет кольца; роль остаётся под долгим нажатием — тем же жестом,
             // каким её показывает плитка везде.
-            SeatView.TABLE -> SeatGrid(
-                tiles = fates.map { fate ->
-                    SeatTile(
-                        seatNo = fate.seat,
-                        name = fate.name,
-                        faction = fate.faction,
-                        dead = !fate.alive,
-                        roleName = fate.roleName,
-                    )
-                },
-                onTap = {},
-                modifier = Modifier.weight(1f).padding(top = 24.dp),
-            )
+            // **Стол здесь стоит вверху остатка, а не внизу.** Сетка прижата к низу
+            // рамки везде (§7): на ночи и на голосовании по плиткам попадают пальцем,
+            // и низ экрана — то место, куда палец дотягивается не перехватывая телефон.
+            // После партии по плиткам не попадают: стол читают. Прижатый к низу, он
+            // оставлял на 411 × 891 полтысячи dp пустоты под заголовком, и переключатель
+            // вида уводил таблицу с её места на пол-экрана вниз — один и тот же список
+            // мест в двух видах начинался на разной высоте. Рамка отдаётся `Box`, чтобы
+            // сетка получила свободную высоту и встала под заголовок.
+            SeatView.TABLE -> Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 24.dp)) {
+                SeatGrid(
+                    tiles = fates.map { fate ->
+                        SeatTile(
+                            seatNo = fate.seat,
+                            name = fate.name,
+                            faction = fate.faction,
+                            dead = !fate.alive,
+                            roleName = fate.roleName,
+                        )
+                    },
+                    onTap = {},
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
 
         // Две двери, а не одна (макет 13). Ведущий после партии делает ровно одно из двух,
