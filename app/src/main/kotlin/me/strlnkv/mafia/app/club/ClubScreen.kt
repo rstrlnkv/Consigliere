@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -29,9 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -623,12 +629,24 @@ private fun PlayerCard(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
+            // Четыре поля карточки заполняют подряд, и «Далее» ведёт по ним сама — той же
+            // клавишей, что и на рассадке. Без неё каждое поле берут тапом, а тап между
+            // полями закрывает и снова открывает клавиатуру.
+            val focus = LocalFocusManager.current
+            val keyboard = LocalSoftwareKeyboardController.current
+            val next = KeyboardOptions(imeAction = ImeAction.Next)
+            val onNext = KeyboardActions(
+                onNext = { if (!focus.moveFocus(FocusDirection.Down)) keyboard?.hide() },
+            )
+
             Column {
                 OutlinedTextField(
                     value = draft.name,
                     onValueChange = { draft = draft.withName(it) },
                     label = { Text("Имя") },
                     singleLine = true,
+                    keyboardOptions = next,
+                    keyboardActions = onNext,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -636,6 +654,8 @@ private fun PlayerCard(
                     onValueChange = { draft = draft.withSurname(it) },
                     label = { Text("Фамилия") },
                     singleLine = true,
+                    keyboardOptions = next,
+                    keyboardActions = onNext,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
                 OutlinedTextField(
@@ -643,13 +663,19 @@ private fun PlayerCard(
                     onValueChange = { draft = draft.withShortName(it) },
                     label = { Text("Как зовут за столом") },
                     singleLine = true,
+                    keyboardOptions = next,
+                    keyboardActions = onNext,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
+                // Последнее поле карточки: дальше идёт выбор рода, и вести туда фокус
+                // клавишей нечем — «Готово» убирает клавиатуру и открывает пилюли.
                 OutlinedTextField(
                     value = draft.accusative,
                     onValueChange = { draft = draft.withAccusative(it) },
                     label = { Text("Потерял кого") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
                 GenderChoice(

@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -49,8 +53,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -333,6 +341,29 @@ fun SeatingScreen(
         }
     }
 }
+
+/**
+ * **Поля рассадки связаны клавишей «Далее», а не тапом по следующему полю.**
+ *
+ * Пока у полей не было `imeAction`, ведущий шёл по столу так: набрал имя, ткнул в поле
+ * ниже, набрал следующее. Тыкать приходится по строке, до которой ещё надо докрутить, —
+ * а прокрутка уносит строку с фокусом за край экрана, `LazyColumn` разбирает её композицию,
+ * фокус пропадает вместе с ней, и клавиатура закрывается. Следующий тап открывает её
+ * заново. Замер серией кадров: сразу после тапа один кадр без клавиатуры, дальше с ней —
+ * то самое «на каждом поле появляется заново», которое видно как рывок.
+ *
+ * «Далее» ведёт фокус вниз сама и **сама подкручивает список** к следующему полю: строка
+ * с фокусом не уезжает за край, потому что её приводят в кадр раньше, чем оставляют.
+ * Порядок обхода — порядок полей на экране: имя, прозвище, следующее место.
+ *
+ * На последнем поле стола двигаться некуда: `moveFocus` возвращает `false`, и тогда
+ * клавиатура убирается — иначе она осталась бы висеть над готовым столом.
+ */
+private val SEAT_FIELD = KeyboardOptions(imeAction = ImeAction.Next)
+
+@Composable
+private fun next(focus: FocusManager, keyboard: SoftwareKeyboardController?): KeyboardActions =
+    KeyboardActions(onNext = { if (!focus.moveFocus(FocusDirection.Down)) keyboard?.hide() })
 
 /**
  * Счётчик мест: «−», число, «+». Тот же рисунок, что у счётчиков ролей на следующем экране, —
@@ -773,6 +804,9 @@ private fun SeatRow(
 
     val hints = if (focused) ClubSuggestion.of(clubPlayers, seatedIds, name) else emptyList()
 
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -804,6 +838,8 @@ private fun SeatRow(
                     },
                     placeholder = { Text("Имя или гость") },
                     singleLine = true,
+                    keyboardOptions = SEAT_FIELD,
+                    keyboardActions = next(focus, keyboard),
                     modifier = Modifier
                         .fillMaxWidth()
                         .onSizeChanged { fieldWidth = it.width }
@@ -834,6 +870,8 @@ private fun SeatRow(
                 },
                 placeholder = { Text("Прозвище") },
                 singleLine = true,
+                keyboardOptions = SEAT_FIELD,
+                keyboardActions = next(focus, keyboard),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
         }
