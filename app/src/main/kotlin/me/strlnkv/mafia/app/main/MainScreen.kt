@@ -189,12 +189,30 @@ fun MainScreen(
 @Composable
 private fun MainTitle() {
     val colors = LocalMafiaColors.current
-    Column(modifier = Modifier.fillMaxWidth().heightIn(min = MainMenu.TITLE_BLOCK)) {
-        Text(text = AppIdentity.NAME, style = MafiaType.result, color = colors.text)
+    // **Имя и подпись — по центру экрана, а не по левому полю.**
+    //
+    // Решение владельца. Слева они стояли началом ленты, которой на этом экране нет:
+    // ниже идут карточка, кнопка во всю ширину и ряд из четырёх — всё симметричное,
+    // и левый край держал только заголовок. По центру он перестаёт спорить с блоком
+    // под собой и читается тем, чем является, — именем приложения, а не первой строкой.
+    //
+    // Высота блока не меняется ([MainMenu.TITLE_BLOCK]): по вертикали заголовок стоит
+    // там же, где стоял, и ритм экрана от выравнивания не двигается.
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = MainMenu.TITLE_BLOCK),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = AppIdentity.NAME,
+            style = MafiaType.result,
+            color = colors.text,
+            textAlign = TextAlign.Center,
+        )
         Text(
             text = AppIdentity.TAGLINE,
             style = MafiaType.note,
             color = colors.textDim,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 2.dp),
         )
     }

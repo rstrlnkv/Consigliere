@@ -422,7 +422,7 @@ class MainMenuFitTest {
         MainMenu.TOP_PAD +
             maxOf(MainMenu.HEADER, TypeMetrics.lineHeight(MainMenu.TITLE, fontScale)) +
             gridHeight(width, resumable, fontScale) +
-            MainMenu.BOTTOM_PAD
+            GRID_BOTTOM_PAD
 
     /** Высота сетки: три строки клеток и два промежутка между ними. */
     private fun gridHeight(width: Dp, resumable: Boolean, fontScale: Float = 1f): Dp {
@@ -506,6 +506,17 @@ class MainMenuFitTest {
     private val STATUS_BAR = 24.dp
     private val GESTURE_NAV = 24.dp
     private val THREE_BUTTON_NAV = 48.dp
+
+    /**
+     * Нижнее поле **снятой сетки**, а не живого экрана.
+     *
+     * Проверки выше документируют дефект раскладки 2 × 3, которой на главном больше нет:
+     * они считают, сколько та сетка просила и сколько ей не хватало. Числа в них
+     * исторические, и брать слагаемое у живого `MainMenu.BOTTOM_PAD` нельзя — поле
+     * текущего экрана меняется по своим доводам (его подняли, чтобы блок кнопок попадал
+     * под большой палец), и от каждой такой правки падал бы замер снятой сетки.
+     */
+    private val GRID_BOTTOM_PAD: Dp = 24.dp
 
     private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
         assertTrue(
@@ -638,6 +649,40 @@ class MainMenuFitTest {
         assertTrue(
             "height(MainMenu.SMALL_ROW)" in ряд,
             "ряд перестал задавать рост числом — тянуться кнопке стало не на что",
+        )
+    }
+
+
+    /**
+     * **Заголовок стоит по центру, а нижний блок поднят над краем.**
+     *
+     * Оба — решения владельца, и оба видны только на кадре: по вертикали заголовок
+     * не сдвинулся ни на dp, а блок кнопок поднялся ровно на разницу полей.
+     *
+     * Проверка держит числом то, что иначе держалось бы памятью: поле снизу больше
+     * поля сверху у боковых краёв, потому что большой палец достаёт нижнюю треть,
+     * а не нижний край.
+     */
+    @Test
+    fun `нижний блок поднят, а заголовок выровнен по центру`() {
+        assertTrue(
+            MainMenu.BOTTOM_PAD >= MainMenu.SIDE_PAD * 2,
+            "нижнее поле ${MainMenu.BOTTOM_PAD} снова прижимает блок к краю экрана",
+        )
+        assertDp(MainMenu.SMALL_ROW.value - MainMenu.SMALL_GLYPH.value - 4f, MainMenu.BOTTOM_PAD,
+            "подъём перестал читаться как «на кнопку выше»")
+
+        val заголовок = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/main/MainScreen.kt")
+            .readText()
+            .substringAfter("private fun MainTitle()")
+            .substringBefore("\n}")
+
+        assertTrue("Alignment.CenterHorizontally" in заголовок, "имя приложения снова прижато к левому полю")
+        assertTrue("TextAlign.Center" in заголовок, "перенос имени лёг бы влево, а не по центру")
+        assertTrue(
+            "heightIn(min = MainMenu.TITLE_BLOCK)" in заголовок,
+            "высота блока заголовка перестала держаться — ритм экрана поедет",
         )
     }
 
