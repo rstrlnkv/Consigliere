@@ -219,7 +219,12 @@ fun SeatingScreen(
                         onMoveUp = { if (index > 0) onMove(index, index - 1) },
                         onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
                     )
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    // Между строками, а не после каждой: хвостовая линия под последним
+                    // местом закрывала список снизу и читалась началом пятого места,
+                    // которого нет. Стояла она тут ровно потому, что проверка правила
+                    // держала `SeatingScreen` в списке исключений — с причиной, которая
+                    // к этому месту никогда не относилась.
+                    if (index < state.slots.lastIndex) HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
             }
 
