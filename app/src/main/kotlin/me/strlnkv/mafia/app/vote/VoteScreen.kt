@@ -7,8 +7,8 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -439,14 +439,14 @@ private fun ColumnScope.Round(
         // единственное, что говорит ведущему «идёт другой круг»: сетка между кругами
         // стоит на месте намеренно (§6), и до этой правки день менялся молча, тогда как
         // ночь уже сменяла шаг на глазах. Движение то же, что у мастера ночи, и в ту же
-        // сторону: приходящая строка приезжает снизу, уходящая уходит вверх.
+        // сторону: приходящая строка приезжает справа, уходящая уходит влево.
         //
         // Пружины снимаются здесь: `transitionSpec` не композабл.
         val roundFade = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
-        val roundRise = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
+        val roundSlide = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
         val roundStep: AnimatedContentTransitionScope<String>.() -> ContentTransform = {
-            (fadeIn(roundFade) + slideInVertically(roundRise) { it / MafiaMotionSteps.STEP_RISE }) togetherWith
-                (fadeOut(roundFade) + slideOutVertically(roundRise) { -it / MafiaMotionSteps.STEP_RISE })
+            (fadeIn(roundFade) + slideInHorizontally(roundSlide) { it / MafiaMotionSteps.STEP_SLIDE }) togetherWith
+                (fadeOut(roundFade) + slideOutHorizontally(roundSlide) { -it / MafiaMotionSteps.STEP_SLIDE })
         }
 
         Box(

@@ -1,8 +1,18 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Четыре состояния плитки, и они **не пересекаются**. Раньше два из них были схлопнуты
@@ -198,3 +208,41 @@ fun actingRulerShown(seatsNamedByCue: Int): Boolean = seatsNamedByCue >= ACTING_
 
 /** Двое. Слово реплики становится адресом ровно тогда, когда носитель у него один. */
 const val ACTING_RULER_MIN_NAMED = 2
+
+/**
+ * Те же чернила, но цвета доезжают пружиной, а не подменяются кадром.
+ *
+ * [instant] — «этот кадр менять мгновенно»: так проходит выбор плитки пальцем (§4).
+ * Плавным остаётся всё остальное — прежде всего смена доступности при новом шаге ночи,
+ * ради которой переход и заведён.
+ *
+ * Граница — единственный цвет, которого может не быть вовсе. Анимировать «нет цвета»
+ * нечем, и вместо выдуманной прозрачности берётся сам факт: есть граница — есть цвет,
+ * нет — `null`, как и было.
+ */
+@Composable
+fun SeatTileInk.animated(instant: Boolean): SeatTileInk {
+    val spec: FiniteAnimationSpec<Color> = if (instant) snap() else motionSpec(MafiaSpring.FAST_EFFECTS)
+    val fill by animateColorAsState(fill, spec, label = "плитка-заливка")
+    val number by animateColorAsState(number, spec, label = "плитка-номер")
+    val name by animateColorAsState(name, spec, label = "плитка-имя")
+    val border by animateColorAsState(border ?: Color.Transparent, spec, label = "плитка-граница")
+    return copy(
+        fill = fill,
+        number = number,
+        name = name,
+        border = this.border?.let { border },
+    )
+}
+
+/**
+ * Значение с прошлого кадра. Нужно ровно одному вопросу: «выбор только что изменился?» —
+ * от него зависит, менять цвет мгновенно или переходом.
+ */
+@Composable
+fun <T> rememberPrevious(value: T): T {
+    val holder = remember { mutableStateOf(value) }
+    val previous = holder.value
+    SideEffect { holder.value = value }
+    return previous
+}

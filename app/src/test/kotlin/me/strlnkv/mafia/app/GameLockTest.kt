@@ -130,7 +130,14 @@ class GameLockTest {
 
         assertTrue("val screenBody: @Composable (Screen) -> Unit" in app, "тело экрана снова нельзя нарисовать дважды")
         assertTrue("PredictiveBackHandler(enabled = under != null" in app, "жест внутри приложения снова без прогресса")
-        assertTrue("if (back != null && under != null) screenBody(under)" in app, "под уезжающим экраном снова пусто")
+        assertTrue("if (back != null && under != null) {" in app, "под уезжающим экраном снова пусто")
+        // Логика снята с системы покадрово: окно не уменьшается, а уходит вбок один к одному
+        // с пальцем, предыдущий экран подъезжает слева, отставая на шестую часть пути.
+        assertTrue("translationX = size.width * slide" in app, "уезжающее окно снова уменьшается вместо сдвига")
+        assertTrue(
+            "translationX = -size.width * PARALLAX * (1f - slide)" in app,
+            "предыдущий экран снова стоит неподвижно, пока верхний уезжает",
+        )
         assertTrue(
             ".background(LocalMafiaColors.current.ground)" in app,
             "верхний слой снова прозрачен — два экрана будут видны разом",

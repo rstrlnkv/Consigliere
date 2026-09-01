@@ -3,8 +3,8 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -436,14 +436,14 @@ private fun Header(
         val cueSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
         // **Шаг не растворяется, а сменяется.** Кроссфейда мало: реплика гасла и зажигалась
         // на том же месте, и ведущий, державший взгляд на сетке, узнавал о новом шаге
-        // только прочитав его. Приходящая строка приезжает снизу, уходящая уходит вверх —
-        // движение говорит «шаг прошёл» раньше, чем прочитано слово.
-        val cueRise = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
+        // только прочитав его. Приходящая строка приезжает справа, уходящая уходит влево —
+        // тем же движением, каким система сменяет экраны, и в ту же сторону.
+        val cueSlide = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
         AnimatedContent(
             targetState = copy,
             transitionSpec = {
-                (fadeIn(cueSpec) + slideInVertically(cueRise) { it / MafiaMotionSteps.STEP_RISE }) togetherWith
-                    (fadeOut(cueSpec) + slideOutVertically(cueRise) { -it / MafiaMotionSteps.STEP_RISE })
+                (fadeIn(cueSpec) + slideInHorizontally(cueSlide) { it / MafiaMotionSteps.STEP_SLIDE }) togetherWith
+                    (fadeOut(cueSpec) + slideOutHorizontally(cueSlide) { -it / MafiaMotionSteps.STEP_SLIDE })
             },
             label = "night-cue",
             modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
@@ -592,12 +592,12 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
     val askSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
     // Вопрос едет тем же движением, что и реплика над ним: две строки одного шага
     // обязаны сменяться одинаково, иначе разнобой читается как сбой, а не как переход.
-    val askRise = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
+    val askSlide = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
     AnimatedContent(
         targetState = answer?.text ?: copy.question,
         transitionSpec = {
-            (fadeIn(askSpec) + slideInVertically(askRise) { it / MafiaMotionSteps.STEP_RISE }) togetherWith
-                (fadeOut(askSpec) + slideOutVertically(askRise) { -it / MafiaMotionSteps.STEP_RISE })
+            (fadeIn(askSpec) + slideInHorizontally(askSlide) { it / MafiaMotionSteps.STEP_SLIDE }) togetherWith
+                (fadeOut(askSpec) + slideOutHorizontally(askSlide) { -it / MafiaMotionSteps.STEP_SLIDE })
         },
         label = "night-question",
     ) { shown ->

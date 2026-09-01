@@ -318,7 +318,18 @@ private fun SeatTileView(
     onLongPress: ((SeatNo, Rect) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
-    val ink = seatTileInk(seatState(tile), colors)
+    // **Плитка меняет светлоту переходом, когда меняется шаг, и мгновенно — когда по ней
+    // попали пальцем.**
+    //
+    // §4 требует от плитки мгновенной инверсии, и требование остаётся: подтверждать надо
+    // попадание, а не перемену — палец уже ушёл, и «плавное» подтверждение читалось бы
+    // как задержка приложения. Но смена шага — не касание: за один кадр половина стола
+    // гасла, половина зажигалась, и сетка щёлкала целиком, пока строки над ней уже ехали.
+    // Отсюда две скорости у одного и того же цвета: выбор — мгновенно, доступность —
+    // переходом.
+    val raw = seatTileInk(seatState(tile), colors)
+    val instant = tile.selected != rememberPrevious(tile.selected)
+    val ink = raw.animated(instant)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
 
     // **Плитка отвечала на касание единственная из всех целей приложения — ничем.**
