@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.common
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -102,7 +103,14 @@ fun EnteringRow(index: Int, entrance: ListEntrance, content: @Composable () -> U
         enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
             slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it / MafiaMotionSteps.DEBRIEF_RISE },
     ) {
-        content()
+        // **Столбец, а не голое `content()`.** Содержимое `AnimatedVisibility` живёт
+        // в `Box`, и два ребёнка в нём не встают друг под другом, а накладываются.
+        // Строка списка с разделителем внутри — а так её и зовут все четыре экрана —
+        // клала разделитель на **верх** самой строки: под шапкой клуба появлялась
+        // лишняя линейка, а под последней строкой её не было вовсе. Разделителей
+        // выходило столько же, сколько ждёшь, и стояли они на глаз между строками,
+        // поэтому подмену было видно только по краям списка.
+        Column { content() }
     }
 }
 

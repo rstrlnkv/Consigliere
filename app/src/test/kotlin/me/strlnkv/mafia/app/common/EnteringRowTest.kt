@@ -128,4 +128,20 @@ class EnteringRowTest {
         )
     }
 
+    /**
+     * Строка въезда обязана быть столбцом.
+     *
+     * Содержимое `AnimatedVisibility` живёт в `Box`: два ребёнка в нём накладываются,
+     * а строку списка все четыре экрана зовут вместе с разделителем. Разделитель тогда
+     * ложился на верх своей же строки — под шапкой клуба появлялась лишняя линейка,
+     * под последней строкой не было никакой, а между строками всё выглядело правильно.
+     * Разница видна только в вызове.
+     */
+    @Test
+    fun `въезжающая строка складывает содержимое столбцом`() {
+        val source = AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/EnteringRow.kt").readText()
+        val body = source.substringAfter("AnimatedVisibility(")
+
+        assertTrue("Column { content() }" in body, "содержимое строки снова кладут в Box поверх самого себя")
+    }
 }
