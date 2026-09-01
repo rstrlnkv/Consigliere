@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 
@@ -36,6 +37,13 @@ fun SpineItem(
     first: Boolean,
     last: Boolean,
     modifier: Modifier = Modifier,
+    /**
+     * Воздух под звеном. Отделяет его от следующего — и потому под **последним** звеном,
+     * за которым ничего нет, зовущий передаёт ноль: иначе хвост звена складывается с полем
+     * экрана в пустоту, которую видно, а объяснить нечем. Умолчание оставлено тем, у кого
+     * за спиной идут другие блоки: карточке партии.
+     */
+    bottom: Dp = SPINE_TAIL,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalMafiaColors.current
@@ -57,9 +65,12 @@ fun SpineItem(
             }
         }
 
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp, bottom = 20.dp), content = content)
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp, bottom = bottom), content = content)
     }
 }
+
+/** Воздух между звеньями спины. */
+private val SPINE_TAIL = 20.dp
 
 /** Точка стоит на высоте первой строки заголовка, а не по центру шага: шаги разной высоты. */
 private val DOT_CENTER = 9.dp

@@ -215,6 +215,7 @@ fun NightBoard(
                                 // обещала бы пятый расчёт, которого ночью нет.
                                 last = index == pipeline.lastIndex,
                                 numberColumn = numberColumn,
+                                hasAside = stages.underPipeline() != null,
                             )
                         }
 
@@ -375,7 +376,13 @@ private fun BoardVotes(
         }
 
         itemsIndexed(days, key = { _, day -> day.title }) { index, day ->
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+            // **Последний день своего хвоста не несёт.** Двадцать dp под группой отделяют
+            // её от следующей; под последней отделять нечего, и они складывались с хвостом
+            // журнала в неровную пустоту: на «Голосах» под текстом оставалось 60 dp,
+            // на «Ночи» и «Всех местах» — 40. Правило то же, по которому список не рисует
+            // разделитель после последней строки.
+            val tail = if (index == days.lastIndex) 0.dp else 20.dp
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = tail)) {
                 if (index > 0) {
                     HorizontalDivider(
                         color = LocalMafiaColors.current.hairline,
@@ -425,8 +432,15 @@ private fun BoardStageItem(
     first: Boolean,
     last: Boolean,
     numberColumn: Dp,
+    /** Стоит ли под конвейером блок. Если да, последнему звену хвост ещё нужен. */
+    hasAside: Boolean,
 ) {
-    SpineItem(filled = stage.filled, first = first, last = last) {
+    SpineItem(
+        filled = stage.filled,
+        first = first,
+        last = last,
+        bottom = if (last && !hasAside) 0.dp else SpineTail,
+    ) {
         Text(text = stage.title, style = MafiaType.body, color = LocalMafiaColors.current.text)
         StageBody(stage, numberColumn)
     }
@@ -565,7 +579,19 @@ private fun aliveOf(players: List<PlayerState>): String =
  * Воздух под последней строкой журнала.
  *
  * Лист прилёг по содержимому, и без хвоста последняя строка упирается в скруглённый край
- * прямо над жестовой полосой: читать её приходится из-под собственного пальца. Шестнадцать —
- * зазор между группами §7, тот же, которым журнал отделён от переключателя сегментов сверху.
+ * прямо над жестовой полосой: читать её приходится из-под собственного пальца.
+ *
+ * **Тридцать два, а не шестнадцать.** Замечание владельца: «нужно увеличить отступ от
+ * нижнего края экрана». Шестнадцать — зазор *между группами*, и внизу листа он читался
+ * не полем, а недоездом: край скругляется, под ним сразу полоса системы, и строка
+ * оказывалась зажата между двумя рисунками. Тридцать два — то же поле, что у экрана
+ * по бокам, и лист им кончается так же, как начинается.
+ *
+ * Хвост теперь **один на все три сегмента**: группы внутри своих не добавляют. До этого
+ * «Голоса» кончались на 60 dp пустоты, а «Ночь» и «Все места» — на 40, и разница читалась
+ * как «список не доехал».
  */
-private val JOURNAL_TAIL = 16.dp
+private val JOURNAL_TAIL = 32.dp
+
+/** Тот же воздух между звеньями, что у спины: journal зовёт его по имени, а не числом. */
+private val SpineTail = 20.dp
