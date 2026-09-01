@@ -1,0 +1,84 @@
+package me.strlnkv.mafia.app.common
+
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
+
+/**
+ * **Где движение есть и где его нет — реестром, а не на глаз.**
+ *
+ * Экран, забывший приём, отличается от соседа только тем, как он появляется, и увидеть
+ * это можно, лишь положив два экрана рядом. Обе половины правила держатся здесь.
+ */
+class MotionRegistryTest {
+
+    private fun code(path: String) =
+        AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/$path").readText()
+
+    /**
+     * Движение заведено там, где экран **меняется**.
+     */
+    @Test
+    fun `движение стоит там, где меняется экран`() {
+        assertTrue("animateColorAsState" in code("common/PhaseRibbon.kt"), "лента фаз снова меняет шаг подменой")
+        assertTrue("animateColorAsState" in code("common/ChoicePill.kt"), "пилюля снова переключается кадром")
+        assertTrue("animateFloatAsState" in code("common/Buttons.kt"), "плавающая кнопка снова возникает разом")
+        assertTrue("AnimatedContent(" in code("common/Stepper.kt"), "счёт снова подменяется на месте")
+        assertTrue("AnimatedVisibility(" in code("main/MainScreen.kt"), "карточка партии снова возникает разом")
+        assertTrue(
+            "animateFloatAsState" in code("vote/VoteScreen.kt"),
+            "карточка места снова возникает разом после долгого нажатия",
+        )
+        assertTrue(
+            "animateContentSize" in code("common/RisingSheet.kt"),
+            "прилегающий лист снова меняет рост скачком",
+        )
+    }
+
+    /**
+     * И **не заведено** там, где §4 просит ноль.
+     *
+     * Плитке места направление назначает мгновенную инверсию: её трогают пальцем,
+     * и подтверждать надо попадание, а не перемену.
+     */
+    @Test
+    fun `плитка места движения не получает`() {
+        assertTrue(
+            "animateColorAsState" !in code("common/SeatGrid.kt"),
+            "плитке места завели переход цвета — §4 требует от неё мгновенной инверсии",
+        )
+    }
+
+    /**
+     * **Строки списков появляются разом, а не лесенкой** — решение владельца, отменяющее
+     * прежнее.
+     *
+     * Лесенка была заведена «чтобы приложение стало живее» и жила недолго: список — это
+     * место, куда смотрят, чтобы **прочитать**, а не чтобы посмотреть на его появление.
+     * Ведущий открывает клуб за столом, где его ждут восемь человек, и первое, что делает
+     * лесенка, — заставляет ждать. Хуже того, поставленная в `LazyColumn`, она дважды
+     * успела принести дефекты: играла заново на каждой прокрутке, а строка с задержкой
+     * до 320 мс показывала пустое место там, где уже стояло имя.
+     *
+     * Реестр держит отмену: имени `EnteringRow` в приложении больше нет, и вернуться оно
+     * может только вместе с этой проверкой.
+     */
+    @Test
+    fun `списки появляются разом`() {
+        val screens = mapOf(
+            "club/ClubScreen.kt" to "клуб",
+            "roles/RoleListScreen.kt" to "библиотека ролей",
+            "archive/ArchiveScreen.kt" to "архив",
+            "stats/StatsScreen.kt" to "статистика",
+        )
+
+        for ((path, name) in screens) {
+            val text = code(path)
+            assertTrue("EnteringRow" !in text, "список «$name» снова въезжает по очереди")
+            assertTrue("rememberListEntrance" !in text, "у списка «$name» снова заведена лестница въезда")
+        }
+
+        val entrance = AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/EnteringRow.kt")
+        assertTrue(!entrance.exists(), "лестница въезда вернулась в приложение отдельным файлом")
+    }
+}

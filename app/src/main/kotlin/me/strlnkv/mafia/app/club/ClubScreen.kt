@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.ChoicePill
-import me.strlnkv.mafia.app.common.EnteringRow
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -55,7 +54,6 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.common.SectionTitle
-import me.strlnkv.mafia.app.common.rememberListEntrance
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -175,10 +173,6 @@ fun ClubScreen(
                 // Отступ от шапки один и тот же, кто бы ни стоял первым: подпись со счётом
                 // уже отбила своё сверху, и второй отступ под ней оторвал бы число от списка,
                 // который оно считает.
-                // Лестница въезда принадлежит открытию экрана, а не строке: `LazyColumn`
-                // пересобирает ушедшую за край строку, и лестница внутри неё играла бы
-                // заново на каждой прокрутке (`ListEntrance`).
-                val entrance = rememberListEntrance()
                 LazyColumn(
                     modifier = Modifier.padding(top = if (counted) 0.dp else 16.dp),
                     // Запас под плавающую кнопку: она стоит поверх списка, и без него
@@ -215,7 +209,7 @@ fun ClubScreen(
                             }
                         }
 
-                        itemsIndexed(shown, key = { _, it -> it.id }) { index, player -> EnteringRow(index, entrance) {
+                        itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
                             ClubPlayerRow(
                                 player = player,
                                 record = state.records[player.id],
@@ -227,7 +221,8 @@ fun ClubScreen(
                             if (index < shown.lastIndex) {
                                 HorizontalDivider(color = LocalMafiaColors.current.hairline)
                             }
-                        } }
+                        
+                        }
                     }
                 }
             }

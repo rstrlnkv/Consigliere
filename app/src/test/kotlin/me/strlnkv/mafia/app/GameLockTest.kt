@@ -102,9 +102,12 @@ class GameLockTest {
             "BackHandler(enabled = cardOpen) { gameCard = null }" in app,
             "карточка партии снова не закрывается системным жестом",
         )
+        // Третье условие — про корневой экран: оттуда жест уходит системе, чтобы Android 16
+        // показал, что за приложением (`AppState.exitsOnBack`). Листы это не отменяет:
+        // пока лист открыт, `exitsOnBack` нас не касается — обработчик листа стоит выше.
         assertTrue(
-            "BackHandler(enabled = !boardOpen && !cardOpen)" in app,
-            "общий обработчик перехватывает жест раньше листа",
+            "BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack)" in app,
+            "общий обработчик перехватывает жест раньше листа или отбирает его у системы на корне",
         )
     }
 

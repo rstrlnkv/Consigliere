@@ -265,14 +265,14 @@ fun MafiaApp(data: MafiaData) {
     val cardOpen = gameCard != null && appState.screen == Screen.Archive
     BackHandler(enabled = cardOpen) { gameCard = null }
 
-    BackHandler(enabled = !boardOpen && !cardOpen) {
+    // **Жест с корневого экрана приложение не берёт** — и это то, ради чего у Android 16
+    // предиктивный «назад» вообще существует. Пока обработчик стоял без этого условия,
+    // система не видела жеста ни разу: приложение закрывало себя само, и вместо кадра,
+    // где из-под уезжающего окна показывается домашний экран, телефон просто гасил окно.
+    // Теперь на корне жест доходит до системы, и она рисует его сама — вместе с возвратом,
+    // если палец отпустили на полпути.
+    BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack) {
         appState = appState.back()
-    }
-
-    // «Назад» с главного экрана — системное действие: закрыть Activity, а не перерисовать
-    // пустой экран. AppState сам этого не делает — leaving тут только флаг, а не команда.
-    LaunchedEffect(appState.leaving) {
-        if (appState.leaving) activity?.finish()
     }
 
     // Свет гасят не «когда началась партия», а там же, где стоит кроссфейд (§9б): на раздаче

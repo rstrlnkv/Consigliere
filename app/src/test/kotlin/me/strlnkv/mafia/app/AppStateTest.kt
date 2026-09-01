@@ -18,9 +18,28 @@ class AppStateTest {
         assertEquals(Screen.Main, state.screen)
     }
 
+    /**
+     * **С корневого экрана «назад» приложение не берёт вовсе.**
+     *
+     * Пока оно закрывало себя само, система не видела жеста, и предиктивный «назад»
+     * Android 16 показать было нечего: вместо кадра, где из-под уезжающего окна видно
+     * домашний экран, телефон просто гасил окно. Теперь жест уходит системе, и закрывает
+     * приложение она — своей анимацией и со своим возвратом, если палец отпустили
+     * на полпути.
+     */
     @Test
-    fun `back from the main screen leaves the app`() {
-        assertTrue(AppState().back().leaving, "нажатие «назад» на главной должно закрывать приложение")
+    fun `back from the main screen is the system's, not ours`() {
+        assertTrue(AppState().exitsOnBack, "жест с главного экрана снова забирает приложение")
+        assertEquals(AppState(), AppState().back(), "«назад» на главной не меняет состояние — его там не ловят")
+    }
+
+    /** Внутри приложения жест наш: под текущим экраном стоит предыдущий. */
+    @Test
+    fun `back inside the app stays ours`() {
+        val inner = AppState().go(Screen.Club)
+
+        assertFalse(inner.exitsOnBack, "жест внутри приложения отдали системе — экран закроется вместе с партией")
+        assertEquals(Screen.Main, inner.back().screen)
     }
 
     @Test
@@ -35,7 +54,7 @@ class AppStateTest {
 
         assertEquals(Screen.Night, state.screen)
         assertTrue(state.back().screen == Screen.Night, "из партии назад не выходят")
-        assertFalse(state.back().leaving)
+        assertFalse(state.exitsOnBack, "жест внутри партии отдали системе — она закроет приложение посреди ночи")
     }
 
     @Test

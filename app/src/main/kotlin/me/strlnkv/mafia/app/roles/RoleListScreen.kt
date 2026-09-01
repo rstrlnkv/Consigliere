@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
-import me.strlnkv.mafia.app.common.EnteringRow
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -47,7 +46,6 @@ import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.app.common.markColor
-import me.strlnkv.mafia.app.common.rememberListEntrance
 import me.strlnkv.mafia.app.common.roleBriefing
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -144,10 +142,6 @@ fun RoleListScreen(
         // словами «своих ролей пока нет» значило бы сказать неправду на первом кадре.
         val read = state.builtIn.isNotEmpty()
 
-        // Лестница въезда принадлежит открытию экрана, а не строке: `LazyColumn`
-        // пересобирает ушедшую за край строку, и лестница внутри неё играла бы
-        // заново на каждой прокрутке (`ListEntrance`).
-        val entrance = rememberListEntrance()
         LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
             if (!read) return@LazyColumn
 
@@ -156,7 +150,7 @@ fun RoleListScreen(
             if (roleListCustomEmpty(state)) {
                 item { EmptyCustomNote() }
             } else {
-                itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role -> EnteringRow(index, entrance) {
+                itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role ->
                     RoleRow(
                         role = role,
                         idle = role.id in state.idle,
@@ -170,7 +164,8 @@ fun RoleListScreen(
                     if (index < state.custom.lastIndex) {
                         HorizontalDivider(color = LocalMafiaColors.current.hairline)
                     }
-                } }
+                
+                }
             }
 
             // **Скрытые роли уходят из «Встроенных» и появляются своим разделом — только
@@ -192,7 +187,7 @@ fun RoleListScreen(
             val tucked = state.builtIn.filter { it.id in hidden }.sortedWith(byFaction)
 
             item { SectionTitle("Встроенные") }
-            itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role -> EnteringRow(index, entrance) {
+            itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role ->
                 val changed = role.id in state.overridden
                 RoleRow(
                     role = role,
@@ -210,12 +205,13 @@ fun RoleListScreen(
                 if (index < shown.lastIndex) {
                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
-            } }
+            
+            }
 
             if (editing && tucked.isNotEmpty()) {
                 item { SectionTitle("Скрытые · ${tucked.size}") }
                 item { HiddenNote() }
-                itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role -> EnteringRow(index, entrance) {
+                itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role ->
                     RoleRow(
                         role = role,
                         // Скрытая роль набрана инертным — тем же, чем набрана роль,
@@ -232,7 +228,8 @@ fun RoleListScreen(
                     if (index < tucked.lastIndex) {
                         HorizontalDivider(color = LocalMafiaColors.current.hairline)
                     }
-                } }
+                
+                }
             }
 
             // Место под кнопкой: без него последняя строка списка уезжает под неё,
