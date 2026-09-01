@@ -139,6 +139,24 @@ class GameLockTest {
         // Без явной пружины `animateTo` берёт длительность у дочерних анимаций, а они
         // пружинные: переход схлопывался в кадр, и экран менялся резко.
         assertTrue("val screenPace = screenPace(motion, reduced)" in app, "переход снова идёт без своей пружины")
+        // Цель ставится без условия: `currentState` меняется только по окончании анимации,
+        // и «если он не равен» пропускало смену экрана, с которого ушли раньше времени, —
+        // брошенная цель потом всплывала на возврате.
+        assertTrue(
+            "if (screens.currentState != appState.screen)" !in app,
+            "цель перехода снова ставится по currentState — экран, с которого ушли рано, всплывёт позже",
+        )
+        // **Состояние меняется раньше анимации.** Пока `appState` менялся после доводки,
+        // триста миллисекунд приложение жило в старом состоянии: нажатое в эти миллисекунды
+        // применялось к экрану, с которого уже ушли, и он оставался в стеке возврата.
+        val gesture = app.substringAfter("PredictiveBackHandler(").substringBefore("transition.AnimatedContent")
+        val changed = gesture.indexOf("appState = appState.back()")
+        val animated = gesture.indexOf("screens.animateTo(target")
+        assertTrue(changed >= 0, "жест перестал менять состояние")
+        assertTrue(
+            animated < 0 || changed < animated,
+            "состояние снова меняется после анимации — экран, открытый во время доводки, уйдёт не в тот стек",
+        )
         assertTrue(
             "motion = screenMotion(appState, appState.back())" in app,
             "направление возврата ставится после начала жеста — переход сыграет «вперёд»",

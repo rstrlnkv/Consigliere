@@ -338,10 +338,22 @@ fun MafiaApp(data: MafiaData) {
                 // именно, объясняет `screenPace` рядом с самим движением.
                 val screens = remember { SeekableTransitionState(appState.screen) }
                 val screenPace = screenPace(motion, reduced)
+                // **Цель ставится без условия, и это не небрежность, а гонка.**
+                //
+                // Здесь стояло `if (screens.currentState != appState.screen)`, и оно врало:
+                // `currentState` у перехода меняется, только когда анимация **доиграла**.
+                // Уйти с экрана можно раньше — и тогда условие ложно, `animateTo` не зовётся,
+                // а целью перехода остаётся экран, с которого уже ушли. Дальше, по исходнику
+                // `animateTo`, следующий переход делает `currentState = oldTargetState`:
+                // под новым экраном оказывается тот, брошенный, и всплывает на возврате.
+                // Владелец поймал это так: «нажимаешь на статистику, выходишь, потом
+                // на архив, выходишь — и появляется экран статистики».
+                //
+                // Повторный вызов с той же целью безопасен: «If the current targetState is
+                // the same as targetState then the current transition animation is
+                // continued» — то есть анимация продолжится, а не начнётся заново.
                 LaunchedEffect(appState.screen) {
-                    if (screens.currentState != appState.screen) {
-                        screens.animateTo(appState.screen, animationSpec = screenPace)
-                    }
+                    screens.animateTo(appState.screen, animationSpec = screenPace)
                 }
                 val transition = rememberTransition(screens, label = "экран")
 
@@ -989,7 +1001,19 @@ fun MafiaApp(data: MafiaData) {
                         // доля по `touchX`, чтобы экран шёл ровно за пальцем; с уменьшением
                         // вместо разъезда вбок это лишнее — сжимается экран на месте.
                         events.collect { screens.seekTo(it.progress, target) }
-                        screens.animateTo(target, animationSpec = screenPace)
+
+                        // **Состояние меняется сразу, а не после того, как доиграет
+                        // анимация.** Здесь стоял `animateTo` перед этой строкой, и триста
+                        // миллисекунд доводки приложение жило в старом состоянии: всё,
+                        // что ведущий нажимал в эти миллисекунды, применялось к экрану,
+                        // с которого он уже ушёл. Владелец поймал это так: «нажимаешь
+                        // на статистику, выходишь, потом на архив, выходишь — и появляется
+                        // экран статистики». Так и было: «Архив» открывался от «Статистики»,
+                        // и она оставалась в стеке возврата.
+                        //
+                        // Доводить переход отдельно не нужно: `LaunchedEffect` выше видит
+                        // новый экран и продолжает ту же анимацию с той доли, на которой
+                        // её оставил палец.
                         appState = appState.back()
                     } catch (cancelled: CancellationException) {
                         // Палец отпущен на полпути: перемотка возвращается туда, откуда шла.
