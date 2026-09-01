@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -120,6 +122,19 @@ fun SeatingScreen(
     // Кто из клуба уже за столом. Считается на весь экран, а не на строку: подсказка
     // не должна предлагать человека, которого модель всё равно не посадит вторым местом.
     val seatedIds = state.slots.mapNotNull { it.playerId }.toSet()
+
+    // **Пока клавиатура поднята, набор мест уходит с экрана.**
+    //
+    // Приложение стоит под `safeDrawingPadding`, и клавиатура забирает у экрана свою
+    // высоту целиком. Остаток делят список и низ, а низ здесь ростом 178 dp — счётчик
+    // мест, «Заполнить из клуба» и отчёт под ней. На 411 × 891 списку оставалось 196 dp:
+    // полторы строки места из восьми, которые ведущий и вводит. Ни один из трёх контролов
+    // с поднятой клавиатурой не трогают — мест не прибавляют посреди набора имени,
+    // а «Заполнить из клуба» заполняет весь список разом и клавиатуре предшествует.
+    //
+    // Кнопки внизу остаются: ими из набора выходят, и убрать их значило бы запереть
+    // ведущего в списке.
+    val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     Column(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp)) {
@@ -248,7 +263,7 @@ fun SeatingScreen(
         // помещаться в 312 у первого же ведущего, увеличившего шрифт (`SeatingScreenTest`).
         // Знаки ± ширины не меняют вовсе, а называет их TalkBack (`contentDescription`) —
         // ровно как ▲▼ в строке места.
-        Row(
+        if (!keyboardUp) Row(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -282,7 +297,7 @@ fun SeatingScreen(
         // там, где кончается его власть). Мёртвая, когда сажать некого или некуда: пустых
         // мест нет либо весь клуб уже за столом — мёртвый путь вперёд честнее кнопки,
         // которая нажимается и молчит.
-        if (state.shownView == SeatView.LIST && clubPlayers.isNotEmpty()) {
+        if (!keyboardUp && state.shownView == SeatView.LIST && clubPlayers.isNotEmpty()) {
             MafiaOutlinedButton(
                 text = "Заполнить из клуба",
                 onClick = onFillFromClub,
@@ -295,13 +310,15 @@ fun SeatingScreen(
         // Отчёт о наборе — `micro` и по центру: это не заголовок и не действие, а число,
         // на которое смотрят раз в несколько касаний. В шапке оно стояло ступенью `label`
         // под именем экрана и весило там как подзаголовок, хотя подзаголовком не было.
-        Text(
-            text = "занято ${state.seatedCount} из ${state.requiredCount}",
-            style = MafiaType.micro,
-            color = LocalMafiaColors.current.textInert,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 10.dp),
-        )
+        if (!keyboardUp) {
+            Text(
+                text = "занято ${state.seatedCount} из ${state.requiredCount}",
+                style = MafiaType.micro,
+                color = LocalMafiaColors.current.textInert,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 10.dp),
+            )
+        }
 
         BottomRow(
             onBack = onBack,
