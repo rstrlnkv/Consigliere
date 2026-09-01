@@ -2,12 +2,10 @@ package me.strlnkv.mafia.app.common
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -18,12 +16,6 @@ import me.strlnkv.mafia.app.theme.MafiaSpring
 import androidx.compose.ui.unit.dp
 
 /**
- * Расстояние сдвига по общей оси X. Тридцать dp — число самого Material: движение читается
- * как «вглубь», не превращаясь в переезд половины экрана.
- */
-internal val AXIS_SHIFT = 30.dp
-
-/**
  * Восемь dp вверх между фазами партии — число из §9б, а не подобранное. Ровно столько, чтобы
  * направление читалось, и недостаточно, чтобы это стало переездом.
  */
@@ -32,10 +24,28 @@ internal val PHASE_LIFT = 8.dp
 /**
  * Как один экран сменяет другой — §9б, по классификации [screenMotion].
  *
- * **Уходящий экран не сдвигается ни в одном из трёх движений**, и это не экономия. Сдвиг
- * уходящего означает «эта вещь уехала туда», то есть обещает дорогу обратно; у фазы дороги
- * назад нет, а в темноте любое лишнее движение ведущий пережидает. Уходит всегда прозрачность,
- * приходит — то, что назначено движению.
+ * **Экраны навигации едут навстречу, во всю ширину.** Так это показывает Google для
+ * Navigation 3 — библиотеки навигации последних версий Android:
+ *
+ * ```
+ * transitionSpec    = { slideInHorizontally { it }  togetherWith slideOutHorizontally { -it } }
+ * popTransitionSpec = { slideInHorizontally { -it } togetherWith slideOutHorizontally { it } }
+ * ```
+ *
+ * Прежде здесь стоял сдвиг на 30 dp с кроссфейдом — Material shared axis. Это верный приём,
+ * но не для этого: общей осью двигают **элементы внутри экрана**, у которых есть
+ * пространственная связь. Экран целиком — не элемент, он окно, и окно переезжает целиком.
+ * На телефоне разница читалась так: движение было, а перехода не было — картинка чуть
+ * дрогнула и сменилась.
+ *
+ * **Прозрачности в навигации больше нет.** Оба экрана плотные, и виден ровно тот кусок
+ * каждого, который не закрыт соседом, — как у окон. Кроссфейд остаётся там, где ничего
+ * не едет: на границе света (`INTO_DARK`) и у фазы партии, где движение — восемь dp,
+ * а не переезд.
+ *
+ * **Уходящий экран не сдвигается только у фазы**, и это не экономия: сдвиг уходящего
+ * обещает дорогу обратно, а у фазы её нет — событие уже записано. У навигации дорога
+ * обратно есть всегда.
  */
 fun AnimatedContentTransitionScope<*>.transitionFor(
     motion: ScreenMotion,
@@ -55,11 +65,6 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
         if (reduced) snap() else motion.spring.spec()
     val fade = fadeIn(animationSpec = fadeSpring) togetherWith fadeOut(animationSpec = fadeSpring)
 
-    // Масштаб — движение, и оседает он пружиной движения. Отдельная переменная нужна
-    // потому, что `scaleOut` просит спецификацию для `Float`, а не для смещения.
-    val scaleSpring: FiniteAnimationSpec<Float> =
-        if (reduced) snap() else motion.spring.spec()
-
     return when (motion) {
         // Кроссфейд через фон: это момент, когда гасят лампы. Обратно — тем же движением.
         ScreenMotion.INTO_DARK -> fade
@@ -70,36 +75,21 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
                 fadeOut(animationSpec = fadeSpring)
         }
 
-        ScreenMotion.FORWARD -> {
-            val shift = with(density) { AXIS_SHIFT.roundToPx() }
-            slideInHorizontally(animationSpec = moveSpring) { shift } + fadeIn(animationSpec = fadeSpring) togetherWith
-                fadeOut(animationSpec = fadeSpring)
-        }
+        // Вперёд: приходящий приезжает справа, уходящий уходит влево — оба во всю ширину.
+        ScreenMotion.FORWARD ->
+            slideInHorizontally(animationSpec = moveSpring) { it } togetherWith
+                slideOutHorizontally(animationSpec = moveSpring) { -it }
 
-        // **Назад: уходящий экран уменьшается, приходящий не двигается вовсе.**
-        //
-        // Так это описывает Google для возврата **внутри приложения**:
-        // `popExitTransition = scaleOut(targetScale = 0.9f)`, `popEnterTransition =
-        // EnterTransition.None` (developer.android.com, «Set up predictive back»).
-        //
-        // Прежде здесь стоял разъезд двух экранов вбок — он был снят покадрово с системных
-        // настроек и оказался чужим сценарием: так система возит **окна активити**
-        // (cross-activity), и рисует их она сама, а не приложение. Внутри одного окна
-        // это читалось сломанным, чем и было.
-        //
-        // Уменьшение — то же самое, что система показывает при выходе на домашний экран:
-        // «эта вещь сейчас закроется, а под ней то, откуда ты пришёл». Приходящему движения
-        // не назначено намеренно: он никуда не ехал, он всё это время был под уходящим.
+        // Назад — то же самое в обратную сторону. Жест перематывает **этот** переход,
+        // и отдельного движения для него не заведено намеренно: у Google `pop`
+        // и `predictivePop` в примере тоже одинаковы.
         ScreenMotion.BACKWARD ->
-            EnterTransition.None togetherWith scaleOut(animationSpec = scaleSpring, targetScale = POP_SCALE)
+            slideInHorizontally(animationSpec = moveSpring) { -it } togetherWith
+                slideOutHorizontally(animationSpec = moveSpring) { it }
     }
 }
 
-/**
- * До каких размеров сжимается уходящий экран при возврате. Число из документации Google
- * («Set up predictive back»), а не подобранное: `scaleOut(targetScale = 0.9f)`.
- */
-private const val POP_SCALE = 0.9f
+
 
 /**
  * Чем меряется **длительность** перехода экрана, когда его ведёт не время, а перемотка.

@@ -102,16 +102,28 @@ class ScreenMotionSpecTest {
     }
 
     /**
-     * У общей оси X расстояния в спеке нет — оно взято у Material. Проверка держит **факт
-     * отсутствия**: появится число в §9б, и молчаливое расхождение начнётся ровно тогда.
+     * **У навигации расстояния нет вовсе: экран едет на свою ширину.**
+     *
+     * Прежде здесь стоял сдвиг на 30 dp — Material shared axis. Приём верный, но не для
+     * этого: общей осью двигают элементы **внутри** экрана, у которых есть пространственная
+     * связь. Экран целиком — окно, и окно переезжает целиком; так это и показывает Google
+     * для Navigation 3. На телефоне разница читалась как «движение есть, перехода нет».
      */
     @Test
-    fun `у общей оси расстояние приходит от Material, пока спека своего не назвала`() {
+    fun `экраны навигации едут на всю ширину, а не на общую ось`() {
+        val code = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/common/ScreenTransitions.kt")
+            .readText()
+
+        assertTrue("AXIS_SHIFT" !in code, "вернулось расстояние общей оси — экран снова дрогнет вместо переезда")
         assertTrue(
-            Regex("""Shared axis X[^|]*\d+ dp""").find(section) == null,
-            "§9б назвала своё расстояние для общей оси — сверьте с AXIS_SHIFT = ${AXIS_SHIFT.value.toInt()} dp",
+            "slideInHorizontally(animationSpec = moveSpring) { it } togetherWith" in code,
+            "вперёд экран больше не приезжает во всю ширину",
         )
-        assertEquals(30, AXIS_SHIFT.value.toInt(), "тридцать dp — число Material, менять его нужно с доводом")
+        assertTrue(
+            "slideOutHorizontally(animationSpec = moveSpring) { it }" in code,
+            "назад уходящий экран больше не уезжает во всю ширину",
+        )
     }
 
     /**
