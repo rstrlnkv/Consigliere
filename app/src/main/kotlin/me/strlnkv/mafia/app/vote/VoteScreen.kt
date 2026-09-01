@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,12 +52,14 @@ import me.strlnkv.mafia.app.common.PhaseRibbon
 import me.strlnkv.mafia.app.common.PinnedSlot
 import me.strlnkv.mafia.app.common.RIBBON_SAMPLE
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
+import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.SpeechTimer
+import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.UndoWords
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.foulScoreLine
@@ -110,6 +113,8 @@ fun VoteScreen(
     /** Нужен слою действий: назвать роль и фракцию места словами. */
     catalog: RoleCatalog,
     onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
+    /** Сколько рук за кандидата — ввод счётом. Зовётся вместо [onSetVoters], а не вместе. */
+    onSetVotes: (candidate: SeatNo, votes: Int) -> Unit,
     onFinishRound: () -> Unit,
     onAnswerRaiseAll: (Boolean) -> Unit,
     /** Ответ города на вопрос о пропуске. `false` значит «не набралось» — круг цел. */
@@ -231,7 +236,21 @@ fun VoteScreen(
 
             // Круг сменился и выбранный больше не выставлен — список закрывается сам.
             val candidate = picking?.takeIf { !ui.finished && it in ui.standing }
-            if (candidate != null) {
+            // **Два способа собрать круг и два разных листа.** Поимённый спрашивает «кто»,
+            // счёт — «сколько», и объединять их в один лист с двумя видами значило бы
+            // заводить контрол, который на половине столов показывает не то.
+            if (candidate != null && ui.byCount) {
+                CountPicker(
+                    candidate = candidate,
+                    ui = ui,
+                    name = names.nominative(candidate),
+                    onCancel = { picking = null },
+                    onSet = { votes ->
+                        onSetVotes(candidate, votes)
+                        picking = null
+                    },
+                )
+            } else if (candidate != null) {
                 VoterPicker(
                     candidate = candidate,
                     ui = ui,
@@ -1269,3 +1288,71 @@ private val CARD_RADIUS = 28.dp
 
 /** Насколько гаснут плитки под слоем. Та же доля, что у подложки листа. */
 private const val SCRIM = 0.6f
+
+/**
+ * Сколько рук за кандидата — лист ввода счётом.
+ *
+ * **Счётчик, а не поле ввода.** Число тут маленькое (живых за столом от четырёх до
+ * двадцати четырёх), меняется на единицу и вводится в темноте: клавиатура закрыла бы
+ * пол-экрана ради двух нажатий, а промах по цифре ведущий бы не заметил.
+ *
+ * Потолок считается от чужих голосов: сумма поднятых рук не может превысить число живых,
+ * и место, за которое уже отдали три из пяти, больше двух не примет. Считает это
+ * контроллер, а счётчик лишь не даёт нажать выше — отказ, который видно до нажатия,
+ * дешевле отказа после.
+ */
+@Composable
+private fun BoxScope.CountPicker(
+    candidate: SeatNo,
+    ui: VoteUiState,
+    name: String,
+    onCancel: () -> Unit,
+    onSet: (Int) -> Unit,
+) {
+    val colors = LocalMafiaColors.current
+    val current = ui.tally[candidate] ?: 0
+    val others = ui.tally.filterKeys { it != candidate }.values.sum()
+    var votes by remember(candidate) { mutableIntStateOf(current) }
+
+    RisingSheet(visible = true, onDismiss = onCancel, hugContent = true) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+        ) {
+            Text(
+                text = "${candidate.value} · $name",
+                style = MafiaType.question,
+                color = colors.text,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                text = "сколько рук поднялось",
+                style = MafiaType.micro,
+                color = colors.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Stepper(
+                    value = votes,
+                    onChange = { votes = it },
+                    min = 0,
+                    max = (ui.alive.size - others).coerceAtLeast(0),
+                )
+            }
+
+            MafiaButton(
+                text = "Готово",
+                onClick = { onSet(votes) },
+                size = MafiaButtonSize.M,
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            )
+        }
+    }
+}

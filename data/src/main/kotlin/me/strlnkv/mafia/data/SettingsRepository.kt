@@ -69,6 +69,7 @@ internal class DataStoreSettingsRepository(
     private val ignoreFontScale = booleanPreferencesKey("ignore_system_font_scale_in_game")
     private val lastRoster = stringPreferencesKey("last_roster")
     private val hiddenRoles = stringPreferencesKey("hidden_roles")
+    private val voteByCount = booleanPreferencesKey("vote_by_count")
 
     override fun observe(): Flow<HostSettings> = store.data.map(::toHostSettings)
 
@@ -106,6 +107,7 @@ internal class DataStoreSettingsRepository(
             // Испорченный список скрытых ролей значит «ничего не скрыто»: показать лишнее
             // безопаснее, чем спрятать нужное и заставить искать пропажу.
             hiddenRoles = RosterJson.decodeHidden(prefs[hiddenRoles]),
+            voteByCount = prefs[voteByCount] ?: defaults.voteByCount,
         )
     }
 
@@ -124,5 +126,6 @@ internal class DataStoreSettingsRepository(
         prefs[ignoreFontScale] = settings.ignoreSystemFontScaleInGame
         prefs[lastRoster] = RosterJson.encode(settings.lastRoster)
         prefs[hiddenRoles] = RosterJson.encodeHidden(settings.hiddenRoles)
+        prefs[voteByCount] = settings.voteByCount
     }
 }

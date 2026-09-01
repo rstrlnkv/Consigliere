@@ -72,4 +72,10 @@ class SettingsViewModel(private val settings: SettingsRepository) {
             it.copy(hiddenRoles = if (hidden) it.hiddenRoles + role else it.hiddenRoles - role)
         }
     }
+
+    /** Как ведущий собирает круг: поимённо или счётом. Свойство клуба, а не стола. */
+    suspend fun setVoteByCount(on: Boolean) {
+        settings.update { it.copy(voteByCount = on) }
+    }
+
 }

@@ -489,4 +489,100 @@ class VoteControllerTest {
         assertEquals(2, controller.votesCast, "вес мэра обязан считаться в поданных")
         assertEquals(1, controller.ballots.size, "рука у мэра одна, сколько бы ни весил его голос")
     }
+
+    // ── Ввод счётом (§2) ─────────────────────────────────────────────────────────
+
+    /**
+     * **Счёт вводится там, где голос весит один, и нигде больше.**
+     *
+     * Мэр голосует за двоих, и приложение знает об этом ровно пока знает, **кто** голосовал.
+     * В счёте головы неотличимы, и вес пришлось бы перекладывать на ведущего — то есть
+     * возвращать ему ту самую арифметику, ради которой пульт и заведён.
+     */
+    @Test
+    fun `счётом собирают только стол, где голос весит один`() {
+        val plain = VoteController(state(civilians(5)), catalog)
+        assertTrue(plain.countableTable, "стол из мирных вдруг перестал считаться головами")
+        plain.setByCount(true)
+        assertTrue(plain.byCount)
+
+        val withMayor = VoteController(
+            state(
+                listOf(PlayerState(SeatNo(1), "Мэр", roleId = BuiltInRoles.MAYOR)) +
+                    (2..5).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) },
+            ),
+            catalog,
+        )
+        assertFalse(withMayor.countableTable, "стол с мэром предлагает счёт, которым его не собрать")
+        assertFailsWith<IllegalStateException> { withMayor.setByCount(true) }
+    }
+
+    /**
+     * **Способ ввода не меняют посреди круга.** Половина голосов поимённо и половина
+     * счётом — это счёт, который никто не сможет проверить, и разойдётся он молча:
+     * оба хранилища по отдельности верны.
+     */
+    @Test
+    fun `способ ввода не меняется посреди круга`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.castVote(SeatNo(1), SeatNo(2))
+
+        assertFailsWith<IllegalStateException> { controller.setByCount(true) }
+    }
+
+    /**
+     * **Потолок счёта — число живых, и он единственный.** Поимённый ввод держит это
+     * по построению (место голосует один раз), а счёт держать нечем, кроме проверки:
+     * ведущий, промахнувшийся по «+», иначе увёл бы со стола не того.
+     */
+    @Test
+    fun `поднятых рук не бывает больше, чем живых`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.setByCount(true)
+
+        controller.setVotes(SeatNo(2), 3)
+        controller.setVotes(SeatNo(3), 2)
+        assertEquals(5, controller.handsRaised)
+
+        assertFailsWith<IllegalArgumentException> { controller.setVotes(SeatNo(4), 1) }
+        // Свой же голос переставить можно: потолок считает соседей, а не прежнее значение.
+        controller.setVotes(SeatNo(3), 1)
+        assertEquals(4, controller.handsRaised)
+    }
+
+    /**
+     * **Круг, собранный счётом, решается тем же резолвером и тем же способом.** Это и есть
+     * довод за то, что режим — способ ввода, а не правило игры: `VoteRound` хранит счёт
+     * по кандидатам, а не список поднявших руку, и записанная партия от режима не отличается.
+     */
+    @Test
+    fun `круг счётом решается так же, как поимённый`() {
+        val byName = VoteController(state(civilians(5)), catalog)
+        listOf(SeatNo(1), SeatNo(3), SeatNo(4)).forEach { byName.castVote(it, SeatNo(2)) }
+        val byNameStep = byName.finishRound()
+
+        val byCount = VoteController(state(civilians(5)), catalog)
+        byCount.setByCount(true)
+        byCount.setVotes(SeatNo(2), 3)
+        val byCountStep = byCount.finishRound()
+
+        assertEquals(byNameStep, byCountStep, "один и тот же круг решился по-разному")
+    }
+
+    /**
+     * **Счёт про имена ничего не знает, и список ждущих в нём пуст не от полноты.**
+     * Экран обязан различать одно от другого по режиму, а не по пустоте списка, — иначе
+     * он скажет «все проголосовали» там, где не знает вовсе.
+     */
+    @Test
+    fun `в режиме счёта имён нет`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.setByCount(true)
+        controller.setVotes(SeatNo(2), 2)
+
+        assertTrue(controller.remainingVoters.isEmpty(), "счёт вдруг знает, кто ещё не голосовал")
+        assertTrue(controller.votersFor(SeatNo(2)).isEmpty(), "счёт вдруг знает, кто голосовал")
+        assertEquals(2, controller.tally[SeatNo(2)], "счёт не доехал до итога круга")
+    }
+
 }

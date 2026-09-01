@@ -40,6 +40,10 @@ data class VoteUiState(
     val skipNeeded: Int,
     /** Чем кончилось: решение резолвера, отказ города или `null`, пока круг идёт. */
     val outcome: VoteOutcome?,
+    /** Круг собирается счётом, а не поимённо: тап по месту ставит число, а не открывает список. */
+    val byCount: Boolean,
+    /** Сколько рук поднято головами. В поимённом это число бюллетеней, в счёте — сумма. */
+    val handsRaised: Int,
     /**
      * Город спрошен «поднимать всех» — сейчас или уже отвечено.
      *
@@ -120,6 +124,28 @@ class VoteViewModel(private val session: GameSession) {
         (voters - current).forEach { controller.castVote(it, candidate) }
         ui = snapshot()
     }
+
+    /**
+     * Сколько рук за кандидата — ввод счётом.
+     *
+     * Отдельный путь рядом с [setVoters], а не ветка внутри: способы не смешиваются даже
+     * на уровне вызова, и экран, позвавший не тот, упадёт сразу, а не запишет половину
+     * круга мимо.
+     */
+    fun setVotes(candidate: SeatNo, votes: Int) {
+        controller.setVotes(candidate, votes)
+        ui = snapshot()
+    }
+
+    /** Поставить способ ввода. Зовётся один раз на круг, из настроек ведущего. */
+    fun setByCount(on: Boolean) {
+        if (controller.byCount == on || !controller.countableTable && on) return
+        controller.setByCount(on)
+        ui = snapshot()
+    }
+
+    /** Можно ли собирать этот стол счётом — за столом с мэром нельзя. */
+    val countableTable: Boolean get() = controller.countableTable
 
     fun finishRound(): VoteStep = controller.finishRound().also { ui = snapshot() }
 
@@ -204,6 +230,8 @@ class VoteViewModel(private val session: GameSession) {
         skipOffered = controller.skipOffered,
         skipNeeded = controller.skipNeeded,
         outcome = controller.outcome,
+        byCount = controller.byCount,
+        handsRaised = controller.handsRaised,
         raiseAllAsked = controller.awaitingRaiseAll || controller.raiseAllAnswer != null,
     )
 }

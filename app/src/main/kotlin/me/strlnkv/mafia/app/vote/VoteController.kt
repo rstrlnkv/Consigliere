@@ -65,6 +65,19 @@ class VoteController(
     /** Бюллетени текущего круга: голосующий → за кого. Каждый живой попадает сюда не более раза. */
     private val cast = linkedMapOf<SeatNo, SeatNo>()
 
+    /**
+     * Голоса, введённые **счётом**: кандидат → сколько рук за него подняли.
+     *
+     * Второе хранилище, а не поле в первом, потому что это два разных знания. Поимённый
+     * ввод знает, **кто** голосовал, и из этого выводит счёт; ввод счётом знает только
+     * счёт и вывести из него имена не может. Слить их в одно значило бы завести
+     * полузаполненные бюллетени без голосующих — и `votersFor` начал бы врать молча.
+     *
+     * Оба хранилища одновременно не заполняются: режим выбран до круга и на круге не
+     * меняется ([byCount]).
+     */
+    private val counted = linkedMapOf<SeatNo, Int>()
+
     private var awaitingRaiseAllCandidates: List<SeatNo>? = null
 
     /** Исход голосования, когда он есть: решение резолвера или отказ города голосовать. */
@@ -134,20 +147,69 @@ class VoteController(
     val ballots: Map<SeatNo, SeatNo> get() = cast.toMap()
 
     /** Живые, ещё не проголосовавшие в этом круге. Воздержавшиеся так и останутся здесь. */
-    val remainingVoters: List<SeatNo> get() = alive.filterNot { it in cast }
+    /**
+     * Кто ещё не голосовал. В режиме счёта имён нет вовсе, и список пуст — не потому,
+     * что все проголосовали, а потому, что счёт про имена ничего не знает. Экран это
+     * различает по [byCount], а не по пустоте списка.
+     */
+    val remainingVoters: List<SeatNo> get() = if (byCount) emptyList() else alive.filterNot { it in cast }
+
+    /** Сколько рук поднято всего — головами, а не весами. Верхняя строка круга. */
+    val handsRaised: Int get() = if (byCount) counted.values.sum() else cast.size
 
     /** Кто голосует за это место — поимённо, по возрастанию, для списка под кандидатом. */
     fun votersFor(candidate: SeatNo): List<SeatNo> =
         cast.filterValues { it == candidate }.keys.sorted()
 
     /**
+     * **Голоса вводятся счётом, а не поимённо.**
+     *
+     * Способ ввода, а не правило игры: `VoteRound` и без того хранит счёт по кандидатам,
+     * а не список поднявших руку, — значит записанная партия от режима не отличается ничем
+     * и формат событий не трогается.
+     *
+     * Ставится он на весь круг и внутри круга не меняется: половина голосов поимённо
+     * и половина счётом — это счёт, который никто не сможет проверить.
+     */
+    var byCount: Boolean = false
+        private set
+
+    /**
+     * Можно ли считать этот стол головами.
+     *
+     * **Нельзя там, где голос весит больше одного.** Мэр голосует за двоих, и приложение
+     * знает об этом только пока знает, **кто** голосовал: в счёте головы неотличимы,
+     * и вес пришлось бы перекладывать на ведущего — то есть возвращать ему ровно ту
+     * арифметику, ради которой пульт и заведён.
+     *
+     * Поэтому режим не прячется, а становится недоступным: спрятанный контрол молчит,
+     * а недоступный объясняет причину (§4).
+     */
+    val countableTable: Boolean get() = alive.none { weightOf(it) > 1 }
+
+    /** Переключить режим ввода. До первого голоса круга — иначе счёт собран двумя способами. */
+    fun setByCount(on: Boolean) {
+        check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
+        check(cast.isEmpty() && counted.isEmpty()) { "круг уже начат: способ ввода не меняют посреди него" }
+        check(!on || countableTable) { "за этим столом голос весит больше одного: счётом его не собрать" }
+        byCount = on
+    }
+
+    /**
      * Итог круга — взвешенный, как его и хранит `VoteRound`. Вес мэра применяется здесь,
      * при подсчёте бюллетеней: без него мэр как роль перестаёт что-либо значить.
+     *
+     * В режиме счёта весов нет по построению: он и разрешён только там, где все голоса
+     * весят по одному ([countableTable]).
      */
     val tally: Map<SeatNo, Int>
-        get() = cast.entries
-            .groupBy({ it.value }, { weightOf(it.key) })
-            .mapValues { (_, weights) -> weights.sum() }
+        get() = if (byCount) {
+            counted.filterValues { it > 0 }
+        } else {
+            cast.entries
+                .groupBy({ it.value }, { weightOf(it.key) })
+                .mapValues { (_, weights) -> weights.sum() }
+        }
 
     /** Сколько голосов подано с учётом весов — верхняя строка экрана. */
     val votesCast: Int get() = tally.values.sum()
@@ -170,6 +232,27 @@ class VoteController(
         // бы поданным и пропал бы при подведении круга. Лучше не принять его вовсе.
         check(target in standing) { "место ${target.value} не выставлено в этом круге" }
         cast[voter] = target
+    }
+
+    /**
+     * Сколько рук подняли за [candidate] — ввод счётом.
+     *
+     * Потолок здесь настоящий и он же единственный: сумма поднятых рук не может превысить
+     * число живых. Поимённый ввод держит это по построению — место голосует один раз, —
+     * а счёт держать нечем, кроме проверки: ведущий, промахнувшийся по «+», иначе увёл бы
+     * со стола не того.
+     */
+    fun setVotes(candidate: SeatNo, votes: Int) {
+        check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
+        check(byCount) { "круг собирается поимённо: счётом в него голоса не кладут" }
+        check(candidate in standing) { "место ${candidate.value} не выставлено в этом круге" }
+        require(votes >= 0) { "рук не бывает меньше нуля" }
+
+        val others = counted.filterKeys { it != candidate }.values.sum()
+        require(others + votes <= alive.size) {
+            "поднятых рук ${others + votes} при живых ${alive.size}"
+        }
+        if (votes == 0) counted.remove(candidate) else counted[candidate] = votes
     }
 
     /** Снять голос: ведущий ошибся списком, и место возвращается к тем, кто ещё не голосовал. */
@@ -205,6 +288,7 @@ class VoteController(
                 // это новый круг, а не продолжение старого, и руки в нём поднимают заново.
                 roundCandidates = step.candidates
                 cast.clear()
+                counted.clear()
             }
             is VoteStep.RaiseAll -> {
                 awaitingRaiseAllCandidates = step.candidates

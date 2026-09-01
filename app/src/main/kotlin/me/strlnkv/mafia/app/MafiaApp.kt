@@ -394,6 +394,7 @@ fun MafiaApp(data: MafiaData) {
                         onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
                         onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
                         onAbout = { appState = appState.go(Screen.About) },
+                        onVoteByCountChange = { on -> scope.launch { settingsViewModel.setVoteByCount(on) } },
                         onExport = { saveTo.launch(EXPORT_NAME) },
                         exportNote = exportNote,
                     )
@@ -823,6 +824,13 @@ fun MafiaApp(data: MafiaData) {
                         // день (его KDoc объясняет, почему). Сменилось состояние — голосование
                         // начинается заново от нового, а не дочитывает круг по старому столу.
                         LaunchedEffect(gameState) { vm.syncToGame() }
+                        // **Режим ввода приходит из настроек ведущего, а не из стола.**
+                        // Ключ — и настройка, и круг: способ ставится на круг, и новый
+                        // круг обязан получить его заново. Модель сама откажет, если
+                        // круг уже начат или за столом мэр.
+                        LaunchedEffect(hostSettings?.voteByCount, vm.ui.round) {
+                            vm.setByCount(hostSettings?.voteByCount == true)
+                        }
 
                         GameScreenScale(ScaledGameScreen.VOTE) {
                         VoteScreen(
@@ -831,6 +839,7 @@ fun MafiaApp(data: MafiaData) {
                             players = vm.players,
                             names = seatNames,
                             onSetVoters = vm::setVoters,
+                            onSetVotes = vm::setVotes,
                             onFinishRound = { vm.finishRound() },
                             onAnswerRaiseAll = { vm.answerRaiseAll(it) },
                             onPutSkipToCity = { vm.putSkipToTheCity(it) },
