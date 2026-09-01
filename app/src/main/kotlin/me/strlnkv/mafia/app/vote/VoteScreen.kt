@@ -373,7 +373,7 @@ private fun ColumnScope.Round(
         notVoted = if (ui.byCount) null else ui.remainingVoters.size,
     )
 
-    val slots = roundSlots(measurer, density, day, title, score, seats, width, ui.skipOffered)
+    val slots = roundSlots(measurer, density, day, title, score, seats, width, ui.skipOffered, ui.byCount)
     // Плитка голосования держит счёт, имя и подпись под ним — и просит 62.3 dp
     // на компактной шкале при масштабе 1.0 против 48, которыми её ограничивал общий пол.
     // Подпись резервируется всегда, а не когда она есть: номера голосующих появляются
@@ -396,7 +396,7 @@ private fun ColumnScope.Round(
     // прокручиваемую сетку, а не отказ.
     if (layout.strained) {
         val plain = Density(density.density, fontScale = 1f)
-        val plainSlots = roundSlots(measurer, plain, day, title, score, seats, width, ui.skipOffered)
+        val plainSlots = roundSlots(measurer, plain, day, title, score, seats, width, ui.skipOffered, ui.byCount)
         val plainTile = rememberSeatTileContent(voting = true, note = true, density = plain)
         val plainStrained = VoteRhythm.layout(
             available = available,
@@ -530,7 +530,10 @@ private fun ColumnScope.Round(
     }
 
     if (fit.showUndo) {
-        UndoRow(ui = ui, height = slots.undoRow, onSetVoters = onSetVoters)
+        // **В режиме счёта ряда нет вовсе.** «Отдано N из M» считает поимённые голоса,
+        // которых там не бывает: строка показывала «Отдано 0 из 4» рядом с «подано 2»,
+        // а кнопка снятия не имела чего снимать. Сетку это не двигает — слот тоже нулевой.
+        if (!ui.byCount) UndoRow(ui = ui, height = slots.undoRow, onSetVoters = onSetVoters)
     }
 
     RoundButtons(
@@ -731,6 +734,7 @@ private fun roundSlots(
     seats: Int,
     width: Dp,
     skipOffered: Boolean,
+    byCount: Boolean,
 ): VoteRhythm.RoundSlots {
     val scale = LocalGameTypeScale.current
     // Ширмы больше нет, и вычитать из строки дня нечего: она получает всю ширину.
@@ -768,11 +772,15 @@ private fun roundSlots(
             measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
         },
         question = measuredTextHeight(measurer, density, scale.question, VoteRhythm.QUESTION, width),
-        undoRow = VoteRhythm.undoRowHeight(
-            VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats) { text ->
-                measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, castRoom)
-            },
-        ),
+        undoRow = if (byCount) {
+            0.dp
+        } else {
+            VoteRhythm.undoRowHeight(
+                VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats) { text ->
+                    measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, castRoom)
+                },
+            )
+        },
         missedSkip = if (skipOffered) {
             VoteRhythm.missedSkipSlot(seats) { text ->
                 measuredTextHeight(measurer, density, MafiaType.body, text, width)
