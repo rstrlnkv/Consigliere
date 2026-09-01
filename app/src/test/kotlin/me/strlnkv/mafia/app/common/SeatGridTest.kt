@@ -106,6 +106,23 @@ class SeatGridTest {
         assertFalse(dead.tappable)
     }
 
+    /**
+     * Знак фракции покойной плитке не рисуют — угол занят черепом. Раскрывать сторону
+     * умершего это не запрещает: на открытом столе (доска, разбор ночи, конец партии)
+     * фракцию несёт сам череп, и без этого выходило, что раскрыты только живые. Там,
+     * где фракция месту не передана вовсе, череп остаётся `textInert`.
+     *
+     * Разница видна только в вызове.
+     */
+    @Test
+    fun `череп покойной плитки красится фракцией, когда она известна`() {
+        val source = AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt").readText()
+        val call = source.substringAfter("if (ink.skull)").substringBefore("if (tile.actingColor")
+
+        assertTrue("tile.faction?.let { factionColor(it) }" in call, "череп снова одного цвета на всех столах")
+        assertTrue("colors.textInert" in call, "череп без фракции потерял свой цвет")
+    }
+
     /** «Значок роли гасится только смертью» (§08 макетов): недопустимая цель его сохраняет. */
     @Test
     fun `значок фракции гасит только смерть`() {

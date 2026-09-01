@@ -435,7 +435,15 @@ private fun SeatTileView(
             NightFace(tile = tile, ink = ink, width = width, height = height, marks = marks)
         }
 
-        if (ink.skull) DeadSkull(color = colors.textInert)
+        // **Череп несёт фракцию, если она у места есть.** Знак фракции покойной плитке
+        // не рисуют — угол занят черепом, — и на открытом столе выходило, что раскрыты
+        // только живые: на конце партии Ann и Dan оставались двумя одинаковыми тенями,
+        // хотя экран для того и открыт, чтобы показать, кто кем был. Череп и есть тот
+        // самый угол, и цвет ему ничего не стоит. Там, где фракция не передана (мастер
+        // ночи, голосование), череп остаётся `textInert` — как и был.
+        if (ink.skull) {
+            DeadSkull(color = tile.faction?.let { factionColor(it) } ?: colors.textInert)
+        }
 
         if (tile.actingColor != null && ink.ruler) {
             ActingRuler(color = tile.actingColor, shape = shape)
