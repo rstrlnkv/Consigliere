@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -48,6 +49,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
@@ -152,7 +155,7 @@ fun SeatGrid(
      * два действия на одном жесте не разведёшь, а роль под пальцем — то, ради чего этот
      * жест на плитке и появился.
      */
-    onLongPress: ((SeatNo) -> Unit)? = null,
+    onLongPress: ((SeatNo, Rect) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
     // Поле, которое занимает сверху номер места, — по замеру, один раз на всю сетку.
@@ -250,7 +253,7 @@ private fun BoxScope.SideScrollGrid(
     form: SeatGridForm,
     marks: SeatTileMarks,
     onTap: (SeatNo) -> Unit,
-    onLongPress: ((SeatNo) -> Unit)?,
+    onLongPress: ((SeatNo, Rect) -> Unit)?,
 ) {
     val colors = LocalMafiaColors.current
 
@@ -343,7 +346,7 @@ private fun SeatTileView(
     height: Dp,
     marks: SeatTileMarks,
     onTap: (SeatNo) -> Unit,
-    onLongPress: ((SeatNo) -> Unit)? = null,
+    onLongPress: ((SeatNo, Rect) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
     val ink = seatTileInk(seatState(tile), colors)
@@ -372,9 +375,16 @@ private fun SeatTileView(
     val haptics = LocalHapticFeedback.current
     val shape = TILE_SHAPE
 
+    // Где плитка стоит на экране. Нужна тому, кто открывает над ней слой: карточка места
+    // принадлежит месту, и вставать она обязана над **этой** плиткой, а не над серединой
+    // экрана. Найдено на виртуалке: карточка четвёртого места открывалась там же, где
+    // карточка первого, — то есть далеко от того, про кого рассказывала.
+    var bounds by remember(tile.seatNo) { mutableStateOf(Rect.Zero) }
+
     var tileModifier = Modifier
         .fillMaxWidth()
         .height(height)
+        .onGloballyPositioned { bounds = it.boundsInRoot() }
         .background(ink.fill, shape)
     ink.border?.let { tileModifier = tileModifier.border(1.dp, it, shape) }
     if (ink.tappable) {
@@ -394,7 +404,7 @@ private fun SeatTileView(
                     null -> { _ -> revealing = true }
                     else -> { _ ->
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onLongPress(tile.seatNo)
+                        onLongPress(tile.seatNo, bounds)
                     }
                 },
                 onTap = { onTap(tile.seatNo) },

@@ -33,14 +33,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.FoulSheet
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
@@ -159,7 +163,12 @@ fun VoteScreen(
     // Место, над которым открыт слой действий. Долгое нажатие ведёт сюда, а не сразу
     // в лист фолов: жест один и тот же во всех фазах, а значит и открывать он обязан
     // одно и то же — карточку места, с которой уже выбирают, что с местом делать.
+    // Место, над которым открыт слой действий, **и где это место стоит на экране**.
+    // Карточка принадлежит месту и встаёт над той плиткой, по которой нажали: без
+    // прямоугольника она вставала над серединой экрана, и карточка четвёртого места
+    // открывалась там же, где карточка первого. Найдено на виртуалке.
     var acting: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
+    var actingAt: Rect by remember { mutableStateOf(Rect.Zero) }
 
     // Ширина и высота нужны раньше раскладки: по ним считается и шкала §7а, и лестница
     // уступок. Меряется **весь экран**, а не остаток внутри полей, — той же величиной
@@ -234,7 +243,10 @@ fun VoteScreen(
                             },
                             onIgnoreScale = onIgnoreScale,
                             fouls = fouls,
-                            onFoul = { seat -> acting = seat },
+                            onFoul = { seat, bounds ->
+                                acting = seat
+                                actingAt = bounds
+                            },
                         )
                     }
                 }
@@ -278,6 +290,7 @@ fun VoteScreen(
             acting?.takeIf { !ui.finished }?.let { seat ->
                 SeatActionLayer(
                     seat = seat,
+                    over = actingAt,
                     name = names.nominative(seat),
                     role = players.firstOrNull { it.seat == seat }?.roleId?.let(catalog::role),
                     fouls = fouls[seat] ?: 0,
@@ -342,7 +355,7 @@ private fun ColumnScope.Round(
     onAskSkip: () -> Unit,
     onIgnoreScale: () -> Unit,
     fouls: Map<SeatNo, Int>,
-    onFoul: (SeatNo) -> Unit,
+    onFoul: (SeatNo, Rect) -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -1217,6 +1230,8 @@ internal fun outcomeAside(outcome: VoteOutcome, alive: Int): String? = when (out
 @Composable
 private fun BoxScope.SeatActionLayer(
     seat: SeatNo,
+    /** Где стоит плитка, по которой нажали, — в координатах корня. */
+    over: Rect,
     name: String,
     role: Role?,
     fouls: Int,
@@ -1267,10 +1282,28 @@ private fun BoxScope.SeatActionLayer(
             ),
     )
 
+    // **Карточка встаёт над своей плиткой.** Прежде она стояла в середине экрана, поднятая
+    // на рост плитки, — и на столе, где места идут в два ряда, карточка нижнего места
+    // открывалась вверху, далеко от него. Решение владельца звучало «немного выше карточки
+    // на поле», и «карточки» тут значит той самой, а не любой.
+    //
+    // Считается от верхнего края плитки: карточка садится над ним с зазором сетки и своей
+    // высотой. Если места не хватает — верх плитки близко к шапке, — карточка опускается
+    // под плитку тем же зазором: закрыть собой соседей она может, а уехать за край экрана
+    // не имеет права.
+    val density = LocalDensity.current
+    var cardHeight by remember { mutableStateOf(0) }
+    val cardY = with(density) {
+        val gap = SeatGridMetrics.GAP.toPx()
+        val above = over.top - gap - cardHeight
+        if (above >= 0f) above else (over.bottom + gap)
+    }
+
     Column(
         modifier = Modifier
-            .align(Alignment.Center)
-            .offset(y = -CARD_RISE)
+            .align(Alignment.TopStart)
+            .offset { IntOffset(x = 0, y = cardY.roundToInt()) }
+            .onSizeChanged { cardHeight = it.height }
             .graphicsLayer {
                 val scale = CARD_FROM + (1f - CARD_FROM) * rise
                 scaleX = scale
@@ -1309,16 +1342,6 @@ private fun BoxScope.SeatActionLayer(
         )
     }
 }
-
-/**
- * На сколько карточка поднята над центром: цель касания плюс зазор сетки.
- *
- * Числа взяты у сетки, а не подобраны на глаз. Подъём обязан вынести из-под карточки ту
- * плитку, про которую она рассказывает, и `TARGET` — нижняя граница роста плитки: ниже
- * цели касания сетка плитку не рисует. Больше брать нельзя — карточка уедет в шапку круга
- * и закроет счёт, ради которого шапка и стоит.
- */
-private val CARD_RISE = SeatGridMetrics.TARGET + SeatGridMetrics.GAP
 
 /** Скругление карточки — то же 28, что у карточки показа роли и у листа (§4). */
 private val CARD_RADIUS = 28.dp
