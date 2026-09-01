@@ -24,8 +24,10 @@ import me.strlnkv.mafia.app.AppSourceTree
  * выполнялись оба. Хуже того, две копии **спорили о числе** — и каждая объясняла своё
  * число в KDoc, ссылаясь на одно и то же §7а.
  *
- * Поэтому проверяется исходный текст: вертикальный градиент в приложении — один,
- * и живёт он там, где ему положено.
+ * Теперь правило держится **кодом, а не разрешением**: градиент объявлен один раз
+ * в `common/Feather.kt`, и второму экрану, которому обрыв нужно пометить, копировать
+ * нечего — он зовёт ту же функцию. Список ниже перечисляет зовущих: каждое имя в нём —
+ * решение о том, что этот край и вправду обрывает содержимое.
  */
 class FeatherTest {
 
@@ -36,8 +38,12 @@ class FeatherTest {
      * бегущее имя), и они на разных экранах: спорить им не о чем. Вертикальная одна,
      * и это не совпадение — снизу у сетки ровно один край.
      */
-    private val allowed = mapOf(
-        "common/SeatGrid.kt" to "нижний край сетки мест: единственная растушёвка вниз во всём приложении",
+    private val declared = "app/src/main/kotlin/me/strlnkv/mafia/app/common/Feather.kt"
+
+    /** Кто зовёт `BottomFeather` — с причиной, а не с разрешением. */
+    private val callers = mapOf(
+        "common/SeatGrid.kt" to "нижний край сетки мест: последний ряд срезан рамкой",
+        "common/FoulSheet.kt" to "список причин фола: на 411 × 891 он кончается на подписи «удаление сразу»",
     )
 
     private val sources = AppSourceTree.files()
@@ -52,27 +58,43 @@ class FeatherTest {
     }
 
     @Test
-    fun `фон гаснет вниз только у сетки мест`() {
+    fun `вертикальный градиент объявлен ровно в одном файле`() {
         val guilty = sources
             .filter { "Brush.verticalGradient" in code(it) }
-            .map { it.toRelativeString(AppSourceTree.root()) }
-            .filterNot { it in allowed }
+            .map { it.path.substringAfter("me/strlnkv/mafia/app/") }
         assertEquals(
-            emptyList(),
+            listOf("common/Feather.kt"),
             guilty,
             "фон гаснет вниз ещё где-то: $guilty. Растушёвка отвечает на «там есть ещё?», " +
                 "и второй ответ на тот же вопрос гасит фон вдвое быстрее — это съеденный ряд, " +
-                "а не подсказка. Разрешено: ${allowed.keys}",
+                "а не подсказка. Экрану, которому нужен этот ответ, копировать нечего: " +
+                "`BottomFeather` зовут, а не пишут заново.",
         )
     }
 
     @Test
-    fun `у сетки мест растушёвка низа рисуется одним местом`() {
-        val text = code(AppSourceTree.file("$SEAT_GRID"))
+    fun `зовущих растушёвку столько, сколько названо`() {
+        val calling = sources
+            .filter { "BottomFeather(" in code(it) }
+            .map { it.path.substringAfter("me/strlnkv/mafia/app/") }
+            .filterNot { it == "common/Feather.kt" }
+            .sorted()
+
+        assertEquals(
+            callers.keys.sorted(),
+            calling,
+            "растушёвку низа зовёт кто-то неназванный: $calling. Каждый такой край — решение " +
+                "о том, что содержимое там и вправду обрывается. Названные: $callers",
+        )
+    }
+
+    @Test
+    fun `растушёвка низа рисуется одним местом`() {
+        val text = code(AppSourceTree.file(declared))
         assertEquals(
             1,
             Regex("Brush\\.verticalGradient").findAll(text).count(),
-            "в сетке мест снова несколько вертикальных градиентов. До правки их было два — " +
+            "вертикальных градиентов снова несколько. До правки их было два — " +
                 "40 dp по признаку `scrolls` и 12 dp по признаку `height > maxHeight`; " +
                 "признаки не исключают друг друга, и на зажатой раскладке рисовались оба.",
         )
@@ -89,7 +111,20 @@ class FeatherTest {
         .lines()
         .joinToString("\n") { it.substringBefore("//") }
 
-    private companion object {
-        const val SEAT_GRID = "app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt"
+    /**
+     * Полоска гаснет в фон **своей** поверхности. Лист фолов лежит на `raised`, экран —
+     * на `ground`, и один цвет на оба означал бы на листе тёмную ленту поверх пустого
+     * места вместо растворённой последней строки (замер: фон 22, хвост полоски 14).
+     */
+    @Test
+    fun `растушёвка красится фоном своей поверхности`() {
+        val feather = code(AppSourceTree.file(declared))
+        assertTrue(
+            "color: Color = LocalMafiaColors.current.ground" in feather,
+            "растушёвка снова гасит в один цвет на всех поверхностях",
+        )
+
+        val sheet = code(AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt"))
+        assertTrue("BottomFeather(colors.raised)" in sheet, "на поднятом листе полоска гаснет в фон экрана")
     }
 }

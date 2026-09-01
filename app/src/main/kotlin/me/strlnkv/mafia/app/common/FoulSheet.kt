@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -73,23 +75,33 @@ fun FoulSheet(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
         )
 
-        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (limit > 0) {
-                items(FoulReason.counted, key = { it.name }) { reason ->
+        // **Обрыв помечен растушёвкой** — той же, что у нижнего края сетки мест (§7а).
+        // Причин четырнадцать, и на 411 × 891 список кончается ровно на подписи
+        // «удаление сразу»: ведущий видит заголовок группы и ни одной причины из неё,
+        // а обрыв без растушёвки читается концом списка. Ищущий «Оскорбления» решал бы,
+        // что их тут нет.
+        val reasons = rememberLazyListState()
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(state = reasons, modifier = Modifier.fillMaxSize()) {
+                if (limit > 0) {
+                    items(FoulReason.counted, key = { it.name }) { reason ->
+                        ReasonRow(label = reason.label, onClick = { onPick(reason) })
+                    }
+                }
+                item {
+                    Text(
+                        text = "удаление сразу",
+                        style = MafiaType.label,
+                        color = colors.textDim,
+                        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+                    )
+                }
+                items(FoulReason.disqualifying, key = { it.name }) { reason ->
                     ReasonRow(label = reason.label, onClick = { onPick(reason) })
                 }
             }
-            item {
-                Text(
-                    text = "удаление сразу",
-                    style = MafiaType.label,
-                    color = colors.textDim,
-                    modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
-                )
-            }
-            items(FoulReason.disqualifying, key = { it.name }) { reason ->
-                ReasonRow(label = reason.label, onClick = { onPick(reason) })
-            }
+
+            if (reasons.canScrollForward) BottomFeather(colors.raised)
         }
 
         // Ряд из одного знака: действие листа — сам выбор строки, и вторая кнопка
