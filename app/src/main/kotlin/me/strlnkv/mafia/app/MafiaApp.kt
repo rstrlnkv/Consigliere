@@ -61,6 +61,7 @@ import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.common.screenMotion
+import me.strlnkv.mafia.app.common.screenPace
 import me.strlnkv.mafia.app.common.transitionFor
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
@@ -325,18 +326,24 @@ fun MafiaApp(data: MafiaData) {
                     shownState = appState
                 }
 
+                val density = LocalDensity.current
+                val reduced = LocalReduceMotion.current
+
                 // Состояние перехода живёт отдельно от `AnimatedContent`, потому что его
                 // умеет **перематывать** жест назад (`PredictiveBackHandler` ниже). Без
                 // жеста оно работает как обычный `AnimatedContent`: экран сменился —
                 // переход доигрывается сам.
+                //
+                // **Пружина передаётся явно, и без неё перехода не было вовсе** — почему
+                // именно, объясняет `screenPace` рядом с самим движением.
                 val screens = remember { SeekableTransitionState(appState.screen) }
+                val screenPace = screenPace(motion, reduced)
                 LaunchedEffect(appState.screen) {
-                    if (screens.currentState != appState.screen) screens.animateTo(appState.screen)
+                    if (screens.currentState != appState.screen) {
+                        screens.animateTo(appState.screen, animationSpec = screenPace)
+                    }
                 }
                 val transition = rememberTransition(screens, label = "экран")
-
-                val density = LocalDensity.current
-                val reduced = LocalReduceMotion.current
 
                 // **Тело экрана — лямбда, а не сразу содержимое `AnimatedContent`.**
                 //
@@ -982,11 +989,11 @@ fun MafiaApp(data: MafiaData) {
                         // доля по `touchX`, чтобы экран шёл ровно за пальцем; с уменьшением
                         // вместо разъезда вбок это лишнее — сжимается экран на месте.
                         events.collect { screens.seekTo(it.progress, target) }
-                        screens.animateTo(target)
+                        screens.animateTo(target, animationSpec = screenPace)
                         appState = appState.back()
                     } catch (cancelled: CancellationException) {
                         // Палец отпущен на полпути: перемотка возвращается туда, откуда шла.
-                        screens.animateTo(appState.screen)
+                        screens.animateTo(appState.screen, animationSpec = screenPace)
                         throw cancelled
                     }
                 }

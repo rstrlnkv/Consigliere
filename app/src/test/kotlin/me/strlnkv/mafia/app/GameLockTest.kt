@@ -132,7 +132,13 @@ class GameLockTest {
         // («Access the progress of a back gesture»): система уже нормировала его от нуля
         // до единицы.
         assertTrue("events.collect { screens.seekTo(it.progress, target) }" in app, "жест снова не ведёт переход")
-        assertTrue("screens.animateTo(appState.screen)" in app, "отпущенный на полпути жест снова не отматывается")
+        assertTrue(
+            "screens.animateTo(appState.screen, animationSpec = screenPace)" in app,
+            "отпущенный на полпути жест снова не отматывается",
+        )
+        // Без явной пружины `animateTo` берёт длительность у дочерних анимаций, а они
+        // пружинные: переход схлопывался в кадр, и экран менялся резко.
+        assertTrue("val screenPace = screenPace(motion, reduced)" in app, "переход снова идёт без своей пружины")
         assertTrue(
             "motion = screenMotion(appState, appState.back())" in app,
             "направление возврата ставится после начала жеста — переход сыграет «вперёд»",

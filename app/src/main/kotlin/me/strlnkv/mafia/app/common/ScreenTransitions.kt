@@ -101,3 +101,16 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
  */
 private const val POP_SCALE = 0.9f
 
+/**
+ * Чем меряется **длительность** перехода экрана, когда его ведёт не время, а перемотка.
+ *
+ * `SeekableTransitionState.animateTo` без спецификации, сказано в его исходнике, «linearly
+ * traversed based on the duration of the transition»: длительность он берёт у дочерних
+ * анимаций. Все они здесь пружины, длительности у пружины нет — и переход схлопывался
+ * в один кадр: экран менялся резко, без движения вовсе.
+ *
+ * Пружина та же, какой едет само движение, — иначе доводка после жеста шла бы одним темпом,
+ * а движение внутри неё другим. При выключенных анимациях мгновенно, как требует §9.
+ */
+fun screenPace(motion: ScreenMotion, reduced: Boolean): FiniteAnimationSpec<Float> =
+    if (reduced) snap() else motion.spring.spec()
