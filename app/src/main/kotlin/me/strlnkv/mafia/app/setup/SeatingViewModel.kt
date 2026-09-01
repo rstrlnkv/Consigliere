@@ -38,8 +38,17 @@ data class SeatSlot(
      * Пустое — прозвища не брали, и это обычный случай: большинство партий играют именами.
      */
     val nickname: String = "",
+    /**
+     * Фамилия из карточки клуба — единственное, чем приложение умеет развести тёзок
+     * само (`Twins.tableNames`). У гостя её нет, и это рабочее состояние: тёзок-гостей
+     * разводит ведущий прозвищем.
+     */
+    val surname: String = "",
 ) {
     val isSeated: Boolean get() = name.isNotBlank()
+
+    /** Чем зовут за столом: прозвище, если дано, иначе короткое имя (`Seat.spokenName`). */
+    val spokenName: String get() = nickname.ifBlank { shortName }
 
     /**
      * Место движка для позиции [no] (нумерация с единицы).
@@ -48,7 +57,8 @@ data class SeatSlot(
      * решает `Seat.spokenName` — и схема стола обязана рисовать под фишкой то же самое, что
      * потом произнесёт ночь. Своя копия `ifBlank` в разметке разошлась бы с движком молча.
      */
-    fun toSeat(no: Int): Seat = Seat(SeatNo(no), shortName, playerId, nickname)
+    fun toSeat(no: Int, spoken: String = spokenName): Seat =
+        Seat(SeatNo(no), if (nickname.isBlank()) spoken else shortName, playerId, nickname)
 }
 
 data class SeatingUiState(
@@ -73,17 +83,28 @@ data class SeatingUiState(
     val canRemoveSeat: Boolean get() = slots.size > SeatViewModel.MIN_PLAYER_COUNT
 
     /**
-     * Все места заняты — и мест столько, сколько бывает за столом.
+     * Кого правило тёзок развести не смогло: полные тёзки, гости с одним именем, двое
+     * с одним прозвищем. Пусто — за столом каждого зовут своим именем.
+     */
+    val twins: List<Int> get() = unresolvedTwins(slots)
+
+    /**
+     * Все места заняты, мест столько, сколько бывает за столом, и за столом нет двух
+     * одинаковых имён.
      *
      * Границы стоят **здесь, на двери вперёд**, а не только на кнопках, которые их двигают.
      * Пока число игроков задавала настройка стола, границу держал её степпер; теперь его нет,
      * и оставить проверку одним лишь `enabled` у «+» и «−» значило бы, что стол на двух
      * человек уедет в движок, если места заведены мимо кнопок — восстановлением, тестом
      * или следующей правкой экрана.
+     *
+     * Тёзки стоят на той же двери и по той же причине: фамилию приложение дописывает само
+     * (`tableNames`), а там, где и она не разводит, ответ есть только у ведущего.
      */
     val canProceed: Boolean
         get() = slots.size in SeatViewModel.MIN_PLAYER_COUNT..SeatViewModel.MAX_PLAYER_COUNT &&
-            seatedCount == slots.size
+            seatedCount == slots.size &&
+            twins.isEmpty()
 
     /**
      * Формы, которыми схема несёт **этот** стол, в порядке переключателя. Пусто — вида «Стол»
@@ -183,6 +204,7 @@ class SeatViewModel(seatCount: Int) {
                 playerId = player.id,
                 shortName = player.shortName,
                 nickname = state.slots[index].nickname,
+                surname = player.surname,
             ),
         )
     }
@@ -238,7 +260,12 @@ class SeatViewModel(seatCount: Int) {
         for (index in mutable.indices) {
             if (mutable[index].isSeated) continue
             val player = queue.removeFirstOrNull() ?: break
-            mutable[index] = SeatSlot(name = player.name, playerId = player.id, shortName = player.shortName)
+            mutable[index] = SeatSlot(
+                name = player.name,
+                playerId = player.id,
+                shortName = player.shortName,
+                surname = player.surname,
+            )
         }
         state = state.copy(slots = mutable, error = null)
     }
@@ -299,8 +326,16 @@ class SeatViewModel(seatCount: Int) {
      *
      * В место едет [SeatSlot.shortName]: все экраны партии — это стол, и имя на них
      * то, которым за столом зовут. Паспортное остаётся в клубе.
+     *
+     * **Тёзки разводятся здесь, один раз на стол.** Приписка фамилии считается по всему
+     * столу сразу (`tableNames`), а не по месту, — соседа место о себе не знает. Дальше
+     * различённое имя едет в партию как обычное: движок, доска, разбор и карточка партии
+     * годы спустя зовут человека так же, как звал его вслух ведущий.
      */
-    fun seats(): List<Seat> = state.slots.mapIndexed { index, slot -> slot.toSeat(index + 1) }
+    fun seats(): List<Seat> {
+        val names = tableNames(state.slots)
+        return state.slots.mapIndexed { index, slot -> slot.toSeat(index + 1, spoken = names[index]) }
+    }
 
     private fun setSlot(index: Int, slot: SeatSlot) {
         val mutable = state.slots.toMutableList()

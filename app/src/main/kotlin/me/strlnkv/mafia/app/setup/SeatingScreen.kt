@@ -319,10 +319,16 @@ fun SeatingScreen(
         // на которое смотрят раз в несколько касаний. В шапке оно стояло ступенью `label`
         // под именем экрана и весило там как подзаголовок, хотя подзаголовком не было.
         if (!keyboardUp) {
+            // **Про тёзок сказано там же, где счёт занятых мест, и вместо него.** Обе строки
+            // отвечают на один вопрос — «можно ли дальше», — и стоять рядом им незачем:
+            // счёт говорит «мест не хватает», заметка про тёзок — «имён не хватает».
+            // Показываются они по очереди, потому что второй ответ появляется только когда
+            // первый уже «да».
+            val twins = twinsNote(state.slots)
             Text(
-                text = "занято ${state.seatedCount} из ${state.requiredCount}",
+                text = twins ?: "занято ${state.seatedCount} из ${state.requiredCount}",
                 style = MafiaType.micro,
-                color = LocalMafiaColors.current.textInert,
+                color = if (twins == null) LocalMafiaColors.current.textInert else LocalMafiaColors.current.warn,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 10.dp),
             )
@@ -447,6 +453,11 @@ private fun TableView(
 ) {
     val spots = TableSchema.spots(shape, slots.size)
 
+    // Имена считаются на весь стол сразу: приписка фамилии у тёзок зависит от соседей,
+    // а место о соседях не знает (`Twins.tableNames`). Схема обязана звать человека так же,
+    // как назовёт его ночь, — иначе ведущий увидит под фишкой одно, а услышит другое.
+    val names = tableNames(slots)
+
     // Жест живёт одним объектом, и ключей у `remember` здесь нет — по той же причине,
     // что и у черновика ввода в строке списка. Причина стала жёстче с возвратом фишки:
     // возврат это анимация, анимация просится в эффект со своим ключом, а `remember(ключ)`
@@ -544,9 +555,10 @@ private fun TableView(
                     // на друга, и это проверяет `TableSchema.spots`.
                     //
                     // Под фишкой стоит то же имя, каким место назовут ночью: прозвище, если
-                    // его взяли, иначе имя за столом. Решает это `Seat.spokenName` — одно
-                    // правило на схему рассадки и на всю партию.
-                    val name = slots.getOrNull(index)?.let { it.toSeat(spot.seatNo).spokenName }
+                    // его взяли, иначе имя за столом — и с припиской фамилии, если за столом
+                    // сидит тёзка. Одно правило на схему рассадки и на всю партию
+                    // (`Twins.tableNames`, `SeatingViewModel.seats`).
+                    val name = names.getOrNull(index)?.takeIf { it.isNotBlank() }
                     if (name != null) {
                         ScrollingName(
                             name = name,

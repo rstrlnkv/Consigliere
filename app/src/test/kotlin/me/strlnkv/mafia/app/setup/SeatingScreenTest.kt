@@ -59,8 +59,10 @@ class SeatingScreenTest {
             "занято <span class=\"mono\">5</span> из <span class=\"mono\">10</span>" in plate("rassadka"),
             "макет 04 перестал называть счётчик — сверьте слово руками",
         )
+        // Строка стала условной: на её месте появляется заметка про тёзок, когда имён
+        // за столом не хватает так же, как раньше не хватало мест.
         assertTrue(
-            """text = "занято ${'$'}{state.seatedCount} из ${'$'}{state.requiredCount}",""" in source,
+            """text = twins ?: "занято ${'$'}{state.seatedCount} из ${'$'}{state.requiredCount}",""" in source,
             "экран называет счётчик не так, как макет 04",
         )
         assertTrue("рассажено " !in source, "«рассажено» вернулось в экран")
@@ -363,14 +365,21 @@ class SeatingScreenTest {
      * **Под фишкой стола стоит то же имя, каким место назовут ночью.** Схема рисует людей
      * до того, как партия началась, и `SeatNames` там ещё нет — но правило «прозвище, если
      * его взяли» обязано быть одно на оба места, иначе рассадка покажет «Лена», а первая же
-     * ночь скажет «Шум». Правило живёт в `Seat.spokenName`, и проверяется тут именно то,
-     * что схема зовёт его, а не пишет свой `ifBlank`.
+     * ночь скажет «Шум».
+     *
+     * С тёзками правило переехало в `Twins.tableNames`: приписка фамилии зависит от соседей
+     * по столу, а `Seat.spokenName` знает только своё место. Схема зовёт ту же функцию,
+     * что и `SeatingViewModel.seats`, и считает её один раз на весь стол.
      */
     @Test
     fun `имя под фишкой стола берётся тем же правилом, что и в партии`() {
         assertTrue(
-            "it.toSeat(spot.seatNo).spokenName" in source,
+            "val names = tableNames(slots)" in source,
             "схема рассадки снова решает сама, каким именем звать место",
+        )
+        assertTrue(
+            "val name = names.getOrNull(index)?.takeIf { it.isNotBlank() }" in source,
+            "под фишкой имя берётся мимо общего правила стола",
         )
         assertTrue(
             "it.shortName" !in source,
