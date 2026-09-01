@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -147,7 +148,6 @@ fun StatsScreen(
                         if (index < state.table.lastIndex) {
                             HorizontalDivider(color = LocalMafiaColors.current.hairline)
                         }
-                    
                     }
                 }
             }
@@ -335,6 +335,12 @@ private fun ShareBar(wins: Int, games: Int, width: Dp) {
 /** Длина дорожки доли. Короче колонки процента, которую она заменила: числу нужны знаки, полоске — нет. */
 private val SHARE_BAR = 40.dp
 
+/**
+ * Колонка числа в листе игрока. По самому длинному заголовку («партий»), а не по числу:
+ * чисел там не больше двух знаков, а шапка обязана встать над своим столбцом целиком.
+ */
+private val FIGURE_COL = 44.dp
+
 /** Толщина полоски. Волосяная линия под ней стала бы швом, а не дорожкой. */
 private val SHARE_THICK = 3.dp
 
@@ -470,14 +476,32 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
     )
 
     Column(modifier = modifier.fillMaxWidth()) {
+        // **Заголовок стоит над своей колонкой, а не над соседней.** Пока «партий» тянулось
+        // весом, оно прижималось к левому краю — то есть вставало над фракциями, а числа
+        // партий шли под словом «побед». Шапка и строка обязаны иметь одну разметку:
+        // одинаковые ширины и одинаковый порядок.
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            Text(text = "партий", style = MafiaType.micro, color = colors.textInert, modifier = Modifier.weight(1f))
-            Text(text = "побед", style = MafiaType.micro, color = colors.textInert)
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "партий",
+                style = MafiaType.micro,
+                color = colors.textInert,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(FIGURE_COL),
+            )
+            Text(
+                text = "побед",
+                style = MafiaType.micro,
+                color = colors.textInert,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = 8.dp).width(FIGURE_COL),
+            )
             Text(
                 text = SHARE_HEADER,
                 style = MafiaType.micro,
                 color = colors.textInert,
-                modifier = Modifier.padding(start = 12.dp).width(SHARE_BAR),
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = 8.dp).width(FIGURE_COL + 8.dp + SHARE_BAR),
             )
         }
 
@@ -496,12 +520,19 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
                     color = colors.text,
                     modifier = Modifier.weight(1f),
                 )
-                Text(text = "${record.games}", style = FIGURE, color = colors.textDim)
+                Text(
+                    text = "${record.games}",
+                    style = FIGURE,
+                    color = colors.textDim,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(FIGURE_COL),
+                )
                 Text(
                     text = "${record.wins}",
                     style = FIGURE,
                     color = colors.textDim,
-                    modifier = Modifier.padding(start = 12.dp),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.padding(start = 8.dp).width(FIGURE_COL),
                 )
                 Text(
                     text = percentText(record.winRate),
@@ -509,7 +540,8 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
                     // Ярче становится число, а не строка и не полоска: §2 выделяет светлотой
                     // выброс, а выброс — это доля, а не фракция.
                     color = if (record.outlier) colors.text else colors.textDim,
-                    modifier = Modifier.padding(start = 12.dp),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.padding(start = 8.dp).width(FIGURE_COL),
                 )
                 // Полоска только там, где есть что сравнивать: одна партия даёт 0 % или 100 %
                 // всегда, и полоска во всю строку после единственной партии — самая обидная

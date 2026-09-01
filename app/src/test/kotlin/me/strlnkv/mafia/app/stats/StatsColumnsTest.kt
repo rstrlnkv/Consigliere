@@ -5,7 +5,9 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -335,6 +337,40 @@ class StatsColumnsTest {
         assertTrue(
             abs(actual.value - expected) < 0.05f,
             "ожидалось $expected dp, получено ${actual.value} dp $hint",
+        )
+    }
+
+    /**
+     * **Шапка листа игрока стоит над своими числами.**
+     *
+     * Пока «партий» тянулось весом, оно прижималось к левому краю — вставало над столбцом
+     * фракций, а числа партий шли под словом «побед». Шапка и строка обязаны иметь одну
+     * разметку: те же ширины, тот же порядок, то же выравнивание по правому краю.
+     * Разница видна только в вызове.
+     */
+    @Test
+    fun `шапка листа игрока размечена так же, как его строка`() {
+        val source = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/stats/StatsScreen.kt")
+            .readText()
+        val table = source.substringAfter("private fun FactionTable(")
+
+        assertFalse(
+            """Text(text = "партий", style = MafiaType.micro, color = colors.textInert, modifier = Modifier.weight(1f))"""
+                in table,
+            "заголовок «партий» снова тянется весом и встаёт над колонкой фракций",
+        )
+        // Шесть: три числа строки, два заголовка над ними и ширина «доли», которая
+        // накрывает столбец процента вместе с полоской.
+        assertEquals(
+            6,
+            Regex("FIGURE_COL").findAll(table).count(),
+            "колонки шапки и строки разъехались",
+        )
+        assertEquals(
+            6,
+            Regex("textAlign = TextAlign.End").findAll(table).count(),
+            "числа и заголовки листа выравниваются по правому краю — иначе столбец не читается сверху вниз",
         )
     }
 }
