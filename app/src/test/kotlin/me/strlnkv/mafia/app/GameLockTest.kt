@@ -128,7 +128,14 @@ class GameLockTest {
 
         assertTrue("val screenBody: @Composable (Screen) -> Unit" in app, "тело экрана снова размазано по дереву")
         assertTrue("SeekableTransitionState(appState.screen)" in app, "переход снова нельзя перемотать пальцем")
-        assertTrue("screens.seekTo(it.progress, target)" in app, "жест снова не ведёт переход")
+        assertTrue("screens.seekTo(fraction.coerceIn(0f, 1f), target)" in app, "жест снова не ведёт переход")
+        // Доля считается по пальцу, а не по `progress`: тот доходит до единицы на трети
+        // ширины, и экран улетал втрое быстрее руки — владелец назвал это «слишком резко».
+        assertTrue("event.touchX - from" in app, "переход снова считается по прогрессу жеста, а не по пальцу")
+        assertTrue(
+            "event.swipeEdge == BackEventCompat.EDGE_RIGHT" in app,
+            "жест от правого края снова поедет в обратную сторону",
+        )
         assertTrue("screens.animateTo(appState.screen)" in app, "отпущенный на полпути жест снова не отматывается")
         assertTrue(
             "motion = screenMotion(appState, appState.back())" in app,

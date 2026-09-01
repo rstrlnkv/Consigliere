@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -966,6 +968,9 @@ fun MafiaApp(data: MafiaData) {
                 // не произошло.
                 val under = appState.backStack.lastOrNull()
 
+                // Ширина окна в пикселях: по ней жест переводится в долю перехода.
+                val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
+
                 PredictiveBackHandler(enabled = under != null && !boardOpen && !cardOpen) { events ->
                     val target = under ?: return@PredictiveBackHandler
                     // Направление ставится до первого кадра: `motion` считается по паре
@@ -973,7 +978,29 @@ fun MafiaApp(data: MafiaData) {
                     // возврат играл бы движением «вперёд».
                     motion = screenMotion(appState, appState.back())
                     try {
-                        events.collect { screens.seekTo(it.progress, target) }
+                        // **Переход идёт за пальцем, а не за `progress`.**
+                        //
+                        // `BackEventCompat.progress` — доля **жеста**, а не доля экрана:
+                        // единицы он достигает, когда палец прошёл примерно треть ширины.
+                        // Мы же везём экран на всю ширину, и по прогрессу он улетал втрое
+                        // быстрее пальца — это и есть «слишком резко».
+                        //
+                        // Система возит окно один к одному с касанием (замер по её кадрам:
+                        // палец на 55 % ширины — окно на 63 %), и здесь считается то же:
+                        // сколько прошёл палец от места, где он коснулся края, столько
+                        // прошёл и экран. Жест от правого края идёт в другую сторону,
+                        // и знак берётся у него же.
+                        var start: Float? = null
+                        events.collect { event ->
+                            val from = start ?: event.touchX.also { start = it }
+                            val travelled = if (event.swipeEdge == BackEventCompat.EDGE_RIGHT) {
+                                from - event.touchX
+                            } else {
+                                event.touchX - from
+                            }
+                            val fraction = if (windowWidth > 0f) travelled / windowWidth else event.progress
+                            screens.seekTo(fraction.coerceIn(0f, 1f), target)
+                        }
                         screens.animateTo(target)
                         appState = appState.back()
                     } catch (cancelled: CancellationException) {
