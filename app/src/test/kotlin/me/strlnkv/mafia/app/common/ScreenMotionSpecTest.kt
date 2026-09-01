@@ -37,11 +37,13 @@ class ScreenMotionSpecTest {
     @Test
     fun `переходы вне партии идут пружиной, которую называет спека`() {
         assertTrue(
-            "Встречный сдвиг **во всю ширину**, `defaultSpatial`" in section,
+            "Встречный сдвиг **во всю ширину**, `slowSpatial`" in section,
             "§9б перестала называть движение экранов при свете",
         )
-        assertEquals(MafiaSpring.DEFAULT_SPATIAL, ScreenMotion.FORWARD.spring)
-        assertEquals(MafiaSpring.DEFAULT_SPATIAL, ScreenMotion.BACKWARD.spring)
+        // Пружина мягче остальных пространственных: экран переезжает целиком, и путь
+        // у него в четырнадцать раз длиннее прежнего сдвига на общую ось.
+        assertEquals(MafiaSpring.SLOW_SPATIAL, ScreenMotion.FORWARD.spring)
+        assertEquals(MafiaSpring.SLOW_SPATIAL, ScreenMotion.BACKWARD.spring)
     }
 
     @Test
