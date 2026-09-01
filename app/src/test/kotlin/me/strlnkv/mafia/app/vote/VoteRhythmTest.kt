@@ -862,4 +862,23 @@ class VoteRhythmTest {
         assertTrue("onSetVotes(candidate, votes)" in экран, "счёт пишется не своим путём")
     }
 
+    /**
+     * **В режиме счёта третьего числа нет.** Счёт про имена ничего не знает: список
+     * не проголосовавших там пуст всегда, и строка печатала «молчат 0» — «все высказались»
+     * ровно там, где не высказался никто. Найдено на телефоне владельца, у которого
+     * «Голоса счётом» включены.
+     */
+    @Test
+    fun `в режиме счёта строка не говорит про молчащих`() {
+        assertEquals("подано 0 · живых 4", VoteRhythm.scoreLine(0, 4, null))
+        assertEquals("подано 3 · живых 4 · молчат 1", VoteRhythm.scoreLine(3, 4, 1))
+
+        val screen = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt")
+            .readText()
+        assertTrue(
+            "notVoted = if (ui.byCount) null else ui.remainingVoters.size," in screen,
+            "экран снова считает молчащих в режиме счёта",
+        )
+    }
 }

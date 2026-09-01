@@ -17,7 +17,10 @@ object GameReducer {
 
         is GameEvent.TableSet -> GameState(
             config = event.config,
-            players = event.seats.map { PlayerState(seat = it.no, name = it.name) },
+            // Имя игрока — то, каким его зовут за столом, вместе с припиской тёзки
+            // (`Seat.spokenName`). Плитки берут имя отсюда, и без приписки на голосовании
+            // снова стояли два «Никиты», хотя ночь уже звала их «Никита К.» и «Никита В.».
+            players = event.seats.map { PlayerState(seat = it.no, name = it.spokenName) },
             phase = Phase.RoleAssignment,
         )
 

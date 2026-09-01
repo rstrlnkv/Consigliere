@@ -365,7 +365,13 @@ private fun ColumnScope.Round(
     // как сетка встанет на своё место.
     val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
     val title = VoteRhythm.title(ui.runoff, ui.standing.size)
-    val score = VoteRhythm.scoreLine(ui.votesCast, ui.alive.size, ui.remainingVoters.size)
+    // В режиме счёта молчащих не считают: имён у голосов там нет, и список пуст не потому,
+    // что все высказались (`VoteController.remainingVoters`).
+    val score = VoteRhythm.scoreLine(
+        cast = ui.votesCast,
+        alive = ui.alive.size,
+        notVoted = if (ui.byCount) null else ui.remainingVoters.size,
+    )
 
     val slots = roundSlots(measurer, density, day, title, score, seats, width, ui.skipOffered)
     // Плитка голосования держит счёт, имя и подпись под ним — и просит 62.3 dp
