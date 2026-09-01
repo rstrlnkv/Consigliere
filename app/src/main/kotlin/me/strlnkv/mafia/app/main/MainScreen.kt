@@ -32,9 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
@@ -44,6 +46,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
+import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -248,18 +251,52 @@ private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit)
  */
 @Composable
 private fun SmallRow(onClub: () -> Unit, onRoles: () -> Unit, onArchive: () -> Unit, onStats: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(MainMenu.SMALL_ROW),
-        horizontalArrangement = Arrangement.spacedBy(MainMenu.SMALL_GAP),
-    ) {
-        SmallButton(MainMenu.CLUB_SHORT, MenuMark.CLUB, onClub, Modifier.weight(1f))
-        SmallButton(MainMenu.ROLES, MenuMark.ROLES, onRoles, Modifier.weight(1f))
-        SmallButton(MainMenu.ARCHIVE_SHORT, MenuMark.ARCHIVE, onArchive, Modifier.weight(1f))
-        SmallButton(MainMenu.STATS, MenuMark.STATS, onStats, Modifier.weight(1f))
+    val entries = listOf(
+        Triple(MainMenu.CLUB_SHORT, MenuMark.CLUB, onClub),
+        Triple(MainMenu.ROLES, MenuMark.ROLES, onRoles),
+        Triple(MainMenu.ARCHIVE_SHORT, MenuMark.ARCHIVE, onArchive),
+        Triple(MainMenu.STATS, MenuMark.STATS, onStats),
+    )
+
+    // Подписи меряются **тем же стилем, которым рисуются**, и при текущем системном
+    // масштабе: число из макета верно ровно на одном кегле и одной ширине экрана, а ряд
+    // этот стоит на всех.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labels = entries.map { measuredTextWidth(measurer, density, MainMenu.SMALL_LABEL, it.first) }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(MainMenu.SMALL_ROW)) {
+        val cell = (maxWidth - MainMenu.SMALL_GAP * 3) / 4
+        val even = smallRowEven(cell, labels.max())
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(MainMenu.SMALL_GAP),
+        ) {
+            entries.forEachIndexed { index, (title, mark, onClick) ->
+                SmallButton(
+                    title = title,
+                    mark = mark,
+                    onClick = onClick,
+                    // Ровный ряд — доля поровну; ряд по нужде — доля по тому, сколько
+                    // подпись просит. Вес считается от нужды, а не от длины слова:
+                    // поле кнопки — часть того, чего ей не хватает.
+                    modifier = Modifier.weight(if (even) 1f else smallCellNeed(labels[index]).value),
+                )
+            }
+        }
     }
 }
 
-/** Одна мелкая кнопка справочника: рисунок и слово под ним. */
+/**
+ * Одна мелкая кнопка справочника: рисунок и слово под ним.
+ *
+ * **Внутри есть поля, и это не отступ ради отступа.** Замечание владельца: «текст с глифом
+ * касается контура». Так и было: рисунок и подпись стояли в `Center` без единого поля,
+ * и на 360 dp до контура оставалось 4.5 dp по бокам и десять сверху — вдвое меньше
+ * содержимого. Теперь поле объявлено числом (`SMALL_PAD`), и по нему же считается,
+ * ровный ряд или по нужде.
+ */
 @Composable
 private fun SmallButton(title: String, mark: MenuMark, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
@@ -287,13 +324,16 @@ private fun SmallButton(title: String, mark: MenuMark, onClick: () -> Unit, modi
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MenuGlyph(mark = mark, color = colors.textDim, size = MainMenu.GLYPH)
+        MenuGlyph(mark = mark, color = colors.textDim, size = MainMenu.SMALL_GLYPH)
         Text(
             text = title,
-            style = MafiaType.micro,
+            style = MainMenu.SMALL_LABEL,
             color = colors.textDim,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 5.dp),
+            maxLines = 1,
+            modifier = Modifier
+                .padding(top = MainMenu.SMALL_INNER_GAP)
+                .padding(horizontal = MainMenu.SMALL_PAD),
         )
     }
 }

@@ -7,9 +7,11 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
+import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
@@ -277,22 +279,59 @@ class MainMenuFitTest {
 
 
     /**
-     * Обе клетки строки одной высоты. Держится это `IntrinsicSize.Min` на строке и
-     * `fillMaxHeight` на клетках, и **на глаз этого не видно ни на одном скриншоте
-     * с масштабом 1.0**: расходятся клетки только там, где подпись одной из них переехала
-     * на лишнюю строку.
+     * **Ряд ровный, пока равной доли хватает самой длинной подписи, и по нужде, когда нет.**
+     *
+     * Замер: на 360 dp равная доля даёт кнопке 72, «Статистика» просит 63.1 — до контура
+     * остаётся 4.5 dp, и первый же щелчок системного шрифта уводит подпись за край.
+     * На 320 dp доля 62, и подпись не влезает уже при масштабе 1.0.
+     *
+     * Уступка выбрана та, что дешевле: разная ширина плиток видна, но она честная —
+     * кнопка шире там, где слово длиннее. Обрезка была бы дешевле на вид и запрещена §7.
      */
     @Test
-    fun `мелкий ряд делит ширину поровну`() {
-        assertEquals(
-            4,
-            Regex("Modifier\\.weight\\(1f\\)").findAll(code).count(),
-            "справочников в мелком ряду стало не четыре",
-        )
+    fun `мелкий ряд ровный, пока хватает, и по нужде, когда нет`() {
+        assertTrue("smallRowEven(cell, labels.max())" in code, "ряд перестал спрашивать замер")
+        assertTrue("smallCellNeed(labels[index])" in code, "ряд по нужде считает не по нужде")
         assertTrue(
             "height(MainMenu.SMALL_ROW)" in code,
             "мелкий ряд перестал держать свою высоту — подпись в две строки растянет его молча",
         )
+
+        // Ступени считаются числом, а не описываются словами: на широком экране ряд ровный,
+        // на узком — нет, и обе половины обязаны быть верны, иначе лестницы просто нет.
+        val widest = TypeMetrics.width(MainMenu.STATS, MainMenu.SMALL_LABEL, 1f)
+        assertFalse(
+            smallRowEven(cell(360.dp), widest),
+            "на 360 dp ряд снова считается ровным, а подпись там подходит к контуру вплотную",
+        )
+        // Лестница обязана иметь обе ступени: ряд, который «по нужде» всегда, — это
+        // не лестница, а одна раскладка, и ровный ряд макета тогда недостижим.
+        assertTrue(
+            smallRowEven(cell(600.dp), widest),
+            "ровная ступень недостижима ни на одной ширине — лестницы нет",
+        )
+    }
+
+    /** Равная доля ряда на экране шириной [screen]. */
+    private fun cell(screen: Dp): Dp =
+        (screen - MainMenu.SIDE_PAD * 2 - MainMenu.SMALL_GAP * 3) / 4
+
+    /**
+     * **У подписи есть поле, и рост кнопки считается по содержимому.**
+     *
+     * Замечание владельца: «кнопки слишком мелкие, текст с глифом касается контура».
+     * Внутри стоят рисунок 24, зазор 6 и подпись 14 — сорок четыре dp, — и на прежних
+     * шестидесяти четырёх воздуха оставалось по десять сверху и снизу, вдвое меньше
+     * самого содержимого.
+     */
+    @Test
+    fun `в мелкой кнопке есть поля, и рост считается по содержимому`() {
+        val content = MainMenu.SMALL_GLYPH + MainMenu.SMALL_INNER_GAP + MainMenu.SMALL_LABEL.lineHeight.value.dp
+        val air = MainMenu.SMALL_ROW - content
+
+        assertTrue(air >= content / 2, "воздуха в кнопке $air при содержимом $content — тесно")
+        assertTrue("padding(horizontal = MainMenu.SMALL_PAD)" in code, "подпись снова упирается в контур")
+        assertTrue("size = MainMenu.SMALL_GLYPH" in code, "рисунок мелкой кнопки перестал быть своего размера")
     }
 
 
@@ -306,10 +345,12 @@ class MainMenuFitTest {
         listOf("CLUB_SHORT", "ROLES", "ARCHIVE_SHORT", "STATS").forEach { const ->
             assertTrue("MainMenu." + const in code, "подпись " + const + " экрану неизвестна")
         }
+        // Кнопки рисуются циклом по списку, а не четырьмя вызовами подряд: ряд считает
+        // ширины замером, и список — единственное место, где их четыре.
         assertEquals(
             4,
-            Regex("SmallButton\\(").findAll(code).count() - 1,
-            "мелких кнопок в экране не четыре",
+            Regex("Triple\\(MainMenu\\.").findAll(code).count(),
+            "справочников в мелком ряду стало не четыре",
         )
     }
 
