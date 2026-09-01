@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.vote
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -71,7 +74,9 @@ import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.FoulReason
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.Role
@@ -1222,12 +1227,38 @@ private fun BoxScope.SeatActionLayer(
     val colors = LocalMafiaColors.current
     BackHandler { onDismiss() }
 
+    // **Карточка приходит, а не возникает.** Открывает её долгое нажатие — жест, у которого
+    // есть длительность, — и мгновенное появление после него читалось обрывом: палец ещё
+    // держит плитку, а на экране уже другой кадр.
+    //
+    // Растёт из плитки, а не въезжает сбоку: она принадлежит месту, по которому нажали.
+    // Масштаб начинается не с нуля, а с [CARD_FROM]: карточка, вырастающая из точки,
+    // читается вспышкой, а не подъёмом.
+    //
+    // Пружина `FAST_SPATIAL` — единственная с отдачей, и здесь она к месту: карточка мала
+    // и приходит по прямому запросу пальца, а отдача на таком размере читается массой.
+    var shown by remember(seat) { mutableStateOf(false) }
+    LaunchedEffect(seat) { shown = true }
+    val rise by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = motionSpec(MafiaSpring.FAST_SPATIAL),
+        label = "карточка места",
+    )
+
     // Подложка гасит остальные плитки и закрывает слой касанием: слой открыт жестом,
     // и закрываться он обязан тем, что под рукой, а не поиском кнопки.
+    //
+    // Гаснет она своей пружиной — эффектной: тут не едет ничего, тут темнеет.
+    val dim by animateFloatAsState(
+        targetValue = if (shown) SCRIM else 0f,
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "подложка карточки",
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.shield.copy(alpha = SCRIM))
+            .background(colors.shield.copy(alpha = dim))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1240,6 +1271,12 @@ private fun BoxScope.SeatActionLayer(
         modifier = Modifier
             .align(Alignment.Center)
             .offset(y = -CARD_RISE)
+            .graphicsLayer {
+                val scale = CARD_FROM + (1f - CARD_FROM) * rise
+                scaleX = scale
+                scaleY = scale
+                alpha = rise
+            }
             .padding(horizontal = 32.dp)
             .clip(RoundedCornerShape(CARD_RADIUS))
             .background(colors.raised)
@@ -1288,6 +1325,15 @@ private val CARD_RADIUS = 28.dp
 
 /** Насколько гаснут плитки под слоем. Та же доля, что у подложки листа. */
 private const val SCRIM = 0.6f
+
+/**
+ * С какого масштаба карточка места начинает расти.
+ *
+ * Девяносто два процента, а не ноль: карточка, вырастающая из точки, читается вспышкой,
+ * а не подъёмом, — а подъём тут и нужен, она приходит на зов пальца. Восьми процентов
+ * хватает, чтобы движение было видно, и мало, чтобы оно стало превращением.
+ */
+private const val CARD_FROM = 0.92f
 
 /**
  * Сколько рук за кандидата — лист ввода счётом.

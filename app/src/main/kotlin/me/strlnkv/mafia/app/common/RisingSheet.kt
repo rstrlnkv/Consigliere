@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -211,8 +212,22 @@ fun BoxScope.RisingSheet(
             modifier = modifier
                 .align(Alignment.BottomCenter)
                 .then(
-                    if (hugContent) Modifier.fillMaxWidth().heightIn(max = ceiling)
-                    else Modifier.fillMaxSize().padding(top = topInset + peek)
+                    // **Прилегающий лист меняет рост плавно.** Высота у него равна высоте
+                    // содержимого, а содержимое меняется под пальцем: журнал ночи переключает
+                    // сегменты «Ночь · Голоса · Все места», и списки у них разной длины.
+                    // Без перехода лист прыгал скачком — кадр, в котором окно стало другим,
+                    // читался не как «список сменился», а как «экран подменили».
+                    //
+                    // Пружина пространственная: здесь **едет край листа**, то есть вещь,
+                    // и оседать он обязан так же, как всё, что двигается.
+                    if (hugContent) {
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = ceiling)
+                            .animateContentSize(motionSpec(MafiaSpring.DEFAULT_SPATIAL))
+                    } else {
+                        Modifier.fillMaxSize().padding(top = topInset + peek)
+                    }
                 )
                 .onSizeChanged { height = it.height }
                 .graphicsLayer { translationY = shift.value * size.height }

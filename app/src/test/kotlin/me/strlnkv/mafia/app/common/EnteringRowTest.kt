@@ -82,6 +82,14 @@ class EnteringRowTest {
         assertTrue("animateFloatAsState" in code("common/Buttons.kt"), "плавающая кнопка снова возникает разом")
         assertTrue("AnimatedContent(" in code("common/Stepper.kt"), "счёт снова подменяется на месте")
         assertTrue("AnimatedVisibility(" in code("main/MainScreen.kt"), "карточка партии снова возникает разом")
+        assertTrue(
+            "animateFloatAsState" in code("vote/VoteScreen.kt"),
+            "карточка места снова возникает разом после долгого нажатия",
+        )
+        assertTrue(
+            "animateContentSize" in code("common/RisingSheet.kt"),
+            "прилегающий лист снова меняет рост скачком",
+        )
 
         val tile = code("common/SeatGrid.kt")
         assertTrue(
