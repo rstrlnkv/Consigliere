@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -281,7 +282,20 @@ private fun SmallRow(onClub: () -> Unit, onRoles: () -> Unit, onArchive: () -> U
                     // Ровный ряд — доля поровну; ряд по нужде — доля по тому, сколько
                     // подпись просит. Вес считается от нужды, а не от длины слова:
                     // поле кнопки — часть того, чего ей не хватает.
-                    modifier = Modifier.weight(if (even) 1f else smallCellNeed(labels[index]).value),
+                    //
+                    // **`fillMaxHeight` обязателен, и без него рост ряда не значил ничего.**
+                    // `weight` в `Row` задаёт ширину; по высоте `Row` детей не растягивает,
+                    // и кнопка брала рост по содержимому — рисунок, зазор, подпись, всего
+                    // около пятидесяти dp. Ряд при этом честно стоял в свои 96, просто
+                    // пустой снизу. Владелец трижды сказал «кнопки всё ещё маленькие»,
+                    // и трижды был прав: 64, 76 и 96 давали на экране одно и то же число.
+                    //
+                    // Замер на телефоне владельца (476 dpi): контур кнопки 149 px = 50.1 dp
+                    // при заявленных 96, тогда как «Новая партия» рядом — 167 px = 56.1 dp,
+                    // ровно своя ступень. Одна из двух кнопок слушалась числа, другая нет.
+                    modifier = Modifier
+                        .weight(if (even) 1f else smallCellNeed(labels[index]).value)
+                        .fillMaxHeight(),
                 )
             }
         }
