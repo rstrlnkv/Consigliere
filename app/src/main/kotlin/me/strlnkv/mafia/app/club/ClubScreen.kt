@@ -356,7 +356,11 @@ private fun EmptyClubNote() {
         modifier = Modifier.padding(top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(text = "Пока никого", style = MafiaType.question, color = LocalMafiaColors.current.text)
+        // **«В клубе», а не просто «Пока никого».** Заметка стоит под секцией гостей,
+        // и над ней в этот момент шесть имён: «Пока никого» рядом с ними читалось
+        // противоречием, а не ответом. Два слова снимают его целиком — гости за столом
+        // были, в клубе их пока нет.
+        Text(text = "В клубе пока никого", style = MafiaType.question, color = LocalMafiaColors.current.text)
         Text(
             text = "Заведи тех, кто играет у тебя за столом. Один раз. Дальше они " +
                 "будут в каждой партии: рассадка предложит их по именам, а статистика " +
@@ -381,7 +385,9 @@ private fun GuestsHeader() {
     Column {
         SectionTitle(text = "Играли гостями сегодня", top = 0.dp)
         Text(
-            text = "Считать начнём с новых партий: в сыгранных приложение не знало, что это он",
+            // «Кто это», а не «что это он»: местоимение в конце фразы повисало обрывком —
+            // строка обрывалась там, где читатель ждёт продолжения.
+            text = "Считать начнём с новых партий: в сыгранных приложение не знало, кто это",
             style = MafiaType.micro,
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(bottom = 4.dp),

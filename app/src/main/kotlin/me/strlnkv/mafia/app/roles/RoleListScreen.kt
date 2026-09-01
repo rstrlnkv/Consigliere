@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +95,11 @@ fun RoleListScreen(
     // Второй текст про ту же роль разошёлся бы с первым молча, а разойтись ему нельзя:
     // именно эту тройку игрок и прочтёт, когда карточку ему передадут.
     var explaining: Role? by remember { mutableStateOf(null) }
+
+    // Какую свою роль собираются удалить. Удаление своей роли — единственное необратимое
+    // действие этого экрана, и спрашивают о нём тем же диалогом, что в клубе и архиве (§8):
+    // до сих пор знак «−» стирал роль сразу, а два соседних экрана за то же спрашивали.
+    var deleting: Role? by remember { mutableStateOf(null) }
     // Роли правят реже, чем клуб, а читают их здесь всегда: библиотека — единственная
     // поверхность, где шестнадцать знаков стоят рядом и правило «примитив плюс модификатор»
     // видно целиком. Поэтому список этот из тех, что читают чаще, чем правят, и управление
@@ -151,7 +158,7 @@ fun RoleListScreen(
                         changed = false,
                         editing = editing,
                         onEdit = { onEdit(role) },
-                        onDelete = { onDelete(role) },
+                        onDelete = { deleting = role },
                         onRevert = null,
                         onExplain = { explaining = role },
                     )
@@ -171,8 +178,13 @@ fun RoleListScreen(
             // Раздел возвращается вместе с правкой, потому что вернуть роль иначе было бы
             // нечем: спрятать её ведущий может, а найти обратно — нет. Число в заголовке
             // отвечает на «а сколько я вообще спрятал» до того, как раздел развернётся.
-            val shown = state.builtIn.filter { it.id !in hidden }
-            val tucked = state.builtIn.filter { it.id in hidden }
+            // **Порядок — по фракциям, а не по пробуждению.** Каталог отдаёт роли в порядке
+            // ночи, и библиотека шла вперемешку: чёрная, красная, две чёрных. Читают её,
+            // чтобы найти роль, а ищут по стороне — так же, как собирают стол, где роли
+            // и стоят группами. Внутри фракции порядок остаётся ночным: он и есть очередь.
+            val byFaction = compareBy<Role> { Faction.entries.indexOf(it.faction) }.thenBy { it.wakeOrder }
+            val shown = state.builtIn.filter { it.id !in hidden }.sortedWith(byFaction)
+            val tucked = state.builtIn.filter { it.id in hidden }.sortedWith(byFaction)
 
             item { SectionTitle("Встроенные") }
             itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role -> EnteringRow(index) {
@@ -233,6 +245,17 @@ fun RoleListScreen(
         // **Справка — лист, а не экран.** Её открывают и закрывают подряд по нескольким
         // ролям («а этот что умеет? а этот?»), и экран на каждый такой вопрос стоил бы
         // ухода из списка и возврата в него. Тот же довод, которым доска ночи стала листом.
+        deleting?.let { role ->
+            DeleteRoleDialog(
+                role = role,
+                onConfirm = {
+                    onDelete(role)
+                    deleting = null
+                },
+                onDismiss = { deleting = null },
+            )
+        }
+
         explaining?.let { role ->
             RisingSheet(visible = true, onDismiss = { explaining = null }, hugContent = true) {
                 RoleBrief(role)
@@ -549,4 +572,45 @@ private fun BriefSection(label: String, text: String, color: Color) {
         Text(text = label.uppercase(), style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
         Text(text = text, style = MafiaType.body, color = color, modifier = Modifier.padding(top = 4.dp))
     }
+}
+
+/**
+ * Спросить перед удалением своей роли.
+ *
+ * **Единственное необратимое действие экрана.** До сих пор знак «−» стирал роль сразу, а клуб
+ * и архив за то же спрашивали диалогом: три списка, одно действие, три разных ответа
+ * приложения. §8 сводит их к одному.
+ *
+ * **Про состав стола диалог молчит, и это не забывчивость.** Макет просил назвать, стоит ли
+ * роль в собранном сегодня столе, — но стол собирается на другом экране и живёт своей моделью,
+ * которой у библиотеки нет. Сказать «она в составе» приложение отсюда не может, а сказать
+ * наугад — хуже, чем не сказать: ведущий поверит.
+ *
+ * Зато сказано то, что известно точно: сыгранные партии роль сохранят. Это снимает главный
+ * страх — что удаление перепишет историю, — и это правда: партии хранят собственную копию роли.
+ */
+@Composable
+private fun DeleteRoleDialog(role: Role, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Удалить роль") },
+        text = {
+            Column {
+                Text(
+                    text = roleTitle(role),
+                    style = MafiaType.body,
+                    color = LocalMafiaColors.current.text,
+                )
+                Text(
+                    text = "Роль исчезнет из библиотеки. Сыгранные партии её сохранят. " +
+                        "Отменить это нельзя.",
+                    style = MafiaType.micro,
+                    color = LocalMafiaColors.current.warn,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { MafiaButton(text = "Удалить", onClick = onConfirm, size = MafiaButtonSize.S) },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
 }

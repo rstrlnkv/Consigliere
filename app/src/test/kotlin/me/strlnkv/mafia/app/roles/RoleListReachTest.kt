@@ -3,7 +3,11 @@ package me.strlnkv.mafia.app.roles
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * **Действие библиотеки ролей стоит внизу экрана, а не под заголовком.**
@@ -129,4 +133,50 @@ class RoleListReachTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"
     }
+
+    /**
+     * **Удаление своей роли спрашивает, как в клубе и архиве.**
+     *
+     * До сих пор знак «−» стирал роль сразу: три списка приложения, одно необратимое
+     * действие и три разных ответа. §8 сводит их к одному диалогу.
+     */
+    @Test
+    fun `удаление своей роли спрашивает`() {
+        val экран = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/roles/RoleListScreen.kt")
+            .readText()
+
+        assertTrue("AlertDialog(" in экран, "удаление роли снова стирает без вопроса")
+        assertTrue("onDelete = { deleting = role }" in экран, "знак «−» снова зовёт удаление напрямую")
+        assertTrue(
+            "Сыгранные партии её сохранят" in экран,
+            "диалог перестал говорить главное: история не переписывается",
+        )
+    }
+
+    /**
+     * **Библиотека идёт по фракциям, а не по порядку пробуждения.**
+     *
+     * Каталог отдаёт роли в порядке ночи, и список шёл вперемешку: чёрная, красная,
+     * две чёрных. Читают библиотеку, чтобы найти роль, а ищут по стороне — так же, как
+     * собирают стол, где роли и стоят группами.
+     */
+    @Test
+    fun `встроенные роли идут по фракциям`() {
+        val экран = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/roles/RoleListScreen.kt")
+            .readText()
+
+        assertTrue("Faction.entries.indexOf(it.faction)" in экран, "порядок ролей снова не по фракциям")
+        assertTrue("thenBy { it.wakeOrder }" in экран, "внутри фракции потерялась очередь ночи")
+
+        // Порядок проверяется и на самом каталоге: сортировка обязана давать группы,
+        // а не чередование — иначе довод за неё держится на чтении кода, а не на данных.
+        val order = RoleCatalog.builtIn().all.filter { it.builtIn }
+            .sortedWith(compareBy<Role> { Faction.entries.indexOf(it.faction) }.thenBy { it.wakeOrder })
+            .map { it.faction }
+        assertEquals(order.distinct().size, order.zipWithNext().count { it.first != it.second } + 1,
+            "фракции в списке чередуются: $order")
+    }
+
 }
