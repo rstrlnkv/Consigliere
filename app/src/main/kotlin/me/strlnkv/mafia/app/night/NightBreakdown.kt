@@ -55,6 +55,15 @@ data class Section(
  * рядом: «Красотка блокирует и защищает Глеба». Две строки на одно и то же место
  * ведущий читал бы как два хода, а ход у него был один.
  *
+ * **Кроме случая, когда строку уже назвали заголовком.** Доска раскладывает ночь
+ * по стадиям конвейера, и заявка с двумя следствиями стоит в двух стадиях сразу —
+ * иначе «Защита ночью» написала бы «защищать некому» в ту самую ночь, когда защита
+ * была (`NightPipeline.actionsOf`). Полная фраза печаталась там дважды слово в слово,
+ * и одна заявка выглядела двумя ходами — ровно тем, чего правило выше и не хочет.
+ * [only] сужает строку до глагола своей стадии: «Красотка блокирует Bob» под
+ * «Блокировками» и «Красотка защищает Bob» под «Защитой ночью». Там, где стадии нет —
+ * карточка партии, — [only] не передают, и следствия по-прежнему стоят рядом.
+ *
  * Список собирается из данных роли, а не из имени «Красотка»: самодельная роль,
  * собранная так же, назовётся так же.
  */
@@ -64,11 +73,14 @@ internal fun claimText(
     target: SeatNo,
     catalog: RoleCatalog,
     names: SeatNames,
+    only: ActionKind? = null,
 ): String {
     val role = catalog.role(roleId)
     val ability = role.abilities[abilityIndex]
-    val actions = listOf(ability.action) +
-        role.abilities.filter { it.sharesTargetWith == abilityIndex }.map { it.action }
+    val actions = (
+        listOf(ability.action) +
+            role.abilities.filter { it.sharesTargetWith == abilityIndex }.map { it.action }
+        ).let { all -> if (only == null) all else all.filter { it == only }.ifEmpty { all } }
     return if (ability.actor == Actor.FACTION) {
         factionClaim(role.faction, actions, target, names)
     } else {

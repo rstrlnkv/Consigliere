@@ -180,9 +180,14 @@ class NightPipelineTest {
      * **Красотка стоит на двух стадиях одним ходом.** Одна заявка, два следствия: блок
      * на 10 и защита на 30. Показать её только под блоком значило бы написать «защищать
      * некому» ровно в ту ночь, когда защита была.
+     *
+     * **И каждая стадия называет своё действие.** Полная фраза «блокирует и защищает»
+     * печаталась в обеих слово в слово, и на доске одна заявка выглядела двумя ходами —
+     * ровно тем, против чего написано правило «одна заявка — одна строка». Заголовок
+     * стадии уже сказал, о чём строка; повторять в ней оба глагола значит с ним спорить.
      */
     @Test
-    fun `красотка стоит и в блоке, и в защите — одной строкой в каждой`() {
+    fun `красотка стоит и в блоке, и в защите — каждая стадия своим глаголом`() {
         val players = listOf(
             PlayerState(SeatNo(1), "Катя", roleId = BuiltInRoles.BEAUTY),
             PlayerState(SeatNo(2), "Кирилл", roleId = BuiltInRoles.MAFIA),
@@ -193,9 +198,31 @@ class NightPipelineTest {
             draft.choose(step, SeatNo(1), target = SeatNo(3))
         }
 
-        val line = "Красотка блокирует и защищает Глеба"
-        assertEquals(listOf(line), stages.single { it.action == ActionKind.BLOCK }.claims.map { it.text })
-        assertEquals(listOf(line), stages.single { it.action == ActionKind.PROTECT_NIGHT }.claims.map { it.text })
+        assertEquals(
+            listOf("Красотка блокирует Глеба"),
+            stages.single { it.action == ActionKind.BLOCK }.claims.map { it.text },
+        )
+        assertEquals(
+            listOf("Красотка защищает Глеба"),
+            stages.single { it.action == ActionKind.PROTECT_NIGHT }.claims.map { it.text },
+        )
+    }
+
+    /**
+     * Там, где стадии нет, следствия по-прежнему стоят рядом. Карточка партии печатает
+     * заявку одной строкой без разделов, и «Красотка блокирует Глеба» без второго глагола
+     * умолчала бы о том, что Глеб этой ночью был неуязвим.
+     */
+    @Test
+    fun `без стадии заявка называет оба следствия`() {
+        val names = namesOf(listOf(PlayerState(SeatNo(3), "Глеб", roleId = BuiltInRoles.CIVILIAN)))
+        val beauty = catalog.role(BuiltInRoles.BEAUTY)
+        val index = beauty.abilities.indexOfFirst { it.action == ActionKind.BLOCK }
+
+        assertEquals(
+            "Красотка блокирует и защищает Глеба",
+            claimText(BuiltInRoles.BEAUTY, index, SeatNo(3), catalog, names),
+        )
     }
 
     // ── Защита от изгнания ───────────────────────────────────────────────────────

@@ -142,7 +142,7 @@ private fun stageOf(
     verdicts: Map<SeatNo, String>,
 ): BoardStage {
     val ofKind = steps.withIndex().filter { (_, step) -> kind in actionsOf(step, catalog) }
-    val claims = ofKind.flatMap { (_, step) -> claimsOf(step, draft, catalog, names, verdicts) }
+    val claims = ofKind.flatMap { (_, step) -> claimsOf(step, draft, catalog, names, verdicts, stage = kind) }
 
     val reason = when {
         claims.isNotEmpty() -> null
@@ -176,13 +176,14 @@ private fun claimsOf(
     catalog: RoleCatalog,
     names: SeatNames,
     verdicts: Map<SeatNo, String>,
+    stage: ActionKind,
 ): List<BoardClaim> = when (step.actor) {
     Actor.FACTION -> {
         val target = draft.choiceFor(step, step.actorSeats.first())
         if (target == null) {
             emptyList()
         } else {
-            listOf(BoardClaim(null, claimText(step.roleId, step.abilityIndex, target, catalog, names)))
+            listOf(BoardClaim(null, claimText(step.roleId, step.abilityIndex, target, catalog, names, only = stage)))
         }
     }
 
@@ -194,7 +195,7 @@ private fun claimsOf(
     // у снятых блоком — по расчёту, и тире, ведущее в пустоту, соврало бы про обе.
     Actor.SOLO -> step.actorSeats.sorted().mapNotNull { seat ->
         val target = draft.choiceFor(step, seat) ?: return@mapNotNull null
-        val claim = claimText(step.roleId, step.abilityIndex, target, catalog, names)
+        val claim = claimText(step.roleId, step.abilityIndex, target, catalog, names, only = stage)
         val verdict = verdicts[seat]
         BoardClaim(seat, if (verdict == null) claim else "$claim — $verdict")
     }
