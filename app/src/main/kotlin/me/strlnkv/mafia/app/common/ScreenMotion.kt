@@ -17,10 +17,10 @@ import me.strlnkv.mafia.app.theme.MafiaSpring
 enum class ScreenMotion(val spring: MafiaSpring) {
 
     /** Вглубь: экран переезжает целиком. Обычная навигация. */
-    FORWARD(MafiaSpring.SLOW_SPATIAL),
+    FORWARD(MafiaSpring.SCREEN_TRAVEL),
 
     /** Она же назад. Тот же переезд, обратная сторона. */
-    BACKWARD(MafiaSpring.SLOW_SPATIAL),
+    BACKWARD(MafiaSpring.SCREEN_TRAVEL),
 
     /**
      * Через границу света — кроссфейд через фон. **Это момент, когда гасят лампы**, и

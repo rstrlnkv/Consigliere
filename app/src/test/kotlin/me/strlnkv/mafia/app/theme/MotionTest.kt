@@ -39,6 +39,10 @@ class MotionTest {
             MafiaSpring.DEFAULT_EFFECTS to 212,
             MafiaSpring.SLOW_EFFECTS to 300,
             MafiaSpring.SLOW_SETTLE to 378,
+            // Восьмая — переезд экрана целиком. Своя жёсткость под свой путь: у схемы
+            // ступени на 427 dp нет, и самая мягкая её пространственная всё ещё проносит
+            // экран мимо.
+            MafiaSpring.SCREEN_TRAVEL to 693,
         )
 
         assertEquals(MafiaSpring.entries.size, settled.size, "пружин стало больше, чем посчитано")
@@ -82,7 +86,12 @@ class MotionTest {
     @Test
     fun `с отдачей — ровно те, что перелетают`() {
         assertEquals(
-            listOf(MafiaSpring.FAST_SPATIAL, MafiaSpring.DEFAULT_SPATIAL, MafiaSpring.SLOW_SPATIAL),
+            listOf(
+                MafiaSpring.FAST_SPATIAL,
+                MafiaSpring.DEFAULT_SPATIAL,
+                MafiaSpring.SLOW_SPATIAL,
+                MafiaSpring.SCREEN_TRAVEL,
+            ),
             BOUNCY_SPRINGS,
         )
         assertTrue(BOUNCY_SPRINGS.all { overshootPercent(it) > 0.0 })

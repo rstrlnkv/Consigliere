@@ -63,6 +63,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Подпись отладочная — релиз здесь собирают не ради магазина, а ради замеров:
+            // в отладочной сборке Compose держит проверки и не оптимизирует, и мерить
+            // по ней частоту кадров значит мерить не приложение, а отладку.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
