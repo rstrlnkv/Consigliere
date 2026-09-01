@@ -224,6 +224,15 @@ LaunchedEffect(Unit) { clubViewModel.refresh() }
 каждая рабочая копия тащат его; в `.gitignore` нужна строка `*.hprof`, а из истории его
 убирает только переписывание (что запрещено этому прогону — не тронуто).
 
+**Откуда он берётся — воспроизведено этой ночью.** `./gradlew :app:assembleRelease` падает
+на `:app:mergeExtDexRelease` с `java.lang.OutOfMemoryError: Java heap space` в D8: в
+`gradle.properties` нет `org.gradle.jvmargs`, демон живёт на умолчании (512 МБ), а демон
+при OOM пишет дамп кучи **в корень проекта** — так появился и `java_pid2443.hprof`, и мой
+`java_pid83911.hprof` (758 МБ, удалён, в коммит не попал). Debug-сборка проходит, потому что
+не сливает dex. Лечится одной строкой `org.gradle.jvmargs=-Xmx3g` в `gradle.properties`
+(не «поднятие версии», но и не в задаче прогона — не тронуто); с `GRADLE_OPTS=-Dorg.gradle.jvmargs=-Xmx3g`
+release собирается — см. `REPORT.md`.
+
 ### 3.2. `commitVote` проверяет только последний круг
 `Game.kt:274` → `VoteResolver.kt:20-21` читает `rounds.last()`. `commitVote([VoteRound([], {3: 5, 5: 1}), VoteRound([5], {5: 4})])`
 записывает перестрелку, которой по правилам не было. С экрана недостижимо (`VoteController.kt:198-206`),
