@@ -37,8 +37,8 @@ class ScreenMotionSpecTest {
     @Test
     fun `переходы вне партии идут пружиной, которую называет спека`() {
         assertTrue(
-            "Shared axis X `defaultSpatial`" in section,
-            "§9б перестала называть общую ось X для экранов при свете",
+            "Встречный сдвиг **во всю ширину**, `defaultSpatial`" in section,
+            "§9б перестала называть движение экранов при свете",
         )
         assertEquals(MafiaSpring.DEFAULT_SPATIAL, ScreenMotion.FORWARD.spring)
         assertEquals(MafiaSpring.DEFAULT_SPATIAL, ScreenMotion.BACKWARD.spring)
