@@ -1,7 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -23,9 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
@@ -72,25 +68,13 @@ fun ChoicePill(
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val radius by animateDpAsState(
-        targetValue = if (pressed) PRESSED_RADIUS else HEIGHT / 2,
-        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-        label = "pill-morph",
-    )
-    val edge by animateColorAsState(
-        targetValue = if (selected && enabled) colors.border else colors.hairline,
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-        label = "pill-edge",
-    )
-    val ink by animateColorAsState(
-        targetValue = when {
-            !enabled -> colors.textInert
-            selected -> colors.text
-            else -> colors.textDim
-        },
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-        label = "pill-ink",
-    )
+    val radius = if (pressed) PRESSED_RADIUS else HEIGHT / 2
+    val edge = if (selected && enabled) colors.border else colors.hairline
+    val ink = when {
+        !enabled -> colors.textInert
+        selected -> colors.text
+        else -> colors.textDim
+    }
 
     Box(
         modifier = modifier

@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,9 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -318,18 +315,7 @@ private fun SeatTileView(
     onLongPress: ((SeatNo, Rect) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
-    // **Плитка меняет светлоту переходом, когда меняется шаг, и мгновенно — когда по ней
-    // попали пальцем.**
-    //
-    // §4 требует от плитки мгновенной инверсии, и требование остаётся: подтверждать надо
-    // попадание, а не перемену — палец уже ушёл, и «плавное» подтверждение читалось бы
-    // как задержка приложения. Но смена шага — не касание: за один кадр половина стола
-    // гасла, половина зажигалась, и сетка щёлкала целиком, пока строки над ней уже ехали.
-    // Отсюда две скорости у одного и того же цвета: выбор — мгновенно, доступность —
-    // переходом.
-    val raw = seatTileInk(seatState(tile), colors)
-    val instant = tile.selected != rememberPrevious(tile.selected)
-    val ink = raw.animated(instant)
+    val ink = seatTileInk(seatState(tile), colors)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
 
     // **Плитка отвечала на касание единственная из всех целей приложения — ничем.**
@@ -846,8 +832,10 @@ fun factionColor(faction: Faction, colors: MafiaColors): Color = when (faction) 
 @ReadOnlyComposable
 fun factionColor(faction: Faction): Color = factionColor(faction, LocalMafiaColors.current)
 
-/** Радиус 16 из shape scale. Плитка **не морфит** при нажатии: §4 требует нулевого отклика. */
-/** Радиус плитки. **Пара «покой → нажато» ей не положена** — см. довод в `SeatTileView`. */
+/**
+ * Радиус 16 из shape scale. **Пара «покой → нажато» плитке не положена**: §4 требует
+ * нулевого отклика формы — см. довод в `SeatTileView`.
+ */
 private val TILE_SHAPE = RoundedCornerShape(16.dp)
 
 /**

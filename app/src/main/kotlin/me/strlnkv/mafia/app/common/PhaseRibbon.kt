@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.Faction
 
 /**
@@ -204,8 +201,8 @@ internal const val RIBBON_SAMPLE = "Ару"
  * **Текущая фаза держится в видимой области сама.** На узком экране четыре заголовка
  * не помещаются, и уезжать должна пройденная часть, а не предстоящая: лента встаёт так,
  * чтобы текущая колонка стояла у левого края и всё, что после неё, было видно. Прокрутка
- * мгновенная, без анимации: движущийся источник света в тёмной комнате не окупается ничем
- * (§9), а лента ездит на каждом шаге ночи.
+ * мгновенная: движущийся источник света в тёмной комнате не окупается ничем, а лента
+ * ездит на каждом шаге ночи.
  *
  * **Лента закреплена на двух строках, а колонка длиннее прокручивается внутри себя.**
  * Раньше высота ленты шла за самой длинной колонкой. Внутри партии это было верно — состав
@@ -277,29 +274,14 @@ private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean, rolesHeight
     val status = columnStatus(column)
     val current = status == WakeStatus.CURRENT
 
-    // **Заголовок и его линейка загораются переходом, а не подменой.**
-    //
-    // Лента — единственное на игровом экране, что говорит «шаг сменился», и говорила она
-    // это подменой двух цветов в один кадр: глаз перемену ловил, а направление — нет.
-    // Ночью, где ведущий смотрит на сетку, а не на ленту, шаг проезжал мимо него совсем.
-    //
-    // Пружина эффектная и та же, что у пилюль: движется здесь не вещь, а её светлота.
-    // Плитки места это правило не касается — им §4 назначает мгновенную инверсию, и там
-    // она нужна: место трогают пальцем, и подтверждать надо попадание, а не перемену.
-    val rule by animateColorAsState(
-        targetValue = if (current) colors.border else colors.hairline,
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-        label = "линейка фазы",
-    )
-    val title by animateColorAsState(
-        targetValue = when (status) {
-            WakeStatus.CURRENT -> colors.text
-            WakeStatus.FUTURE -> colors.textDim
-            WakeStatus.PAST, WakeStatus.SPENT -> colors.textInert
-        },
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-        label = "заголовок фазы",
-    )
+    // Заголовок и его линейка меняют светлоту вместе: текущий шаг читается по обоим,
+    // а не по одному только тексту.
+    val rule = if (current) colors.border else colors.hairline
+    val title = when (status) {
+        WakeStatus.CURRENT -> colors.text
+        WakeStatus.FUTURE -> colors.textDim
+        WakeStatus.PAST, WakeStatus.SPENT -> colors.textInert
+    }
 
     Column {
         Text(

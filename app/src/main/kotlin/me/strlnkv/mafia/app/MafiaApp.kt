@@ -3,15 +3,9 @@ package me.strlnkv.mafia.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,13 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.archive.ArchiveScreen
 import me.strlnkv.mafia.app.archive.ArchiveViewModel
@@ -56,13 +47,9 @@ import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
-import me.strlnkv.mafia.app.common.ScreenMotion
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
-import me.strlnkv.mafia.app.common.screenMotion
-import me.strlnkv.mafia.app.common.screenPace
-import me.strlnkv.mafia.app.common.transitionFor
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
@@ -88,7 +75,6 @@ import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
@@ -278,14 +264,11 @@ fun MafiaApp(data: MafiaData) {
     // где из-под уезжающего окна показывается домашний экран, телефон просто гасил окно.
     // Теперь на корне жест доходит до системы, и она рисует его сама — вместе с возвратом,
     // если палец отпустили на полпути.
-    // Кнопкой «назад» (трёхкнопочная навигация) шаг назад делается сразу: предиктивного
-    // прогресса у кнопки нет, показывать под ней нечего. Жест ведёт `PredictiveBackHandler`
-    // ниже — тот, что рисует уезжающий экран.
     BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack) {
         appState = appState.back()
     }
 
-    // Свет гасят не «когда началась партия», а там же, где стоит кроссфейд (§9б): на раздаче
+    // Свет гасят не «когда началась партия», а по списку экранов (§9б): на раздаче
     // `inGame` ещё false, а карточки роли показывают уже в темноте. Предикат один на оба —
     // `Screen.dimmed`, см. `screenBrightnessFor`.
     //
@@ -314,56 +297,7 @@ fun MafiaApp(data: MafiaData) {
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
 
-                // Движение между экранами считает `screenMotion` по паре состояний, а не
-                // по паре экранов: направление живёт в глубине стека возврата. Обновление
-                // стоит прямо в композиции, без эффекта — `remember(ключ)` рядом с эффектом
-                // на другом ключе уже дважды давал в этом приложении несравнимые симптомы:
-                // зависание голосования и утечку роли после сворачивания.
-                var shownState by remember { mutableStateOf(appState) }
-                var motion by remember { mutableStateOf(ScreenMotion.FORWARD) }
-                if (shownState.screen != appState.screen) {
-                    motion = screenMotion(shownState, appState)
-                    shownState = appState
-                }
-
-                val density = LocalDensity.current
-                val reduced = LocalReduceMotion.current
-
-                // Состояние перехода живёт отдельно от `AnimatedContent`, потому что его
-                // умеет **перематывать** жест назад (`PredictiveBackHandler` ниже). Без
-                // жеста оно работает как обычный `AnimatedContent`: экран сменился —
-                // переход доигрывается сам.
-                //
-                // **Пружина передаётся явно, и без неё перехода не было вовсе** — почему
-                // именно, объясняет `screenPace` рядом с самим движением.
-                val screens = remember { SeekableTransitionState(appState.screen) }
-                val screenPace = screenPace(motion, reduced)
-                // **Цель ставится без условия, и это не небрежность, а гонка.**
-                //
-                // Здесь стояло `if (screens.currentState != appState.screen)`, и оно врало:
-                // `currentState` у перехода меняется, только когда анимация **доиграла**.
-                // Уйти с экрана можно раньше — и тогда условие ложно, `animateTo` не зовётся,
-                // а целью перехода остаётся экран, с которого уже ушли. Дальше, по исходнику
-                // `animateTo`, следующий переход делает `currentState = oldTargetState`:
-                // под новым экраном оказывается тот, брошенный, и всплывает на возврате.
-                // Владелец поймал это так: «нажимаешь на статистику, выходишь, потом
-                // на архив, выходишь — и появляется экран статистики».
-                //
-                // Повторный вызов с той же целью безопасен: «If the current targetState is
-                // the same as targetState then the current transition animation is
-                // continued» — то есть анимация продолжится, а не начнётся заново.
-                LaunchedEffect(appState.screen) {
-                    screens.animateTo(appState.screen, animationSpec = screenPace)
-                }
-                val transition = rememberTransition(screens, label = "экран")
-
-                // **Тело экрана — лямбда, а не сразу содержимое `AnimatedContent`.**
-                //
-                // Предиктивному жесту нужны два экрана разом: текущий, который уезжает
-                // за пальцем, и предыдущий, который из-под него показывается. Рисуются
-                // они одним и тем же `when`, и второй копии у него быть не должно.
-                val screenBody: @Composable (Screen) -> Unit = { currentScreen ->
-                when (currentScreen) {
+                when (appState.screen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { mainViewModel.refresh() }
@@ -964,80 +898,6 @@ fun MafiaApp(data: MafiaData) {
                     }
                 }
                 }
-                }
-
-                // **Предиктивный «назад» внутри приложения — тем же переходом, который
-                // экран играет и без жеста.**
-                //
-                // Системе жест отдан только на корневом экране: оттуда уходят из приложения,
-                // и что показать за ним, знает она (`AppState.exitsOnBack`). Внутри показать
-                // предыдущий экран может только приложение — под «Ролями» стоит главный,
-                // и никакой системе об этом не известно.
-                //
-                // **Экран не рисуется вторым слоем, а перематывается.** Слоями это и было
-                // сделано сперва: под уезжающим экраном собирался предыдущий, а после жеста
-                // его собирал заново `AnimatedContent` — то есть дважды. Владелец увидел
-                // ровно это: «если делать длительный возврат через жест, то повторно
-                // проигрывается анимация появления контента». Композиция была вторая, и всё,
-                // что играет при появлении экрана, играло по второму разу.
-                //
-                // `SeekableTransitionState` перематывает **тот же** переход пальцем:
-                // экран возврата собирается один раз и остаётся собранным, когда жест
-                // завершится. Отпустили на полпути — переход отматывается назад, и ничего
-                // не произошло.
-                val under = appState.backStack.lastOrNull()
-
-                PredictiveBackHandler(enabled = under != null && !boardOpen && !cardOpen) { events ->
-                    val target = under ?: return@PredictiveBackHandler
-                    // Направление ставится до первого кадра: `motion` считается по паре
-                    // состояний, а состояние меняется только в конце жеста — без этой строки
-                    // возврат играл бы движением «вперёд».
-                    motion = screenMotion(appState, appState.back())
-                    try {
-                        // Прогресс берётся у события напрямую и линейно — так этот жест
-                        // описан у Google («Access the progress of a back gesture»):
-                        // `backEvent.progress` уже нормирован системой от нуля до единицы,
-                        // и второй раз его пересчитывать не по чему. Прежде здесь считалась
-                        // доля по `touchX`, чтобы экран шёл ровно за пальцем; с уменьшением
-                        // вместо разъезда вбок это лишнее — сжимается экран на месте.
-                        events.collect { screens.seekTo(it.progress, target) }
-
-                        // **Состояние меняется сразу, а не после того, как доиграет
-                        // анимация.** Здесь стоял `animateTo` перед этой строкой, и триста
-                        // миллисекунд доводки приложение жило в старом состоянии: всё,
-                        // что ведущий нажимал в эти миллисекунды, применялось к экрану,
-                        // с которого он уже ушёл. Владелец поймал это так: «нажимаешь
-                        // на статистику, выходишь, потом на архив, выходишь — и появляется
-                        // экран статистики». Так и было: «Архив» открывался от «Статистики»,
-                        // и она оставалась в стеке возврата.
-                        //
-                        // Доводить переход отдельно не нужно: `LaunchedEffect` выше видит
-                        // новый экран и продолжает ту же анимацию с той доли, на которой
-                        // её оставил палец.
-                        appState = appState.back()
-                    } catch (cancelled: CancellationException) {
-                        // Палец отпущен на полпути: перемотка возвращается туда, откуда шла.
-                        screens.animateTo(appState.screen, animationSpec = screenPace)
-                        throw cancelled
-                    }
-                }
-
-                transition.AnimatedContent(
-                    transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
-                ) { currentScreen ->
-                    // **Экран непрозрачен.** `Surface` стоит выше и красит оба экрана перехода
-                    // одной подложкой: пока они разъезжаются, уходящий читается сквозь
-                    // приходящий, и на кадре видно два списка разом. Фон переезжает вместе
-                    // со своим экраном, а при кроссфейде гаснет вместе с ним — прозрачность
-                    // накладывается на слой целиком.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(LocalMafiaColors.current.ground),
-                    ) {
-                        screenBody(currentScreen)
-                    }
-                }
             }
 
             // **Карточка партии — лист поверх архива** (§6), той же породы, что доска ночи.
@@ -1085,8 +945,6 @@ fun MafiaApp(data: MafiaData) {
                     }
                 }
             }
-
-
         }
     }
     }

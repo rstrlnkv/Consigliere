@@ -1,9 +1,5 @@
 package me.strlnkv.mafia.app.night
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,10 +31,7 @@ import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaMotionSteps
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
@@ -213,26 +206,12 @@ private fun Caps(text: String) {
  */
 @Composable
 private fun AnimatedSection(section: Section, delayMillis: Int) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(delayMillis.toLong())
-        visible = true
-    }
-    AnimatedVisibility(
-        visible = visible,
-        // Прозрачность эффектной, подъём пространственной: секция приезжает, а приезд
-        // с массой оседает. Одна пружина на оба ставила секцию как вкопанную — движение
-        // было, а приезда не читалось.
-        enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
-            slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it / MafiaMotionSteps.DEBRIEF_RISE },
-    ) {
-        Column(modifier = Modifier.padding(bottom = 20.dp)) {
-            Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-            section.lines.forEachIndexed { index, line ->
-                Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 4.dp))
-                section.asides[index]?.let { aside ->
-                    ReasonNote(text = aside, modifier = Modifier.padding(top = 6.dp))
-                }
+    Column(modifier = Modifier.padding(bottom = 20.dp)) {
+        Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
+        section.lines.forEachIndexed { index, line ->
+            Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 4.dp))
+            section.asides[index]?.let { aside ->
+                ReasonNote(text = aside, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

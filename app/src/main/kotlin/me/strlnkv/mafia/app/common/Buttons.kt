@@ -1,7 +1,5 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,9 +38,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Лесенка кнопок M3 Expressive, §4: высота, паддинг, кегль и пара радиусов «покой → нажато».
@@ -147,13 +143,7 @@ private fun pressRadius(
     size: MafiaButtonSize,
 ): Dp {
     val pressed by interactionSource.collectIsPressedAsState()
-    val radius by animateDpAsState(
-        targetValue = if (pressed) size.pressedRadius else size.restRadius,
-        // `fastEffects` (§9): 138 мс, критическое затухание. Форма — не позиция и не размер,
-        // и пружина без перелёта ничего не обещает переехать: она приходит к цели и встаёт.
-        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-        label = "press-morph",
-    )
+    val radius = if (pressed) size.pressedRadius else size.restRadius
     return radius
 }
 
@@ -311,11 +301,7 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
     // это единственное место, где отдача читается массой, а не дрожью.
     var landed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { landed = true }
-    val scale by animateFloatAsState(
-        targetValue = if (landed) 1f else 0f,
-        animationSpec = motionSpec(MafiaSpring.FAST_SPATIAL),
-        label = "fab",
-    )
+    val scale = 1f
 
     FloatingActionButton(
         onClick = onClick,
