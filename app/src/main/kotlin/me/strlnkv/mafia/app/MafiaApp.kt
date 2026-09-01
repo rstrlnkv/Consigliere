@@ -187,6 +187,33 @@ fun MafiaApp(data: MafiaData) {
     }
 
     /**
+     * Открыть справочный экран, **когда его снимок уже прочитан**.
+     *
+     * Клуб, архив, статистика и роли начинают с пустого состояния и читают базу снимком
+     * в `LaunchedEffect` уже внутри экрана. При первом заходе снимок приходит через
+     * несколько кадров после начала перехода: экран приезжает одной шапкой, а список
+     * проявляется посреди движения, будто въезжает сам. При втором заходе модель ещё держит
+     * прошлый снимок, и тот же экран приезжает целиком. Два разных зрелища на одну дверь —
+     * дефект, а не движение, и виден он ровно один раз на запуск, отчего долго сходил
+     * за «шрифту нужно время».
+     *
+     * Чтение поэтому стоит **до** смены экрана: переход начинается, когда содержимое уже
+     * есть, и первый кадр нового экрана не отличается от последнего. Повторный снимок внутри
+     * экрана остаётся — он отвечает за возврат из формы и ничего не перерисовывает, когда
+     * данные те же.
+     *
+     * `origin` — экран, с которого зовут: второе касание, пришедшее, пока читается первое,
+     * не должно положить тот же экран в стек дважды.
+     */
+    fun openLoaded(target: Screen, load: suspend () -> Unit) {
+        val origin = appState.screen
+        scope.launch {
+            load()
+            if (appState.screen == origin) appState = appState.go(target)
+        }
+    }
+
+    /**
      * Куда идёт партия, дошедшая до дня: на голосование или сразу в следующую ночь.
      *
      * Развилка одна и та же после разбора ночи, после «продолжить партию», остановленную
@@ -331,10 +358,10 @@ fun MafiaApp(data: MafiaData) {
                                 appState = appState.go(Screen.Seating)
                             }
                         },
-                        onClub = { appState = appState.go(Screen.Club) },
-                        onArchive = { appState = appState.go(Screen.Archive) },
-                        onStats = { appState = appState.go(Screen.Stats) },
-                        onRoles = { appState = appState.go(Screen.Roles) },
+                        onClub = { openLoaded(Screen.Club, clubViewModel::refresh) },
+                        onArchive = { openLoaded(Screen.Archive, archiveViewModel::refresh) },
+                        onStats = { openLoaded(Screen.Stats, statsViewModel::refresh) },
+                        onRoles = { openLoaded(Screen.Roles, roleEditorViewModel::refresh) },
                         onSettings = { appState = appState.go(Screen.Settings) },
                     )
                 }
@@ -469,7 +496,13 @@ fun MafiaApp(data: MafiaData) {
                             // и терять эту работу ради сообщения об ошибке нельзя.
                             onSave = {
                                 scope.launch {
-                                    if (roleEditorViewModel.save()) appState = appState.back()
+                                    if (roleEditorViewModel.save()) {
+                                        // Список перечитывается до возврата, а не после: сохранённая
+                                        // роль обязана стоять в нём с первого кадра, а не въезжать
+                                        // строкой посреди перехода.
+                                        roleEditorViewModel.refresh()
+                                        appState = appState.back()
+                                    }
                                 }
                             },
                             onCancel = {
@@ -805,8 +838,15 @@ fun MafiaApp(data: MafiaData) {
                             // привести на главный экран, а не обратно к итогу партии, у
                             // которого сессии больше нет.
                             onArchive = {
-                                session = null
-                                appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
+                                scope.launch {
+                                    // Снимок архива читается до смены экрана по той же причине,
+                                    // что и с главного (`openLoaded`): только что закрытая партия
+                                    // в старом снимке отсутствует и въезжала бы строкой уже
+                                    // посреди перехода.
+                                    archiveViewModel.refresh()
+                                    session = null
+                                    appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
+                                }
                             },
                             // Та же дверь, что «Новая партия» на главном экране: рассадка,
                             // открытая вчерашним числом мест. Состав стола ждёт за ней и уже
