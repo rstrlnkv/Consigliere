@@ -16,6 +16,32 @@ import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 class EnteringRowTest {
 
     /**
+     * **Лестница играет один раз — при открытии экрана.**
+     *
+     * Пока она жила внутри строки, `LazyColumn` играл её столько раз, сколько раз строку
+     * пролистали: список уничтожает композицию ушедшей за край строки и собирает заново
+     * при возврате. Строки, которых при открытии на экране не было, въезжали посреди
+     * прокрутки, а задержка до 320 мс прятала их текст.
+     *
+     * Проверка держит устройство: решение «играть ли» принимается один раз, при первой
+     * композиции строки, и спрашивается у лестницы экрана, а не у самой строки.
+     */
+    @Test
+    fun `лестница принадлежит экрану, а не строке`() {
+        val код = AppSourceTree
+            .file("app/src/main/kotlin/me/strlnkv/mafia/app/common/EnteringRow.kt")
+            .readText()
+
+        assertTrue("class ListEntrance" in код, "лестница снова стала свойством строки")
+        assertTrue("val plays = remember { !entrance.settled }" in код, "строка перестала спрашивать лестницу")
+        assertTrue(
+            "var visible by remember { mutableStateOf(!plays) }" in код,
+            "строка без лестницы снова начинает невидимой — на прокрутке текст пропадёт",
+        )
+        assertTrue("if (!plays) return@LaunchedEffect" in код, "строка снова ждёт задержку после прокрутки")
+    }
+
+    /**
      * Шаг лестницы — тот же, что у секций разбора. Второе число рядом с первым разошлось бы
      * молча: списки никогда не стоят на одном экране, и сравнить их можно только по памяти.
      */
@@ -60,7 +86,11 @@ class EnteringRowTest {
 
         for ((path, name) in screens) {
             val text = AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/$path").readText()
-            assertTrue("EnteringRow(index)" in text, "список «$name» появляется разом, а не по очереди")
+            assertTrue("EnteringRow(index, entrance)" in text, "список «$name» появляется разом, а не по очереди")
+            assertTrue(
+                "rememberListEntrance()" in text,
+                "у списка «$name» лестница снова живёт внутри строки — она заиграет на каждой прокрутке",
+            )
         }
     }
 

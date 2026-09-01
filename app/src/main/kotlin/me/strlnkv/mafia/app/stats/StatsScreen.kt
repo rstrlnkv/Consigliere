@@ -45,6 +45,7 @@ import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.percentText
+import me.strlnkv.mafia.app.common.rememberListEntrance
 import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -130,6 +131,10 @@ fun StatsScreen(
                 val tableWidth = StatsColumns.tableWidth(maxWidth, columns.name, columns.count, columns.rate)
                 val sideways = rememberScrollState()
 
+                // Лестница въезда принадлежит открытию экрана, а не строке: `LazyColumn`
+                // пересобирает ушедшую за край строку, и лестница внутри неё играла бы
+                // заново на каждой прокрутке (`ListEntrance`).
+                val entrance = rememberListEntrance()
                 LazyColumn {
                     if (state.notCalled.isNotEmpty()) {
                         item(key = "заголовок давно не звали") {
@@ -143,7 +148,7 @@ fun StatsScreen(
 
                     item(key = "шапка таблицы") { TableHeader(columns, tableWidth, sideways) }
 
-                    itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player -> EnteringRow(index) {
+                    itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player -> EnteringRow(index, entrance) {
                         PlayerRow(player, columns, tableWidth, sideways, onOpen = { opened = player })
                         if (index < state.table.lastIndex) {
                             HorizontalDivider(color = LocalMafiaColors.current.hairline)

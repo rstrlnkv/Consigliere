@@ -37,6 +37,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SectionTitle
+import me.strlnkv.mafia.app.common.rememberListEntrance
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -127,13 +128,17 @@ fun ArchiveScreen(
             }
         }
 
+        // Лестница въезда принадлежит открытию экрана, а не строке: `LazyColumn`
+        // пересобирает ушедшую за край строку, и лестница внутри неё играла бы
+        // заново на каждой прокрутке (`ListEntrance`).
+        val entrance = rememberListEntrance()
         LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
             state.evenings.forEach { evening ->
                 item(key = "вечер ${evening.date}") {
                     SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size))
                 }
 
-                itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry -> EnteringRow(index) {
+                itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry -> EnteringRow(index, entrance) {
                     ArchiveGameRow(
                         entry = entry,
                         zone = state.zone,
