@@ -57,8 +57,7 @@ data class SeatSlot(
      * решает `Seat.spokenName` — и схема стола обязана рисовать под фишкой то же самое, что
      * потом произнесёт ночь. Своя копия `ifBlank` в разметке разошлась бы с движком молча.
      */
-    fun toSeat(no: Int, spoken: String = spokenName): Seat =
-        Seat(SeatNo(no), if (nickname.isBlank()) spoken else shortName, playerId, nickname)
+    fun toSeat(no: Int, mark: String = ""): Seat = Seat(SeatNo(no), shortName, playerId, nickname, mark)
 }
 
 data class SeatingUiState(
@@ -333,8 +332,8 @@ class SeatViewModel(seatCount: Int) {
      * годы спустя зовут человека так же, как звал его вслух ведущий.
      */
     fun seats(): List<Seat> {
-        val names = tableNames(state.slots)
-        return state.slots.mapIndexed { index, slot -> slot.toSeat(index + 1, spoken = names[index]) }
+        val marks = tableMarks(state.slots)
+        return state.slots.mapIndexed { index, slot -> slot.toSeat(index + 1, mark = marks[index]) }
     }
 
     private fun setSlot(index: Int, slot: SeatSlot) {

@@ -25,6 +25,7 @@ import me.strlnkv.mafia.engine.VoteEnd
 import me.strlnkv.mafia.engine.VoteStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -218,5 +219,37 @@ class SeatNameTest {
         assertTrue(!names.named(SeatNo(2)), "за пустым стулом имени нет")
         assertEquals("место 2", names.nominative(SeatNo(2)))
         assertEquals("место 2", names.accusative(SeatNo(2)), "у «места» винительный совпадает с именительным")
+    }
+
+    /**
+     * **Приписка тёзки не склоняется.** Склоняют имя, «К.» остаётся «К.».
+     *
+     * Пока приписка стояла внутри `Seat.name`, правило винительного склоняло её вместе
+     * с именем, и доска ночи говорила «Шериф проверяет Никита К.а». Найдено на телефоне
+     * владельца, где за столом сидели два настоящих Никиты.
+     */
+    @Test
+    fun `приписка тёзки не склоняется вместе с именем`() {
+        val table = SeatNames.of(
+            listOf(
+                Seat(SeatNo(1), "Никита", mark = "К."),
+                Seat(SeatNo(2), "Никита", mark = "В."),
+                Seat(SeatNo(3), "Глеб"),
+            ),
+        )
+
+        assertEquals("Никита К.", table.nominative(SeatNo(1)))
+        assertEquals("Никиту К.", table.accusative(SeatNo(1)))
+        assertEquals("Никиту В.", table.accusative(SeatNo(2)))
+        assertEquals("Глеба", table.accusative(SeatNo(3)), "место без тёзки приписки не получает")
+    }
+
+    /** Прозвище приписки не носит: различать им и так нечего, а склонять его нечем. */
+    @Test
+    fun `прозвищу приписка не достаётся`() {
+        val table = SeatNames.of(listOf(Seat(SeatNo(1), "Никита", nickname = "Шум", mark = "К.")))
+
+        assertEquals("Шум", table.nominative(SeatNo(1)))
+        assertNull(table.accusative(SeatNo(1)), "у прозвища второй формы не бывает")
     }
 }

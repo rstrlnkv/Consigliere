@@ -105,7 +105,16 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
                             // Прозвище склонять нечем, и подставить сюда имя тоже нельзя:
                             // заголовок сказал бы «Погиб Шум», а фраза под ним — «город
                             // потерял Лену», и стол услышал бы про двоих.
-                            accusative = if (seat.nickname.isNotBlank()) null else accusativeFor(seat, card),
+                            //
+                            // Приписка тёзки склонению не подлежит и дописывается после
+                            // него: склоняют имя, а «К.» остаётся «К.». Внутри имени она
+                            // давала «Никита К.а» — правило винительного не умеет отличить
+                            // фамилию от последнего слога.
+                            accusative = if (seat.nickname.isNotBlank()) {
+                                null
+                            } else {
+                                seat.withMark(accusativeFor(seat, card))
+                            },
                         )
                     },
             )
@@ -118,7 +127,7 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
          */
         private fun accusativeFor(seat: Seat, card: ClubPlayer?): String {
             val byHand = card?.accusative?.takeIf { it.isNotBlank() && it != accusativeOf(card.name) }
-            return byHand ?: accusativeOf(seat.name)
+            return byHand ?: accusativeOf(seat.baseName)
         }
     }
 }

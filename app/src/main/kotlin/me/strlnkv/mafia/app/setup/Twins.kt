@@ -23,20 +23,38 @@ package me.strlnkv.mafia.app.setup
  * Прозвище участвует в правиле наравне с именем: за столом зовут им (`Seat.spokenName`),
  * и два «Шума» — та же беда, что два Никиты.
  */
-fun tableNames(slots: List<SeatSlot>): List<String> {
+fun tableMarks(slots: List<SeatSlot>): List<String> {
     val spoken = slots.map { it.spokenName }
     return slots.mapIndexed { index, slot ->
         val name = spoken[index]
-        if (name.isBlank()) return@mapIndexed name
+        if (name.isBlank()) return@mapIndexed ""
         val twins = slots.indices.filter { it != index && spoken[it] == name }
-        if (twins.isEmpty()) return@mapIndexed name
+        if (twins.isEmpty()) return@mapIndexed ""
 
         // Прозвище правилу не подчиняется: его дал ведущий, и дописывать к выдуманному
         // слову чужую фамилию значило бы поправить его выбор.
-        if (slot.nickname.isNotBlank()) return@mapIndexed name
+        if (slot.nickname.isNotBlank()) return@mapIndexed ""
 
-        val mark = distinguishingPrefix(slot.surname, twins.map { slots[it].surname })
-        if (mark == null) name else "$name $mark."
+        val prefix = distinguishingPrefix(slot.surname, twins.map { slots[it].surname })
+        if (prefix == null) "" else "$prefix."
+    }
+}
+
+/**
+ * Имена стола целиком — имя вместе с припиской. То, что ведущий читает под фишкой
+ * и слышит от себя вслух.
+ *
+ * **Приписка отдельно от имени живёт не здесь, а в `Seat.mark`**: склонять полагается имя,
+ * а «К.» остаётся «К.», и фраза, которой досталось «Никита К.» одной строкой, выдавала
+ * «Никита К.а». Здесь формы уже собраны — этим списком пользуются те, кому падеж не нужен:
+ * схема рассадки и заметка про тёзок.
+ */
+fun tableNames(slots: List<SeatSlot>): List<String> {
+    val marks = tableMarks(slots)
+    return slots.mapIndexed { index, slot ->
+        val name = slot.spokenName
+        val mark = marks[index]
+        if (name.isBlank() || mark.isEmpty()) name else "$name $mark"
     }
 }
 
