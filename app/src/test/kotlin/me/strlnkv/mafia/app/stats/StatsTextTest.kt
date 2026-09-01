@@ -89,4 +89,21 @@ class StatsTextTest {
         assertEquals("Мафия 3 · Мирный 2 · Шериф 1", rolesText(roles))
         assertEquals("", rolesText(emptyList()))
     }
+
+    /**
+     * Гостевая партия названа своим словом. Молчать о ней нельзя по той же причине,
+     * по какой не молчат о незакрытой: «в счёт: 2 партии из 3» без объяснения выглядит
+     * потерей записи.
+     */
+    @Test
+    fun `a guest-only game is named, not swallowed`() {
+        assertEquals(
+            "в счёт: 2 партии из 3 · одна гостевая",
+            statsScope(counted = 2, total = 3, unfinished = 0, unreadable = 0, guestOnly = 1),
+        )
+        assertEquals(
+            "в счёт: 2 партии из 5 · 2 гостевые · одна не закрыта",
+            statsScope(counted = 2, total = 5, unfinished = 1, unreadable = 0, guestOnly = 2),
+        )
+    }
 }

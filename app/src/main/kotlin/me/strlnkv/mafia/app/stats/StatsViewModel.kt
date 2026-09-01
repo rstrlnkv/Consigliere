@@ -20,6 +20,8 @@ data class StatsUiState(
     val total: Int = 0,
     /** Сколько из них пошло в счёт. */
     val counted: Int = 0,
+    /** Закрытые партии, сыгранные одними гостями: приписать их в клубе некому. */
+    val guestOnly: Int = 0,
     /** Незакрытые: победителя нет, считать нечего. */
     val unfinished: Int = 0,
     /** Нечитаемые: записаны более новой сборкой или испорчены. */
@@ -83,32 +85,43 @@ class StatsViewModel(
         val counted = mutableListOf<CountedGame>()
         var unfinished = 0
         var unreadable = 0
+        var guestOnly = 0
 
         for (game in archived) {
             when (val read = read(game)) {
                 is Read.Counted -> counted += read.game
+                Read.Guests -> guestOnly++
                 Read.Unfinished -> unfinished++
                 Read.Unreadable -> unreadable++
             }
         }
 
         val table = tally(counted, club)
+        val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
         _state.value = StatsUiState(
-            notCalled = notCalledLately(table),
+            notCalled = notCalledLately(table, todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()),
             table = table,
             total = archived.size,
             counted = counted.size,
             unfinished = unfinished,
             unreadable = unreadable,
+            guestOnly = guestOnly,
             zone = zone,
-            today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate(),
+            today = today,
             loaded = true,
         )
     }
 
-    /** Три судьбы записи, и все три — рабочие состояния экрана, а не его отказы. */
+    /** Четыре судьбы записи, и все четыре — рабочие состояния экрана, а не его отказы. */
     private sealed interface Read {
         data class Counted(val game: CountedGame) : Read
+
+        /**
+         * Закрытая партия, за столом которой не было ни одного человека из клуба.
+         * Считать её «пошедшей в счёт» значит сказать «в счёт: 3 партии из 3» над
+         * таблицей, где у каждого по две: партия была, приписать её некому.
+         */
+        data object Guests : Read
         data object Unfinished : Read
         data object Unreadable : Read
     }
@@ -123,7 +136,8 @@ class StatsViewModel(
 
         return try {
             val events = archive.loadEvents(game.id) ?: return Read.Unreadable
-            countedGame(events, playedAt = game.startedAt)?.let(Read::Counted) ?: Read.Unfinished
+            val counted = countedGame(events, playedAt = game.startedAt) ?: return Read.Unfinished
+            if (counted.seats.isEmpty()) Read.Guests else Read.Counted(counted)
         } catch (broken: IllegalArgumentException) {
             // Сюда же приходит SerializationException — она наследует IllegalArgumentException.
             Read.Unreadable

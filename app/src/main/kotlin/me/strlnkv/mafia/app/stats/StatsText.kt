@@ -28,8 +28,12 @@ import me.strlnkv.mafia.app.common.plural
  * сломалось бы ровно тогда, когда архив дорастает до обычного своего размера. У владельца
  * архива незакрытые партии составляют большинство, так что это не край, а рабочее число.
  */
-fun statsScope(counted: Int, total: Int, unfinished: Int, unreadable: Int): String = buildList {
+fun statsScope(counted: Int, total: Int, unfinished: Int, unreadable: Int, guestOnly: Int = 0): String = buildList {
     add("в счёт: $counted ${plural(counted, "партия", "партии", "партий")} из $total")
+    // Гостевая партия — закрытая и читаемая, но приписать её в клубе некому. Молчать
+    // о ней нельзя по той же причине, по какой не молчат о незакрытой: без этого слова
+    // «в счёт: 2 партии из 3» выглядит потерей.
+    if (guestOnly > 0) add(count(guestOnly, "гостевая", "гостевые"))
     if (unfinished > 0) add(count(unfinished, "не закрыта", "не закрыты"))
     if (unreadable > 0) add(count(unreadable, "не читается", "не читаются"))
 }.joinToString(" · ")

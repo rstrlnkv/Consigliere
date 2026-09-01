@@ -111,6 +111,31 @@ class StatsViewModelTest {
     }
 
     /**
+     * Партия, сыгранная одними гостями, закрыта и читается — но приписать её некому,
+     * и «в счёт» она не идёт. Иначе экран говорил «в счёт: 3 партии из 3» над таблицей,
+     * где у каждого по две: три партии в архиве было, третья не дала клубу ничего.
+     */
+    @Test
+    fun `a game played by guests alone counts for nobody`() = runTest {
+        val players = FakePlayerRepository()
+        val kirill = players.add("Кирилл")
+
+        val archive = FakeArchive()
+        archive.put("гостевая", at = 100, game = wonByBlack(null, null, null))
+        archive.put("клубная", at = 200, game = wonByRed(kirill.id, null, null))
+
+        val vm = viewModel(archive, players)
+        vm.refresh()
+
+        val state = vm.state.value
+        assertEquals(2, state.total)
+        assertEquals(1, state.counted, "гостевая партия пошла в счёт")
+        assertEquals(1, state.guestOnly)
+        assertEquals(0, state.unfinished, "гостевая партия закрыта")
+        assertEquals(1, state.row(kirill.id).games)
+    }
+
+    /**
      * Незакрытая партия не считается ни победой, ни поражением, ни ничьей: победителя
      * у неё нет, и любой из трёх ответов был бы выдуман. У владельца архива таких
      * партий большинство — это основной случай, а не редкий.

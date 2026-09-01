@@ -228,7 +228,7 @@ class StatsTallyTest {
             club = listOf(player("анна"), player("борис"), player("глеб")),
         )
 
-        assertEquals(listOf("борис", "глеб", "анна"), notCalledLately(stats).map { it.playerId })
+        assertEquals(listOf("борис", "глеб", "анна"), notCalledLately(stats, todayStart = TODAY_START).map { it.playerId })
     }
 
     /**
@@ -243,7 +243,7 @@ class StatsTallyTest {
             club = listOf(player("борис"), player("новичок")),
         )
 
-        assertEquals(listOf("борис"), notCalledLately(stats).map { it.playerId })
+        assertEquals(listOf("борис"), notCalledLately(stats, todayStart = TODAY_START).map { it.playerId })
     }
 
     /** Отставленный из клуба ушёл — звать его некуда. Из таблицы его партии никуда не делись. */
@@ -254,7 +254,7 @@ class StatsTallyTest {
             club = listOf(player("борис", active = false), player("глеб")),
         )
 
-        assertEquals(listOf("глеб"), notCalledLately(stats).map { it.playerId })
+        assertEquals(listOf("глеб"), notCalledLately(stats, todayStart = TODAY_START).map { it.playerId })
         assertEquals(1, statsFor("борис", stats).games)
     }
 
@@ -267,7 +267,7 @@ class StatsTallyTest {
             club = club,
         )
 
-        assertEquals(NOT_CALLED_LIMIT, notCalledLately(stats).size)
+        assertEquals(NOT_CALLED_LIMIT, notCalledLately(stats, todayStart = TODAY_START).size)
     }
 
     /**
@@ -353,4 +353,25 @@ class StatsTallyTest {
         }
     }
 
+    /**
+     * Кто играл сегодня, из списка про память уходит: он уже за столом. На клубе из
+     * четырёх человек, сыгравших один вечер, секция печатала все четыре имени с подписью
+     * «последняя — сегодня» — и называлась при этом «Давно не звали».
+     */
+    @Test
+    fun `today's players are not somebody you called long ago`() {
+        val stats = tally(
+            games = listOf(
+                game(TODAY_START - 1, Faction.RED, red("вчерашний")),
+                game(TODAY_START, Faction.RED, red("сегодняшний")),
+                game(TODAY_START + 100, Faction.RED, red("поздний")),
+            ),
+            club = listOf(player("вчерашний"), player("сегодняшний"), player("поздний")),
+        )
+
+        assertEquals(listOf("вчерашний"), notCalledLately(stats, todayStart = TODAY_START).map { it.playerId })
+    }
 }
+
+/** Начало «сегодня» в этих проверках: партии здесь метятся малыми числами. */
+private const val TODAY_START = 1_000_000L

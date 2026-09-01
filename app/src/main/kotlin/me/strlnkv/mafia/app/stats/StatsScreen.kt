@@ -96,7 +96,7 @@ fun StatsScreen(
         // над словами «партий пока нет» — это одно и то же, сказанное дважды.
         if (state.total > 0) {
             Text(
-                text = statsScope(state.counted, state.total, state.unfinished, state.unreadable),
+                text = statsScope(state.counted, state.total, state.unfinished, state.unreadable, state.guestOnly),
                 style = MafiaType.label,
                 color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 4.dp),
@@ -412,7 +412,7 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
             if (state.unfinished > 0 || state.unreadable > 0) {
                 Text(
                     text = "В счёт идут только доигранные: " +
-                        statsScope(state.counted, state.total, state.unfinished, state.unreadable),
+                        statsScope(state.counted, state.total, state.unfinished, state.unreadable, state.guestOnly),
                     style = MafiaType.micro,
                     color = colors.textInert,
                     modifier = Modifier.padding(top = 8.dp),
