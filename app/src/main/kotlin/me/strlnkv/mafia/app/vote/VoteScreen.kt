@@ -1,7 +1,15 @@
 package me.strlnkv.mafia.app.vote
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -78,6 +86,7 @@ import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.motionSpec
@@ -426,13 +435,29 @@ private fun ColumnScope.Round(
         // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
         // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
         // а если замер промахнулся, текст выйдет за него целым и видимым.
+        // **Круг сменяется движением, а не подменой кадра.** Заголовок и счёт под ним —
+        // единственное, что говорит ведущему «идёт другой круг»: сетка между кругами
+        // стоит на месте намеренно (§6), и до этой правки день менялся молча, тогда как
+        // ночь уже сменяла шаг на глазах. Движение то же, что у мастера ночи, и в ту же
+        // сторону: приходящая строка приезжает снизу, уходящая уходит вверх.
+        //
+        // Пружины снимаются здесь: `transitionSpec` не композабл.
+        val roundFade = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
+        val roundRise = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
+        val roundStep: AnimatedContentTransitionScope<String>.() -> ContentTransform = {
+            (fadeIn(roundFade) + slideInVertically(roundRise) { it / MafiaMotionSteps.STEP_RISE }) togetherWith
+                (fadeOut(roundFade) + slideOutVertically(roundRise) { -it / MafiaMotionSteps.STEP_RISE })
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = fit.gapAboveTitle)
                 .heightIn(min = fit.titleSlot),
         ) {
-            Text(text = title, style = LocalGameTypeScale.current.cue, color = LocalMafiaColors.current.text)
+            AnimatedContent(targetState = title, transitionSpec = roundStep, label = "круг") { shown ->
+                Text(text = shown, style = LocalGameTypeScale.current.cue, color = LocalMafiaColors.current.text)
+            }
         }
         Box(
             modifier = Modifier
@@ -440,11 +465,13 @@ private fun ColumnScope.Round(
                 .padding(top = VoteRhythm.GAP_ABOVE_SCORE)
                 .heightIn(min = slots.score),
         ) {
-            Text(
-                text = score,
-                style = VoteRhythm.scoreStyle(LocalGameTypeScale.current),
-                color = LocalMafiaColors.current.textDim,
-            )
+            AnimatedContent(targetState = score, transitionSpec = roundStep, label = "счёт круга") { shown ->
+                Text(
+                    text = shown,
+                    style = VoteRhythm.scoreStyle(LocalGameTypeScale.current),
+                    color = LocalMafiaColors.current.textDim,
+                )
+            }
         }
         // Третья строка шапки — вопрос, как у мастера ночи и у обоих листов дня. Слот у неё
         // один на все круги: строка не меняется, и расти ей неоткуда, кроме масштаба.

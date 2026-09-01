@@ -3,6 +3,8 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
@@ -68,6 +71,7 @@ import me.strlnkv.mafia.app.common.phaseColumns
 import me.strlnkv.mafia.app.common.pinnedToSlot
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
+import me.strlnkv.mafia.app.theme.MafiaMotionSteps
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.vote.VoteRhythm
@@ -430,9 +434,17 @@ private fun Header(
         // `LocalReduceMotion` нечем. Значение берётся один раз на композицию — оно и меняется
         // не чаще, чем пересоздаётся активность.
         val cueSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
+        // **Шаг не растворяется, а сменяется.** Кроссфейда мало: реплика гасла и зажигалась
+        // на том же месте, и ведущий, державший взгляд на сетке, узнавал о новом шаге
+        // только прочитав его. Приходящая строка приезжает снизу, уходящая уходит вверх —
+        // движение говорит «шаг прошёл» раньше, чем прочитано слово.
+        val cueRise = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
         AnimatedContent(
             targetState = copy,
-            transitionSpec = { fadeIn(cueSpec) togetherWith fadeOut(cueSpec) },
+            transitionSpec = {
+                (fadeIn(cueSpec) + slideInVertically(cueRise) { it / MafiaMotionSteps.STEP_RISE }) togetherWith
+                    (fadeOut(cueSpec) + slideOutVertically(cueRise) { -it / MafiaMotionSteps.STEP_RISE })
+            },
             label = "night-cue",
             modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
         ) { shown ->
@@ -578,9 +590,15 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
     // Ключ — весь текст: ответ проверки приходит в тот же слот, и он обязан **проявиться**,
     // а не подмениться, иначе ведущий, глядящий на сетку, пропустит появление ответа.
     val askSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
+    // Вопрос едет тем же движением, что и реплика над ним: две строки одного шага
+    // обязаны сменяться одинаково, иначе разнобой читается как сбой, а не как переход.
+    val askRise = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
     AnimatedContent(
         targetState = answer?.text ?: copy.question,
-        transitionSpec = { fadeIn(askSpec) togetherWith fadeOut(askSpec) },
+        transitionSpec = {
+            (fadeIn(askSpec) + slideInVertically(askRise) { it / MafiaMotionSteps.STEP_RISE }) togetherWith
+                (fadeOut(askSpec) + slideOutVertically(askRise) { -it / MafiaMotionSteps.STEP_RISE })
+        },
         label = "night-question",
     ) { shown ->
     Row(
