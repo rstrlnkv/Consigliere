@@ -79,15 +79,45 @@ class NightAloudTest {
     }
 
     /**
-     * Гость. Глагола, которого приложение не знает, в заголовке не появляется — остаётся
-     * одно имя, назывным предложением. Счёт под заголовком и так говорит, что погибший один.
+     * Гость. Рода нет — фраза меняет подлежащее, а не замолкает: глагол согласуется
+     * с ночью, имя уходит в винительный.
+     *
+     * Прежде здесь стояло одно имя, и на телефоне владельца это выглядело так: «РАЗБОР
+     * НОЧИ · НОЧЬ 2», под ним крупно «Leo», под ним счёт — заголовок, который сообщает
+     * ровно ноль, рядом с соседней ночью, говорящей «Погиб Ростислав».
      */
     @Test
-    fun `род не спрошен — в заголовке остаётся одно имя`() {
+    fun `род не спрошен — заголовок говорит о ночи, а не о погибшем`() {
         val line = aloud(3)
 
-        assertEquals("Eve", line.headline)
+        assertEquals("Ночь забрала Eve", line.headline)
         assertEquals("погибших 1 · живых 4", line.counts)
+    }
+
+    /**
+     * Прозвище и рода нет — винительного у прозвища не бывает, и падежная связка уступает
+     * назывной: тот же приём, каким обходятся все остальные фразы приложения.
+     */
+    @Test
+    fun `у прозвища без рода заголовок уходит в назывную связку`() {
+        val nicknamed = SeatNames.of(
+            players.map { Seat(it.seat, it.name, nickname = if (it.seat == SeatNo(3)) "Шум" else "") },
+        )
+        val line = nightAloud(
+            NightOutcome(
+                deaths = listOf(Death(SeatNo(3), DeathCause.NIGHT_ATTACK)),
+                checks = emptyList(),
+                blocked = emptySet(),
+                absorbed = emptyList(),
+                immortalitySpent = emptySet(),
+                voteProtected = emptySet(),
+            ),
+            players,
+            nicknamed,
+            genders,
+        )
+
+        assertEquals("Ночь забрала: Шум", line.headline)
     }
 
     @Test
