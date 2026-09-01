@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,13 +35,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.archive.ArchiveScreen
 import me.strlnkv.mafia.app.archive.ArchiveViewModel
@@ -321,6 +322,16 @@ fun MafiaApp(data: MafiaData) {
                     motion = screenMotion(shownState, appState)
                     shownState = appState
                 }
+
+                // Состояние перехода живёт отдельно от `AnimatedContent`, потому что его
+                // умеет **перематывать** жест назад (`PredictiveBackHandler` ниже). Без
+                // жеста оно работает как обычный `AnimatedContent`: экран сменился —
+                // переход доигрывается сам.
+                val screens = remember { SeekableTransitionState(appState.screen) }
+                LaunchedEffect(appState.screen) {
+                    if (screens.currentState != appState.screen) screens.animateTo(appState.screen)
+                }
+                val transition = rememberTransition(screens, label = "экран")
 
                 val density = LocalDensity.current
                 val reduced = LocalReduceMotion.current
@@ -934,80 +945,58 @@ fun MafiaApp(data: MafiaData) {
                 }
                 }
 
-                // **Предиктивный «назад» внутри приложения.**
+                // **Предиктивный «назад» внутри приложения — тем же переходом, который
+                // экран играет и без жеста.**
                 //
-                // Системе жест отдан только на корневом экране — оттуда уходят из приложения,
-                // и что показать под ним, знает она (`AppState.exitsOnBack`). Внутри показать
-                // предыдущий экран может только приложение: под «Ролями» стоит главный,
+                // Системе жест отдан только на корневом экране: оттуда уходят из приложения,
+                // и что показать за ним, знает она (`AppState.exitsOnBack`). Внутри показать
+                // предыдущий экран может только приложение — под «Ролями» стоит главный,
                 // и никакой системе об этом не известно.
                 //
-                // Жест ведёт палец, а не таймер: пока он идёт, текущий экран отъезжает
-                // и уменьшается ровно на столько, на сколько сдвинулся палец, а из-под него
-                // виден тот экран, куда «назад» и приведёт. Отпустили на полпути — всё
-                // возвращается на место, и ничего не произошло.
+                // **Экран не рисуется вторым слоем, а перематывается.** Слоями это и было
+                // сделано сперва: под уезжающим экраном собирался предыдущий, а после жеста
+                // его собирал заново `AnimatedContent` — то есть дважды. Владелец увидел
+                // ровно это: «если делать длительный возврат через жест, то повторно
+                // проигрывается анимация появления контента». Композиция была вторая, и всё,
+                // что играет при появлении экрана, играло по второму разу.
+                //
+                // `SeekableTransitionState` перематывает **тот же** переход пальцем:
+                // экран возврата собирается один раз и остаётся собранным, когда жест
+                // завершится. Отпустили на полпути — переход отматывается назад, и ничего
+                // не произошло.
                 val under = appState.backStack.lastOrNull()
-                var back by remember { mutableStateOf<Float?>(null) }
 
                 PredictiveBackHandler(enabled = under != null && !boardOpen && !cardOpen) { events ->
+                    val target = under ?: return@PredictiveBackHandler
+                    // Направление ставится до первого кадра: `motion` считается по паре
+                    // состояний, а состояние меняется только в конце жеста — без этой строки
+                    // возврат играл бы движением «вперёд».
+                    motion = screenMotion(appState, appState.back())
                     try {
-                        events.collect { back = it.progress }
+                        events.collect { screens.seekTo(it.progress, target) }
+                        screens.animateTo(target)
                         appState = appState.back()
-                    } finally {
-                        back = null
+                    } catch (cancelled: CancellationException) {
+                        // Палец отпущен на полпути: перемотка возвращается туда, откуда шла.
+                        screens.animateTo(appState.screen)
+                        throw cancelled
                     }
                 }
 
-                val slide = (back ?: 0f).coerceIn(0f, 1f)
-                Box(modifier = Modifier.fillMaxSize()) {
-                    // Нижний слой живёт только во время жеста: держать предыдущий экран
-                    // собранным всё время значило бы платить за него каждым кадром партии.
-                    //
-                    // **Он подъезжает слева, а не стоит на месте.** Так это делает система:
-                    // пока верхний уходит вправо, нижний догоняет своё место, отставая
-                    // на шестую часть пути. Замер по кадрам системных настроек: при жесте
-                    // на 23 % нижний экран стоял левее своего места на 147 px, при 63 % —
-                    // на 70 (1272 px ширины).
-                    if (back != null && under != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { translationX = -size.width * PARALLAX * (1f - slide) },
-                        ) {
-                            screenBody(under)
-                        }
-                    }
-
+                transition.AnimatedContent(
+                    transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
+                ) { currentScreen ->
+                    // **Экран непрозрачен.** `Surface` стоит выше и красит оба экрана перехода
+                    // одной подложкой: пока они разъезжаются, уходящий читается сквозь
+                    // приходящий, и на кадре видно два списка разом. Фон переезжает вместе
+                    // со своим экраном, а при кроссфейде гаснет вместе с ним — прозрачность
+                    // накладывается на слой целиком.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .graphicsLayer {
-                                // **Окно не уменьшается, а уходит вбок за пальцем.**
-                                // Уменьшение — анимация выхода **из приложения**: система
-                                // показывает им, что окно сейчас свернётся к значку.
-                                // Внутри приложения экран не сворачивается, а уступает
-                                // место предыдущему, и система возит его вбок один к одному
-                                // с пальцем: замер по кадрам настроек — 4 %, 23 %, 41 %,
-                                // 63 % ширины при таком же жесте.
-                                //
-                                // Скругление появляется сразу и дальше не растёт: у окна
-                                // либо есть край, либо его нет, а «слегка скруглённый» край
-                                // читается размытым.
-                                translationX = size.width * slide
-                                shape = RoundedCornerShape(CORNER)
-                                clip = slide > 0f
-                            }
-                            // Свой фон — иначе во время жеста оба экрана видны разом:
-                            // `Surface` стоит выше и красит оба слоя одной подложкой,
-                            // а верхний обязан перекрывать нижний, как перекрывает окно.
                             .background(LocalMafiaColors.current.ground),
                     ) {
-                        AnimatedContent(
-                            targetState = appState.screen,
-                            transitionSpec = {
-                                transitionFor(motion, density, reduced).using(SizeTransform(clip = false))
-                            },
-                            label = "экран",
-                        ) { currentScreen -> screenBody(currentScreen) }
+                        screenBody(currentScreen)
                     }
                 }
             }
@@ -1132,15 +1121,3 @@ private const val EXPORT_MIME = "application/json"
  * файла хуже отсутствующей: она выглядит как факт.
  */
 private const val EXPORT_NAME = "consigliere.json"
-
-/**
- * Насколько предыдущий экран отстаёт от своего места, пока идёт жест назад.
- *
- * Число снято с системы, а не выбрано: на кадрах системных настроек при жесте на 23 %
- * нижний экран стоял левее своего места на 147 px, при 63 % — на 70, ширина экрана 1272.
- * Обе точки дают одну и ту же долю остатка пути — примерно шестую.
- */
-private const val PARALLAX = 0.15f
-
-/** Радиус уезжающего окна. Тот же, каким система скругляет окно приложения. */
-private val CORNER = 28.dp

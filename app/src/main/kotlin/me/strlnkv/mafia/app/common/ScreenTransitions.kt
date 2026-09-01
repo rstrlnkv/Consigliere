@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -62,12 +63,32 @@ fun AnimatedContentTransitionScope<*>.transitionFor(
                 fadeOut(animationSpec = fadeSpring)
         }
 
-        ScreenMotion.FORWARD, ScreenMotion.BACKWARD -> {
+        ScreenMotion.FORWARD -> {
             val shift = with(density) { AXIS_SHIFT.roundToPx() }
-            val from = if (motion == ScreenMotion.FORWARD) shift else -shift
-            slideInHorizontally(animationSpec = moveSpring) { from } + fadeIn(animationSpec = fadeSpring) togetherWith
+            slideInHorizontally(animationSpec = moveSpring) { shift } + fadeIn(animationSpec = fadeSpring) togetherWith
                 fadeOut(animationSpec = fadeSpring)
         }
+
+        // **Назад — единственное движение, где уходящий экран уезжает, и это не отступление
+        // от правила выше, а его вторая половина.** Сдвиг уходящего обещает дорогу обратно;
+        // у возврата она и есть — ведущий сам её и открыл. Так же это делает система:
+        // жест назад везёт окно вбок один к одному с пальцем, а предыдущий экран подъезжает
+        // слева, отставая на шестую часть остатка пути. Числа сняты с кадров системных
+        // настроек: 4 %, 23 %, 41 %, 63 % ширины на одном жесте, отставание 147 px при 23 %
+        // и 70 при 63 % на экране в 1272.
+        //
+        // Прозрачность уходящему не назначена вовсе: окно, которое уезжает **и** гаснет,
+        // читается растворением, а не отъездом.
+        ScreenMotion.BACKWARD ->
+            slideInHorizontally(animationSpec = moveSpring) { -(it * PARALLAX).toInt() } +
+                fadeIn(animationSpec = fadeSpring) togetherWith
+                slideOutHorizontally(animationSpec = moveSpring) { it }
     }
 }
+
+/**
+ * Насколько предыдущий экран отстаёт от своего места, пока идёт возврат. Доля снята
+ * с системы по кадрам, а не выбрана — см. [transitionFor].
+ */
+private const val PARALLAX = 0.15f
 
