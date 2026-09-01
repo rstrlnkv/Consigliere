@@ -20,9 +20,44 @@ class NightResolverBlockTest {
         assertEquals(setOf(seat(2)), outcome.blocked)
     }
 
+    /**
+     * **Блок одного из фракции коллективный выстрел не снимает: стреляют остальные.**
+     *
+     * Стол здесь с двумя мафиози нарочно. Прежняя редакция проверки ставила одного —
+     * и закрепляла тем самым дефект: заблокированный стрелял, хотя стрелять было некому.
+     */
     @Test
-    fun `block does not stop a collective faction attack`() {
-        val state = gameWith(listOf(BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
+    fun `block of one shooter does not stop a collective faction attack`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.COURTESAN, 0, seat(2)),
+                NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(4)),
+            ),
+        )
+        assertEquals(listOf(seat(4)), outcome.deaths.map { it.seat })
+        assertEquals(setOf(seat(2)), outcome.blocked, "блок случился, просто не помешал: стрелял второй")
+    }
+
+    /**
+     * **Заблокированы все, кто стреляет, — выстрела нет.**
+     *
+     * Найдено владельцем: «красотка блокирует действие только одной мафии». Резолвер
+     * пропускал коллективный ход всегда, лишь бы он был коллективным, и в столе
+     * с единственным мафиози заблокированный убивал по-прежнему. Ни одни правила такого
+     * не знают: отвлекли всех стреляющих — стрелять некому.
+     *
+     * Считается по **живым носителям**, а не по автору заявки: у коллективного шага
+     * заявка одна на фракцию, и место в ней — представителя.
+     */
+    @Test
+    fun `blocking the only shooter stops the collective attack`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
+        )
         val outcome = NightResolver.resolve(
             state, catalog,
             listOf(
@@ -30,8 +65,28 @@ class NightResolverBlockTest {
                 NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(3)),
             ),
         )
-        assertEquals(listOf(seat(3)), outcome.deaths.map { it.seat })
-        assertEquals(setOf(seat(2)), outcome.blocked, "блок случился, просто не помешал")
+        assertEquals(emptyList(), outcome.deaths, "стрелять было некому")
+        assertEquals(setOf(seat(2)), outcome.blocked)
+    }
+
+    /**
+     * **Красотка закрывает от выстрела того, кого отвлекла.** Вторая половина её хода
+     * работает и тогда, когда стреляют в саму цель блока, а не мимо неё.
+     */
+    @Test
+    fun `the beauty shields the seat she blocked`() {
+        val state = gameWith(
+            listOf(BuiltInRoles.BEAUTY, BuiltInRoles.MAFIA, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN)
+        )
+        val outcome = NightResolver.resolve(
+            state, catalog,
+            listOf(
+                NightAction(seat(1), BuiltInRoles.BEAUTY, 0, seat(4)),
+                NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(4)),
+            ),
+        )
+        assertEquals(emptyList(), outcome.deaths, "выстрел поглощён защитой красотки")
+        assertEquals(listOf(seat(4)), outcome.absorbed.map { it.target })
     }
 
     /**

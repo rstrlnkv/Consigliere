@@ -39,10 +39,21 @@ object NightResolver {
             .sorted()
             .toSet()
 
-        // Блок снимает личные заявки. Коллективный выстрел он не снимает:
-        // стреляет вся фракция, а не один заблокированный игрок.
+        // Блок снимает личные заявки. Коллективный ход он снимает **только когда
+        // заблокированы все, кто его делает**: стреляет вся фракция, а не один игрок.
+        //
+        // **Считается по живым носителям, а не по автору заявки.** У коллективного шага
+        // заявка одна на фракцию, и место в ней — представителя (`NightPlanner`, `actorSeats`);
+        // судить по нему значило бы снимать выстрел троих мафиози из-за блока того одного,
+        // чьим именем он записан, и оставлять выстрел там, где стрелять уже некому.
+        //
+        // Найдено владельцем: «красотка блокирует действие только одной мафии». Так и было —
+        // и в столе с единственным мафиози заблокированный стрелял по-прежнему. Ни одни
+        // правила такого не знают: если отвлекли всех, кто стреляет, выстрела нет.
         val effective = live.filter { action ->
-            ability(action, catalog).actor == Actor.FACTION || action.actorSeat !in blocked
+            val ability = ability(action, catalog)
+            if (ability.actor != Actor.FACTION) return@filter action.actorSeat !in blocked
+            factionActors(state, catalog, action, ability).any { it !in blocked }
         }
 
         val byKind = effective.groupBy { ability(it, catalog).action }
@@ -166,6 +177,31 @@ object NightResolver {
                 }
             }
             .distinct()
+
+    /**
+     * Живые места, которые делают этот коллективный ход.
+     *
+     * Не автор заявки, а все, кто ей соответствует: фракция та же, действие то же,
+     * способность коллективная. Пустое множество означает, что ходить некому, — и такой
+     * ход снимается блоком целиком.
+     *
+     * Роль в расчёт не берётся: коллективный выстрел мафии подаёт и дон, и мафия, и любая
+     * чёрная роль с тем же действием. Ровно так их и группирует `NightPlanner`.
+     */
+    private fun factionActors(
+        state: GameState,
+        catalog: RoleCatalog,
+        action: NightAction,
+        ability: Ability,
+    ): List<SeatNo> {
+        val faction = catalog.role(action.roleId).faction
+        return state.alivePlayers.mapNotNull { player ->
+            val role = player.roleId?.let(catalog::role) ?: return@mapNotNull null
+            val makes = role.faction == faction &&
+                role.abilities.any { it.actor == Actor.FACTION && it.action == ability.action }
+            player.seat.takeIf { makes }
+        }
+    }
 
     private fun shotKey(action: NightAction, catalog: RoleCatalog): Any {
         val ability = ability(action, catalog)
