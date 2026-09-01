@@ -104,11 +104,18 @@ class GameOverScreenTest {
     }
 
     /**
-     * Те же четыре выхода из партии, но род известен. Мужской и женский — две разные формы
-     * причастия, и это единственное, ради чего поле `gender` заводилось.
+     * **Ведомость не склоняется даже там, где род известен.**
+     *
+     * Согласованная судьба ставила в один столбец «жива» и «в игре», «изгнана в день 3»
+     * и «голосование, день 1»: род спрошен у части стола, и колонка получала два словаря
+     * на одно состояние — друг под другом, где разницу видно сразу. Читается это не как
+     * забота о роде, а как разные состояния.
+     *
+     * Формы по роду никуда не делись — их произносит разбор («Погибла Ann»). Ведомость
+     * не произносят, её читают глазами по столбцу.
      */
     @Test
-    fun `each way out of the game agrees with the gender when it is known`() {
+    fun `ведомость не склоняется, даже когда род известен`() {
         val game = game(
             listOf(
                 BuiltInRoles.MAFIA,
@@ -129,26 +136,23 @@ class GameOverScreenTest {
         val women = (1..8).associate { SeatNo(it) to Gender.FEMALE }
         val men = (1..8).associate { SeatNo(it) to Gender.MALE }
 
-        assertEquals("убита в ночь 1", fateOf(game, 4, women))
-        assertEquals("изгнана в день 1", fateOf(game, 5, women))
-        assertEquals("ушла со стола", fateOf(game, 6, women))
-        assertEquals("снята ведущим", fateOf(game, 7, women))
-        assertEquals("жива", fateOf(game, 1, women))
-
-        assertEquals("убит в ночь 1", fateOf(game, 4, men))
-        assertEquals("изгнан в день 1", fateOf(game, 5, men))
-        assertEquals("ушёл со стола", fateOf(game, 6, men))
-        assertEquals("снят ведущим", fateOf(game, 7, men))
-        assertEquals("жив", fateOf(game, 1, men))
+        for (genders in listOf(women, men, emptyMap())) {
+            assertEquals("выстрел, ночь 1", fateOf(game, 4, genders))
+            assertEquals("голосование, день 1", fateOf(game, 5, genders))
+            assertEquals("уход со стола", fateOf(game, 6, genders))
+            assertEquals("решение ведущего", fateOf(game, 7, genders))
+            assertEquals("в игре", fateOf(game, 1, genders))
+        }
     }
 
     /**
      * Один стол, где род спрошен не у всех: клубная женщина, клубный мужчина, старая запись
-     * без рода и гость, которого в клубе нет вовсе. Все четыре строки обязаны быть верными
-     * одновременно — это и есть настоящий вечер, а не тестовый.
+     * без рода и гость, которого в клубе нет вовсе. Это и есть настоящий вечер, а не
+     * тестовый, — и именно он показал, зачем колонке однородность: четыре строки подряд
+     * говорили о четырёх состояниях, хотя состояний было два.
      */
     @Test
-    fun `one table holds a woman, a man, an unanswered gender and a guest`() {
+    fun `стол со смешанным родом даёт одну колонку, а не четыре словаря`() {
         val game = game(
             listOf(BuiltInRoles.MAFIA, BuiltInRoles.SHERIFF, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN)
         )
@@ -158,10 +162,10 @@ class GameOverScreenTest {
         // про род, 4 — гость, которого в клубе нет вовсе.
         val genders = mapOf(SeatNo(1) to Gender.FEMALE, SeatNo(2) to Gender.MALE)
 
-        assertEquals("жива", fateOf(game, 1, genders))
-        assertEquals("жив", fateOf(game, 2, genders))
-        assertEquals("выстрел, ночь 1", fateOf(game, 3, genders), "род не спрошен — форма без рода")
-        assertEquals("в игре", fateOf(game, 4, genders), "у гостя записи в клубе нет")
+        assertEquals("в игре", fateOf(game, 1, genders), "клубная женщина")
+        assertEquals("в игре", fateOf(game, 2, genders), "клубный мужчина")
+        assertEquals("выстрел, ночь 1", fateOf(game, 3, genders), "старая запись без рода")
+        assertEquals("в игре", fateOf(game, 4, genders), "гость, которого в клубе нет")
     }
 
     /**
