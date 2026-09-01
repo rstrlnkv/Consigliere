@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -271,6 +274,9 @@ fun MafiaApp(data: MafiaData) {
     // где из-под уезжающего окна показывается домашний экран, телефон просто гасил окно.
     // Теперь на корне жест доходит до системы, и она рисует его сама — вместе с возвратом,
     // если палец отпустили на полпути.
+    // Кнопкой «назад» (трёхкнопочная навигация) шаг назад делается сразу: предиктивного
+    // прогресса у кнопки нет, показывать под ней нечего. Жест ведёт `PredictiveBackHandler`
+    // ниже — тот, что рисует уезжающий экран.
     BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack) {
         appState = appState.back()
     }
@@ -318,11 +324,13 @@ fun MafiaApp(data: MafiaData) {
 
                 val density = LocalDensity.current
                 val reduced = LocalReduceMotion.current
-                AnimatedContent(
-                    targetState = appState.screen,
-                    transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
-                    label = "экран",
-                ) { currentScreen ->
+
+                // **Тело экрана — лямбда, а не сразу содержимое `AnimatedContent`.**
+                //
+                // Предиктивному жесту нужны два экрана разом: текущий, который уезжает
+                // за пальцем, и предыдущий, который из-под него показывается. Рисуются
+                // они одним и тем же `when`, и второй копии у него быть не должно.
+                val screenBody: @Composable (Screen) -> Unit = { currentScreen ->
                 when (currentScreen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
@@ -924,6 +932,65 @@ fun MafiaApp(data: MafiaData) {
                     }
                 }
                 }
+                }
+
+                // **Предиктивный «назад» внутри приложения.**
+                //
+                // Системе жест отдан только на корневом экране — оттуда уходят из приложения,
+                // и что показать под ним, знает она (`AppState.exitsOnBack`). Внутри показать
+                // предыдущий экран может только приложение: под «Ролями» стоит главный,
+                // и никакой системе об этом не известно.
+                //
+                // Жест ведёт палец, а не таймер: пока он идёт, текущий экран отъезжает
+                // и уменьшается ровно на столько, на сколько сдвинулся палец, а из-под него
+                // виден тот экран, куда «назад» и приведёт. Отпустили на полпути — всё
+                // возвращается на место, и ничего не произошло.
+                val under = appState.backStack.lastOrNull()
+                var back by remember { mutableStateOf<Float?>(null) }
+
+                PredictiveBackHandler(enabled = under != null && !boardOpen && !cardOpen) { events ->
+                    try {
+                        events.collect { back = it.progress }
+                        appState = appState.back()
+                    } finally {
+                        back = null
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Нижний слой живёт только во время жеста: держать предыдущий экран
+                    // собранным всё время значило бы платить за него каждым кадром партии.
+                    if (back != null && under != null) screenBody(under)
+
+                    val slide = back ?: 0f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                // Числа системные: уезжающее окно Android 16 сжимается
+                                // до 0.9 и отходит от края на десятую ширины. Скругление
+                                // появляется вместе со сдвигом — плоский край поверх
+                                // другого экрана читался бы обрезкой, а не окном.
+                                val eased = slide.coerceIn(0f, 1f)
+                                scaleX = 1f - 0.1f * eased
+                                scaleY = 1f - 0.1f * eased
+                                translationX = size.width * 0.1f * eased
+                                shape = RoundedCornerShape(28.dp * eased)
+                                clip = eased > 0f
+                            }
+                            // Свой фон — иначе во время жеста оба экрана видны разом:
+                            // `Surface` стоит выше и красит оба слоя одной подложкой,
+                            // а верхний обязан перекрывать нижний, как перекрывает окно.
+                            .background(LocalMafiaColors.current.ground),
+                    ) {
+                        AnimatedContent(
+                            targetState = appState.screen,
+                            transitionSpec = {
+                                transitionFor(motion, density, reduced).using(SizeTransform(clip = false))
+                            },
+                            label = "экран",
+                        ) { currentScreen -> screenBody(currentScreen) }
+                    }
                 }
             }
 

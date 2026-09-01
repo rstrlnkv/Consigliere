@@ -111,6 +111,32 @@ class GameLockTest {
         )
     }
 
+    /**
+     * **Предиктивный жест внутри приложения рисует два экрана разом.**
+     *
+     * Системе жест отдан только на корне: что показать за приложением, знает она.
+     * Внутри показать предыдущий экран может только приложение — под «Ролями» стоит
+     * главный, и системе об этом не известно. Владелец сказал об этом дважды: «всё ещё
+     * не показывает прошлый экран».
+     *
+     * Проверяется устройство, а не картинка: тело экрана вынесено в лямбду (иначе `when`
+     * пришлось бы держать в двух копиях), нижний слой живёт только во время жеста,
+     * верхний уезжает `graphicsLayer` и красится своим фоном — без него оба экрана
+     * видны разом сквозь общий `Surface`.
+     */
+    @Test
+    fun `жест назад показывает предыдущий экран под текущим`() {
+        val app = codeOf("MafiaApp.kt")
+
+        assertTrue("val screenBody: @Composable (Screen) -> Unit" in app, "тело экрана снова нельзя нарисовать дважды")
+        assertTrue("PredictiveBackHandler(enabled = under != null" in app, "жест внутри приложения снова без прогресса")
+        assertTrue("if (back != null && under != null) screenBody(under)" in app, "под уезжающим экраном снова пусто")
+        assertTrue(
+            ".background(LocalMafiaColors.current.ground)" in app,
+            "верхний слой снова прозрачен — два экрана будут видны разом",
+        )
+    }
+
     private fun codeOf(rel: String): String {
         val path = "app/src/main/kotlin/me/strlnkv/mafia/app/$rel"
         val file = AppSourceTree.file(path)
