@@ -384,24 +384,71 @@ class TableSchemaTest {
      * которые форма несёт, а не по десяти местам: у круга и квадрата кольцо мест не двигается
      * от их числа, а у длинных форм двигается колонка — и именно она подходит к полосе ближе
      * всего.
+     *
+     * **Круглая столешница меряется кругом, а не своим габаритом.** Прямоугольник вокруг
+     * круга задевает ячейку углом там, где сам круг до неё не достаёт, — и по этой мерке
+     * круглый стол приходилось держать вдвое меньше кольца мест, оставляя между ними
+     * 36 dp пустоты. Мерка была грубее фигуры, а платил за это рисунок.
      */
     @Test
     fun `столешница не залезает ни под одну ячейку места`() {
         for (shape in shapes) {
             val top = TableSchema.surface(shape)
+            val round = top.radius >= top.width / 2 - 0.01f
+            val cx = top.x + top.width / 2
+            val cy = top.y + top.height / 2
+
             for (seats in 4..carries.getValue(shape)) {
                 for (spot in TableSchema.spots(shape, seats)) {
-                    val overlapX = spot.x + TableSchema.CELL_WIDTH_DP / 2 > top.x &&
-                        spot.x - TableSchema.CELL_WIDTH_DP / 2 < top.x + top.width
-                    val overlapY = spot.y + TableSchema.CELL_HEIGHT_DP / 2 > top.y &&
-                        spot.y - TableSchema.CELL_HEIGHT_DP / 2 < top.y + top.height
+                    val overlap = if (round) {
+                        // Ближайшая точка ячейки к центру круга: расстояние по каждой оси
+                        // уменьшается на половину ячейки, но не ниже нуля.
+                        val dx = maxOf(0f, abs(spot.x - cx) - TableSchema.CELL_WIDTH_DP / 2)
+                        val dy = maxOf(0f, abs(spot.y - cy) - TableSchema.CELL_HEIGHT_DP / 2)
+                        hypot(dx, dy) < top.width / 2
+                    } else {
+                        val overlapX = spot.x + TableSchema.CELL_WIDTH_DP / 2 > top.x &&
+                            spot.x - TableSchema.CELL_WIDTH_DP / 2 < top.x + top.width
+                        val overlapY = spot.y + TableSchema.CELL_HEIGHT_DP / 2 > top.y &&
+                            spot.y - TableSchema.CELL_HEIGHT_DP / 2 < top.y + top.height
+                        overlapX && overlapY
+                    }
                     assertFalse(
-                        overlapX && overlapY,
+                        overlap,
                         "форма $shape на $seats местах: ячейка ${spot.seatNo} легла на столешницу",
                     )
                 }
             }
         }
+    }
+
+    /**
+     * **Столешница круга подходит к местам, а не жмётся в середину.**
+     *
+     * Найдено на телефоне: круглый стол выходил вдвое меньше кольца мест, и между ним
+     * и ближайшим углом ячейки оставалось 36 dp — стол читался кружком в середине схемы,
+     * а не столом, за которым сидят.
+     *
+     * Проверка держит просвет с двух сторон: он обязан быть (иначе имя ляжет на линию)
+     * и обязан быть небольшим (иначе стол снова уедет от мест).
+     */
+    @Test
+    fun `круглый стол стоит близко к своим местам`() {
+        val top = TableSchema.surface(TableShape.CIRCLE)
+        val cx = top.x + top.width / 2
+        val cy = top.y + top.height / 2
+
+        val clearances = TableSchema.spots(TableShape.CIRCLE, 10).map { spot ->
+            val dx = maxOf(0f, abs(spot.x - cx) - TableSchema.CELL_WIDTH_DP / 2)
+            val dy = maxOf(0f, abs(spot.y - cy) - TableSchema.CELL_HEIGHT_DP / 2)
+            hypot(dx, dy) - top.width / 2
+        }
+
+        assertTrue(clearances.min() > 0f, "стол налез на ячейку: просвет ${clearances.min()}")
+        assertTrue(
+            clearances.min() <= 12f,
+            "между столом и ближайшей ячейкой ${clearances.min()} dp — стол снова уехал в середину",
+        )
     }
 
     /** У круга все места равноудалены от центра — иначе это не круг, а что-то другое. */
