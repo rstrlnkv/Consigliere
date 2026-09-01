@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.settings
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.io.File
+import me.strlnkv.mafia.app.BuildConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,9 +23,9 @@ class AboutFactsTest {
 
     @Test
     fun `плита называет версию, сборку и каталог`() {
-        val figures = aboutFigures(version = "0.1.0", build = 1, roles = 21)
+        val figures = aboutFigures(version = "0.2.0", build = 2, roles = 21)
 
-        assertEquals(listOf("0.1.0", "1", "21"), figures.map { it.value })
+        assertEquals(listOf("0.2.0", "2", "21"), figures.map { it.value })
         assertEquals(listOf("версия", "сборка", "ролей"), figures.map { it.caption })
 
         // **Подпись не согласуется с числом и не должна.** Число над ней меняется, подпись
@@ -34,7 +35,7 @@ class AboutFactsTest {
         for (n in listOf(0, 1, 2, 5, 11, 21, 101)) {
             assertEquals(
                 "ролей",
-                aboutFigures("0.1.0", 1, n).last().caption,
+                aboutFigures("0.2.0", 2, n).last().caption,
                 "подпись каталога поехала за числом $n",
             )
         }
@@ -46,7 +47,7 @@ class AboutFactsTest {
      */
     @Test
     fun `непрочитанный каталог оставляет место пустым, а подпись на месте`() {
-        val figures = aboutFigures(version = "0.1.0", build = 1, roles = null)
+        val figures = aboutFigures(version = "0.2.0", build = 2, roles = null)
 
         assertEquals("", figures.last().value)
         assertEquals("ролей", figures.last().caption, "подпись остаётся: слот не должен переехать")
@@ -66,8 +67,8 @@ class AboutFactsTest {
     @Test
     fun `три числа встают в ряд`() {
         assertTrue(
-            fits("0.1.0", roles = "21", fontScale = 1f),
-            "плита требует ${plateWidth("0.1.0", "21", 1f)} при доступных $NARROW",
+            fits("0.2.0", roles = "21", fontScale = 1f),
+            "плита требует ${plateWidth("0.2.0", "21", 1f)} при доступных $NARROW",
         )
     }
 
@@ -84,8 +85,8 @@ class AboutFactsTest {
     @Test
     fun `на крупном шрифте и на длинной версии ряд рассыпается`() {
         assertFalse(
-            fits("0.1.0", roles = "21", fontScale = 2f),
-            "на двойном шрифте плита требует ${plateWidth("0.1.0", "21", 2f)} при доступных $NARROW",
+            fits("0.2.0", roles = "21", fontScale = 2f),
+            "на двойном шрифте плита требует ${plateWidth("0.2.0", "21", 2f)} при доступных $NARROW",
         )
         assertFalse(
             fits("0.11.10-dev.35", roles = "21", fontScale = 1f),
@@ -119,7 +120,7 @@ class AboutFactsTest {
     private val NARROW: Dp = 360.dp - 24.dp * 2
 
     private fun cells(version: String, roles: String, fontScale: Float): List<Dp> =
-        aboutFigures(version, build = 1, roles = roles.toInt()).map { figure ->
+        aboutFigures(version, build = 2, roles = roles.toInt()).map { figure ->
             maxOf(
                 TypeMetrics.width(figure.value, MafiaType.count, fontScale),
                 TypeMetrics.width(figure.caption, MafiaType.label, fontScale),
@@ -140,4 +141,22 @@ class AboutFactsTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
     }
+
+    /**
+     * **Версия в приложении — та же, что в сборке.**
+     *
+     * Пока номер стоял на месте, сорок шесть коммитов уехали на телефон под одной строкой:
+     * система показывала «обновлено», приложение — прежнюю версию, и отличить свежую сборку
+     * от вчерашней было нечем. Владелец так и сказал: «у меня ничего не изменилось».
+     *
+     * Проверка читает `BuildConfig`, то есть ровно то, что попадёт в APK, и сверяет
+     * с числами, по которым посчитана раскладка плиты фактов. Разойдутся — плита либо
+     * соврёт, либо не влезет.
+     */
+    @Test
+    fun `версия плиты совпадает со сборкой`() {
+        assertEquals("0.2.0", BuildConfig.VERSION_NAME, "версия сборки разошлась с проверенной")
+        assertEquals(2, BuildConfig.VERSION_CODE, "номер сборки разошёлся с проверенным")
+    }
+
 }
