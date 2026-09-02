@@ -402,7 +402,7 @@ class VoteRhythmTest {
             config = TableConfig(roster = emptyMap()),
             players = listOf(PlayerState(SeatNo(1), "Мэр", roleId = BuiltInRoles.MAYOR)) +
                 (2..4).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) },
-            phase = Phase.Vote(1),
+            phase = Phase.Day(1),
         )
 
         assertFalse(VoteResolver.skipCarries(withMayor, 2), "мэр весит два — порог взяли не тем весом")
@@ -412,7 +412,7 @@ class VoteRhythmTest {
     private fun skipTable(alive: Int) = GameState(
         config = TableConfig(roster = emptyMap()),
         players = (1..alive).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) },
-        phase = Phase.Vote(1),
+        phase = Phase.Day(1),
     )
 
     // ── Лист выбора голосующих ───────────────────────────────────────────────────

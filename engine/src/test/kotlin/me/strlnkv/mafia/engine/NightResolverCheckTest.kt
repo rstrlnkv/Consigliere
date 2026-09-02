@@ -82,9 +82,9 @@ class NightResolverCheckTest {
     }
 
     @Test
-    fun `a blocked don keeps the collective shot but loses his own check`() {
-        // Единственная роль с двумя способностями. Проверяет, что фильтр блока смотрит
-        // на способность, а не на роль: иначе дон сохранил бы и выстрел, и проверку.
+    fun `a blocked don loses both the collective shot and his own check`() {
+        // Единственная роль с двумя способностями. Блок члена фракции снимает коллективный
+        // выстрел целиком (правило механики, 2026-09-02), личную проверку — как и раньше.
         val state = gameWith(
             listOf(BuiltInRoles.COURTESAN, BuiltInRoles.DON, BuiltInRoles.SHERIFF, BuiltInRoles.CIVILIAN)
         )
@@ -98,8 +98,8 @@ class NightResolverCheckTest {
             ),
         )
 
-        assertEquals(listOf(seat(4)), outcome.deaths.map { it.seat }, "коллективный выстрел блок не снимает")
-        assertEquals(emptyList(), outcome.checks, "личную проверку — снимает")
+        assertEquals(emptyList(), outcome.deaths, "коллективный выстрел снят блоком члена фракции")
+        assertEquals(emptyList(), outcome.checks, "личную проверку — тоже")
     }
 
     @Test

@@ -41,8 +41,20 @@ object NightResolver {
 
         // Блок снимает личные заявки. Коллективный выстрел он не снимает:
         // стреляет вся фракция, а не один заблокированный игрок.
+        // **Блок бьёт по фракции целиком.** Правило механики (решение владельца, 2026-09-02):
+        // красотка, выбравшая любого члена мафии, снимает выстрел всей мафии, даже если
+        // остальные не тронуты. Одиночные способности снимаются только у самого заблокированного
+        // — так работают судья, доктор, шериф. Прежняя редакция пропускала коллективный выстрел
+        // всегда, и единственный живой мафиози стрелял из-под блока.
+        val blockedFactions = blocked
+            .mapNotNull { seat -> state.player(seat).roleId?.let { catalog.role(it).faction } }
+            .toSet()
         val effective = live.filter { action ->
-            ability(action, catalog).actor == Actor.FACTION || action.actorSeat !in blocked
+            if (ability(action, catalog).actor == Actor.FACTION) {
+                catalog.role(action.roleId).faction !in blockedFactions
+            } else {
+                action.actorSeat !in blocked
+            }
         }
 
         val byKind = effective.groupBy { ability(it, catalog).action }

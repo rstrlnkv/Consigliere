@@ -21,7 +21,7 @@ class NightResolverBlockTest {
     }
 
     @Test
-    fun `block does not stop a collective faction attack`() {
+    fun `a block on the only member stops the collective faction attack`() {
         val state = gameWith(listOf(BuiltInRoles.COURTESAN, BuiltInRoles.MAFIA, BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
         val outcome = NightResolver.resolve(
             state, catalog,
@@ -30,18 +30,10 @@ class NightResolverBlockTest {
                 NightAction(seat(2), BuiltInRoles.MAFIA, 0, seat(3)),
             ),
         )
-        assertEquals(listOf(seat(3)), outcome.deaths.map { it.seat })
-        assertEquals(setOf(seat(2)), outcome.blocked, "блок случился, просто не помешал")
+        assertEquals(emptyList(), outcome.deaths, "блок члена фракции снимает выстрел фракции")
+        assertEquals(setOf(seat(2)), outcome.blocked)
     }
 
-    /**
-     * Красотка — единственная роль каталога, чья **одна** заявка и снимает способность,
-     * и закрывает от смерти. Обе половины обязаны сработать за одну ночь: без блока
-     * она телохранитель, без защиты — путана.
-     *
-     * Заявка тут одна: вторую половину резолвер достраивает сам из данных роли, а не
-     * ждёт, что ведущий назовёт то же место второй раз.
-     */
     @Test
     fun `one claim of the beauty both blocks and shields the same seat`() {
         val state = gameWith(

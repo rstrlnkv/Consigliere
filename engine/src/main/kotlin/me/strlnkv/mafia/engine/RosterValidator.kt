@@ -1,6 +1,6 @@
 package me.strlnkv.mafia.engine
 
-enum class RosterError { CountMismatch, NoBlack, NoRed, UnknownRole, UnusableRole }
+enum class RosterError { CountMismatch, NoBlack, NoRed, UnknownRole, UnusableRole, EmptyRole }
 
 enum class RosterWarning { BlackTooStrong, BlackTooWeak, TooManyNeutrals }
 
@@ -22,6 +22,9 @@ object RosterValidator {
         val unusable = known.keys.filter { RoleValidator.validate(catalog.role(it)).isNotEmpty() }
         if (unusable.isNotEmpty()) errors += RosterError.UnusableRole
 
+        // Роль с нулём или минусом мест — не «нет роли», а состав, который нельзя раздать:
+        // `Game.assignRoles` сверяет раздачу с составом по счёту, а счёт нулей не производит.
+        if (roster.values.any { it <= 0 }) errors += RosterError.EmptyRole
         if (roster.values.sum() != playerCount) errors += RosterError.CountMismatch
 
         fun countOf(faction: Faction) =

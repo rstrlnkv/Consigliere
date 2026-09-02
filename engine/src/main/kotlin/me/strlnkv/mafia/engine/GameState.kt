@@ -44,7 +44,6 @@ sealed interface Phase {
     data object RoleAssignment : Phase
     data class Night(val n: Int) : Phase
     data class Day(val n: Int) : Phase
-    data class Vote(val n: Int) : Phase
     data object Finished : Phase
 }
 

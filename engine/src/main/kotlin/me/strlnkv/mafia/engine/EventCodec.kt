@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.engine
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 @Serializable
@@ -26,7 +27,14 @@ object EventCodec {
         require(version <= Engine.SCHEMA_VERSION) {
             "Партия записана более новой версией приложения: $version"
         }
-        return json.decodeFromString<EventEnvelope>(payload).events
+        return try {
+            json.decodeFromString<EventEnvelope>(payload).events
+        } catch (broken: SerializationException) {
+            // `SerializationException` и так наследует `IllegalArgumentException`, но её текст —
+            // про JSON, а не про партию. Незнакомый тип события при знакомой версии — это
+            // испорченная запись, и отказ обязан сказать это словами.
+            throw IllegalArgumentException("Запись партии не читается: ${broken.message}", broken)
+        }
     }
 
     fun versionOf(payload: String): Int = json.decodeFromString<VersionProbe>(payload).version

@@ -183,7 +183,6 @@ private fun phasePhrase(phase: Phase): String = when (phase) {
     Phase.RoleAssignment -> "на раздаче"
     is Phase.Night -> "на ${nightOrdinal(phase.n)} ночи"
     is Phase.Day -> dayPhrase(phase.n)
-    is Phase.Vote -> dayPhrase(phase.n)
     Phase.Finished -> "в конце партии"
 }
 

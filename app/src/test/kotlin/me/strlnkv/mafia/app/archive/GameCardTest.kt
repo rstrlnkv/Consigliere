@@ -2,7 +2,9 @@ package me.strlnkv.mafia.app.archive
 
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.NightResolver
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.Seat
@@ -143,16 +145,21 @@ class GameCardTest {
         assertEquals(listOf("Шериф, проверка — Аня: Мафия"), linesOf(night, "Проверки"))
     }
 
-    /** Одна заявка на строку, а не одна на стрелявшего: троих мафиози увела бы в три «Мафия стреляет». */
+    /**
+     * Одна заявка на строку, а не одна на стрелявшего: троих мафиози увела бы в три «Мафия стреляет».
+     *
+     * Фасад с 2026-09-02 такую ночь не принимает (фракция ходит один раз), но в архивах,
+     * записанных раньше, две руки одной фракции лежат, и карточка обязана их читать. Событие
+     * поэтому кладётся в ленту напрямую, минуя фасад — как оно лежит в старой записи.
+     */
     @Test
     fun `one collective shot is one claim, however many hands it had`() {
         val game = game(listOf(BuiltInRoles.MAFIA, BuiltInRoles.MAFIA) + List(4) { BuiltInRoles.CIVILIAN })
-        game.commitNight(
-            listOf(
-                act(1, BuiltInRoles.MAFIA, target = 5),
-                act(2, BuiltInRoles.MAFIA, target = 5),
-            ),
+        val hands = listOf(
+            act(1, BuiltInRoles.MAFIA, target = 5),
+            act(2, BuiltInRoles.MAFIA, target = 5),
         )
+        game.apply(GameEvent.NightResolved(1, hands, NightResolver.resolve(game.state, catalog, hands)))
 
         assertEquals(
             listOf("Мафия стреляет в Диму"),
