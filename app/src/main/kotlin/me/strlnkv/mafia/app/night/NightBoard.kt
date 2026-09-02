@@ -211,7 +211,7 @@ fun NightBoard(
                     val pipeline = stages.onPipeline()
 
                     LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
-                        itemsIndexed(pipeline) { index, stage ->
+                        itemsIndexed(pipeline, key = { _, stage -> stage.action.name + stage.title }) { index, stage ->
                             BoardStageItem(
                                 stage = stage,
                                 first = index == 0,

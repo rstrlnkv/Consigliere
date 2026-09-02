@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.main
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.data.ArchivedGame
@@ -19,16 +22,19 @@ data class MainUiState(
  * Битый архив — не исключение экрану, а состояние: ведущему нужен рабочий главный экран,
  * а не краш при запуске.
  */
-class MainViewModel(private val archive: GameArchive) {
+class MainViewModel(private val archive: GameArchive,
+    /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
+) {
 
     private val _state = MutableStateFlow(MainUiState())
     val state: StateFlow<MainUiState> = _state
 
-    suspend fun refresh() {
+    suspend fun refresh() = withContext(background) {
         val unfinished = archive.unfinished()
         if (unfinished == null || !unfinished.readable) {
             _state.value = MainUiState(resumable = null)
-            return
+            return@withContext
         }
 
         _state.value = try {
@@ -42,10 +48,10 @@ class MainViewModel(private val archive: GameArchive) {
     }
 
     /** Восстанавливает сессию по партии из [MainUiState.resumable], или `null`, если продолжать нечего. */
-    suspend fun resume(): GameSession? {
-        val id = state.value.resumable?.id ?: return null
+    suspend fun resume(): GameSession? = withContext(background) {
+        val id = state.value.resumable?.id ?: return@withContext null
 
-        return try {
+        return@withContext try {
             GameSession.restore(id, archive)
         } catch (broken: IllegalArgumentException) {
             _state.value = MainUiState(error = "Недоигранную партию не удалось прочитать: ${broken.message}")

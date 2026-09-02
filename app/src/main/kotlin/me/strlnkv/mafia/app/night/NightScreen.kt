@@ -275,7 +275,8 @@ private fun slotRows(
     val lines = remember(measurer, density, scale, width, catalog, players, colors) {
         measuredLines(measurer, density, scale, width, catalog, players, colors)
     }
-    return NightRhythm.SlotRows(
+    return remember(lines, measurer, density, scale, width) {
+    NightRhythm.SlotRows(
         scale = scale,
         cueRow = measuredRowsHeight(measurer, density, scale.cue, rows = 1),
         action = lines.action,
@@ -292,6 +293,7 @@ private fun slotRows(
         ribbonHeadRow = measuredTextHeight(measurer, density, RibbonTitleStyle, RIBBON_SAMPLE, width),
         ribbonRow = measuredTextHeight(measurer, density, RibbonRoleStyle, RIBBON_SAMPLE, width),
     )
+    }
 }
 
 /** Что намерено у трёх закреплённых строк шапки. */

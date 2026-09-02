@@ -44,7 +44,7 @@ internal object Drafts {
 
     // ---------------- рассадка ----------------
 
-    fun encodeSeating(state: SeatingUiState): ArrayList<String> = arrayListOf<String>().apply {
+    fun encodeSeating(state: SeatingUiState): List<String> = arrayListOf<String>().apply {
         add("seating")
         add(state.view.name)
         add(state.shape.name)
@@ -65,7 +65,7 @@ internal object Drafts {
 
     // ---------------- состав стола ----------------
 
-    fun encodeTable(state: TableSetupUiState): ArrayList<String> = arrayListOf<String>().apply {
+    fun encodeTable(state: TableSetupUiState): List<String> = arrayListOf<String>().apply {
         add("table")
         add(state.playerCount.toString())
         add(state.dealMode.name)
@@ -107,7 +107,7 @@ internal object Drafts {
         val shown: Set<SeatNo>,
     )
 
-    fun encodeDeal(state: DealUiState): ArrayList<String> = arrayListOf<String>().apply {
+    fun encodeDeal(state: DealUiState): List<String> = arrayListOf<String>().apply {
         add("deal")
         add(state.questionIndex.toString())
         add(state.currentSeatIndex.toString())
@@ -143,7 +143,7 @@ internal object Drafts {
         val actorIndex: Int,
     )
 
-    fun encodeNight(snapshot: NightSnapshot): ArrayList<String> = arrayListOf<String>().apply {
+    fun encodeNight(snapshot: NightSnapshot): List<String> = arrayListOf<String>().apply {
         add("night")
         add(snapshot.gameId)
         add(snapshot.night.toString())
@@ -182,7 +182,7 @@ internal object Drafts {
         val skipVoters: Set<SeatNo>?,
     )
 
-    fun encodeVote(snapshot: VoteSnapshot): ArrayList<String> = arrayListOf<String>().apply {
+    fun encodeVote(snapshot: VoteSnapshot): List<String> = arrayListOf<String>().apply {
         add("vote")
         add(snapshot.gameId)
         add(snapshot.day.toString())
@@ -227,7 +227,7 @@ internal object Drafts {
 
     // ---------------- форма роли ----------------
 
-    fun encodeRoleDraft(draft: RoleDraft): ArrayList<String> = arrayListOf<String>().apply {
+    fun encodeRoleDraft(draft: RoleDraft): List<String> = arrayListOf<String>().apply {
         add("role")
         add(draft.id)
         add(draft.name)

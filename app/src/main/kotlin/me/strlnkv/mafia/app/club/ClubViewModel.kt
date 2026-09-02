@@ -1,7 +1,10 @@
 package me.strlnkv.mafia.app.club
 
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.common.Evening
@@ -73,12 +76,14 @@ class ClubViewModel(
     private val archive: GameArchive,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val now: () -> Long = System::currentTimeMillis,
+    /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
     private val _state = MutableStateFlow(ClubUiState())
     val state: StateFlow<ClubUiState> = _state
 
-    suspend fun refresh() {
+    suspend fun refresh() = withContext(background) {
         val club = repository.observeAll().first()
         val read = readArchive()
 

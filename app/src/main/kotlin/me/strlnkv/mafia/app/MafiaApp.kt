@@ -131,12 +131,12 @@ fun MafiaApp(data: MafiaData) {
     var restoredGameId by rememberSaveable { mutableStateOf<String?>(null) }
     // Черновики, которые обязаны пережить пересоздание активности (`Drafts`): модели ниже
     // живут в `remember` и гибнут вместе с ней, а набранное ведущим — нет.
-    var seatingDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
-    var tableDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
-    var dealDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
-    var nightDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
-    var voteDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
-    var roleDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var seatingDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var tableDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var dealDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var nightDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var voteDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var roleDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
