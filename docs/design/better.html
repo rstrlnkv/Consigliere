@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Пульт ведущего — двенадцать правок</title>
+<title>Пульт ведущего — восемнадцать правок</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
@@ -191,6 +191,14 @@ td .mono{font-size:13px;}
   <a class="cue" href="#p10"><span class="n">10</span>Знак победителя</a>
   <a class="cue" href="#p11"><span class="n">11</span>Доля полоской</a>
   <a class="cue" href="#p12"><span class="n">12</span>Потраченное</a>
+  <p class="rail-head later">Слова</p>
+  <a class="cue" href="#akt4"><span class="n">—</span>Что правила выдержали</a>
+  <a class="cue" href="#p13"><span class="n">13</span>Вопрос и роль</a>
+  <a class="cue" href="#p14"><span class="n">14</span>Один корень</a>
+  <a class="cue" href="#p15"><span class="n">15</span>Чужая речь</a>
+  <a class="cue" href="#p16"><span class="n">16</span>Скобка в имени</a>
+  <a class="cue" href="#p17"><span class="n">17</span>Подпись помнит</a>
+  <a class="cue" href="#p18"><span class="n">18</span>Банк фраз роли</a>
   <p class="rail-head later">Итог</p>
   <a class="cue" href="#vedomost"><span class="n">—</span>Ведомость</a>
   <a class="cue" href="#nezn"><span class="n">—</span>Чего стенд не знает</a>
@@ -198,9 +206,9 @@ td .mono{font-size:13px;}
 
 <main>
 <header class="top">
-  <h1>Двенадцать правок</h1>
-  <p class="standfirst">Семь исправлений, одна развилка и четыре предложения — по следам описи семнадцати
-  экранов и UX-оценки. Правки взвешены двумя линейками сразу: <b>сколько касаний за вечер</b> они
+  <h1>Восемнадцать правок</h1>
+  <p class="standfirst">Семь исправлений, одна развилка, четыре предложения и шесть работ
+  по тексту — по следам описи семнадцати экранов, UX-оценки и прогона всех 647 строк приложения. Правки взвешены двумя линейками сразу: <b>сколько касаний за вечер</b> они
   стоят ведущему и <b>сколько света</b> излучают в тёмную комнату. Вторая линейка — валюта этого
   проекта, и она даёт итог, обратный ожиданию: <b>две правки «красивее» из четырёх свет не тратят,
   а экономят</b> — и настолько, что весь набор выходит темнее нынешнего приложения
@@ -1160,10 +1168,530 @@ td .mono{font-size:13px;}
   </div>
 </section>
 
+<!-- ═══ АКТ IV ══════════════════════════════════════════ -->
+<section class="actsec" id="akt4">
+  <div class="act-head"><span class="act-num">Акт IV</span><h2>Слова</h2></div>
+  <p class="lede">Четыре находки прогона плюс две работы, которые он вызвал: <b>откуда берётся
+  разнообразие реплик</b>, если одна роль будится четырежды за вечер, а ведение — работа голосом.
+  Правки 17 и 18; разбор целиком — визуальная система §9д.</p>
+  <p class="lede">В приложении <b>647 строк с кириллицей в 59 файлах, 1766 слов</b> — и ни одного
+  строкового ресурса: всё литералами, разложенными по словарям, где живут род, число, падеж и дата.
+  Визуальная система §9г объявила четыре правила письма. Она писалась раньше, чем строки дописали,
+  и <b>по всему набору её прогоняют здесь впервые</b>.</p>
+
+  <div class="sechead" style="margin-top:34px">Сперва — что правила выдержали</div>
+  <table style="margin-top:16px">
+    <thead><tr><th style="width:34%">Правило §9г</th><th style="width:30%">Замер по набору</th><th>Итог</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Длинное тире — не универсальный сустав</td>
+        <td class="mono neg">0.54 на 100 слов</td>
+        <td>Было 2.4–3.7 по документам проекта, норма прозы ~1. <b>Правило не просто применили —
+        перевыполнили.</b> Дефисов вместо тире нет ни одного.</td></tr>
+      <tr><td class="k">Обращение везде на «ты»</td>
+        <td class="mono neg">0 нарушений</td>
+        <td>Ни одной формы «вы», «вам», «ваш». Ни одного императива второго лица множественного.
+        Смесь «заведи / заведите», найденная на прошлом проходе, вычищена полностью.</td></tr>
+      <tr><td class="k">Подпись кнопки не пересказывает экран, до двух слов в игре</td>
+        <td class="mono neg">0 нарушений</td>
+        <td>Все игровые кнопки укладываются в два слова: «Подвести круг», «Закончить ночь»,
+        «Не голосовать», «снять руку», «переиграть день», «отменить сведение».</td></tr>
+      <tr><td class="k">Имя вместо места, когда имя известно</td>
+        <td class="mono neg">0 нарушений</td>
+        <td>Пятнадцать строк со словом «место» — все законные: рассадка, где место и есть предмет
+        разговора, запасная форма <code>SeatNames</code> для безымянного гостя, и утверждения
+        <code>check()</code>, которые ведущий не видит.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout good">
+    <div class="h">это половина результата, и её стоит записать</div>
+    <p>Четыре правила из четырёх держатся по всему набору — редкий случай. Всё, что ниже, найдено
+    <b>за пределами объявленных правил</b>: §9г писалась про пунктуацию, длину и обращение,
+    а разъехались вещи, о которых она не говорит, — <b>кто говорит слово и одинаково ли называется
+    одно и то же</b>.</p>
+  </div>
+
+  <!-- 13 ───────────────────────────────────────────────── -->
+  <div class="item" id="p13">
+    <div class="item-head"><span class="item-n">13</span><h3>Вопрос принадлежит роли, а не действию</h3><span class="tag p2">P2 · каждая ночь</span></div>
+    <p class="d"><code>NightText.questionFor(action)</code> выбирает вопрос <b>по типу действия</b>,
+    а глагол принадлежит роли. Пять ролей делят <code>PROTECT_NIGHT</code>, три —
+    <code>ATTACK</code> в одиночку. Отсюда два расхождения, и оба из одного корня.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас</div>
+        <div class="frag w">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:12px">questionFor(action)</div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+            <div><span style="color:var(--bone)">Доктор</span> <span style="color:var(--dim)">→ «Кого лечишь?»</span> <span style="color:var(--good);font-size:12px">верно</span></div>
+            <div><span style="color:var(--bone)">Телохранитель</span> <span style="color:var(--dim)">→ «Кого лечишь?»</span> <span style="color:var(--amber);font-size:12px">он не лечит</span></div>
+            <div><span style="color:var(--bone)">Красотка</span> <span style="color:var(--dim)">→ «Кого лечишь?»</span> <span style="color:var(--amber);font-size:12px">и она не лечит</span></div>
+            <div class="hair" style="margin:4px 0"></div>
+            <div><span style="color:var(--bone)">Мафия</span> <span style="color:var(--dim)">→ «Кого стреляют?»</span> <span style="color:var(--good);font-size:12px">их много, верно</span></div>
+            <div><span style="color:var(--bone)">Маньяк</span> <span style="color:var(--dim)">→ «Кого стреляют?»</span> <span style="color:var(--amber);font-size:12px">он один</span></div>
+            <div><span style="color:var(--bone)">Стрелок</span> <span style="color:var(--dim)">→ «Кого стреляют?»</span> <span style="color:var(--amber);font-size:12px">и он один</span></div>
+          </div>
+          <div style="height:14px"></div><div class="hair"></div><div style="height:12px"></div>
+          <div style="font-size:13px;color:var(--dim)">KDoc над функцией обещает: «Вопрос ведущему
+          на шаге — <b>единственное число</b>, обращение к носителю». <code>ATTACK</code> отвечает
+          множественным для всех, включая одиночек. <b>Пять вопросов на восемнадцать способностей.</b></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag w">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:12px">вопрос принадлежит роли — десять вместо пяти</div>
+          <div style="display:flex;flex-direction:column;gap:7px;font-size:13.5px">
+            <div><span style="color:var(--dim)">Путана, Красотка, Вор</span> <span style="color:var(--bone)">→ К кому идёшь?</span></div>
+            <div><span style="color:var(--dim)">Мафия фракцией</span> <span style="color:var(--bone)">→ Кого стреляют?</span></div>
+            <div><span style="color:var(--dim)">Стрелок, Шериф-стрелок</span> <span style="color:var(--bone)">→ Кого стреляешь?</span></div>
+            <div><span style="color:var(--dim)">Маньяк</span> <span style="color:var(--bone)">→ Кого убиваешь?</span></div>
+            <div><span style="color:var(--dim)">Шериф</span> <span style="color:var(--bone)">→ Кого проверяешь?</span></div>
+            <div><span style="color:var(--dim)">Ясновидящий, Судья, Адвокат-проверяющий</span> <span style="color:var(--bone)">→ Кого смотришь?</span></div>
+            <div><span style="color:var(--dim)">Доктор</span> <span style="color:var(--bone)">→ Кого лечишь?</span></div>
+            <div><span style="color:var(--dim)">Телохранитель</span> <span style="color:var(--bone)">→ Кого закрываешь?</span></div>
+            <div><span style="color:var(--dim)">Адвокат</span> <span style="color:var(--bone)">→ Кого прикрываешь?</span></div>
+            <div><span style="color:var(--dim)">Заступник</span> <span style="color:var(--bone)">→ За кого заступаешься?</span></div>
+          </div>
+          <div style="height:14px"></div><div class="hair"></div><div style="height:12px"></div>
+          <div style="font-size:13px;color:var(--dim)"><b>Четыре различия из десяти решать не надо —
+          они уже лежат в каталоге:</b> <code>Actor.SOLO</code> против <code>FACTION</code> даёт
+          число, <code>Reveals.FACTION</code> против <code>EXACT_ROLE</code> отделяет «проверяешь»
+          (какая сторона) от «смотришь» (кто именно). Вопрос просто не читает эти поля.</div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:460px">
+          <div class="h">заодно чинится термин</div>
+          <p>«Кого лечишь?» перестаёт быть чужим словом: теперь он достаётся <b>только доктору</b>,
+          который и правда лечит, а телохранитель получает своё «Кого закрываешь?». Общее имя
+          действия остаётся <b>защищ-</b> — «Доктор защищает Аню» на доске, «Защита ночью»
+          в конвейере, «Защита» в ленте: <b>разговор с игроком и запись для ведущего расходятся,
+          и это правило кода, а не исключение.</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14 ───────────────────────────────────────────────── -->
+  <div class="item" id="p14">
+    <div class="item-head"><span class="item-n">14</span><h3>Одно событие — один корень</h3><span class="tag p3">P3 · два события из четырёх</span></div>
+    <p class="d">Приложение называет каждое своё событие несколькими словами, и <b>большая часть
+    этой разницы заработана</b>: реплика вслух звучит иначе, чем запись в архиве, и так и надо.
+    Прогон по набору отделяет заработанное от случайного.</p>
+
+    <table style="margin-top:22px">
+      <thead><tr><th style="width:20%">Событие</th><th style="width:24%">Где</th><th style="width:26%">Слово</th><th>Заработано?</th></tr></thead>
+      <tbody>
+        <tr><td class="k" rowspan="4">Смерть<br>ночью</td><td>вслух, разбор</td><td class="k">«город потерял»</td>
+          <td class="neg">Да. Это фраза для стола, и она мягче записи.</td></tr>
+        <tr><td>заголовок разбора</td><td class="k">«Погибла Лена»</td>
+          <td class="pos" rowspan="2">Нет. Оба — запись для ведущего, на двух экранах подряд,
+          и корни разные: <b>погиб-</b> против <b>уби-</b>.</td></tr>
+        <tr><td>судьба на итоге</td><td class="k">«убита в ночь 3»</td></tr>
+        <tr><td>причина в разборе</td><td class="k">«выстрел: Мафия»</td>
+          <td class="neg">Да. Это причина, а не событие.</td></tr>
+
+        <tr><td class="k" rowspan="3">Изгнание<br>днём</td><td>исход голосования</td><td class="k">«Уходит Настя»</td>
+          <td class="neg">Да. Ведущий произносит это вслух.</td></tr>
+        <tr><td>карточка партии</td><td class="k">«Увели Настю»</td>
+          <td class="pos" rowspan="2">Нет. Обе — запись, и корни разные: <b>увод-</b> против
+          <b>изгн-</b>. Причём <b>изгн-</b> закреплён правилом стола «защита от изгнания».</td></tr>
+        <tr><td>судьба на итоге</td><td class="k">«изгнана в день 3»</td></tr>
+
+        <tr><td class="k" rowspan="2">Защита<br>от изгнания</td><td>вопрос, разбор, конвейер</td><td class="k">«прикрываешь», «прикрыл», «Прикрывать некому»</td>
+          <td class="neg" rowspan="2">Да, и это образец. Один корень <b>прикр-</b> на все три
+          места; заголовок раздела называет правило, а не действие.</td></tr>
+        <tr><td>заголовок раздела</td><td class="k">«Защита от изгнания»</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout amber">
+      <div class="h">что чинить</div>
+      <p>Два места, и оба — <b>меньшинство</b>. Счёт по набору решает, какой корень остаётся:</p>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:9px;font-size:14px">
+        <div><span class="mono" style="color:var(--good);width:64px;display:inline-block">6 : 2</span>
+          <span style="color:var(--dim)">смерть ночью — <b style="color:var(--bone)">погиб-</b> против <b>уби-</b>.
+          Меняется <code>Reveal.kt:104</code>: «убита в ночь 3» → «погибла в ночь 3»</span></div>
+        <div><span class="mono" style="color:var(--good);width:64px;display:inline-block">6 : 3</span>
+          <span style="color:var(--dim)">изгнание днём — <b style="color:var(--bone)">изгн-</b> против <b>увод-</b>.
+          Меняется <code>GameCard.kt:205,216</code>: «Увели Настю» → «Изгнали Настю»</span></div>
+      </div>
+      <p style="margin-top:14px">«Уходит» на голосовании не трогается: это реплика вслух, и она
+      честно отличается. <b>«Изгнали» сохраняет обе причины, ради которых выбрали «увели»</b> —
+      имя вместо номера и множественное прошедшее без рода, — и добавляет третью: тот же корень,
+      что у правила стола «защита от изгнания».</p>
+    </div>
+  </div>
+
+  <!-- 15 ───────────────────────────────────────────────── -->
+  <div class="item" id="p15">
+    <div class="item-head"><span class="item-n">15</span><h3>Речь для программиста доходит до ведущего</h3><span class="tag p2">P2 · при сбое</span></div>
+    <p class="d">В приложении два регистра: выписанная речь для ведущего и голая речь исключений
+    для того, кто читает стек. Второй регистр писался как невидимый — <code>check()</code>,
+    <code>require()</code>, <code>throw</code>. Но три экрана показывают <code>message</code>
+    исключения на экране, и <b>шов открыт</b>.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · три пути наружу</div>
+        <div class="frag w">
+          <div style="font-size:13px;color:var(--dim);margin-bottom:14px"><code>ClubViewModel.kt:170,198</code>
+          — <code>error = invalid.message</code>, без обёртки вовсе</div>
+          <div style="border:1px solid var(--hairline);border-radius:10px;padding:12px;margin-bottom:16px">
+            <div style="font-size:15px;color:var(--amber)">Роль неисправна: [BLANK_NAME, NO_ACTION]</div>
+            <div style="font-size:12px;color:var(--inert);margin-top:6px">из <code>CustomRoleRepository.kt:55</code>,
+            где <code>$faults</code> — список внутренних объектов</div>
+          </div>
+          <div style="font-size:13px;color:var(--dim);margin-bottom:14px"><code>ArchiveViewModel</code>
+          и <code>MainViewModel</code> — фраза ведущего плюс сырой хвост</div>
+          <div style="border:1px solid var(--hairline);border-radius:10px;padding:12px;margin-bottom:16px">
+            <div style="font-size:15px"><span style="color:var(--bone)">Недоигранную партию не удалось прочитать:</span>
+            <span style="color:var(--amber)"> Роль не найдена: seer_v2</span></div>
+            <div style="font-size:12px;color:var(--inert);margin-top:6px">половина фразы написана, половина —
+            идентификатор из <code>RoleCatalog.kt:54</code></div>
+          </div>
+          <div style="border:1px solid var(--amber);border-radius:10px;padding:12px">
+            <div style="font-size:15px"><span style="color:var(--bone)">Недоигранную партию не удалось прочитать:</span>
+            <span style="color:var(--amber)"> Unexpected JSON token at offset 142</span></div>
+            <div style="font-size:12px;color:var(--inert);margin-top:6px"><b style="color:var(--amber)">худшее из
+            четырёх:</b> <code>SerializationException</code> наследует <code>IllegalArgumentException</code>
+            и приходит в тот же <code>catch</code> — об этом прямо сказано в
+            <code>ArchiveViewModel.kt:243</code>. Английский текст библиотеки со смещением в байтах</div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag w">
+          <div style="border:1px solid var(--hairline);border-radius:10px;padding:12px;margin-bottom:16px">
+            <div style="font-size:15px;color:var(--bone)">Роль не сохранить: у неё нет названия
+            и нет ни одного действия.</div>
+          </div>
+          <div style="border:1px solid var(--hairline);border-radius:10px;padding:12px">
+            <div style="font-size:15px;color:var(--bone)">Недоигранную партию не удалось прочитать:
+            в ней роль, которой нет в библиотеке.</div>
+          </div>
+          <div style="height:16px"></div><div class="hair"></div><div style="height:12px"></div>
+          <div style="font-size:13px;color:var(--dim)">Правило простое: <b>то, что видит ведущий,
+          не берётся из <code>message</code>.</b> Исключение несёт тип и данные, экран переводит
+          тип во фразу. Тридцать два исключения с русским текстом в <code>:data</code>
+          и <code>:engine</code> остаются как есть — они для стека, и там им место.</div>
+          <div style="height:14px"></div>
+          <div style="font-size:13px;color:var(--good)"><b>А для редактора ролей переводить нечего
+          — перевод уже написан.</b> <code>RoleDraft.kt:161</code> содержит
+          <code>wordFor(fault: RoleFault)</code>: те самые претензии на языке ведущего, которые
+          редактор показывает под полем «Название» при вводе. Ему надо ловить
+          <code>RoleFault</code>, а не строку, и звать ту же функцию, которой он уже
+          пользуется.</div>
+        </div>
+        <div class="callout good" style="margin-top:16px;max-width:460px">
+          <div class="h">почему это про слова, а не про код</div>
+          <p>Приложение, которое пишет «В счёт идут только доигранные партии: у незакрытой нет
+          победителя, и записать её кому-то в победу было бы выдумкой», <b>в момент сбоя переходит
+          на язык, которого ведущий не знает</b>. Сбой — как раз тот момент, когда доверие
+          к инструменту решается.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16 ───────────────────────────────────────────────── -->
+  <div class="item" id="p16">
+    <div class="item-head"><span class="item-n">16</span><h3>Имя роли — это имя, а не пояснение</h3><span class="tag p2">P2 · −41 dp сетке</span></div>
+    <p class="d">Два имени в каталоге несут скобку: <b>«Адвокат (проверяет)»</b>
+    и <b>«Шериф (стреляет)»</b> (<code>RoleCatalog.kt:197, 216</code>). Скобка нужна, чтобы
+    отличить вариант роли от основной, — но живёт она в поле имени, а имя роли идёт
+    <b>во все шесть мест сразу</b>: реплику ночи, ленту фаз, карточку раздачи, список ролей,
+    строки разбора и карточку партии.</p>
+    <p class="d">Первое из шести решает дело. <b>Реплика — это то, что ведущий произносит вслух.</b>
+    «Просыпается Адвокат, скобка, проверяет» — не фраза.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас</div>
+        <div class="frag">
+          <div style="font-size:11px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:10px">слот реплики, ширина 312</div>
+          <div style="border-top:1px dashed var(--hairline);border-bottom:1px dashed var(--hairline);padding:6px 0">
+            <div class="cue-do">Просыпается</div>
+            <div class="cue-who">Адвокат<br>(проверяет)</div>
+          </div>
+          <div style="font-size:13px;color:var(--amber);margin-top:12px">392 dp при 312 доступных →
+          два ряда → слот 82 вместо 41</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag">
+          <div style="font-size:11px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:10px">слот реплики, ширина 312</div>
+          <div style="border-top:1px dashed var(--hairline);border-bottom:1px dashed var(--hairline);padding:6px 0">
+            <div class="cue-do">Просыпается</div>
+            <div class="cue-who">Адвокат</div>
+          </div>
+          <div style="font-size:13px;color:var(--dim);margin-top:12px">144 dp → один ряд.
+          <b>Все шестнадцать остальных имён и так встают в один ряд</b> — эти два были
+          единственным исключением.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <div class="h">цена скобки, посчитанная</div>
+      <p>Слот реплики закреплён по <b>самой длинной реплике ночи</b> (§7, <code>IntroRhythm</code>),
+      а не по текущей — иначе верх сетки прыгал бы на каждом шаге. Значит роль со скобкой,
+      попавшая в состав, <b>поднимает слот на 41 dp для всех шагов этой ночи</b>, включая те,
+      где она не просыпается. Сорок один dp — это половина ряда плиток
+      (<code>tileВ</code> ≈ 80). <b>Скобка в имени одной роли стоит сетке половины ряда.</b></p>
+    </div>
+
+    <div class="callout good">
+      <div class="h">починка структурная, имена — за владельцем</div>
+      <p>Пояснение переезжает из имени в <b>отдельное поле</b> — так же, как <code>nameFeminine</code>
+      уже стоит отдельно, а не «Крёстный (Крёстная)». Поле показывается <b>только в списке ролей</b>,
+      где вариант и надо отличить от основной; во все шесть мест идёт чистое имя.
+      Как назвать варианты — вопрос стола, а не дизайна: у шерифа со стволом есть ходовое имя
+      «Комиссар», у проверяющего адвоката — нет, и придумывать его отсюда неправильно.
+      <b>Дефект структурный, и чинится он структурно.</b></p>
+    </div>
+
+    <div class="callout">
+      <div class="h">что проверено заодно и оказалось в порядке</div>
+      <p><b>Женская форма есть у семи ролей из восемнадцати</b>, и это не пробел: она заполнена
+      всюду, где естественная форма существует (Крёстная, Тихушница, Заступница, Ясновидящая,
+      Воровка, Бессмертная, Мирная), и пуста там, где её нет (Доктор, Шериф, Мэр, Телохранитель).
+      Приложение при неизвестном роде <b>переписывает фразу на назывную, а не берёт мужскую</b>,
+      — так что пустое поле ничего не ломает. Чинить нечего.</p>
+    </div>
+  </div>
+
+  <!-- 17 ───────────────────────────────────────────────── -->
+  <div class="item" id="p17">
+    <div class="item-head"><span class="item-n">17</span><h3>Подпись помнит, а не повторяет</h3><span class="tag new">Новое · каждую ночь иначе</span></div>
+    <p class="d">Хвост подписи заведён <b>«ради новости»</b> — потому <code>EVERY_NIGHT</code>
+    и не печатается: «каждую ночь» ночью ничего не сообщает. Правило верное, но хвост наполнен
+    двумя неподвижными фактами — частотой и «2 из 2». <b>Новость есть, и она в том, что эта роль
+    уже сделала.</b></p>
+    <p class="d">Подпись вслух не идёт: это записка ведущего себе. Значит менять её от ночи к ночи
+    можно — и она меняется <b>сама, по построению партии</b>, а не перебором синонимов.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · четыре ночи подряд</div>
+        <div class="frag">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 1</span>
+              <div class="sub"><b>Проверяет</b></div></div>
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 2</span>
+              <div class="sub"><b>Проверяет</b></div></div>
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 3</span>
+              <div class="sub"><b>Проверяет</b></div></div>
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 4</span>
+              <div class="sub"><b>Проверяет</b></div></div>
+          </div>
+          <div style="font-size:13px;color:var(--amber);margin-top:16px">одно слово четыре раза —
+          на третий его перестают читать</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало</div>
+        <div class="frag">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 1</span>
+              <div class="sub"><b>Проверяет</b></div></div>
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 2</span>
+              <div class="sub"><b>Проверяет</b> · уже смотрел Глеба</div></div>
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 3</span>
+              <div class="sub"><b>Проверяет</b> · уже смотрел двоих</div></div>
+            <div><span class="mono" style="font-size:11px;color:var(--inert)">ночь 4</span>
+              <div class="sub"><b>Проверяет</b> · уже смотрел троих</div></div>
+          </div>
+          <div style="height:16px"></div><div class="hair"></div><div style="height:12px"></div>
+          <div class="sub" style="font-size:15px"><b>Лечит</b> · вчера — Аню</div>
+          <div style="font-size:13px;color:var(--dim);margin-top:8px">Движок и так запрещает доктору
+          повтор через <code>lastNightTargets</code>. Мёртвая плитка сейчас молчит о причине —
+          хвост её называет.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <div class="h">порог измерен, а не выбран</div>
+      <p>Слот подписи однострочный, 18&nbsp;sp при ширине 312. «уже смотрел Глеба» — <b>290 dp,
+      влезает</b>; «уже смотрел Глеба и Настю» — <b>370, не влезает</b>. Значит правило простое:
+      <b>одно имя, дальше счёт.</b> И оно же верное по смыслу: первую проверку помнят по имени,
+      дальше важна форма, а имена лежат на доске. Подпись даёт форму, доска — запись.</p>
+    </div>
+
+    <div class="callout">
+      <div class="h">что доступно без правки движка</div>
+      <p>«вчера&nbsp;— {имя}» из <code>lastNightTargets</code>, частота, «N&nbsp;из&nbsp;M», номер
+      ночи. Историю проверок <code>GameState</code> не хранит — её надо читать из журнала событий,
+      который приложение <b>и так читает для карточки партии</b>. Это работа приложения,
+      не движка.</p>
+    </div>
+  </div>
+
+  <!-- 18 ───────────────────────────────────────────────── -->
+  <div class="item" id="p18">
+    <div class="item-head"><span class="item-n">18</span><h3>У роли не один вопрос, а банк</h3><span class="tag new">Новое · подача, а не форма</span></div>
+    <p class="d">Ведение «Мафии» — работа голосом. Живой ведущий не произносит одну фразу четыре
+    ночи подряд, он играет. Приложение, выдающее «Кого проверяешь?» каждую ночь, заставляет играть
+    <b>вопреки экрану, а не по нему</b>.</p>
+    <p class="d"><b>Реплика двухчастная, и части живут по разным законам.</b> «Просыпается Доктор» —
+    это <b>сигнал</b>: по нему человек открывает глаза, и ошибиться в нём нельзя. Вторая строка —
+    то, что ведущий говорит, <b>пока игрок садится и ищет глазами</b>. Она и есть место для игры.</p>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel now">сейчас · четыре ночи</div>
+        <div class="frag">
+          <div class="cue-do" style="font-size:22px;line-height:25px">Просыпается</div>
+          <div class="cue-who" style="font-size:22px;line-height:25px">Доктор</div>
+          <div style="height:14px"></div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div class="q" style="font-size:17px">Кого лечишь?</div>
+            <div class="q" style="font-size:17px;color:var(--dim)">Кого лечишь?</div>
+            <div class="q" style="font-size:17px;color:var(--dim)">Кого лечишь?</div>
+            <div class="q" style="font-size:17px;color:var(--dim)">Кого лечишь?</div>
+          </div>
+          <div style="font-size:13px;color:var(--amber);margin-top:16px">и то же самое у телохранителя,
+          потому что вопрос выбран по действию (правка 13)</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">стало · банк роли</div>
+        <div class="frag">
+          <div class="cue-do" style="font-size:22px;line-height:25px">Просыпается</div>
+          <div class="cue-who" style="font-size:22px;line-height:25px">Доктор</div>
+          <div style="font-size:11px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--inert);margin:8px 0 10px">сигнал не меняется никогда</div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div class="q" style="font-size:17px">Кого сегодня лечишь?</div>
+            <div class="q" style="font-size:17px">К кому на ночной вызов?</div>
+            <div class="q" style="font-size:17px">Кому сегодня повезёт?</div>
+            <div class="q" style="font-size:17px;color:var(--dim)">Кого сегодня лечишь?</div>
+          </div>
+          <div style="height:16px"></div><div class="hair"></div><div style="height:14px"></div>
+          <div class="cue-who" style="font-size:22px;line-height:25px">Красотка</div>
+          <div style="height:10px"></div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div class="q" style="font-size:17px">С кем проводишь ночь?</div>
+            <div class="q" style="font-size:17px">Покажи счастливчика.</div>
+            <div class="q" style="font-size:17px">Кто сегодня не выспится?</div>
+            <div class="q" style="font-size:17px">Чья ночь занята тобой?</div>
+          </div>
+          <div style="height:16px"></div><div class="hair"></div><div style="height:12px"></div>
+          <div style="font-size:13px;color:var(--dim)">Заготовки написаны на все встроенные роли:
+          <b>152 фразы в 15 банках</b>, средний банк — десять, самый малый восемь. Все уложены
+          в порог. Словник целиком — <code>2026-08-31-phrasebook.md</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <div class="h">двадцать семь знаков бесплатны — дальше цена</div>
+      <p>Слот вопроса — 20 sp при ширине 312 dp, то есть <b>27 знаков в ряд</b>. Фраза длиннее
+      уходит во второй ряд и стоит <b>26 dp высоты сетке — треть ряда плиток</b>, причём на всю
+      ночь: слот меряется по самой длинной фразе ночи, как и слот реплики (§7).</p>
+      <p style="margin-top:12px">Запрета нет, есть цена — и почти всякая фраза подрезается
+      без потери подачи:</p>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+        <div><span class="mono" style="color:var(--amber);width:52px;display:inline-block">37 зн.</span>
+          <span style="color:var(--dim)">«К кому он отправился на ночной вызов?»</span></div>
+        <div><span class="mono" style="color:var(--good);width:52px;display:inline-block">23 зн.</span>
+          <span style="color:var(--bone)">«К кому на ночной вызов?»</span></div>
+        <div style="height:4px"></div>
+        <div><span class="mono" style="color:var(--amber);width:52px;display:inline-block">32 зн.</span>
+          <span style="color:var(--dim)">«С кем ты сегодня проведёшь ночь?»</span></div>
+        <div><span class="mono" style="color:var(--good);width:52px;display:inline-block">21 зн.</span>
+          <span style="color:var(--bone)">«С кем проводишь ночь?»</span></div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="h">фраза говорит про роль, а не про эту ночь</div>
+      <p>«Кто сегодня не выспится?» — можно: это про то, что путана делает всегда.
+      <b>«Кого спасаешь от выстрела?» — нельзя:</b> стол услышит, что выстрел уже был. Банк пишется
+      до партии и не знает, что в ней случится, — правило просто закрепляет это словами, чтобы
+      удачная фраза однажды не выдала ночь.</p>
+    </div>
+
+    <div class="callout good">
+      <div class="h">первая ночь — простая, дальше рандомайзер</div>
+      <p><b>Ночь 1</b> берёт нулевую фразу банка — простой вопрос из правки 13. Ночь знакомства
+      это когда стол учит, кто есть кто, и играть словами там рано. <b>Со второй ночи</b> роль
+      тянет фразу наугад, исключая вчерашнюю.</p>
+      <p style="margin-top:12px"><b>Случайность посеяна, а не взята из воздуха.</b> Зерно —
+      <code>(партия, ночь, роль, позиция носителя)</code>. Ведущий фразу не предскажет — это
+      и есть просьба. Но <b>ночь переигрывают:</b> «отменить сведение» откатывает её целиком
+      и рисует шаг заново, и несеянная случайность сменила бы текст — ведущий увидел бы
+      не откат, а поломку. Зерно даёт и то, и другое сразу.</p>
+      <p style="margin-top:12px">Ещё два свойства падают из того же зерна: <b>разные партии дают
+      разные фразы на той же ночи</b> — иначе за вечер из трёх партий слышен один порядок; и
+      <b>два носителя одной роли в одну ночь</b> получают разные фразы, потому что позиция входит
+      в зерно.</p>
+      <p style="margin-top:12px">Запрет вчерашней фразы включается <b>с пятой ночи</b>: при самом
+      малом банке в восемь фраз и партии в четыре ночи повтор невозможен и без него.</p>
+    </div>
+
+    <div class="ab">
+      <div class="col">
+        <div class="ablabel next">шестая группа в редакторе — список, а не строка</div>
+        <div class="frag">
+          <div class="sechead" style="font-size:11px;margin-bottom:14px">Способность</div>
+          <div style="display:flex;flex-direction:column;gap:11px;font-size:15px">
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--dim)">Что делает</span><span>Выстрел</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--dim)">Кого выбирает</span><span>Кроме себя</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--dim)">Как часто</span><span>Каждую ночь</span></div>
+          </div>
+          <div style="height:14px"></div><div class="hair"></div><div style="height:14px"></div>
+          <div style="color:var(--dim);font-size:13px;margin-bottom:8px">Как спрашивать</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;border:1px solid var(--outline);border-radius:10px;padding:9px 12px;font-size:16px">Кого убиваешь?</div>
+              <div class="sign" style="width:28px;height:28px;flex:0 0 28px;font-size:14px">−</div></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;border:1px solid var(--outline);border-radius:10px;padding:9px 12px;font-size:16px">Кого режешь?</div>
+              <div class="sign" style="width:28px;height:28px;flex:0 0 28px;font-size:14px">−</div></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;border:1px dashed var(--hairline);border-radius:10px;padding:9px 12px;font-size:16px;color:var(--inert)">Ещё фраза</div>
+              <div class="sign" style="width:28px;height:28px;flex:0 0 28px;font-size:14px">+</div></div>
+          </div>
+          <div style="font-size:12px;color:var(--inert);margin-top:10px">счётчик знаков зажигается
+          на 28-м: <span class="mono">14 / 27</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ablabel next">и вот что слышит стол</div>
+        <div class="frag">
+          <div class="mono" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--inert);margin-bottom:12px">ночь 2, шаг маньяка</div>
+          <div class="cue-do" style="font-size:26px;line-height:29px">Просыпается</div>
+          <div class="cue-who" style="font-size:26px;line-height:29px">Маньяк</div>
+          <div style="height:12px"></div>
+          <div class="sub"><b>Стреляет</b></div>
+          <div style="height:14px"></div>
+          <div class="q" style="color:var(--bone)">Кого режешь?</div>
+          <div style="height:20px"></div>
+          <div style="font-size:13px;color:var(--dim)">Здесь и решается спор о тоне. «Режешь»
+          против «убиваешь», «ты» против «он» — <b>не вопрос дизайна, а голос конкретного стола.</b>
+          Приложение даёт заготовку и не спорит.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout good">
+      <div class="h">три слоя — три разных источника разнообразия</div>
+      <p>Роль отличается от роли (правка 13), ночь от ночи (правки 17 и 18), стол от стола
+      (редактор). <b>Ни один слой не перебирает синонимы наугад</b> — и потому ни один
+      не ломается при откате ночи.</p>
+      <p style="margin-top:12px">Неизменным остаётся ровно одно: <b>«Просыпается Доктор».</b>
+      Это сигнал, по нему открывают глаза, и стол учит именно его.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ═══ ВЕДОМОСТЬ ═══════════════════════════════════════ -->
 <section class="actsec" id="vedomost">
   <div class="act-head"><span class="act-num">Итог</span><h2>Ведомость</h2></div>
-  <p class="lede">Двенадцать позиций: семь исправлений, одна развилка, четыре предложения.
+  <p class="lede">Восемнадцать позиций: семь исправлений, одна развилка, четыре предложения и шесть работ по тексту.
   Цена вечера — во сколько касаний обходится ведущему; свет — дельта к тому, что правка заменяет.</p>
 
   <table>
@@ -1209,6 +1737,24 @@ td .mono{font-size:13px;}
       <tr><td class="mono">12</td><td class="k">Потраченное видно в ленте</td>
         <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r pos">+0.002 %</td>
         <td><code>PhaseRibbon.kt</code></td></tr>
+      <tr><td class="mono">13</td><td class="k">Вопрос принадлежит роли, а не действию</td>
+        <td><span class="tag p2">P2</span></td><td class="r">каждая ночь</td><td class="r">—</td>
+        <td><code>NightText.kt:59</code></td></tr>
+      <tr><td class="mono">14</td><td class="k">Одно событие — один корень</td>
+        <td><span class="tag p3">P3</span></td><td class="r">2 слова</td><td class="r">—</td>
+        <td><code>Reveal.kt</code>, <code>GameCard.kt</code></td></tr>
+      <tr><td class="mono">15</td><td class="k">Речь для программиста не доходит до ведущего</td>
+        <td><span class="tag p2">P2</span></td><td class="r">при сбое</td><td class="r">—</td>
+        <td><code>ClubViewModel.kt:170</code></td></tr>
+      <tr><td class="mono">16</td><td class="k">Имя роли — это имя, а не пояснение</td>
+        <td><span class="tag p2">P2</span></td><td class="r neg">+41 dp сетке</td><td class="r">—</td>
+        <td><code>RoleCatalog.kt:197</code></td></tr>
+      <tr><td class="mono">17</td><td class="k">Подпись помнит, а не повторяет</td>
+        <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r">—</td>
+        <td><code>NightScreen.kt:817</code></td></tr>
+      <tr><td class="mono">18</td><td class="k">У роли не один вопрос, а банк фраз</td>
+        <td><span class="tag new">Новое</span></td><td class="r">—</td><td class="r">27 зн.</td>
+        <td><code>NightText.kt</code>, <code>RoleEditorScreen.kt</code></td></tr>
       <tr style="border-top:1px solid var(--outline)">
         <td></td><td class="k" style="font-weight:600">Всё вместе</td><td></td>
         <td class="r neg" style="font-weight:600">112 → 88</td>
@@ -1248,6 +1794,10 @@ td .mono{font-size:13px;}
     <li style="margin-bottom:14px"><b>Бюджет касаний — идеальный вечер.</b> Ведущий не ошибается,
       не отменяет сведение, не переигрывает день, никто не получает фол. Настоящий вечер длиннее,
       и <b>доля ночи и голосования в нём выше</b>, а не ниже: отменяют и переигрывают именно там.</li>
+    <li style="margin-bottom:14px"><b>Прогон слов механический там, где механика возможна.</b>
+      Тире, формы «вы», длина кнопок и слово «место» посчитаны скриптом по 647 литералам. Согласованность
+      терминов и голос — <b>прочитаны, а не измерены</b>: «заработана ли разница» решает суждение,
+      и другой читатель может провести границу иначе.</li>
     <li><b>Стенд не спрашивал ведущих.</b> Всё выше выведено из кода, спек и арифметики. Развилка 08
       особенно: сколько клубных ведущих читает поимённые голоса потом — <b>неизвестно, и это
       единственный способ решить её правильно</b>.</li>
