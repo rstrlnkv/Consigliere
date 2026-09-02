@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +88,7 @@ import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
@@ -127,6 +129,14 @@ fun MafiaApp(data: MafiaData) {
     // бы хуже одного забытого экрана.
     var appState by rememberSaveable(stateSaver = AppStateSaver) { mutableStateOf(AppState()) }
     var restoredGameId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Черновики, которые обязаны пережить пересоздание активности (`Drafts`): модели ниже
+    // живут в `remember` и гибнут вместе с ней, а набранное ведущим — нет.
+    var seatingDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var tableDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var dealDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var nightDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var voteDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var roleDraft by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     val mainViewModel = remember { MainViewModel(data.archive) }
@@ -266,7 +276,12 @@ fun MafiaApp(data: MafiaData) {
         val current = s.state.value
         val day = (current.phase as? Phase.Day)?.n
         if (day != null && !(day == 1 && current.config.firstDayNoVote)) {
-            voteViewModel = VoteViewModel(s)
+            voteViewModel = VoteViewModel(s).also { vm ->
+                val saved = voteDraft?.let(Drafts::decodeVote)
+                if (saved != null && saved.gameId == s.id && saved.day == vm.day) {
+                    vm.restore(saved.rounds, saved.current, saved.raiseAllAnswer, saved.skipVoters)
+                }
+            }
             appState = if (starting) appState.startGame(Screen.Vote) else appState.go(Screen.Vote)
         } else {
             s.endDay()
@@ -285,15 +300,72 @@ fun MafiaApp(data: MafiaData) {
      * Мастер ночи строится, только если партия правда стоит ночью; остановленная днём
      * уходит на голосование через ту же развилку, что и после разбора ночи.
      */
-    suspend fun openRestored(restored: GameSession) {
+    suspend fun openRestored(restored: GameSession, atDebrief: Boolean = false) {
         session = restored
         restoredGameId = restored.id
         val phase = restored.state.value.phase
-        nightViewModel = if (phase is Phase.Night) NightViewModel(restored) else null
         voteViewModel = null
         boardOpen = false
+        val last = restored.events.lastOrNull()
+        if (atDebrief && phase is Phase.Day && last is GameEvent.NightResolved) {
+            // Разбор ночи переживает пересоздание сам: исход лежит последним событием ленты,
+            // и экран уже стоит на разборе (AUDIT 2.5).
+            nightViewModel = null
+            nightDebrief = NightDebrief(last.night, last.outcome, last.actions)
+            return
+        }
+        nightViewModel = if (phase is Phase.Night) {
+            NightViewModel(restored).also { vm ->
+                val saved = nightDraft?.let(Drafts::decodeNight)
+                if (saved != null && saved.gameId == restored.id && saved.night == vm.night) {
+                    vm.restore(saved.actions, saved.stepIndex, saved.actorIndex)
+                }
+            }
+        } else {
+            null
+        }
         appState = appState.startGame()
         if (phase is Phase.Day) openDay(restored)
+    }
+
+    /**
+     * Собрать заново модели рассадки, стола и раздачи после пересоздания активности — из
+     * черновиков `Drafts`, насколько они есть. Чего нет, то отступает на шаг назад: стол без
+     * черновика возвращает на рассадку, раздача без черновика — на стол. Раньше любой из трёх
+     * экранов после пересоздания падал на `checkNotNull` (AUDIT 1.3).
+     */
+    suspend fun rebuildSetup(upTo: Screen) {
+        val seating = seatingViewModel
+            ?: seatingDraft?.let(Drafts::decodeSeating)?.let { SeatingViewModel(it) }
+            ?: SeatingViewModel.forNewTable(data.settings)
+        seatingViewModel = seating
+        if (upTo == Screen.Seating) return
+
+        val table = tableSetupViewModel ?: tableDraft?.let(Drafts::decodeTable)?.let { saved ->
+            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size)
+                .also { it.restore(saved) }
+        }
+        if (table == null) {
+            appState = AppState(screen = Screen.Seating, backStack = listOf(Screen.Main))
+            return
+        }
+        tableSetupViewModel = table
+        if (upTo == Screen.TableSetup) return
+
+        val deal = dealViewModel ?: dealDraft?.let(Drafts::decodeDeal)?.let { saved ->
+            DealViewModel(
+                seats = seating.seats(),
+                names = SeatNames.of(seating.seats(), clubRoster),
+                config = table.tableConfig(),
+                catalog = table.catalog,
+                mode = table.state.dealMode,
+            ).also { it.restore(saved.questionIndex, saved.currentSeatIndex, saved.manual, saved.app, saved.shown) }
+        }
+        if (deal == null) {
+            appState = AppState(screen = Screen.TableSetup, backStack = listOf(Screen.Main, Screen.Seating))
+            return
+        }
+        dealViewModel = deal
     }
 
     // Партию поднимают обратно **один раз** и только если навигация говорит, что она шла:
@@ -310,7 +382,7 @@ fun MafiaApp(data: MafiaData) {
                     moveError = "Партии больше нет в архиве"
                     returnToMain()
                 } else {
-                    openRestored(restored)
+                    openRestored(restored, atDebrief = appState.screen == Screen.NightSummary)
                 }
             } catch (broken: IllegalArgumentException) {
                 // Запись новее сборки или испорчена. `MainViewModel.resume` это ловит, а этот
@@ -538,9 +610,19 @@ fun MafiaApp(data: MafiaData) {
                 Screen.RoleEditor -> {
                     val editing = roleEditorViewModel.draft
                     if (editing == null) {
-                        // Форма роли пересоздания не переживает: назад к списку (AUDIT 2.6).
-                        LaunchedEffect(Unit) { appState = appState.back() }
+                        // Форма поднимается из черновика после пересоздания активности; без
+                        // черновика — назад к списку, а не заглушка (AUDIT 2.6, 2.10).
+                        LaunchedEffect(Unit) {
+                            val saved = roleDraft?.let(Drafts::decodeRoleDraft)
+                            if (saved != null) {
+                                roleEditorViewModel.refresh()
+                                roleEditorViewModel.restoreDraft(saved)
+                            } else {
+                                appState = appState.back()
+                            }
+                        }
                     } else {
+                        LaunchedEffect(editing) { roleDraft = Drafts.encodeRoleDraft(editing) }
                         RoleEditorScreen(
                             onBack = { appState = appState.back() },
                             draft = editing,
@@ -554,16 +636,15 @@ fun MafiaApp(data: MafiaData) {
                             onSave = {
                                 scope.launch {
                                     if (roleEditorViewModel.save()) {
-                                        // Список перечитывается до возврата, а не после: сохранённая
-                                        // роль обязана стоять в нём с первого кадра, а не въезжать
-                                        // строкой посреди перехода.
                                         roleEditorViewModel.refresh()
+                                        roleDraft = null
                                         appState = appState.back()
                                     }
                                 }
                             },
                             onCancel = {
                                 roleEditorViewModel.dismiss()
+                                roleDraft = null
                                 appState = appState.back()
                             },
                             onDuplicate = if (roleCardCopyable(editing)) {
@@ -576,8 +657,13 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.Seating -> {
-                    val seatingVm = checkNotNull(seatingViewModel) {
-                        "Рассадка открыта без прохода через «Новую партию»"
+                    val seatingVm = seatingViewModel ?: run {
+                        // Пересоздание активности: модель погибла, черновик лежит в сохранённом состоянии.
+                        LaunchedEffect(Unit) { rebuildSetup(Screen.Seating) }
+                        return@AnimatedContent
+                    }
+                    LaunchedEffect(seatingVm) {
+                        snapshotFlow { seatingVm.state }.collect { seatingDraft = Drafts.encodeSeating(it) }
                     }
                     SeatingScreen(
                         onBack = { appState = appState.back() },
@@ -623,11 +709,14 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.TableSetup -> {
-                    val setupVm = checkNotNull(tableSetupViewModel) {
-                        "Настройка стола открыта без каталога ролей: он снимается на выходе с рассадки"
+                    val setupVm = tableSetupViewModel
+                    val seatingVm = seatingViewModel
+                    if (setupVm == null || seatingVm == null) {
+                        LaunchedEffect(Unit) { rebuildSetup(Screen.TableSetup) }
+                        return@AnimatedContent
                     }
-                    val seatingVm = checkNotNull(seatingViewModel) {
-                        "Настройка стола открыта без рассадки: число игроков приходит оттуда"
+                    LaunchedEffect(setupVm) {
+                        snapshotFlow { setupVm.state }.collect { tableDraft = Drafts.encodeTable(it) }
                     }
                     TableSetupScreen(
                         onBack = { appState = appState.back() },
@@ -656,13 +745,18 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.Dealing -> {
-                    val dealVm = checkNotNull(dealViewModel) {
-                        "Раздача открыта без прохода через состав стола"
-                    }
-                    val seatingVm = checkNotNull(seatingViewModel)
+                    val dealVm = dealViewModel
+                    val seatingVm = seatingViewModel
                     // Тот же каталог, которым собран стол: роли уже разложены по местам,
                     // и перечитывать библиотеку на этом шаге нечего.
-                    val setupVm = checkNotNull(tableSetupViewModel)
+                    val setupVm = tableSetupViewModel
+                    if (dealVm == null || seatingVm == null || setupVm == null) {
+                        LaunchedEffect(Unit) { rebuildSetup(Screen.Dealing) }
+                        return@AnimatedContent
+                    }
+                    LaunchedEffect(dealVm) {
+                        snapshotFlow { dealVm.state }.collect { dealDraft = Drafts.encodeDeal(it) }
+                    }
 
                     GameScreenScale(ScaledGameScreen.DEALING) {
                     DealScreen(
@@ -738,13 +832,13 @@ fun MafiaApp(data: MafiaData) {
                         LostSession(onLeave = ::returnToMain)
                     } else {
                         val gameState by s.state.collectAsStateWithLifecycle()
-                        // Голосование, записанное перед этой ночью, — то самое, где ведущий
-                        // мог ошибиться в подсчёте: ошибку замечают за столом через минуту,
-                        // когда он уже здесь. Модель того дня жива всю ночь именно за этим,
-                        // и снимает она записанное событие (`VoteViewModel.cancel`), а не
-                        // круг на экране. Пока ночь не сведена, партия не меняется — значит
-                        // голосование так и стоит последним событием, и предложение верно
-                        // на любом шаге мастера.
+                        LaunchedEffect(vm) {
+                            snapshotFlow { Triple(vm.draft, vm.actorIndex, vm.night) }.collect { (draft, actor, night) ->
+                                nightDraft = Drafts.encodeNight(
+                                    Drafts.NightSnapshot(s.id, night, draft.actions(), draft.index, actor),
+                                )
+                            }
+                        }
                         val votedDay = voteViewModel?.takeIf { it.committed }
                         GameScreenScale(ScaledGameScreen.NIGHT_MASTER) {
                         NightScreen(
@@ -837,6 +931,14 @@ fun MafiaApp(data: MafiaData) {
                         // день (его KDoc объясняет, почему). Сменилось состояние — голосование
                         // начинается заново от нового, а не дочитывает круг по старому столу.
                         LaunchedEffect(gameState) { vm.syncToGame() }
+                        LaunchedEffect(vm) {
+                            snapshotFlow { vm.ui }.collect {
+                                val c = vm.controller
+                                voteDraft = Drafts.encodeVote(
+                                    Drafts.VoteSnapshot(s.id, vm.day, c.ballotRounds, c.ballots, c.raiseAllAnswer, c.skipVoters),
+                                )
+                            }
+                        }
 
                         GameScreenScale(ScaledGameScreen.VOTE) {
                         VoteScreen(
@@ -851,6 +953,7 @@ fun MafiaApp(data: MafiaData) {
                             onContinue = {
                                 move {
                                     vm.commit()
+                                    voteDraft = null
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
                                         voteViewModel = null
@@ -976,6 +1079,7 @@ fun MafiaApp(data: MafiaData) {
                                 val night = boardVm.night
                                 val actionsSnapshot = boardVm.draft.actions()
                                 val outcome = boardVm.commit()
+                                nightDraft = null
                                 nightDebrief = NightDebrief(night, outcome, actionsSnapshot)
                                 boardOpen = false
                                 appState = appState.go(Screen.NightSummary)

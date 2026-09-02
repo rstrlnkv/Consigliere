@@ -170,6 +170,30 @@ class DealViewModel(
     }
 
     /**
+     * Раздача, поднятая из сохранённого состояния после пересоздания активности.
+     *
+     * Самое дорогое здесь — `app`: роли, которые приложение уже раздало и часть игроков
+     * уже видела. Раздать заново значило бы показать им другие роли (AUDIT 1.3).
+     */
+    fun restore(
+        questionIndex: Int,
+        currentSeatIndex: Int,
+        manual: Map<SeatNo, RoleId>,
+        app: Map<SeatNo, RoleId>,
+        shown: Set<SeatNo>,
+    ) {
+        val known = seats.map { it.no }.toSet()
+        state = state.copy(
+            questionIndex = questionIndex.coerceIn(0, state.questions.lastIndex.coerceAtLeast(0)),
+            currentSeatIndex = currentSeatIndex.coerceIn(0, seats.lastIndex.coerceAtLeast(0)),
+            manualAssignments = manual.filterKeys { it in known }.filterValues(catalog::contains),
+            appAssignments = app.filterKeys { it in known }.filterValues(catalog::contains).ifEmpty { state.appAssignments },
+            shownSeats = shown.filter { it in known }.toSet(),
+            error = null,
+        )
+    }
+
+    /**
      * Ведущий назвал место за роль, о которой спрашивают. Повторный тап снимает отметку:
      * ошибиться на слух легко, и отменить ответ ведущий должен на том же жесте.
      */

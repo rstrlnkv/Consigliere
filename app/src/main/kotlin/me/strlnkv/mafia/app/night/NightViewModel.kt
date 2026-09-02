@@ -12,6 +12,7 @@ import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.Cadence
 import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.NightResolver
 import me.strlnkv.mafia.engine.NightStep
@@ -237,6 +238,30 @@ class NightViewModel(private val session: GameSession) {
                 )
             }
         }
+
+    /**
+     * Черновик ночи, поднятый из сохранённого состояния после пересоздания активности:
+     * заявки кладутся обратно по шагам плана, потом восстанавливается положение мастера.
+     * Заявка, которой в плане уже нет, отбрасывается молча — план мог измениться.
+     */
+    fun restore(actions: List<NightAction>, stepIndex: Int, actorIndex: Int) {
+        var restored = NightDraft(steps)
+        for (action in actions) {
+            val step = steps.firstOrNull { it.roleId == action.roleId && it.abilityIndex == action.abilityIndex } ?: continue
+            val actor = if (step.actor == Actor.FACTION) step.actorSeats.first() else action.actorSeat
+            if (actor !in step.actorSeats) continue
+            if (action.target !in session.allowedTargets(step, actor)) continue
+            restored = restored.choose(step, actor, action.target)
+        }
+        repeat(stepIndex.coerceIn(0, steps.size)) { restored = restored.next() }
+        draft = restored
+        val landedOn = restored.current
+        this.actorIndex = if (landedOn != null && landedOn.actor == Actor.SOLO) {
+            actorIndex.coerceIn(0, landedOn.actorSeats.lastIndex)
+        } else {
+            0
+        }
+    }
 
     fun choose(target: SeatNo) {
         val step = currentStep ?: return

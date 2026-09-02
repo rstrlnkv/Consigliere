@@ -68,6 +68,12 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
     }
 
     /** «Завести роль»: чистая форма, красная, без способностей — как мирный. */
+    /** Форма, поднятая из сохранённого состояния после пересоздания активности. */
+    fun restoreDraft(saved: RoleDraft) {
+        state = state.copy(error = null)
+        draft = saved
+    }
+
     fun create() {
         state = state.copy(error = null)
         draft = RoleDraft()

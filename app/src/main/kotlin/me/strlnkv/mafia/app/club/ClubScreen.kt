@@ -23,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,11 +92,15 @@ fun ClubScreen(
     onAdmit: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var adding by remember { mutableStateOf(false) }
-    var card by remember { mutableStateOf<ClubPlayer?>(null) }
+    // Открытые карточки и вопрос об удалении переживают пересоздание активности: хранится
+    // идентификатор, а сама запись берётся из списка (AUDIT 2.10).
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var cardId by rememberSaveable { mutableStateOf<String?>(null) }
+    val card = state.players.firstOrNull { it.id == cardId }
     // Кого спрашивают об удалении. Отдельно от `card`: карточка закрывается, как только
     // ведущий нажал «Удалить», и вопрос обязан пережить её закрытие.
-    var deleting by remember { mutableStateOf<ClubPlayer?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val deleting = state.players.firstOrNull { it.id == deletingId }
     // Клуб читают чаще, чем правят: спокойный вид показывает только данные, а управление
     // приходит по зову. Вид не переживает уход с экрана — намеренно: правка кончается вместе
     // с делом, ради которого её открыли.
@@ -177,7 +184,7 @@ fun ClubScreen(
                                 player = player,
                                 record = state.records[player.id],
                                 sign = clubRowSign(player, editing),
-                                onOpen = { card = player },
+                                onOpen = { cardId = player.id },
                                 onRetire = { onRetire(player.id) },
                                 onUnretire = { onUnretire(player.id) },
                             )
@@ -221,11 +228,11 @@ fun ClubScreen(
             isReady = { it.readyToEdit },
             onConfirm = { draft ->
                 onEdit(player.id, draft)
-                card = null
+                cardId = null
             },
-            onDismiss = { card = null },
+            onDismiss = { cardId = null },
             onDelete = if (clubCardDeletable(editing)) {
-                { deleting = player }
+                { deletingId = player.id }
             } else {
                 null
             },
@@ -241,10 +248,10 @@ fun ClubScreen(
             games = state.records[player.id]?.games,
             onConfirm = {
                 onDelete(player.id)
-                deleting = null
-                card = null
+                deletingId = null
+                cardId = null
             },
-            onDismiss = { deleting = null },
+            onDismiss = { deletingId = null },
         )
     }
 }
@@ -572,7 +579,7 @@ private fun PlayerCard(
      */
     onDelete: (() -> Unit)? = null,
 ) {
-    var draft by remember(initial) { mutableStateOf(initial) }
+    var draft by rememberSaveable(initial, stateSaver = PlayerDraftSaver) { mutableStateOf(initial) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -668,3 +675,24 @@ private fun GenderButton(label: String, value: Gender, chosen: Gender?, onChange
         onClick = { onChange(if (chosen == value) null else value) },
     )
 }
+
+/** Форма игрока в `Bundle`: семь полей строками, род — именем перечисления. */
+private val PlayerDraftSaver: Saver<PlayerDraft, Any> = listSaver(
+    save = {
+        listOf(
+            it.name, it.shortName, it.accusative, it.surname, it.gender?.name.orEmpty(),
+            it.shortNameByHand.toString(), it.accusativeByHand.toString(),
+        )
+    },
+    restore = { f ->
+        PlayerDraft(
+            name = f[0],
+            shortName = f[1],
+            accusative = f[2],
+            surname = f[3],
+            gender = f[4].ifEmpty { null }?.let { Gender.valueOf(it) },
+            shortNameByHand = f[5].toBooleanStrict(),
+            accusativeByHand = f[6].toBooleanStrict(),
+        )
+    },
+)
