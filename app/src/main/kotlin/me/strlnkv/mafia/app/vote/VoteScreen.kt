@@ -1,15 +1,6 @@
 package me.strlnkv.mafia.app.vote
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -82,15 +73,11 @@ import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.measuredRowsHeight
-import me.strlnkv.mafia.app.common.RevealOnEnter
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaMotionSteps
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.FoulReason
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.Role
@@ -437,29 +424,13 @@ private fun ColumnScope.Round(
         // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота
         // вместе с ножом — это и есть молчаливая обрезка. Слот держит ритм снизу,
         // а если замер промахнулся, текст выйдет за него целым и видимым.
-        // **Круг сменяется движением, а не подменой кадра.** Заголовок и счёт под ним —
-        // единственное, что говорит ведущему «идёт другой круг»: сетка между кругами
-        // стоит на месте намеренно (§6), и до этой правки день менялся молча, тогда как
-        // ночь уже сменяла шаг на глазах. Движение то же, что у мастера ночи, и в ту же
-        // сторону: приходящая строка приезжает справа, уходящая уходит влево.
-        //
-        // Пружины снимаются здесь: `transitionSpec` не композабл.
-        val roundFade = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
-        val roundSlide = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
-        val roundStep: AnimatedContentTransitionScope<String>.() -> ContentTransform = {
-            (fadeIn(roundFade) + slideInHorizontally(roundSlide) { it / MafiaMotionSteps.STEP_SLIDE }) togetherWith
-                (fadeOut(roundFade) + slideOutHorizontally(roundSlide) { -it / MafiaMotionSteps.STEP_SLIDE })
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = fit.gapAboveTitle)
                 .heightIn(min = fit.titleSlot),
         ) {
-            AnimatedContent(targetState = title, transitionSpec = roundStep, label = "круг") { shown ->
-                Text(text = shown, style = LocalGameTypeScale.current.cue, color = LocalMafiaColors.current.text)
-            }
+            Text(text = title, style = LocalGameTypeScale.current.cue, color = LocalMafiaColors.current.text)
         }
         Box(
             modifier = Modifier
@@ -467,13 +438,11 @@ private fun ColumnScope.Round(
                 .padding(top = VoteRhythm.GAP_ABOVE_SCORE)
                 .heightIn(min = slots.score),
         ) {
-            AnimatedContent(targetState = score, transitionSpec = roundStep, label = "счёт круга") { shown ->
-                Text(
-                    text = shown,
-                    style = VoteRhythm.scoreStyle(LocalGameTypeScale.current),
-                    color = LocalMafiaColors.current.textDim,
-                )
-            }
+            Text(
+                text = score,
+                style = VoteRhythm.scoreStyle(LocalGameTypeScale.current),
+                color = LocalMafiaColors.current.textDim,
+            )
         }
         // Третья строка шапки — вопрос, как у мастера ночи и у обоих листов дня. Слот у неё
         // один на все круги: строка не меняется, и расти ей неоткуда, кроме масштаба.
@@ -1165,14 +1134,9 @@ private fun ColumnScope.Outcome(
 ) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        // Вердикт — событие, а не число: проявляется и поднимается на 8 dp (MOTION_SPEC A7).
-        RevealOnEnter {
-            Column {
-            Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
-            outcomeAside(outcome, ui.alive.size)?.let { aside ->
-                Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
-            }
-            }
+        Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
+        outcomeAside(outcome, ui.alive.size)?.let { aside ->
+            Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
     // **Одна строка, и отмена в ней — знаком, а не словом.**
@@ -1290,33 +1254,13 @@ private fun BoxScope.SeatActionLayer(
     val colors = LocalMafiaColors.current
     BackHandler { onDismiss() }
 
-    // **Карточка приходит, а не возникает.** Открывает её долгое нажатие — жест, у которого
-    // есть длительность, — и мгновенное появление после него читалось обрывом: палец ещё
-    // держит плитку, а на экране уже другой кадр.
-    //
-    // Растёт из плитки, а не въезжает сбоку: она принадлежит месту, по которому нажали.
-    // Масштаб начинается не с нуля, а с [CARD_FROM]: карточка, вырастающая из точки,
-    // читается вспышкой, а не подъёмом.
-    //
-    // Пружина `FAST_SPATIAL` — единственная с отдачей, и здесь она к месту: карточка мала
-    // и приходит по прямому запросу пальца, а отдача на таком размере читается массой.
-    var shown by remember(seat) { mutableStateOf(false) }
-    LaunchedEffect(seat) { shown = true }
-    val rise by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
-        animationSpec = motionSpec(MafiaSpring.FAST_SPATIAL),
-        label = "карточка места",
-    )
+    // Карточка принадлежит месту, по которому нажали, и встаёт над ним кадром: движения
+    // в приложении нет (§9).
 
     // Подложка гасит остальные плитки и закрывает слой касанием: слой открыт жестом,
     // и закрываться он обязан тем, что под рукой, а не поиском кнопки.
-    //
-    // Гаснет она своей пружиной — эффектной: тут не едет ничего, тут темнеет.
-    val dim by animateFloatAsState(
-        targetValue = if (shown) SCRIM else 0f,
-        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-        label = "подложка карточки",
-    )
+
+    val dim = SCRIM
 
     Box(
         modifier = Modifier

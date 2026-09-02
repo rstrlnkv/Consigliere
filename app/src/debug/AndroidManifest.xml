@@ -21,17 +21,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".debug.MotionLabActivity"
-            android:exported="true"
-            android:label="Мафия · Motion Lab"
-            android:screenOrientation="portrait"
-            android:theme="@style/Theme.Mafia">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
     </application>
 
 </manifest>

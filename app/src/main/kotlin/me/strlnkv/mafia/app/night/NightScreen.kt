@@ -1,11 +1,5 @@
 package me.strlnkv.mafia.app.night
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,9 +65,6 @@ import me.strlnkv.mafia.app.common.phaseColumns
 import me.strlnkv.mafia.app.common.pinnedToSlot
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
-import me.strlnkv.mafia.app.theme.MafiaMotionSteps
-import me.strlnkv.mafia.app.theme.MafiaSpring
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.vote.VoteRhythm
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
@@ -109,9 +100,8 @@ import me.strlnkv.mafia.engine.SeatNo
  * `clipToBounds`, ни жёсткая `height`, ни `maxLines` на слотах не стоят — все трое режут
  * молча, первые два снизу, третий справа.
  *
- * Движение: выбор плитки — 0 мс. Переход шага — 120 мс кроссфейд только текста реплики;
- * сетка не двигается, потому что тут её не пересобирают — `SeatGrid` получает новый список
- * `tiles` с теми же местами в тех же ячейках.
+ * Движения нет нигде: шаг сменяется кадром. Сетка при этом не пересобирается — `SeatGrid`
+ * получает новый список `tiles` с теми же местами в тех же ячейках.
  *
  * «Закончить ночь» здесь нет ни в каком виде — только кнопка «Доска».
  *
@@ -429,32 +419,10 @@ private fun Header(
 
         Spacer(Modifier.height(fit.gapAroundGroup))
 
-        // Кроссфейд — только по тексту реплики: слоты под ним неподвижны, и переезжать
-        // нечему. Ключ — вся реплика целиком, иначе «Просыпается» мигало бы на каждом шаге.
-        //
-        // Пружина снимается снаружи: `transitionSpec` не композабл, и спросить оттуда
-        // `LocalReduceMotion` нечем. Значение берётся один раз на композицию — оно и меняется
-        // не чаще, чем пересоздаётся активность.
-        val cueSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
-        // **Шаг не растворяется, а сменяется.** Кроссфейда мало: реплика гасла и зажигалась
-        // на том же месте, и ведущий, державший взгляд на сетке, узнавал о новом шаге
-        // только прочитав его. Приходящая строка приезжает справа, уходящая уходит влево —
-        // тем же движением, каким система сменяет экраны, и в ту же сторону.
-        val cueSlide = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
-        AnimatedContent(
-            targetState = copy,
-            transitionSpec = {
-                (fadeIn(cueSpec) + slideInHorizontally(cueSlide) { it / MafiaMotionSteps.STEP_SLIDE }) togetherWith
-                    (fadeOut(cueSpec) + slideOutHorizontally(cueSlide) { -it / MafiaMotionSteps.STEP_SLIDE })
-            },
-            label = "night-cue",
-            modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
-        ) { shown ->
-            Column {
-                CueSlot(shown, slot = fit.cueSlot, showWakeVerb = fit.showWakeVerb)
-                Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
-                ActionSlot(shown, slot = fit.actionSlot)
-            }
+        Column(modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD)) {
+            CueSlot(copy, slot = fit.cueSlot, showWakeVerb = fit.showWakeVerb)
+            Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
+            ActionSlot(copy, slot = fit.actionSlot)
         }
 
         Spacer(Modifier.height(fit.gapAroundGroup))
@@ -584,25 +552,9 @@ internal fun actionLine(copy: NightCopy, colors: MafiaColors): AnnotatedString? 
 @Composable
 private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
     val colors = LocalMafiaColors.current
-    // Вопрос меняется каждый шаг — как и реплика над ним, и подменялся он кадром, пока
-    // реплика уже кроссфейдила. На соседних строках это читалось разнобоем: верхняя
-    // растворяется, нижняя щёлкает. Пружина та же `FAST_EFFECTS` и снимается так же
-    // снаружи: `transitionSpec` не композиция.
-    //
-    // Ключ — весь текст: ответ проверки приходит в тот же слот, и он обязан **проявиться**,
-    // а не подмениться, иначе ведущий, глядящий на сетку, пропустит появление ответа.
-    val askSpec = motionSpec<Float>(MafiaSpring.FAST_EFFECTS)
-    // Вопрос едет тем же движением, что и реплика над ним: две строки одного шага
-    // обязаны сменяться одинаково, иначе разнобой читается как сбой, а не как переход.
-    val askSlide = motionSpec<IntOffset>(MafiaSpring.FAST_SPATIAL)
-    AnimatedContent(
-        targetState = answer?.text ?: copy.question,
-        transitionSpec = {
-            (fadeIn(askSpec) + slideInHorizontally(askSlide) { it / MafiaMotionSteps.STEP_SLIDE }) togetherWith
-                (fadeOut(askSpec) + slideOutHorizontally(askSlide) { -it / MafiaMotionSteps.STEP_SLIDE })
-        },
-        label = "night-question",
-    ) { shown ->
+    // Ответ проверки приходит в тот же слот, что и вопрос: строка одна, и занимает её
+    // то, что сейчас важнее.
+    val shown = answer?.text ?: copy.question
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -626,7 +578,6 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
             style = LocalGameTypeScale.current.question.copy(fontWeight = ink.weight).pinnedToSlot(),
             color = ink.color,
         )
-    }
     }
 }
 

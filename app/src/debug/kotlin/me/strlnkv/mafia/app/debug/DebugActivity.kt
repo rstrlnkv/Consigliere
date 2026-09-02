@@ -156,10 +156,6 @@ private fun DebugScreen(data: MafiaData) {
                 })
             }
 
-            Section("Движение")
-            DoorRow("Motion Lab", onClick = {
-                context.startActivity(Intent(context, MotionLabActivity::class.java))
-            })
             Spacer(modifier = Modifier.height(48.dp))
         }
     }

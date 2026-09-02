@@ -46,8 +46,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
-import me.strlnkv.mafia.app.common.dialogEntrance
-import me.strlnkv.mafia.app.common.rowMotion
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
@@ -194,8 +192,7 @@ fun ClubScreen(
                         item(key = "гости") { GuestsHeader() }
 
                         itemsIndexed(state.guests, key = { _, it -> "гость $it" }) { index, name ->
-                            // Строка приходит и уходит движением (MOTION_SPEC A5).
-                            Column(modifier = rowMotion()) {
+                            Column {
                                 GuestRow(
                                     name = name,
                                     sign = guestRowSign(clubEditing = editing),
@@ -222,8 +219,7 @@ fun ClubScreen(
                         }
 
                         itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
-                            // Строка приходит и уходит движением (MOTION_SPEC A5).
-                            Column(modifier = rowMotion()) {
+                            Column {
                                 ClubPlayerRow(
                                     player = player,
                                     record = state.records[player.id],
@@ -330,7 +326,6 @@ private fun DeleteConfirm(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = dialogEntrance(),
         title = { Text("Удалить из клуба") },
         text = {
             Column {
@@ -637,7 +632,6 @@ private fun PlayerCard(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = dialogEntrance(),
         title = { Text(title) },
         text = {
             // Четыре поля карточки заполняют подряд, и «Далее» ведёт по ним сама — той же

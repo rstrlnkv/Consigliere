@@ -1,9 +1,5 @@
 package me.strlnkv.mafia.app.night
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,11 +31,7 @@ import me.strlnkv.mafia.app.common.ReasonNote
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaMotionSteps
-import me.strlnkv.mafia.app.theme.LocalReduceMotion
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
@@ -142,9 +134,7 @@ fun NightSummaryScreen(
                     // Подпись «Себе» без единой строки под ней читалась бы как потеря записи.
                     Text("Ночь ничего не изменила", style = MafiaType.body, color = colors.textDim)
                 }
-                sections.forEachIndexed { index, section ->
-                    AnimatedSection(section = section, delayMillis = index * 40)
-                }
+                sections.forEach { section -> SummarySection(section = section) }
             }
 
             // **Вместо подписи — стрелка.** «Отменить сведение» не помещалось: половина
@@ -213,31 +203,13 @@ private fun Caps(text: String) {
  * заново, чтобы стало понятно, к которой из них он относится.
  */
 @Composable
-private fun AnimatedSection(section: Section, delayMillis: Int) {
-    var visible by remember { mutableStateOf(false) }
-    // При выключенных анимациях секции показываются разом: лестница — движение, и её
-    // задержки снимаются вместе с пружинами (§9, MOTION_SPEC A12). Пружины снимал
-    // `motionSpec`, задержку — никто, и разбор всё равно шёл лестницей по 40 мс.
-    val reduced = LocalReduceMotion.current
-    LaunchedEffect(Unit) {
-        if (!reduced) delay(delayMillis.toLong())
-        visible = true
-    }
-    AnimatedVisibility(
-        visible = visible,
-        // Прозрачность эффектной, подъём пространственной: секция приезжает, а приезд
-        // с массой оседает. Одна пружина на оба ставила секцию как вкопанную — движение
-        // было, а приезда не читалось.
-        enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
-            slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it / MafiaMotionSteps.DEBRIEF_RISE },
-    ) {
-        Column(modifier = Modifier.padding(bottom = 20.dp)) {
-            Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
-            section.lines.forEachIndexed { index, line ->
-                Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 4.dp))
-                section.asides[index]?.let { aside ->
-                    ReasonNote(text = aside, modifier = Modifier.padding(top = 6.dp))
-                }
+private fun SummarySection(section: Section) {
+    Column(modifier = Modifier.padding(bottom = 20.dp)) {
+        Text(text = section.title, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
+        section.lines.forEachIndexed { index, line ->
+            Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text, modifier = Modifier.padding(top = 4.dp))
+            section.asides[index]?.let { aside ->
+                ReasonNote(text = aside, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }
