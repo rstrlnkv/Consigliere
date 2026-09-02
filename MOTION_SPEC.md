@@ -214,3 +214,30 @@ API (нет анимации формы и `ContentScale`, не работает
 - **`screenOrientation="portrait"` игнорируется на экранах от 600 dp** (планшет, раскрытый
   складной): приложение получит альбомную раскладку, которой у него нет; на телефонах — как было.
 - **Edge-to-edge без права отказа** — уже сделано (`enableEdgeToEdge`, `safeDrawingPadding`).
+
+## 8. Сверка живого движения с документацией (2026-09-02, второй прогон)
+
+Владелец уточнил: анимацию из приложения снимали, чтобы собрать заново по правилам Google;
+что осталось — не удалять, а проверить. Проверено по страницам из §0, пункт за пунктом.
+
+| Движение в коде | Где | Правило | Итог |
+|---|---|---|---|
+| Переход между экранами: сдвиг 30 dp `defaultSpatial` + кроссфейд `defaultEffects`, уходящий не двигается | `ScreenTransitions.kt` | M3 forward/backward для Android: «a fade as screens slide… reduces the amount of motion»; `MotionScheme`: положение — spatial, прозрачность — effects | **верно**, не тронуто |
+| Смена фазы: подъём 8 dp + кроссфейд | там же | те же два правила; вертикаль без обещания возврата | **верно** |
+| Вход в партию: кроссфейд через фон | там же | M3 top-level: «exiting screen quickly fades out and then the entering screen fades in» | **верно** (у M3 fade-through с паузой, здесь одновременный — осознанно: в темноте пауза читается как зависание) |
+| Жест «назад» | `MafiaApp.kt` | Android 16: предиктивный «назад» по умолчанию; `PredictiveBackHandler` с `BackEventCompat.progress`; «если зарегистрирован `OnBackPressedCallback`, системная анимация не играет» | **было неверно**: `BackHandler` стоял всегда, глушил back-to-home на главном и не вёл экран за пальцем. **Исправлено**: на главном обработчика нет; на справочных экранах уходящий экран следует за пальцем (A2); внутри партии — молчит (§9б) |
+| Лист доски: `slowSettle`, порог 1/4000, подложка следует за листом, стягивается пальцем | `RisingSheet.kt` | M3 enter/exit «beyond screen bounds» снизу; `Animatable` для жеста как единственного источника правды (choose-api) | **верно**; **добавлен** жест «назад» за пальцем (A11) |
+| Морф формы кнопки `fastEffects` | `Buttons.kt`, `ChoicePill.kt`, `MainScreen.kt` | форма — effects; `animateDpAsState` для одного свойства (choose-api) | **верно** |
+| Лестница разбора ночи: `delay` 40 мс + `fadeIn`/`slideIn` | `NightSummaryScreen.kt` | «всё мгновенно при reduceMotion» (§9); `MotionDurationScale = 0` заканчивает анимации, но не `delay` | **было неверно**: пружины снимались, задержки — нет. **Исправлено**: при выключенных анимациях секции разом |
+| Показ победителя `slowEffects` | `GameOverScreen.kt` | `animateFloatAsState` + `alpha` для появления (choose-api) | **верно**; остаётся кандидатом на настройку (B1) |
+| Возврат фишки `fastSpatial`, смена формы стола `defaultSpatial` | `SeatingScreen.kt` | `Animatable` для жеста, `animate*AsState` для целей | **верно** |
+| Маятник имени 7 с | `ScrollingName.kt` | `rememberInfiniteTransition`; при `reduceMotion` не заводится | **верно** |
+| Ответ проверки `fastEffects`, без задержки | `NightScreen.kt` | — | **верно** |
+| Выбор плитки, счёт голосов, показ роли — 0 мс | — | группа C | **верно** |
+| Пружины: шесть из `MotionScheme.expressive()` + `slowSettle` | `Motion.kt` | значения совпадают с `ExpressiveMotionTokens.kt` androidx по всем шести | **верно** |
+| «Убрать анимации» | `ReduceMotion.kt` | `ANIMATOR_DURATION_SCALE = 0`; подписка, а не чтение раз | **верно** |
+| Отдача: `ContextClick` на касание, `LongPress` на фол и показ роли, гонг на нуле таймера | `Indication.kt`, `SeatGrid.kt`, `SpeechTimer.kt` | «use that constant», «less is more» | **верно**; `Confirm`/`Reject`/`SegmentTick`/`GestureEnd` из A14 — не добавлены: отдача не движение, и второй прогон её не трогал |
+
+Не сделано из группы A: `animateItem` в клубе и рассадке (A5), цвет статуса плитки (A6),
+вердикт голосования (A7), таймер (A8), диалоги (A9), снекбар (A10) — это новое движение,
+а не проверка существующего; каждое показано в Motion Lab и ждёт решения владельца.
