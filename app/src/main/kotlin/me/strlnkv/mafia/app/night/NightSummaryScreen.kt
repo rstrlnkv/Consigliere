@@ -33,6 +33,7 @@ import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaMotionSteps
+import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.motionSpec
@@ -201,8 +202,12 @@ private fun Caps(text: String) {
 @Composable
 private fun AnimatedSection(section: Section, delayMillis: Int) {
     var visible by remember { mutableStateOf(false) }
+    // При выключенных анимациях секции показываются разом: лестница — движение, и её
+    // задержки снимаются вместе с пружинами (§9, MOTION_SPEC A12). Пружины снимал
+    // `motionSpec`, задержку — никто, и разбор всё равно шёл лестницей по 40 мс.
+    val reduced = LocalReduceMotion.current
     LaunchedEffect(Unit) {
-        delay(delayMillis.toLong())
+        if (!reduced) delay(delayMillis.toLong())
         visible = true
     }
     AnimatedVisibility(

@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaSpring
@@ -144,6 +146,21 @@ fun BoxScope.RisingSheet(
     // между «лист со списком» и «список, который таскают за собой»: палец, ведущий вниз
     // посреди прокрутки, обязан прокручивать, а дойдя до верха — потянуть лист. Обратный
     // порядок (лист первым) отнимал бы у списка первый же жест.
+    // Жест «назад» ведёт лист за пальцем, как и палец на ручке: лист опускается до трети
+    // хода, отпущенный — уезжает, отменённый — возвращается той же пружиной
+    // (MOTION_SPEC A11). Обработчик стоит позже общего в `MafiaApp` и потому берёт жест
+    // на себя, пока лист виден; кнопка «назад» без жеста закрывает лист как прежде.
+    PredictiveBackHandler(enabled = present && visible) { events ->
+        try {
+            events.collect { event -> shift.snapTo(event.progress * BACK_FOLLOW) }
+            shift.animateTo(1f, rise)
+            present = false
+            onDismiss()
+        } catch (cancelled: CancellationException) {
+            shift.animateTo(0f, rise)
+        }
+    }
+
     val nested = remember(height) {
         object : NestedScrollConnection {
             // Тянут вверх, а лист уже сдвинут: сперва возвращается лист, потом едет список.
@@ -290,6 +307,9 @@ private val HANDLE_HEIGHT = 4.dp
  * мышью.
  */
 private const val DISMISS_AT = 0.33f
+
+/** Насколько лист опускается за полным жестом «назад»: до порога закрытия, не дальше. */
+private const val BACK_FOLLOW = DISMISS_AT
 
 /** Бросок, после которого лист уезжает независимо от пройденного пути. */
 private val FLING_TO_DISMISS = 600.dp

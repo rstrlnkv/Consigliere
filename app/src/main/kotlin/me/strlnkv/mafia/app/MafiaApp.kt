@@ -2,6 +2,8 @@ package me.strlnkv.mafia.app
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.background
@@ -33,6 +35,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,6 +62,7 @@ import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.common.screenMotion
 import me.strlnkv.mafia.app.common.transitionFor
+import me.strlnkv.mafia.app.common.AXIS_SHIFT
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
 import me.strlnkv.mafia.app.main.MainScreen
@@ -84,6 +88,8 @@ import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.LocalReduceMotion
+import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
@@ -484,8 +490,36 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // стеком его нет вовсе: Android 16 включает предиктивный «назад» по умолчанию, а любой
     // зарегистрированный колбэк глушит системную анимацию back-to-home (AUDIT 2.11).
     // Внутри партии обработчик остаётся и молчит — §9б.
-    BackHandler(enabled = !boardOpen && (appState.inGame || appState.backStack.isNotEmpty())) {
+    BackHandler(enabled = !boardOpen && appState.inGame) {
         appState = appState.back()
+    }
+
+    // Жест «назад» на справочных экранах ведёт уходящий экран за пальцем: тот же сдвиг по
+    // оси и то же гашение, что у перехода назад, только под пальцем (MOTION_SPEC A2).
+    // Отпустили — экран доезжает и уходит, отменили — возвращается пружиной. Кнопка без
+    // жеста уходит сразу, без доводки. Внутри партии обработчик выше глушит жест (§9б),
+    // на главном с пустым стеком его отдают системе — и она играет свой back-to-home.
+    var backGesture by remember { mutableStateOf<Screen?>(null) }
+    val backProgress = remember { Animatable(0f) }
+    val backSpec = motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)
+    PredictiveBackHandler(enabled = !boardOpen && !appState.inGame && appState.backStack.isNotEmpty()) { events ->
+        backGesture = appState.screen
+        var moved = false
+        try {
+            events.collect { event ->
+                moved = true
+                backProgress.snapTo(event.progress)
+            }
+            if (moved) backProgress.animateTo(1f, backSpec)
+            appState = appState.back()
+            // Уходящий экран держится погашенным, пока `AnimatedContent` доводит вход предыдущего.
+            if (moved) delay(BACK_SETTLE_MS)
+            backGesture = null
+            backProgress.snapTo(0f)
+        } catch (cancelled: CancellationException) {
+            backProgress.animateTo(0f, backSpec)
+            backGesture = null
+        }
     }
 
     // «Назад» с главного экрана — системное действие: закрыть Activity, а не перерисовать
@@ -537,11 +571,23 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 
                 val density = LocalDensity.current
                 val reduced = LocalReduceMotion.current
+                val backShiftPx = with(density) { AXIS_SHIFT.toPx() }
                 AnimatedContent(
                     targetState = appState.screen,
                     transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
                     label = "экран",
                 ) { currentScreen ->
+                Box(
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        // Только экран под пальцем; после `back()` он же — уходящий, и
+                        // держится погашенным, пока не уйдёт (см. `PredictiveBackHandler`).
+                        if (backGesture == currentScreen) {
+                            val p = backProgress.value
+                            translationX = backShiftPx * p
+                            alpha = 1f - p
+                        }
+                    },
+                ) {
                 when (currentScreen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
@@ -1125,6 +1171,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 }
                 }
                 }
+                }
             }
 
             // **Доска — слой поверх мастера, а не подмена ему.** Ведущий зовёт её по нескольку
@@ -1268,6 +1315,9 @@ private fun <T : Any> rememberLast(value: T?): T? {
 }
 
 private const val MOVE_ERROR_SHOWN_MS = 6_000L
+
+/** Сколько уходящий экран держится погашенным после жеста «назад» — время входа предыдущего. */
+private const val BACK_SETTLE_MS = 450L
 
 /** Отказ хода: строка внизу экрана, янтарём, как предупреждение стола (§2). Гаснет по касанию. */
 @Composable
