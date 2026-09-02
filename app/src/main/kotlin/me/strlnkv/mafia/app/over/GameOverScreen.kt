@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.over
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +35,9 @@ import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
@@ -97,11 +100,20 @@ fun GameOverScreen(
             // одного списка. Тот же угол и тот же знак, что на рассадке: ведущий учит
             // переключатель один раз.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                // Единственное театральное движение приложения: победитель проявляется
+                // медленно (B1). Группа B — за настройкой «Меньше движения».
+                var revealed by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { revealed = true }
+                val appear by animateFloatAsState(
+                    targetValue = if (revealed) 1f else 0f,
+                    animationSpec = motionSpec(MafiaSpring.SLOW_EFFECTS),
+                    label = "победитель",
+                )
                 Text(
                     text = winnerLine(win),
                     style = MafiaType.result,
                     color = winnerColor(win),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).alpha(appear),
                 )
                 ViewToggle(current = view, onSelect = { view = it })
             }

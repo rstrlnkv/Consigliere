@@ -81,7 +81,9 @@ import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.ClubPlayer
 
 /**
@@ -224,7 +226,12 @@ fun SeatingScreen(
                 // `widthIn(min = 32)`: при 28 sp двузначный номер просит 33.6, — и поле
                 // имени переезжало вправо ровно там, где список надо читать вниз.
                 itemsIndexed(state.slots, key = { index, _ -> index }) { index, slot ->
-                    Column {
+                    // Добавленное и убранное место приходит и уходит движением (A5).
+                    Column(modifier = Modifier.animateItem(
+                            fadeInSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+                            placementSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+                            fadeOutSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
+                        )) {
                         SeatRow(
                             seatNo = index + 1,
                             numberColumn = seatColumn,

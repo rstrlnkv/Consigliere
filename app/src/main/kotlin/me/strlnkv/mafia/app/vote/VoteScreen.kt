@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +80,9 @@ import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.FoulReason
 import me.strlnkv.mafia.engine.PlayerState
 import me.strlnkv.mafia.engine.Role
@@ -1134,9 +1139,21 @@ private fun ColumnScope.Outcome(
 ) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
-        outcomeAside(outcome, ui.alive.size)?.let { aside ->
-            Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
+        // Вердикт — событие, а не число: проявляется и поднимается на 8 dp (A7).
+        // Счёт голосов рядом не анимируется вовсе — он факт (C2).
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        AnimatedVisibility(
+            visible = shown,
+            enter = fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)) +
+                slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it / VERDICT_RISE },
+        ) {
+            Column {
+                Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
+                outcomeAside(outcome, ui.alive.size)?.let { aside ->
+                    Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
+                }
+            }
         }
     }
     // **Одна строка, и отмена в ней — знаком, а не словом.**
@@ -1403,3 +1420,6 @@ private fun BoxScope.CountPicker(
         }
     }
 }
+
+/** Подъём вердикта: восьмая доля его высоты — те самые 8 dp на строке результата (A7). */
+private const val VERDICT_RISE = 8

@@ -5,6 +5,9 @@ import android.content.Intent
 import android.provider.Settings
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.with
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +62,9 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.transitionFor
+import me.strlnkv.mafia.app.common.screenMotion
+import me.strlnkv.mafia.app.common.ScreenMotion
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.deal.DealScreen
@@ -85,6 +92,7 @@ import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
@@ -531,7 +539,34 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
 
-                when (appState.screen) {
+                // **Переход экрана играет смена состояния, а не палец** (MOTION_SPEC A1, §1.5).
+                //
+                // Жеста здесь нет и быть не должно: он целиком у системы. К моменту, когда
+                // `appState.screen` изменился, жест уже отработал и палец с экрана снят —
+                // `AnimatedContent` просто отыгрывает переход к новому значению. Второго
+                // источника правды о видимом экране не заводится: состояние перехода живёт
+                // внутри `AnimatedContent` и наружу не выставляется. Ровно этим вторым
+                // источником и ломались четыре прежние редакции (MOTION_SPEC §10).
+                //
+                // Направление считает `screenMotion` по паре состояний, а не по паре экранов:
+                // «вперёд это куда» живёт в глубине стека возврата. Обновление стоит прямо
+                // в композиции, без эффекта: `remember(ключ)` рядом с эффектом на другом
+                // ключе уже дважды давал в этом приложении несравнимые симптомы.
+                var shownState by remember { mutableStateOf(appState) }
+                var motion by remember { mutableStateOf(ScreenMotion.FORWARD) }
+                if (shownState.screen != appState.screen) {
+                    motion = screenMotion(shownState, appState)
+                    shownState = appState
+                }
+                val density = LocalDensity.current
+                val reduced = LocalReduceMotion.current
+
+                AnimatedContent(
+                    targetState = appState.screen,
+                    transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
+                    label = "экран",
+                ) { currentScreen ->
+                when (currentScreen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { mainViewModel.refresh() }
@@ -1205,6 +1240,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     }
                 }
                 }
+                }
+
             }
 
             // **Карточка партии — лист поверх архива** (§6), той же породы, что доска ночи.

@@ -287,6 +287,10 @@ fun MafiaTheme(content: @Composable () -> Unit) {
     ) {
         CompositionLocalProvider(
             LocalMafiaColors provides MafiaPalette,
+            // «Убрать анимации» из настроек доступности: Compose сам доводит анимацию
+            // за кадр по `MotionDurationScale`, но не снимает задержки и пороги — их
+            // снимает `motionSpec` по этому флагу (MOTION_SPEC §0).
+            LocalReduceMotion provides rememberReduceMotion(),
             LocalIndication provides MafiaIndication,
             // Компоненты Material зашивают `indication = ripple()` мимо `LocalIndication`
             // (`Surface`, `IconButton`, `DropdownMenuItem`, `Checkbox`, `RadioButton`).

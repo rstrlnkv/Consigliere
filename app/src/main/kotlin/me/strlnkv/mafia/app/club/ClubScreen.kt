@@ -59,7 +59,9 @@ import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.PlexMono
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
@@ -192,7 +194,12 @@ fun ClubScreen(
                         item(key = "гости") { GuestsHeader() }
 
                         itemsIndexed(state.guests, key = { _, it -> "гость $it" }) { index, name ->
-                            Column {
+                            // Строка приходит, уходит и уступает место движением (A5).
+                            Column(modifier = Modifier.animateItem(
+                                fadeInSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+                                placementSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+                                fadeOutSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
+                            )) {
                                 GuestRow(
                                     name = name,
                                     sign = guestRowSign(clubEditing = editing),
@@ -219,7 +226,12 @@ fun ClubScreen(
                         }
 
                         itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
-                            Column {
+                            // Строка приходит, уходит и уступает место движением (A5).
+                            Column(modifier = Modifier.animateItem(
+                                fadeInSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+                                placementSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+                                fadeOutSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
+                            )) {
                                 ClubPlayerRow(
                                     player = player,
                                     record = state.records[player.id],

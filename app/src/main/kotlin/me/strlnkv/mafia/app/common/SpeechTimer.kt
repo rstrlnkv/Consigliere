@@ -8,6 +8,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -34,7 +35,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Минута речи — числом на экране дня.
@@ -59,11 +62,17 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     // Последние десять секунд — цвет цифр уходит в янтарь эффектной пружиной, на десятой
     // короткая отдача (MOTION_SPEC A8). Кольца и полосы нет намеренно (C10).
-    val ink = when {
-        left == 0 -> colors.text
-        running && left <= WARN_AT -> colors.warn
-        else -> colors.textDim
-    }
+    // Цифры меняются мгновенно — это факт, а не событие (C2). Движется только цвет:
+    // на последних десяти секундах он уходит в янтарь, на нуле возвращается (A8).
+    val ink by animateColorAsState(
+        targetValue = when {
+            left == 0 -> colors.text
+            running && left <= WARN_AT -> colors.warn
+            else -> colors.textDim
+        },
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "часы речи",
+    )
     LaunchedEffect(running, seconds) {
         while (running && left > 0) {
             delay(1000)

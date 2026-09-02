@@ -131,9 +131,11 @@ class PressFeedbackTest {
         for ((name, pick) in morphing) {
             val code = codeOf(sources.single { it.name == name })
             assertTrue(pick in code, "$name перестал менять радиус под пальцем")
+            // A13: радиус доводится движением, но света в ответе по-прежнему нет.
+            // Мгновенной остаётся только инверсия плитки места (C1) — она в другом файле.
             assertTrue(
-                "animateDpAsState(" !in code,
-                "$name снова доводит радиус движением — движение снято из приложения целиком",
+                "animateDpAsState(" in code,
+                "$name снова меняет радиус кадром — A13 требует морфа под пальцем",
             )
         }
     }
