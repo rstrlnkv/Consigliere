@@ -37,6 +37,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.dialogEntrance
+import me.strlnkv.mafia.app.common.rowMotion
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
@@ -157,12 +159,15 @@ fun ClubScreen(
                         item(key = "гости") { GuestsHeader() }
 
                         items(state.guests, key = { "гость $it" }) { name ->
-                            GuestRow(
-                                name = name,
-                                sign = guestRowSign(clubEditing = editing),
-                                onAdmit = { onAdmit(name) },
-                            )
-                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            // Строка приходит и уходит движением (MOTION_SPEC A5).
+                            Column(modifier = rowMotion()) {
+                                GuestRow(
+                                    name = name,
+                                    sign = guestRowSign(clubEditing = editing),
+                                    onAdmit = { onAdmit(name) },
+                                )
+                                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            }
                         }
                     }
 
@@ -180,15 +185,17 @@ fun ClubScreen(
                         }
 
                         items(state.players, key = { it.id }) { player ->
-                            ClubPlayerRow(
-                                player = player,
-                                record = state.records[player.id],
-                                sign = clubRowSign(player, editing),
-                                onOpen = { cardId = player.id },
-                                onRetire = { onRetire(player.id) },
-                                onUnretire = { onUnretire(player.id) },
-                            )
-                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            Column(modifier = rowMotion()) {
+                                ClubPlayerRow(
+                                    player = player,
+                                    record = state.records[player.id],
+                                    sign = clubRowSign(player, editing),
+                                    onOpen = { cardId = player.id },
+                                    onRetire = { onRetire(player.id) },
+                                    onUnretire = { onUnretire(player.id) },
+                                )
+                                HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                            }
                         }
                     }
                 }
@@ -283,6 +290,7 @@ private fun DeleteConfirm(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = dialogEntrance(),
         title = { Text("Удалить из клуба") },
         text = {
             Column {
@@ -583,6 +591,7 @@ private fun PlayerCard(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = dialogEntrance(),
         title = { Text(title) },
         text = {
             Column {

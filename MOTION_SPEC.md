@@ -238,6 +238,18 @@ API (нет анимации формы и `ContentScale`, не работает
 | «Убрать анимации» | `ReduceMotion.kt` | `ANIMATOR_DURATION_SCALE = 0`; подписка, а не чтение раз | **верно** |
 | Отдача: `ContextClick` на касание, `LongPress` на фол и показ роли, гонг на нуле таймера | `Indication.kt`, `SeatGrid.kt`, `SpeechTimer.kt` | «use that constant», «less is more» | **верно**; `Confirm`/`Reject`/`SegmentTick`/`GestureEnd` из A14 — не добавлены: отдача не движение, и второй прогон её не трогал |
 
-Не сделано из группы A: `animateItem` в клубе и рассадке (A5), цвет статуса плитки (A6),
-вердикт голосования (A7), таймер (A8), диалоги (A9), снекбар (A10) — это новое движение,
-а не проверка существующего; каждое показано в Motion Lab и ждёт решения владельца.
+**Новое движение группы A — добавлено по решению владельца (2026-09-02, третий заход).**
+Всё через `motionSpec`: при «Убрать анимации» — мгновенно.
+
+| # | Где в коде | Как |
+|---|---|---|
+| A5 | `common/ListMotion.kt` `rowMotion()`; `ClubScreen.kt` (гости, клуб), `SeatingScreen.kt` (список мест) | `Modifier.animateItem`: появление `defaultEffects`, сдвиг соседей `defaultSpatial`, уход `fastEffects` |
+| A6 | `common/SeatGrid.kt` | чернила имени и номера — `animateColorAsState` `defaultEffects` **только** на входе в «выбыл» и из него (выбор плитки — `snap`, 0 мс, C1); прочерк растёт по диагонали `defaultEffects`; точки фолов проявляются `Reveal(rise = false)` |
+| A7 | `vote/VoteScreen.kt` `Outcome` | `RevealOnEnter`: проявление `defaultEffects` + подъём 8 dp `defaultSpatial`; счёт голосов не анимируется (C2) |
+| A8 | `common/SpeechTimer.kt` | цвет цифр → янтарь `defaultEffects` с десятой секунды при идущей минуте, на десятой `SegmentTick`; на нуле — гонг как был |
+| A9 | `common/ListMotion.kt` `dialogEntrance()`; три `AlertDialog` (клуб ×2, архив) | проявление `defaultEffects` + подъём 8 dp `defaultSpatial` через `graphicsLayer` окна; уход — системный (окно отдельное) |
+| A10 | `MafiaApp.kt` строка отказа хода | `AnimatedVisibility`: въезд снизу `defaultSpatial` + проявление `defaultEffects`, уход `fastEffects`; пока гаснет — держит последний текст |
+| A14 | `MafiaApp.kt`, `RisingSheet.kt`, `SpeechTimer.kt` | `Confirm` на записанную ночь и день, `Reject` на отвергнутый ход, `GestureThresholdActivate` на пороге закрытия листа, `GestureEnd` по приезде листа, `SegmentTick` на десятой секунде. Ступень `Stepper` не тронута: у её кнопок уже есть `ContextClick`, вторая отдача на то же касание — «buzzy» |
+
+Не сделано: анимация ухода диалога (окно системы закрывается сразу); `controlsFit`/`roundSlots`
+— см. AUDIT 3.15.

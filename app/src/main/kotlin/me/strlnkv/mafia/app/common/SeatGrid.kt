@@ -1,6 +1,10 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -341,7 +345,23 @@ private fun SeatTileView(
     onLongPress: ((SeatNo) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
-    val ink = seatTileInk(seatState(tile), colors)
+    val seatState = seatState(tile)
+    val target = seatTileInk(seatState, colors)
+    // Статус «выбыл» приходит движением: чернила гаснут и прочерк проходит по плитке
+    // эффектной пружиной (MOTION_SPEC A6). Выбор плитки — 0 мс (C1): та же краска, но
+    // снятая за кадр, поэтому пружина стоит только на входе в «выбыл» и на выходе из него.
+    val wasDead = remember { booleanArrayOf(seatState == SeatState.DEAD) }
+    val fading = seatState == SeatState.DEAD || wasDead[0]
+    wasDead[0] = seatState == SeatState.DEAD
+    val inkSpec: FiniteAnimationSpec<Color> = if (fading) motionSpec(MafiaSpring.DEFAULT_EFFECTS) else snap()
+    val numberInk by animateColorAsState(target.number, inkSpec, label = "seat-number")
+    val nameInk by animateColorAsState(target.name, inkSpec, label = "seat-name")
+    val diagonal by animateFloatAsState(
+        targetValue = if (target.diagonal) 1f else 0f,
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "seat-diagonal",
+    )
+    val ink = target.copy(number = numberInk, name = nameInk)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
 
     // **Плитка отвечала на касание единственная из всех целей приложения — ничем.**
@@ -420,12 +440,12 @@ private fun SeatTileView(
             NightFace(tile = tile, ink = ink, width = width, height = height, marks = marks)
         }
 
-        if (ink.diagonal) {
+        if (diagonal > 0f) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawLine(
                     color = colors.textInert.copy(alpha = SeatGridMetrics.DEAD_DIAGONAL_ALPHA),
                     start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height),
+                    end = Offset(size.width * diagonal, size.height * diagonal),
                     strokeWidth = SeatGridMetrics.DEAD_DIAGONAL.toPx(),
                 )
             }
@@ -435,7 +455,12 @@ private fun SeatTileView(
             ActingRuler(color = tile.actingColor, shape = shape)
         }
 
-        if (tile.fouls > 0) FoulDots(count = tile.fouls, ink = ink)
+        // Счёт фолов проявляется, а не появляется (A6); уходя, показывает последний счёт.
+        val shownFouls = remember { intArrayOf(0) }
+        if (tile.fouls > 0) shownFouls[0] = tile.fouls
+        Reveal(visible = tile.fouls > 0, rise = false, modifier = Modifier.align(Alignment.BottomStart)) {
+            FoulDots(count = shownFouls[0], ink = ink)
+        }
 
         if (revealing && tile.roleName != null) {
             Box(
@@ -467,9 +492,9 @@ private fun SeatTileView(
  * пятым каналом в `SeatTileInk` — там их четыре, и каждый чему-то отвечает.
  */
 @Composable
-private fun BoxScope.FoulDots(count: Int, ink: SeatTileInk) {
+private fun FoulDots(count: Int, ink: SeatTileInk) {
     Row(
-        modifier = Modifier.align(Alignment.BottomStart).padding(start = FOUL_DOTS_PAD, bottom = FOUL_DOTS_PAD),
+        modifier = Modifier.padding(start = FOUL_DOTS_PAD, bottom = FOUL_DOTS_PAD),
         horizontalArrangement = Arrangement.spacedBy(FOUL_DOT_GAP),
     ) {
         repeat(count.coerceAtMost(FOUL_DOTS_MAX)) {

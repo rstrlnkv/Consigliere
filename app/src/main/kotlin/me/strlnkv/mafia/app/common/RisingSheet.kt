@@ -38,7 +38,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -101,10 +103,13 @@ fun BoxScope.RisingSheet(
     var height by remember { mutableIntStateOf(0) }
     var present by remember { mutableStateOf(false) }
 
+    val haptics = LocalHapticFeedback.current
     LaunchedEffect(visible) {
         if (visible) {
             present = true
             shift.animateTo(0f, rise)
+            // Лист доехал — короткая отдача, как у жеста, дошедшего до конца (MOTION_SPEC A14).
+            haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
         } else if (present) {
             shift.animateTo(1f, rise)
             present = false
@@ -116,6 +121,8 @@ fun BoxScope.RisingSheet(
         if (height <= 0) return 0f
         val was = shift.value
         val now = (was + deltaPx / height).coerceIn(0f, 1f)
+        // Порог закрытия пройден в любую сторону — отдача: палец узнаёт, что отпускать можно (A14).
+        if ((was > DISMISS_AT) != (now > DISMISS_AT)) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         scope.launch { shift.snapTo(now) }
         return (now - was) * height
     }

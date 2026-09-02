@@ -60,6 +60,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import me.strlnkv.mafia.app.common.BottomRow
+import me.strlnkv.mafia.app.common.rowMotion
 import me.strlnkv.mafia.app.common.ScrollingName
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -199,19 +200,22 @@ fun SeatingScreen(
                 // `widthIn(min = 32)`: при 28 sp двузначный номер просит 33.6, — и поле
                 // имени переезжало вправо ровно там, где список надо читать вниз.
                 itemsIndexed(state.slots, key = { index, _ -> index }) { index, slot ->
-                    SeatRow(
-                        seatNo = index + 1,
-                        numberColumn = seatColumn,
-                        slot = slot,
-                        clubPlayers = clubPlayers,
-                        seatedIds = seatedIds,
-                        onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
-                        onAssignGuest = { name -> onAssignGuest(index, name) },
-                        onAssignNickname = { nickname -> onAssignNickname(index, nickname) },
-                        onMoveUp = { if (index > 0) onMove(index, index - 1) },
-                        onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
-                    )
-                    HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    // Добавленное и убранное место приходит и уходит движением (MOTION_SPEC A5).
+                    Column(modifier = rowMotion()) {
+                        SeatRow(
+                            seatNo = index + 1,
+                            numberColumn = seatColumn,
+                            slot = slot,
+                            clubPlayers = clubPlayers,
+                            seatedIds = seatedIds,
+                            onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
+                            onAssignGuest = { name -> onAssignGuest(index, name) },
+                            onAssignNickname = { nickname -> onAssignNickname(index, nickname) },
+                            onMoveUp = { if (index > 0) onMove(index, index - 1) },
+                            onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
+                        )
+                        HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    }
                 }
             }
 

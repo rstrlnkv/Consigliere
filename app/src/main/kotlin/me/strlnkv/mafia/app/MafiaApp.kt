@@ -5,6 +5,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -199,6 +205,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // раньше доходило до движка и падало в нём «голосование возможно только днём» —
     // приложение закрывалось посреди партии (AUDIT 1.4).
     var busy by remember { mutableStateOf(false) }
+    // Отдача на записанный ход и на отвергнутый — системными типами (MOTION_SPEC A14).
+    val haptics = LocalHapticFeedback.current
     // Отказ или сбой записи — строка внизу экрана, а не падение (AUDIT 1.5).
     var moveError by remember { mutableStateOf<String?>(null) }
     // Имена стола собираются один раз на партию: рассадка внутри партии не меняется,
@@ -230,6 +238,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                haptics.performHapticFeedback(HapticFeedbackType.Reject)
                 moveError = when (failure) {
                     is IllegalArgumentException, is IllegalStateException -> "Ход отвергнут: ${failure.message}"
                     else -> "Ход не записан: ${failure.message ?: failure::class.simpleName}"
@@ -1081,6 +1090,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             onContinue = {
                                 move {
                                     vm.commit()
+                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                     voteDraft = null
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
@@ -1208,6 +1218,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 val night = boardVm.night
                                 val actionsSnapshot = boardVm.draft.actions()
                                 val outcome = boardVm.commit()
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                 nightDraft = null
                                 nightDebrief = NightDebrief(night, outcome, actionsSnapshot)
                                 boardOpen = false
@@ -1218,17 +1229,24 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 }
             }
 
-            // Отказ хода — строкой внизу, поверх всего. Гаснет сама и по касанию.
-            moveError?.let { message ->
-                LaunchedEffect(message) {
+            // Отказ хода — строкой внизу, поверх всего: въезжает от нижнего края и проявляется,
+            // уходя — гаснет (MOTION_SPEC A10). Гаснет сама и по касанию; пока гаснет, держит
+            // последний текст.
+            LaunchedEffect(moveError) {
+                if (moveError != null) {
                     delay(MOVE_ERROR_SHOWN_MS)
                     moveError = null
                 }
-                MoveErrorBar(
-                    message = message,
-                    onDismiss = { moveError = null },
-                    modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
-                )
+            }
+            val shownError = rememberLast(moveError)
+            AnimatedVisibility(
+                visible = moveError != null,
+                modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
+                enter = slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it } +
+                    fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)),
+                exit = fadeOut(motionSpec(MafiaSpring.FAST_EFFECTS)),
+            ) {
+                MoveErrorBar(message = shownError.orEmpty(), onDismiss = { moveError = null })
             }
 
 
