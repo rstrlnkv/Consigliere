@@ -522,7 +522,7 @@ class TableSchemaTest {
     }
 
     /**
-     * **Длинное имя больше не пропадает под фишкой** — оно стоит началом наружу в той же колонке.
+     * **Длинное имя больше не пропадает под фишкой** — оно едет маятником в той же колонке.
      *
      * Прежде здесь стояло «целиком или никак», и «никак» означало место с одним номером:
      * «Александрина» просит 74 dp при 11 sp против колонки в 52. Довод «обрезок врёт про
@@ -534,12 +534,20 @@ class TableSchemaTest {
      * тем же кодом, что и на плитках мест ([SeatNameRule]).
      */
     @Test
-    fun `длинному имени под фишкой достаётся обрез, а не пустота`() {
+    fun `длинному имени под фишкой достаётся маятник, а не пустота`() {
         val window = TableSchema.NAME_COLUMN_DP.dp
         assertEquals(SeatNameFit.WHOLE, SeatNameRule.fitInWindow("Кирилл", 37.dp, window))
-        assertEquals(SeatNameFit.CLIPPED, SeatNameRule.fitInWindow("Александрина", 74.dp, window))
+        assertEquals(SeatNameFit.MARQUEE, SeatNameRule.fitInWindow("Александрина", 74.dp, window))
         assertEquals(SeatNameFit.HIDDEN, SeatNameRule.fitInWindow("", 0.dp, window))
         assertEquals(SeatNameFit.HIDDEN, SeatNameRule.fitInWindow("   ", 0.dp, window))
+    }
+
+    /** Маятник проезжает ровно то, что не влезло в колонку, — ни dp сверх. */
+    @Test
+    fun `ход маятника под фишкой считается той же колонкой`() {
+        val window = TableSchema.NAME_COLUMN_DP.dp
+        assertEquals(22.dp, SeatNameRule.travelInWindow(74.dp, window))
+        assertEquals(0.dp, SeatNameRule.travelInWindow(37.dp, window))
     }
 
     /** Стол собирается не только вдесятером: восьмёрка и двенадцать тоже без дыр. */

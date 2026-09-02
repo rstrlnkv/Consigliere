@@ -141,7 +141,9 @@ fun NightSummaryScreen(
                     // Подпись «Себе» без единой строки под ней читалась бы как потеря записи.
                     Text("Ночь ничего не изменила", style = MafiaType.body, color = colors.textDim)
                 }
-                sections.forEach { section -> SummarySection(section = section) }
+                sections.forEachIndexed { index, section ->
+                    AnimatedSection(section = section, delayMillis = index * 40)
+                }
             }
 
             // **Вместо подписи — стрелка.** «Отменить сведение» не помещалось: половина
