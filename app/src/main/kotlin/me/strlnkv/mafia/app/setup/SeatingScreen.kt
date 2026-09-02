@@ -1,5 +1,9 @@
 package me.strlnkv.mafia.app.setup
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,7 +85,9 @@ import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.ClubPlayer
 
 /**
@@ -453,8 +459,15 @@ private fun TableView(
     val names = tableNames(slots)
 
     // Жест живёт одним объектом, и ключей у `remember` здесь нет — по той же причине,
-    // что и у черновика ввода в строке списка: ключ выбросил бы состояние посреди жеста.
+    // что и у черновика ввода в строке списка. Причина стала жёстче с возвратом фишки:
+    // возврат это анимация, анимация просится в эффект со своим ключом, а `remember(ключ)`
+    // рядом с бесключевым состоянием разошёлся бы с ним ровно в кадр отпускания пальца.
     val taken = remember { TakenChip() }
+    val flights = rememberCoroutineScope()
+
+    // Пружина возврата снимается здесь: жест — объект, а не композабл, и спросить
+    // `LocalReduceMotion` изнутри него нечем.
+    val chipFlightSpec = motionSpec<Offset>(MafiaSpring.FAST_SPATIAL)
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val scale = minOf(
@@ -466,6 +479,7 @@ private fun TableView(
         Box(
             modifier = Modifier
                 .size((TableSchema.WIDTH_DP * scale).dp, (TableSchema.HEIGHT_DP * scale).dp)
+            // Пружина возврата снимается здесь: жест — объект, а не композабл.
                 .pointerInput(spots, scale) {
                     fun design(point: Offset) =
                         Offset(point.x.toDp().value / scale, point.y.toDp().value / scale)
@@ -475,7 +489,7 @@ private fun TableView(
                     // и поднятая девятка садится обратно в место 9.
                     fun putBack() {
                         val index = taken.index ?: return
-                        taken.release(home(spots, index))
+                        taken.release(flights, home(spots, index), chipFlightSpec)
                     }
 
                     detectDragGestures(
@@ -501,8 +515,19 @@ private fun TableView(
 
             spots.forEach { spot ->
                 val index = spot.seatNo - 1
-                val x = spot.x
-                val y = spot.y
+                // Смена формы стола — `defaultSpatial` (§9): экран при свете, и перелёт
+                // тут уместен. Едут координаты схемы, а не пиксели: ужимание схемы под
+                // крупный системный шрифт не движение, и анимировать его нечему.
+                val x by animateFloatAsState(
+                    targetValue = spot.x,
+                    animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+                    label = "seat-x",
+                )
+                val y by animateFloatAsState(
+                    targetValue = spot.y,
+                    animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+                    label = "seat-y",
+                )
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
@@ -568,11 +593,14 @@ private fun TableView(
 }
 
 /**
- * Взятая фишка — **одно** состояние на весь жест: какое место поднято и где оно сейчас.
+ * Взятая фишка — **одно** состояние на весь жест: какое место поднято, где оно сейчас
+ * и летит ли оно домой.
  *
- * Собрано в один объект намеренно: `remember(ключ)` рядом с бесключевым состоянием жеста
- * разошёлся бы с ним ровно в тот кадр, когда палец отпустил фишку. Этот корень уже дал
- * зависание голосования и утечку роли на раздаче — симптомы несравнимые, ошибка одна.
+ * Собрано в один объект намеренно. Возврат — это анимация, а анимация просится в эффект
+ * со своим ключом; `remember(ключ)` рядом с бесключевым состоянием жеста разошёлся бы с ним
+ * ровно в тот кадр, когда палец отпустил фишку. Этот корень уже дал зависание голосования
+ * и утечку роли на раздаче — симптомы несравнимые, ошибка одна. Поэтому здесь нет ни ключей,
+ * ни эффектов: полёт живёт задачей, которую следующее взятие отменяет.
  */
 internal class TakenChip {
 
@@ -600,14 +628,26 @@ internal class TakenChip {
     }
 
     /**
-     * Палец отпустил — фишка **встаёт на своё место, а не исчезает из-под него**.
-     * Возврат мгновенный: движения в приложении нет.
-     */
-    fun release(home: Offset) {
-        if (index == null) return
-        at = home
-        index = null
-        flight = null
+     * [flightSpec] приходит снаружи, а не берётся у `MafiaSpring`: спросить `LocalReduceMotion`
+     * отсюда нечем — это не композабл, а объект жеста. §9 обещает мгновенность при выключенных
+     * анимациях, и возврат фишки не исключение.
+      *
+     * Палец отпустил — фишка **возвращается на место, а не исчезает из-под него**.
+     * Возврат идёт `fastSpatial` (§9): экран при свете, и перелёт тут уместен.
+     *
+     * Пока она летит, место под ней остаётся пунктирным, а новое взятие отменяет полёт —
+     * и вместе с ним снятие пунктира, потому что снимает его та же задача.
+*/
+    fun release(scope: CoroutineScope, home: Offset, flightSpec: AnimationSpec<Offset>) {
+        val going = index ?: return
+        flight = scope.launch {
+            Animatable(at, Offset.VectorConverter)
+                .animateTo(home, flightSpec) { at = value }
+            if (index == going) {
+                index = null
+                flight = null
+            }
+        }
     }
 }
 
@@ -624,16 +664,17 @@ internal fun home(spots: List<ChipSpot>, index: Int): Offset {
  * Столешница — волосяной контур между колонками мест: без неё схема читается как два столбика.
  *
  * Числа приходят из [TableSchema.surface], а не стоят здесь: у круга столешница круглая,
- * и «где стол» — такой же вопрос геометрии, как «где места».
+ * и «где стол» — такой же вопрос геометрии, как «где места». Едут они той же пружиной, что
+ * и места: смена формы стола — одно движение, а не фишки отдельно и стол отдельно.
  */
 @Composable
 private fun TableSurface(shape: TableShape, scale: Float) {
     val target = TableSchema.surface(shape)
-    val x = target.x
-    val y = target.y
-    val width = target.width
-    val height = target.height
-    val radius = target.radius
+    val x by animateFloatAsState(target.x, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-x")
+    val y by animateFloatAsState(target.y, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-y")
+    val width by animateFloatAsState(target.width, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-w")
+    val height by animateFloatAsState(target.height, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-h")
+    val radius by animateFloatAsState(target.radius, motionSpec(MafiaSpring.DEFAULT_SPATIAL), label = "top-r")
     Box(
         modifier = Modifier
             .offset(x = (x * scale).dp, y = (y * scale).dp)

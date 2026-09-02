@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.over
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,9 @@ import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEvent
@@ -84,6 +87,14 @@ fun GameOverScreen(
     modifier: Modifier = Modifier,
 ) {
     val fates = remember(players, events, genders) { seatFates(players, events, catalog, genders) }
+
+    var revealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { revealed = true }
+    val appear by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = motionSpec(MafiaSpring.SLOW_EFFECTS),
+        label = "winner",
+    )
 
     // Вид живёт столько же, сколько экран: раскрытие смотрят один раз и подряд, и
     // возвращать ведущего туда, где он смотрел прошлую партию, тут нечего.

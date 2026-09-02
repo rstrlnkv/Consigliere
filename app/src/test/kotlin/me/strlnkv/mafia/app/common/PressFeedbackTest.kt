@@ -102,7 +102,7 @@ class PressFeedbackTest {
             "плитка перестала щёлкать — самая частая цель партии снова отвечает молчанием",
         )
         assertTrue(
-            "pressedRadius" !in grid && "PRESSED_RADIUS" !in grid,
+            "animateDpAsState(" !in grid,
             "плитке завели морф формы — §4 держит её единственным компонентом, который не морфит",
         )
         // Второго пути к тому же нажатию нет: `clickable` рядом с `detectTapGestures` дал бы
@@ -114,26 +114,26 @@ class PressFeedbackTest {
     }
 
     /**
-     * **Форма под пальцем меняется у каждого компонента со своей подложкой** — и меняется
-     * кадром: движения в приложении нет (решение владельца, §9). Список ведётся руками:
-     * «есть ли у компонента своя подложка» из текста файла не выводится, а соврать в списке
-     * дороже, чем его вести. Тест сам проверяет, что каждый пункт ещё существует.
+     * **Морф формы есть у каждого компонента, который его обещает** — и ни у кого больше.
+     * Список ведётся руками: «есть ли у компонента своя подложка» из текста файла
+     * не выводится, а соврать в списке дороже, чем его вести. Тест сам проверяет, что
+     * каждый пункт ещё существует.
      *
      * Плитки места в списке нет намеренно — см. проверку выше и таблицу форм §4.
      */
     @Test
-    fun `каждый компонент со своей подложкой меняет форму под пальцем`() {
+    fun `каждый компонент со своей подложкой морфится под пальцем`() {
         val morphing = mapOf(
-            "Buttons.kt" to "if (pressed) size.pressedRadius else size.restRadius",
-            "ChoicePill.kt" to "if (pressed) PRESSED_RADIUS else HEIGHT / 2",
-            "MainScreen.kt" to "if (pressed) MainMenu.CELL_PRESSED_RADIUS else MainMenu.SMALL_RADIUS",
+            "Buttons.kt" to "press-morph",
+            "ChoicePill.kt" to "pill-morph",
+            "MainScreen.kt" to "small-morph",
         )
-        for ((name, pick) in morphing) {
+        for ((name, label) in morphing) {
             val code = codeOf(sources.single { it.name == name })
-            assertTrue(pick in code, "$name перестал менять радиус под пальцем")
+            assertTrue("animateDpAsState(" in code, "$name перестал анимировать радиус")
             assertTrue(
-                "animateDpAsState(" !in code,
-                "$name снова доводит радиус движением — движение снято из приложения целиком",
+                """label = "$label"""" in code,
+                "$name: морф потерял своё имя «$label» — в отладчике движение станет безымянным",
             )
         }
     }

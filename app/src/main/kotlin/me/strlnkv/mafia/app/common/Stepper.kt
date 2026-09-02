@@ -1,5 +1,11 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -11,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Счётчик ±: состав ролей, порог фолов, длина речи.
@@ -21,9 +29,14 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * вторая копия счётчика разошлась бы с первой отступом или шириной знака, и увидеть это
  * можно было бы только положив два экрана рядом, чего не бывает.
  *
-
- * **Число меняется кадром.** На экране состава стола таких счётчиков шестнадцать подряд,
- * и держать их в движении дороже, чем прочитать цифру.
+ * **Число приезжает с той стороны, с которой его прибавили.** Меняется оно от нажатия
+ * соседней кнопки, и мгновенная подмена цифры ничем не отличалась от подмены её же
+ * промахом по чужому счётчику: на экране состава стола таких счётчиков шестнадцать
+ * подряд, и глаз ловит только «что-то моргнуло», а не «стало на одного больше».
+ *
+ * Сдвиг на восемь dp и двести миллисекунд — этого хватает, чтобы направление читалось,
+ * и мало, чтобы ведущий, жмущий «+» подряд пять раз, начал ждать анимацию: следующая
+ * начинается с того места, где застала предыдущую.
  *
  * @param step на сколько меняет одно нажатие. Единица для счёта ролей, десять для секунд:
  *   речь короче десяти секунд не отмеряют вслух ни в одном регламенте.
@@ -32,6 +45,12 @@ import me.strlnkv.mafia.app.theme.MafiaType
 fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, step: Int = 1) {
     // Промежуток не украшение: у контурных кнопок счёт стоял вплотную к их линиям
     // и двузначное число упиралось в «+» (§4 разносит соседние ± и по этой причине тоже).
+    // Спеки берутся здесь, а не внутри `transitionSpec`: тот блок не композиция, и
+    // `motionSpec` — единственная дверь, через которую движение попадает на экран
+    // (`ReduceMotion`), — зовётся только из композиции.
+    val slide = motionSpec<IntOffset>(MafiaSpring.DEFAULT_EFFECTS)
+    val fade = motionSpec<Float>(MafiaSpring.DEFAULT_EFFECTS)
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
@@ -43,8 +62,20 @@ fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, step: Int =
             size = MafiaButtonSize.XS,
             modifier = Modifier.width(STEP_SIGN),
         )
-        run {
-            val shown = value
+        AnimatedContent(
+            targetState = value,
+            transitionSpec = {
+                val up = targetState > initialState
+                val enter = slideInVertically(slide) { h ->
+                    if (up) h / COUNT_SLIDE else -h / COUNT_SLIDE
+                } + fadeIn(fade)
+                val exit = slideOutVertically(slide) { h ->
+                    if (up) -h / COUNT_SLIDE else h / COUNT_SLIDE
+                } + fadeOut(fade)
+                enter togetherWith exit
+            },
+            label = "счёт",
+        ) { shown ->
             Text(
                 text = shown.toString(),
                 style = MafiaType.count,

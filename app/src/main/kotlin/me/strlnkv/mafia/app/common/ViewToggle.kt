@@ -1,5 +1,7 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /** Вид, в котором показывают места: списком или столом. */
 enum class SeatView { LIST, TABLE }
@@ -45,8 +49,10 @@ fun viewLabel(view: SeatView): String = when (view) {
  * **Тоггл не растягивается по ширине.** Он `Row` в контейнере по содержимому, и на
  * экране стоит в шапке — там, где стоит и всё остальное управление видом.
  *
- * **Заливка стоит под выбранным сегментом.** Какой сегмент сейчас его, ведущий читает
- * по заливке, а не по оттенку знака: оттенок в темноте различают хуже.
+ * **Заливка переезжает, а не перепрыгивает.** Прыжок читается как подмена картинки:
+ * ведущий не видит, что выбор *сдвинулся*, и на третьем переключении перестаёт понимать,
+ * какой сегмент сейчас его. Переезд — пружина `DEFAULT_SPATIAL`, та же, которой в этом
+ * приложении двигаются вещи при свете, и та же, которой меняется форма стола рядом.
  */
 @Composable
 fun ViewToggle(
@@ -57,7 +63,11 @@ fun ViewToggle(
     val colors = LocalMafiaColors.current
     // Доля пути, а не пиксели: ширина сегмента известна раскладке, и держать её вторым
     // числом значило бы мерить дважды.
-    val slide = SeatView.entries.indexOf(current).toFloat()
+    val slide by animateFloatAsState(
+        targetValue = SeatView.entries.indexOf(current).toFloat(),
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+        label = "вид",
+    )
 
     Box(
         modifier = modifier
@@ -76,8 +86,13 @@ fun ViewToggle(
         Row {
             SeatView.entries.forEach { view ->
                 val label = viewLabel(view)
-                // Цвет знака идёт за заливкой: под ней он тёмный, вне её — приглушённый.
-                val ink = if (view == current) colors.ground else colors.textDim
+                // Цвет знака идёт за заливкой своей пружиной: он обязан гаснуть и загораться
+                // ровно тогда, когда заливка под ним приходит и уходит.
+                val ink by animateColorAsState(
+                    targetValue = if (view == current) colors.ground else colors.textDim,
+                    animationSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
+                    label = "знак вида",
+                )
                 Box(
                     modifier = Modifier
                         .size(TOGGLE_SLOT)
