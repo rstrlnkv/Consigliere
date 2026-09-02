@@ -35,13 +35,13 @@ class MainActivity : ComponentActivity() {
         // разных чёрных с холодным швом поперёк экрана. Прозрачные полосы убирают шов
         // не подбором цвета, а тем, что «цвет полосы» становится фоном приложения.
         //
-        // Зовётся до `super.onCreate`: так это делает сам `enableEdgeToEdge` в шаблонах
-        // androidx — decor настраивается раньше, чем система восстановит окно.
+        // Зовётся после `super.onCreate`, как в шаблонах androidx: прежний порядок работал
+        // на `ComponentActivity` случайно, а объяснение при нём было неверным (AUDIT 3.17).
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        super.onCreate(savedInstanceState)
 
         // **Половина всей починки, а выглядит мелочью.** Пока контраст навязан — а по
         // умолчанию он навязан, — Android в трёхкнопочном режиме кладёт поверх нижней
@@ -115,7 +115,14 @@ class MainActivity : ComponentActivity() {
      * поднимает, пока кадры идут, опускает, когда приложение стоит.
      */
     private fun requestHighestRefreshRate() {
-        val display = display ?: return
+        // `Context.getDisplay()` появился в API 30; ниже приложение падало в `onCreate` до
+        // первого кадра на любом Android 8–10 (AUDIT 1.2, найдено lint-ом: NewApi).
+        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display ?: return
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay ?: return
+        }
         val active = display.mode
         val wanted = highestRefreshRate(
             modes = display.supportedModes.map { ScreenMode(it.physicalWidth, it.physicalHeight, it.refreshRate) },

@@ -95,7 +95,7 @@ class GameLockTest {
             "доска снова не закрывается системным жестом",
         )
         assertTrue(
-            "BackHandler(enabled = !boardOpen)" in app,
+            "BackHandler(enabled = !boardOpen && (appState.inGame || appState.backStack.isNotEmpty()))" in app,
             "общий обработчик перехватывает жест раньше доски",
         )
     }

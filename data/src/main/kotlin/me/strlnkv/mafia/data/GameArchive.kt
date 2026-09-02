@@ -16,7 +16,12 @@ interface GameArchive {
      * а не при каждом `save` — тот вызывается десятки раз за партию, и любая его ошибка
      * молча переписала бы время начала.
      */
-    suspend fun create(id: String, startedAt: Long)
+    /**
+     * Завести партию — и, если она уже собрана, записать её той же строкой. Заведение и первая
+     * запись двумя вызовами оставляли щель, в которой падение давало строку без событий:
+     * «Продолжить» на главном показывал ошибку, архив — нечитаемую и неудаляемую партию.
+     */
+    suspend fun create(id: String, startedAt: Long, game: Game? = null)
 
     /** Партия должна быть заведена через `create` заранее — `save` только правит её. */
     suspend fun save(id: String, game: Game, finishedAt: Long?)
@@ -48,16 +53,16 @@ internal class RoomGameArchive(private val dao: GameDao) : GameArchive {
 
     override fun observeAll(): Flow<List<ArchivedGame>> = dao.observeAll().map { it.map(::toArchivedGame) }
 
-    override suspend fun create(id: String, startedAt: Long) {
+    override suspend fun create(id: String, startedAt: Long, game: Game?) {
         dao.upsert(
             GameEntity(
                 id = id,
                 startedAt = startedAt,
                 finishedAt = null,
-                playerCount = 0,
-                winner = null,
+                playerCount = game?.state?.players?.size ?: 0,
+                winner = game?.state?.winner?.name,
                 schemaVersion = Engine.SCHEMA_VERSION,
-                events = EventCodec.encode(emptyList()),
+                events = EventCodec.encode(game?.events.orEmpty()),
             )
         )
     }

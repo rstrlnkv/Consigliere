@@ -1,18 +1,21 @@
 package me.strlnkv.mafia.app
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.archive.ArchiveScreen
 import me.strlnkv.mafia.app.archive.ArchiveViewModel
@@ -171,10 +176,14 @@ fun MafiaApp(data: MafiaData) {
     // (следующая ночь заведёт свой NightViewModel). `actions` — черновик на момент commit:
     // блокировки и защита голосования в NightOutcome несут только цель, без автора,
     // а разбору нужен и он (см. NightSummaryScreen).
-    var nightOutcome by remember { mutableStateOf<NightOutcome?>(null) }
-    var nightOutcomeActions by remember { mutableStateOf<List<NightAction>>(emptyList()) }
-    var nightOutcomeNumber by remember { mutableStateOf(0) }
-    val activity = LocalContext.current as? Activity
+    var nightDebrief by remember { mutableStateOf<NightDebrief?>(null) }
+    val activity = LocalActivity.current
+    // Один ход за раз. Второе касание «Дальше», пришедшее, пока первое ждёт запись в базу,
+    // раньше доходило до движка и падало в нём «голосование возможно только днём» —
+    // приложение закрывалось посреди партии (AUDIT 1.4).
+    var busy by remember { mutableStateOf(false) }
+    // Отказ или сбой записи — строка внизу экрана, а не падение (AUDIT 1.5).
+    var moveError by remember { mutableStateOf<String?>(null) }
     // Имена стола собираются один раз на партию: рассадка внутри партии не меняется,
     // а клуб между кадрами меняется редко.
     val seatNames = remember(session, clubRoster) {
@@ -184,6 +193,34 @@ fun MafiaApp(data: MafiaData) {
     fun returnToMain() {
         session = null
         appState = appState.go(Screen.Main)
+    }
+
+    /**
+     * Ход партии: один за раз и с ответом на отказ.
+     *
+     * Пока ход ждёт записи в базу, второй не начинается — иначе второе касание доходило
+     * до движка, который ход уже применил, и падало в нём. Отказ фасада и сбой записи
+     * (`GameSession.record` откатывает ход и перебрасывает) показываются строкой внизу,
+     * а не роняют приложение: у ведущего за столом десять человек, и «повтори» лучше
+     * чёрного экрана. Отмена корутины — не ошибка и не глушится.
+     */
+    fun move(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                moveError = when (failure) {
+                    is IllegalArgumentException, is IllegalStateException -> "Ход отвергнут: ${failure.message}"
+                    else -> "Ход не записан: ${failure.message ?: failure::class.simpleName}"
+                }
+            } finally {
+                busy = false
+            }
+        }
     }
 
     /**
@@ -267,7 +304,20 @@ fun MafiaApp(data: MafiaData) {
         // открыть мастер ночи на фазе `Finished` — то есть на экране, у которого
         // для этой фазы нет ни одного действия.
         if (id != null && session == null && appState.inGame && appState.screen != Screen.GameOver) {
-            GameSession.restore(id, data.archive)?.let { openRestored(it) }
+            try {
+                val restored = GameSession.restore(id, data.archive)
+                if (restored == null) {
+                    moveError = "Партии больше нет в архиве"
+                    returnToMain()
+                } else {
+                    openRestored(restored)
+                }
+            } catch (broken: IllegalArgumentException) {
+                // Запись новее сборки или испорчена. `MainViewModel.resume` это ловит, а этот
+                // путь ронял приложение при каждом открытии из недавних (AUDIT 1.5).
+                moveError = "Партию не удалось открыть: ${broken.message}"
+                returnToMain()
+            }
         }
     }
 
@@ -277,7 +327,11 @@ fun MafiaApp(data: MafiaData) {
     // можно было только словом в шапке — а заходят туда каждую ночь, за «Закончить ночь».
     BackHandler(enabled = boardOpen) { boardOpen = false }
 
-    BackHandler(enabled = !boardOpen) {
+    // Обработчик стоит только там, где «назад» есть куда вести. На главном экране с пустым
+    // стеком его нет вовсе: Android 16 включает предиктивный «назад» по умолчанию, а любой
+    // зарегистрированный колбэк глушит системную анимацию back-to-home (AUDIT 2.11).
+    // Внутри партии обработчик остаётся и молчит — §9б.
+    BackHandler(enabled = !boardOpen && (appState.inGame || appState.backStack.isNotEmpty())) {
         appState = appState.back()
     }
 
@@ -379,7 +433,7 @@ fun MafiaApp(data: MafiaData) {
                         },
                         onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
                         onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
-                        onAbout = { appState = appState.go(Screen.About) },
+                        onAbout = { openLoaded(Screen.About, aboutViewModel::refresh) },
                     )
                 }
 
@@ -436,7 +490,9 @@ fun MafiaApp(data: MafiaData) {
                 Screen.GameCard -> {
                     val card = gameCard
                     if (card == null) {
-                        PlaceholderScreen("Карточка партии", onTap = { appState = appState.back() })
+                        // Карточка живёт в памяти и пересоздания не переживает: назад в архив,
+                        // а не заглушка «экран впереди» (AUDIT 2.6).
+                        LaunchedEffect(Unit) { appState = appState.back() }
                     } else {
                         GameCardScreen(card = card, onBack = { appState = appState.back() })
                     }
@@ -482,7 +538,8 @@ fun MafiaApp(data: MafiaData) {
                 Screen.RoleEditor -> {
                     val editing = roleEditorViewModel.draft
                     if (editing == null) {
-                        PlaceholderScreen("Роль", onTap = { appState = appState.back() })
+                        // Форма роли пересоздания не переживает: назад к списку (AUDIT 2.6).
+                        LaunchedEffect(Unit) { appState = appState.back() }
                     } else {
                         RoleEditorScreen(
                             onBack = { appState = appState.back() },
@@ -617,10 +674,9 @@ fun MafiaApp(data: MafiaData) {
                         onMarkShown = dealVm::markShown,
                         onAdvance = dealVm::advance,
                         onFinish = {
-                            val bySeat = dealVm.finish()
-                            scope.launch {
+                            move {
+                                val bySeat = dealVm.finish()
                                 val id = UUID.randomUUID().toString()
-                                data.archive.create(id, startedAt = System.currentTimeMillis())
                                 val game = Game(setupVm.catalog)
                                 val config = setupVm.tableConfig()
                                 game.start(
@@ -629,10 +685,12 @@ fun MafiaApp(data: MafiaData) {
                                     setupVm.state.roster.keys.map(setupVm.catalog::role),
                                 )
                                 game.assignRoles(bySeat)
-                                // Собранный стол и розданные роли пишутся в архив сразу, до первой
-                                // ночи: иначе «продолжить партию» после убитого приложения посреди
-                                // раздачи вернуло бы ведущего в пустую настройку, а не туда, где он был.
-                                data.archive.save(id, game, finishedAt = null)
+                                // Стол и роли уезжают в архив **одной записью** вместе с заведением
+                                // партии, до первой ночи: «продолжить партию» после убитого приложения
+                                // посреди раздачи возвращает ведущего туда, где он был. Две записи
+                                // подряд оставляли щель, в которой падение давало строку без событий —
+                                // нечитаемую и неудаляемую (AUDIT 3.13).
+                                data.archive.create(id, startedAt = System.currentTimeMillis(), game = game)
                                 // Стол запоминается ровно здесь — партия уже началась и уже
                                 // записана. Раньше, на «Дальше» из настройки, запоминался бы и
                                 // стол, брошенный на рассадке; позже — не запомнился бы вовсе
@@ -670,11 +728,16 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.Night -> {
-                    val s = session
-                    val vm = nightViewModel
+                    // Модели держатся до конца перехода: обработчик, уводящий с экрана, обнуляет
+                    // их в тот же кадр, а `AnimatedContent` ещё полпружины рисует уходящий экран —
+                    // и рисовал он «Партия не открылась» (AUDIT 2.3). Последнее непустое значение
+                    // живёт, пока живёт композиция этой ветки.
+                    val s = rememberLast(session)
+                    val vm = rememberLast(nightViewModel)
                     if (s == null || vm == null) {
                         LostSession(onLeave = ::returnToMain)
                     } else {
+                        val gameState by s.state.collectAsStateWithLifecycle()
                         // Голосование, записанное перед этой ночью, — то самое, где ведущий
                         // мог ошибиться в подсчёте: ошибку замечают за столом через минуту,
                         // когда он уже здесь. Модель того дня жива всю ночь именно за этим,
@@ -687,7 +750,7 @@ fun MafiaApp(data: MafiaData) {
                         NightScreen(
                             prompt = vm.prompt,
                             wakeStack = vm.wakeStack,
-                            players = s.state.value.players,
+                            players = gameState.players,
                             catalog = s.catalog,
                             canGoBack = vm.canGoBack,
                             undoVoteDay = votedDay?.day,
@@ -702,7 +765,7 @@ fun MafiaApp(data: MafiaData) {
                             // жив другой набор игроков, был бы черновиком не этой ночи.
                             onUndoVote = {
                                 votedDay?.let { voteVm ->
-                                    scope.launch {
+                                    move {
                                         voteVm.cancel()
                                         nightViewModel = null
                                         boardOpen = false
@@ -719,37 +782,42 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.NightSummary -> {
-                    val s = session
-                    val vm = nightViewModel
-                    val outcome = nightOutcome
-                    if (s == null || vm == null || outcome == null) {
+                    val s = rememberLast(session)
+                    val debrief = rememberLast(nightDebrief)
+                    if (s == null || debrief == null) {
                         LostSession(onLeave = ::returnToMain)
                     } else {
+                        val gameState by s.state.collectAsStateWithLifecycle()
                         NightSummaryScreen(
-                            night = nightOutcomeNumber,
-                            outcome = outcome,
-                            actions = nightOutcomeActions,
-                            players = s.state.value.players,
+                            night = debrief.night,
+                            outcome = debrief.outcome,
+                            actions = debrief.actions,
+                            players = gameState.players,
                             names = seatNames,
                             catalog = s.catalog,
                             // Род читается из клуба сейчас, а не из партии, — как и в раскрытии.
                             // У гостя записи в клубе нет вовсе, и разбор скажет о нём без рода,
                             // а не мужским по умолчанию.
                             genders = gendersBySeat(s.events, clubRoster),
+                            // Откат снимает записанное событие, а мастер ночи заводится заново:
+                            // черновик, собранный до сведения, после отката не нужен — ведущий
+                            // проходит ночь с начала, как делал и `NightViewModel.cancel`. Мастер
+                            // разбору больше не нужен, и разбор переживает пересоздание сам.
                             onCancel = {
-                                scope.launch {
-                                    vm.cancel()
-                                    nightOutcome = null
+                                move {
+                                    s.undo()
+                                    nightViewModel = NightViewModel(s)
+                                    nightDebrief = null
                                     appState = appState.go(Screen.Night)
                                 }
                             },
                             onContinue = {
-                                scope.launch {
+                                move {
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
                                         appState = appState.finishGame()
                                     } else {
-                                        nightOutcome = null
+                                        nightDebrief = null
                                         openDay(s)
                                     }
                                 }
@@ -759,8 +827,8 @@ fun MafiaApp(data: MafiaData) {
                 }
 
                 Screen.Vote -> {
-                    val s = session
-                    val vm = voteViewModel
+                    val s = rememberLast(session)
+                    val vm = rememberLast(voteViewModel)
                     if (s == null || vm == null) {
                         LostSession(onLeave = ::returnToMain)
                     } else {
@@ -781,7 +849,7 @@ fun MafiaApp(data: MafiaData) {
                             onAnswerRaiseAll = { vm.answerRaiseAll(it) },
                             onPutSkipToCity = { vm.putSkipToTheCity(it) },
                             onContinue = {
-                                scope.launch {
+                                move {
                                     vm.commit()
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
@@ -799,7 +867,7 @@ fun MafiaApp(data: MafiaData) {
                             },
                             // Ведущий ошибся в подсчёте: голосование снимается вместе
                             // с событием, если оно уже записано, и день считается заново.
-                            onCancel = { scope.launch { vm.cancel() } },
+                            onCancel = { move { vm.cancel() } },
                             // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
                             // Выход из него один и тот же на всех игровых экранах.
                             onIgnoreScale = { turnOffGameFontScale() },
@@ -811,15 +879,21 @@ fun MafiaApp(data: MafiaData) {
                             // Длина речи — настройка ведущего: он меняет её между партиями
                             // одного вечера, а стол собирают один раз.
                             speechSeconds = hostSettings?.speechSeconds ?: 0,
-                            onFoul = { seat, reason -> scope.launch { s.giveFoul(seat, reason) } },
+                            onFoul = { seat, reason -> move { s.giveFoul(seat, reason) } },
                         )
                         }
                     }
                 }
                 Screen.GameOver -> {
-                    val s = session
+                    val s = rememberLast(session)
                     if (s == null) {
-                        PlaceholderScreen("Итог партии", onTap = { returnToMain() })
+                        // После смерти процесса на итоге сессии нет и поднимать её незачем:
+                        // партия закрыта и лежит в архиве (AUDIT 2.6).
+                        LostSession(
+                            onLeave = ::returnToMain,
+                            title = "Партия закрыта",
+                            note = "Её итог лежит в архиве. Открой её оттуда.",
+                        )
                     } else {
                         val gameState by s.state.collectAsStateWithLifecycle()
                         GameOverScreen(
@@ -882,13 +956,14 @@ fun MafiaApp(data: MafiaData) {
             val boardSession = session
             val boardVm = nightViewModel
             if (boardSession != null && boardVm != null) {
+                val boardState by boardSession.state.collectAsStateWithLifecycle()
                 RisingSheet(
                     visible = boardOpen && appState.screen == Screen.Night,
                     onDismiss = { boardOpen = false },
                 ) {
                     NightBoard(
                         night = boardVm.night,
-                        state = boardSession.state.value,
+                        state = boardState,
                         names = seatNames,
                         catalog = boardSession.catalog,
                         steps = boardVm.steps,
@@ -897,19 +972,30 @@ fun MafiaApp(data: MafiaData) {
                         finished = boardVm.finished,
                         waitingFor = boardVm.waitingFor,
                         onFinishNight = {
-                            scope.launch {
+                            move {
                                 val night = boardVm.night
                                 val actionsSnapshot = boardVm.draft.actions()
                                 val outcome = boardVm.commit()
-                                nightOutcome = outcome
-                                nightOutcomeActions = actionsSnapshot
-                                nightOutcomeNumber = night
+                                nightDebrief = NightDebrief(night, outcome, actionsSnapshot)
                                 boardOpen = false
                                 appState = appState.go(Screen.NightSummary)
                             }
                         },
                     )
                 }
+            }
+
+            // Отказ хода — строкой внизу, поверх всего. Гаснет сама и по касанию.
+            moveError?.let { message ->
+                LaunchedEffect(message) {
+                    delay(MOVE_ERROR_SHOWN_MS)
+                    moveError = null
+                }
+                MoveErrorBar(
+                    message = message,
+                    onDismiss = { moveError = null },
+                    modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
+                )
             }
 
 
@@ -931,20 +1017,24 @@ fun MafiaApp(data: MafiaData) {
  * ведущему надо сказать, что партия не потеряна, — иначе он решит, что потерял вечер.
  */
 @Composable
-private fun LostSession(onLeave: () -> Unit) {
+private fun LostSession(
+    onLeave: () -> Unit,
+    title: String = "Партия не открылась",
+    note: String = "Она цела и лежит в архиве. Открой её кнопкой «Продолжить партию».",
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Партия не открылась",
+            text = title,
             style = MafiaType.cue,
             color = LocalMafiaColors.current.text,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Она цела и лежит в архиве. Открой её кнопкой «Продолжить партию».",
+            text = note,
             style = MafiaType.body,
             color = LocalMafiaColors.current.textDim,
             textAlign = TextAlign.Center,
@@ -969,5 +1059,46 @@ private fun PlaceholderScreen(title: String, subtitle: String? = null, onTap: ((
             Text(text = "$title — экран впереди", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
             subtitle?.let { Text(text = it, style = MafiaType.micro, color = LocalMafiaColors.current.textDim) }
         }
+    }
+}
+
+/** Разбор сведённой ночи: номер, исход и заявки на момент сведения — одним значением. */
+data class NightDebrief(val night: Int, val outcome: NightOutcome, val actions: List<NightAction>)
+
+private class Last<T>(var value: T?)
+
+/**
+ * Последнее непустое значение, пока живёт композиция.
+ *
+ * Обработчик, уводящий с экрана, обнуляет его модели в тот же кадр, а `AnimatedContent`
+ * ещё полпружины рисует уходящий экран — и рисовал он «Партия не открылась» (AUDIT 2.3).
+ * Держатель — не snapshot-состояние: он не должен ни на что подписывать, только помнить.
+ */
+@Composable
+private fun <T : Any> rememberLast(value: T?): T? {
+    val holder = remember { Last(value) }
+    if (value != null) holder.value = value
+    return holder.value
+}
+
+private const val MOVE_ERROR_SHOWN_MS = 6_000L
+
+/** Отказ хода: строка внизу экрана, янтарём, как предупреждение стола (§2). Гаснет по касанию. */
+@Composable
+private fun MoveErrorBar(message: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalMafiaColors.current
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = modifier
+            .padding(16.dp)
+            .fillMaxWidth()
+            .background(colors.raised, shape)
+            .border(1.dp, colors.hairline, shape)
+            .clickable(onClick = onDismiss)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = message, style = MafiaType.body, color = colors.warn, modifier = Modifier.weight(1f))
+        Text(text = "Понятно", style = MafiaType.label, color = colors.text, modifier = Modifier.padding(start = 12.dp))
     }
 }
