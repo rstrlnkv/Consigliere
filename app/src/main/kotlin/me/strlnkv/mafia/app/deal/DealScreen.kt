@@ -226,10 +226,12 @@ private fun IntroNight(
         //
         // Меряется вся ночь знакомства разом, а не текущий шаг: список вопросов заморожен вместе
         // с составом на рассадке и за ночь не меняется, поэтому слот один и тот же на всех шагах.
-        val cueSlot = IntroRhythm.cueSlot(
-            roleName = role.name,
-            otherRoles = state.questions.filter { it != question }.map { catalog.role(it.roleId).name },
-        ) { text -> measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth) }
+        val cueSlot = remember(measurer, density, role.name, state.questions, question, maxWidth) {
+            IntroRhythm.cueSlot(
+                roleName = role.name,
+                otherRoles = state.questions.filter { it != question }.map { catalog.role(it.roleId).name },
+            ) { text -> measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth) }
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
             // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота вместе

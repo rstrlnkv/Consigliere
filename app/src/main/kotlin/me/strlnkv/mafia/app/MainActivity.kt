@@ -36,13 +36,13 @@ class MainActivity : ComponentActivity() {
         // разных чёрных с холодным швом поперёк экрана. Прозрачные полосы убирают шов
         // не подбором цвета, а тем, что «цвет полосы» становится фоном приложения.
         //
-        // Зовётся до `super.onCreate`: так это делает сам `enableEdgeToEdge` в шаблонах
-        // androidx — decor настраивается раньше, чем система восстановит окно.
+        // Зовётся после `super.onCreate`, как в шаблонах androidx: прежний порядок работал
+        // на `ComponentActivity` случайно, а объяснение при нём было неверным (AUDIT 3.17).
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        super.onCreate(savedInstanceState)
 
         // **Половина всей починки, а выглядит мелочью.** Пока контраст навязан — а по
         // умолчанию он навязан, — Android в трёхкнопочном режиме кладёт поверх нижней
@@ -101,9 +101,11 @@ class MainActivity : ComponentActivity() {
         // партию, и платить за плавность неподвижным экраном нечем.
         requestHighestRefreshRate()
 
+        // Просьба отладки открыть экран или партию — только в debug-сборке (`DebugRequest`).
+        val debugRequest = DebugRequest.from(intent)
         setContent {
             MafiaTheme {
-                MafiaApp(data)
+                MafiaApp(data, debugRequest)
             }
         }
     }

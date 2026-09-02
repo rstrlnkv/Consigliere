@@ -89,14 +89,6 @@ class NightResolverBlockTest {
         assertEquals(listOf(seat(4)), outcome.absorbed.map { it.target })
     }
 
-    /**
-     * Красотка — единственная роль каталога, чья **одна** заявка и снимает способность,
-     * и закрывает от смерти. Обе половины обязаны сработать за одну ночь: без блока
-     * она телохранитель, без защиты — путана.
-     *
-     * Заявка тут одна: вторую половину резолвер достраивает сам из данных роли, а не
-     * ждёт, что ведущий назовёт то же место второй раз.
-     */
     @Test
     fun `one claim of the beauty both blocks and shields the same seat`() {
         val state = gameWith(

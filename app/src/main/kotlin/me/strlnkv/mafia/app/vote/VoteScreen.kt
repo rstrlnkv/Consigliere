@@ -82,6 +82,7 @@ import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.measuredRowsHeight
+import me.strlnkv.mafia.app.common.RevealOnEnter
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.common.rememberSeatTileContent
@@ -1164,9 +1165,14 @@ private fun ColumnScope.Outcome(
 ) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
-        outcomeAside(outcome, ui.alive.size)?.let { aside ->
-            Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
+        // Вердикт — событие, а не число: проявляется и поднимается на 8 dp (MOTION_SPEC A7).
+        RevealOnEnter {
+            Column {
+            Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
+            outcomeAside(outcome, ui.alive.size)?.let { aside ->
+                Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
+            }
+            }
         }
     }
     // **Одна строка, и отмена в ней — знаком, а не словом.**

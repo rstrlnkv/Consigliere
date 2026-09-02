@@ -16,6 +16,7 @@ class Game(private val catalog: RoleCatalog) {
     fun apply(event: GameEvent) {
         log += event
         state = GameReducer.reduce(state, event, catalog)
+        version++
     }
 
     /**
@@ -37,6 +38,14 @@ class Game(private val catalog: RoleCatalog) {
      */
     fun start(config: TableConfig, seats: List<Seat>, roles: List<Role>) {
         check(events.isEmpty()) { "Стол уже собран" }
+        require(seats.isNotEmpty()) { "Стол без единого места" }
+        // Роли стола обязаны быть ролями каталога, которым эта партия считает ночи: архив
+        // переигрывается по `TableSet.roles`, живая партия — по `catalog`, и разойтись им
+        // нельзя дать молча.
+        val foreign = roles.filter { !catalog.contains(it.id) || catalog.role(it.id) != it }
+        require(foreign.isEmpty()) {
+            "Роли стола не совпадают с каталогом партии: ${foreign.joinToString { it.id.value }}"
+        }
 
         val numbers = seats.map { it.no }
         require(numbers.size == numbers.toSet().size) {
@@ -68,7 +77,9 @@ class Game(private val catalog: RoleCatalog) {
         // описана (`GameEndingTest`). Запретить её здесь значило бы отнять у движка
         // законный исход ради правила, место которому — экран настройки.
         val fatal = setOf(RosterError.UnknownRole, RosterError.UnusableRole, RosterError.CountMismatch)
-        val errors = RosterValidator.validate(config.roster, seats.size, RoleCatalog.of(roles))
+        // Одна и та же роль, поданная дважды, — не конфликт, а повтор; конфликт (два разных
+        // описания под одним id) ловит сам каталог.
+        val errors = RosterValidator.validate(config.roster, seats.size, RoleCatalog.of(roles.distinct()))
             .errors.filter { it in fatal }
         require(errors.isEmpty()) { "Этим столом играть нельзя: ${errors.joinToString()}" }
 
@@ -111,7 +122,7 @@ class Game(private val catalog: RoleCatalog) {
      * оставалось удаление, которого не было, — карточка партии его показывала.
      */
     fun removePlayer(seat: SeatNo, reason: RemovalReason) {
-        requirePlayable()
+        requireOpenTable()
         val player = state.players.firstOrNull { it.seat == seat }
         requireNotNull(player) { "За этим столом нет места ${seat.value}" }
         require(player.alive) { "Место ${seat.value} уже выбыло" }
@@ -135,7 +146,7 @@ class Game(private val catalog: RoleCatalog) {
      * @return место выбыло этим фолом.
      */
     fun giveFoul(seat: SeatNo, reason: FoulReason): Boolean {
-        requirePlayable()
+        requireOpenTable()
         val player = state.players.firstOrNull { it.seat == seat }
         requireNotNull(player) { "За этим столом нет места ${seat.value}" }
         require(player.alive) { "Место ${seat.value} уже выбыло" }
@@ -152,6 +163,41 @@ class Game(private val catalog: RoleCatalog) {
         if (log.isEmpty()) return
         log.removeAt(log.lastIndex)
         state = GameReducer.fold(log, catalog)
+        version++
+    }
+
+    /**
+     * Круги, пришедшие с экрана, обязаны быть такими, какие резолвер мог бы породить сам:
+     * места живые, руки не больше, чем голов за столом, голоса только за выставленных, и
+     * второй круг — ровно та перестрелка, которую дал первый. Экран строит их так и сегодня
+     * (`VoteController`), но фасад — последняя дверь перед архивом, и невозможное состояние
+     * в него попадать не должно.
+     */
+    private fun requireRoundsAreLegal(rounds: List<VoteRound>) {
+        val alive = state.alivePlayers.map { it.seat }.toSet()
+        val hands = state.alivePlayers.sumOf { VoteResolver.weightOf(state, catalog, it.seat) }
+        rounds.forEachIndexed { index, round ->
+            val no = index + 1
+            val strangers = (round.candidates + round.votes.keys).filterNot { it in alive }.distinct()
+            require(strangers.isEmpty()) {
+                "Круг $no: выставлены или получают голоса места не из живых: ${strangers.map { it.value }.sorted()}"
+            }
+            require(round.votes.values.all { it >= 0 }) { "Круг $no: отрицательный счёт голосов" }
+            require(round.votes.values.sum() <= hands) {
+                "Круг $no: голосов ${round.votes.values.sum()}, а рук за столом $hands"
+            }
+            val outside = round.votes.filterValues { it > 0 }.keys
+                .filterNot { round.candidates.isEmpty() || it in round.candidates }
+            require(outside.isEmpty()) {
+                "Круг $no: голоса за невыставленных: ${outside.map { it.value }.sorted()}"
+            }
+        }
+        if (rounds.size == 2) {
+            val first = VoteResolver.next(state, listOf(rounds[0]))
+            require(first is VoteStep.Runoff && rounds[1].candidates.toSet() == first.candidates.toSet()) {
+                "Второй круг не следует из первого: первый дал $first, второй выставил ${rounds[1].candidates.map { it.value }}"
+            }
+        }
     }
 
     /**
@@ -161,6 +207,18 @@ class Game(private val catalog: RoleCatalog) {
      * его опросить, и фасад свёл бы ещё одну ночь в законченной игре. Поэтому каждый ход
      * начинается с этой проверки, а закрыть партию можно только событием `GameFinished`.
      */
+    /**
+     * Фол и удаление принимаются **с раздачи и до закрытия партии** — в том числе когда роли
+     * ещё раздают и когда ночь уже решила исход. Игрок, обматерившийся во время раздачи, или
+     * разговаривавший в решающую ночь, получает то же, что получил бы днём: иначе ни
+     * статистика, ни разбор об этом не узнают. Отказывают только `Setup` (стола нет)
+     * и `Finished` (партия закрыта).
+     */
+    private fun requireOpenTable() {
+        check(state.phase != Phase.Setup) { "Стол ещё не собран" }
+        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+    }
+
     private fun requirePlayable() {
         check(state.phase != Phase.Finished) { "Партия уже закрыта" }
         val win = winState()
@@ -238,14 +296,7 @@ class Game(private val catalog: RoleCatalog) {
         if (actions.isEmpty()) return
         val plan = NightPlanner.plan(state, catalog).associateBy { it.roleId to it.abilityIndex }
 
-        val twice = actions.groupingBy { it.actorSeat to it.abilityIndex }.eachCount()
-            .filterValues { it > 1 }.keys
-        require(twice.isEmpty()) {
-            val who = twice.joinToString { "место ${it.first.value}, способность ${it.second}" }
-            "Одна способность ходит за ночь один раз: $who"
-        }
-
-        for (action in actions) {
+        val claims = actions.map { action ->
             val step = plan[action.roleId to action.abilityIndex]
             requireNotNull(step) {
                 "Этой ночью роль ${action.roleId.value} способностью ${action.abilityIndex} не ходит"
@@ -256,6 +307,28 @@ class Game(private val catalog: RoleCatalog) {
             require(action.target in NightPlanner.allowedTargets(state, catalog, step, action.actorSeat)) {
                 "Место ${action.target.value} — недопустимая цель для ${action.roleId.value}"
             }
+            action to step
+        }
+
+        // Единственность считается **по шагу плана**, а не по месту: фракция ходит за ночь один
+        // раз, кто бы из её членов ни подал заявку, а одиночная способность — один раз на место
+        // и на пару «роль, способность». Прежний ключ «место, номер способности» пропускал два
+        // выстрела фракции от разных мест и отвергал самодельную роль, у которой своя проверка
+        // и чужой выстрел делят номер.
+        val twice = claims.groupingBy<Pair<NightAction, NightStep>, NightClaim> { (action, step) ->
+            if (step.actor == Actor.FACTION) {
+                FactionClaim(step.roleId, step.abilityIndex)
+            } else {
+                SoloClaim(action.actorSeat, action.roleId, action.abilityIndex)
+            }
+        }.eachCount().filterValues { it > 1 }.keys
+        require(twice.isEmpty()) {
+            twice.joinToString { claim ->
+                when (claim) {
+                    is FactionClaim -> "фракция ходит за ночь один раз: роль ${claim.roleId.value}, способность ${claim.abilityIndex}"
+                    is SoloClaim -> "одна способность ходит за ночь один раз: место ${claim.seat.value}, способность ${claim.abilityIndex}"
+                }
+            }.replaceFirstChar { it.uppercase() }
         }
     }
 
@@ -271,6 +344,7 @@ class Game(private val catalog: RoleCatalog) {
             "Первый день без голосования — так настроен стол"
         }
 
+        requireRoundsAreLegal(rounds)
         val step = VoteResolver.next(state, rounds)
 
         // **Ответ пишется только на заданный вопрос.** Ветки разбирались по порядку, и когда
@@ -319,6 +393,7 @@ class Game(private val catalog: RoleCatalog) {
         require(rounds.size <= 2) {
             "Кругов голосования до отказа бывает не больше двух, пришло ${rounds.size}"
         }
+        requireRoundsAreLegal(rounds)
         require(votesFor in 0..state.alivePlayers.size) {
             "За пропуск $votesFor голосов при ${state.alivePlayers.size} живых"
         }
@@ -342,6 +417,13 @@ class Game(private val catalog: RoleCatalog) {
 
     /** Закрыть партию. Единственный выход из состояния, которое запрещает `requirePlayable`. */
     fun finish() {
+        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+        // Нерозданный стол `WinChecker` читает как победу красных (ни чёрных, ни нейтралов), и
+        // `ending()` от этого защищён флагом раздачи. Закрытие обязано быть защищено так же:
+        // партия, в которой роли не раздавали, не может кончиться ничьей победой.
+        check(state.phase is Phase.Night || state.phase is Phase.Day) {
+            "Закрыть можно только сыгранную партию, сейчас ${state.phase}"
+        }
         val win = winState()
         check(win != WinState.Continue) { "Партия ещё не решена" }
         apply(GameEvent.GameFinished((win as? WinState.Won)?.faction))
@@ -364,6 +446,21 @@ class Game(private val catalog: RoleCatalog) {
      * а не итог партии, которая не начиналась.
      */
     fun ending(): GameEnding? {
+        endingCache?.let { (at, ending) -> if (at == version) return ending }
+        val ending = computeEnding()
+        endingCache = version to ending
+        return ending
+    }
+
+    /**
+     * Исход считается свёрткой всей ленты — работа, линейная по партии, а экраны зовут
+     * `ending()` на каждой перерисовке. Кэш живёт, пока лента не изменилась; ключ — счётчик
+     * правок, а не длина ленты: после `undo` и нового хода длина совпадёт, а лента — нет.
+     */
+    private var version = 0
+    private var endingCache: Pair<Int, GameEnding?>? = null
+
+    private fun computeEnding(): GameEnding? {
         var state = GameReducer.fold(emptyList(), catalog)
         var dealt = false
         for (event in log) {
@@ -401,9 +498,18 @@ class Game(private val catalog: RoleCatalog) {
         fun from(events: List<GameEvent>): Game {
             val start = events.filterIsInstance<GameEvent.TableSet>().firstOrNull()
                 ?: throw IllegalArgumentException("Партия без события TableSet")
-            val game = Game(RoleCatalog.of(start.roles))
+            val game = Game(RoleCatalog.of(start.roles.distinct()))
             for (event in events) game.apply(event)
             return game
         }
     }
 }
+
+/** Ключ единственности ночной заявки — см. `requireNightIsPlayable`. */
+private sealed interface NightClaim
+
+/** Фракция ходит один раз за ночь, кто бы из неё ни подал. */
+private data class FactionClaim(val roleId: RoleId, val abilityIndex: Int) : NightClaim
+
+/** Одиночная способность — один раз на место. */
+private data class SoloClaim(val seat: SeatNo, val roleId: RoleId, val abilityIndex: Int) : NightClaim

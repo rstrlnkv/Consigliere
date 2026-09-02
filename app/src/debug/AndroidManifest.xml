@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Только для отладочной сборки: этот манифест лежит в `src/debug` и в release не сливается,
+      поэтому «Motion Lab» в магазинной сборке не существует вовсе — ни активности, ни ярлыка.
+
+      Второй ярлык на рабочем столе («Мафия · Motion Lab») — намеренно: стенд открывают
+      отдельно от партии, и дверь в него из самого приложения была бы кодом в основном
+      дереве, которого этап 3 не трогает.
+    -->
+    <application>
+        <activity
+            android:name=".debug.DebugActivity"
+            android:exported="true"
+            android:label="Мафия · Отладка"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Mafia">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".debug.MotionLabActivity"
+            android:exported="true"
+            android:label="Мафия · Motion Lab"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Mafia">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

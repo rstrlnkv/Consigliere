@@ -34,7 +34,7 @@ class VoteControllerTest {
             skipVoteOnMajority = skipVoteOnMajority,
         ),
         players = players,
-        phase = Phase.Vote(1),
+        phase = Phase.Day(1),
         voteProtected = voteProtected,
     )
 

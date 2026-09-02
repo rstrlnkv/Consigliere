@@ -69,8 +69,9 @@ class FakeArchive : GameArchive {
             .map { (id, row) -> row.toArchivedGame(id) }
     )
 
-    override suspend fun create(id: String, startedAt: Long) {
+    override suspend fun create(id: String, startedAt: Long, game: Game?) {
         rows[id] = Row(startedAt)
+        if (game != null) save(id, game, finishedAt = null)
     }
 
     override suspend fun save(id: String, game: Game, finishedAt: Long?) {

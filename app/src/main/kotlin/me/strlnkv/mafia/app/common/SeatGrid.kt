@@ -1,6 +1,8 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -429,7 +431,12 @@ private fun SeatTileView(
             ActingRuler(color = tile.actingColor, shape = shape)
         }
 
-        if (tile.fouls > 0) FoulDots(count = tile.fouls, ink = ink)
+        // Счёт фолов проявляется, а не появляется (A6); уходя, показывает последний счёт.
+        val shownFouls = remember { intArrayOf(0) }
+        if (tile.fouls > 0) shownFouls[0] = tile.fouls
+        Reveal(visible = tile.fouls > 0, rise = false, modifier = Modifier.align(Alignment.BottomStart)) {
+            FoulDots(count = shownFouls[0], ink = ink)
+        }
 
         if (revealing && tile.roleName != null) {
             Box(
@@ -461,9 +468,9 @@ private fun SeatTileView(
  * пятым каналом в `SeatTileInk` — там их четыре, и каждый чему-то отвечает.
  */
 @Composable
-private fun BoxScope.FoulDots(count: Int, ink: SeatTileInk) {
+private fun FoulDots(count: Int, ink: SeatTileInk) {
     Row(
-        modifier = Modifier.align(Alignment.BottomStart).padding(start = FOUL_DOTS_PAD, bottom = FOUL_DOTS_PAD),
+        modifier = Modifier.padding(start = FOUL_DOTS_PAD, bottom = FOUL_DOTS_PAD),
         horizontalArrangement = Arrangement.spacedBy(FOUL_DOT_GAP),
     ) {
         repeat(count.coerceAtMost(FOUL_DOTS_MAX)) {

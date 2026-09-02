@@ -21,7 +21,6 @@ class MainStandingTest {
     fun `фаза называется по-человечески`() {
         assertEquals("Ночь 3", standingPhase(Phase.Night(3)))
         assertEquals("День 2", standingPhase(Phase.Day(2)))
-        assertEquals("Голосование дня 2", standingPhase(Phase.Vote(2)))
         assertEquals("Раздача ролей", standingPhase(Phase.RoleAssignment))
     }
 

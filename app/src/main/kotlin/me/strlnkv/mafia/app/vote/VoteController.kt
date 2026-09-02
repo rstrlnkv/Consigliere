@@ -59,6 +59,9 @@ class VoteController(
     /** Круги, уже подведённые резолвером. Второй раунд — последний: третьего протокол не знает. */
     private val playedRounds = mutableListOf<VoteRound>()
 
+    /** Бюллетени сыгранных кругов — кто за кого. Круг хранит только счёт, а восстановить можно только руки. */
+    private val playedBallots = mutableListOf<Map<SeatNo, SeatNo>>()
+
     /** Явные кандидаты текущего круга; пусто значит «все живые», как того просит протокол круга 1. */
     private var roundCandidates: List<SeatNo> = emptyList()
 
@@ -118,6 +121,12 @@ class VoteController(
 
     /** Сыгранные круги — то, что уедет в архив через `GameSession.commitVote`. */
     val rounds: List<VoteRound> get() = playedRounds.toList()
+
+    val ballotRounds: List<Map<SeatNo, SeatNo>> get() = playedBallots.toList()
+
+    /** Кто поднял руку за пропуск дня, если его ставили городу; иначе `null`. */
+    var skipVoters: Set<SeatNo>? = null
+        private set
 
     /**
      * Лидеры последнего подведённого круга. `VoteStep.Decided` их не называет — при
@@ -280,6 +289,7 @@ class VoteController(
 
         val round = VoteRound(roundCandidates, tally)
         playedRounds += round
+        playedBallots += cast.toMap()
         val step = VoteResolver.next(state, playedRounds)
 
         when (step) {
@@ -363,6 +373,7 @@ class VoteController(
         }
 
         if (!VoteResolver.skipCarries(state, voters.size)) return false
+        skipVoters = voters
         outcome = VoteOutcome.Skipped(voters.size)
         return true
     }

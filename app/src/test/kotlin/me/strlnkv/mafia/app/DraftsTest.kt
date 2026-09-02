@@ -1,0 +1,167 @@
+package me.strlnkv.mafia.app
+
+import me.strlnkv.mafia.app.deal.DealUiState
+import me.strlnkv.mafia.app.roles.AbilityDraft
+import me.strlnkv.mafia.app.roles.RoleDraft
+import me.strlnkv.mafia.app.setup.SeatSlot
+import me.strlnkv.mafia.app.setup.SeatingUiState
+import me.strlnkv.mafia.app.common.SeatView
+import me.strlnkv.mafia.app.setup.TableSetupUiState
+import me.strlnkv.mafia.app.setup.TableShape
+import me.strlnkv.mafia.app.vote.VoteController
+import me.strlnkv.mafia.engine.DealMode
+import me.strlnkv.mafia.engine.ActionKind
+import me.strlnkv.mafia.engine.Actor
+import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.GameEvent
+import me.strlnkv.mafia.engine.GameReducer
+import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.engine.Reveals
+import me.strlnkv.mafia.engine.RoleCatalog
+import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.Seat
+import me.strlnkv.mafia.engine.SeatNo
+import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.TargetRule
+import me.strlnkv.mafia.engine.VoteStep
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Черновики переживают круг «в Bundle и обратно» без потерь, а чужой список отбрасывают. */
+class DraftsTest {
+
+    @Test
+    fun `seating survives the round trip`() {
+        val state = SeatingUiState(
+            slots = listOf(
+                SeatSlot(name = "Глеб Иванов", playerId = "p1", shortName = "Глеб", nickname = "Гриб"),
+                SeatSlot(),
+                SeatSlot(name = "Гостья", shortName = "Гостья"),
+            ),
+            view = SeatView.TABLE,
+            shape = TableShape.WITH_HEADS,
+        )
+        assertEquals(state, Drafts.decodeSeating(Drafts.encodeSeating(state)))
+    }
+
+    @Test
+    fun `table survives the round trip without its report`() {
+        val state = TableSetupUiState(
+            playerCount = 9,
+            roster = mapOf(BuiltInRoles.MAFIA to 2, BuiltInRoles.SHERIFF to 1, BuiltInRoles.CIVILIAN to 6),
+            dealMode = DealMode.APP_DEALS,
+            firstNightIsIntro = false,
+            firstDayNoVote = true,
+            raiseAllOnTie = false,
+            skipVoteOnMajority = true,
+            factionMayShootItsOwn = true,
+            foulLimit = 3,
+        )
+        assertEquals(state, Drafts.decodeTable(Drafts.encodeTable(state)))
+    }
+
+    @Test
+    fun `deal keeps what the players already saw`() {
+        val state = DealUiState(
+            mode = DealMode.APP_DEALS,
+            seats = listOf(Seat(SeatNo(1), "А"), Seat(SeatNo(2), "Б")),
+            roster = mapOf(BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 1),
+            appAssignments = mapOf(SeatNo(1) to BuiltInRoles.MAFIA, SeatNo(2) to BuiltInRoles.CIVILIAN),
+            manualAssignments = mapOf(SeatNo(2) to BuiltInRoles.CIVILIAN),
+            shownSeats = setOf(SeatNo(1)),
+            currentSeatIndex = 1,
+            questionIndex = 2,
+        )
+        val snapshot = Drafts.decodeDeal(Drafts.encodeDeal(state))!!
+        assertEquals(state.appAssignments, snapshot.app)
+        assertEquals(state.manualAssignments, snapshot.manual)
+        assertEquals(state.shownSeats, snapshot.shown)
+        assertEquals(1, snapshot.currentSeatIndex)
+        assertEquals(2, snapshot.questionIndex)
+    }
+
+    @Test
+    fun `night draft survives the round trip`() {
+        val snapshot = Drafts.NightSnapshot(
+            gameId = "g-1",
+            night = 3,
+            actions = listOf(
+                NightAction(SeatNo(2), BuiltInRoles.MAFIA, 0, SeatNo(5)),
+                NightAction(SeatNo(4), BuiltInRoles.SHERIFF, 0, SeatNo(2)),
+            ),
+            stepIndex = 1,
+            actorIndex = 0,
+        )
+        assertEquals(snapshot, Drafts.decodeNight(Drafts.encodeNight(snapshot)))
+    }
+
+    @Test
+    fun `vote draft survives the round trip, rounds in order`() {
+        val snapshot = Drafts.VoteSnapshot(
+            gameId = "g-1",
+            day = 2,
+            rounds = listOf(
+                mapOf(SeatNo(1) to SeatNo(3), SeatNo(2) to SeatNo(4)),
+                emptyMap(),
+            ),
+            current = mapOf(SeatNo(5) to SeatNo(3)),
+            raiseAllAnswer = true,
+            skipVoters = setOf(SeatNo(1), SeatNo(2)),
+        )
+        assertEquals(snapshot, Drafts.decodeVote(Drafts.encodeVote(snapshot)))
+        val bare = snapshot.copy(raiseAllAnswer = null, skipVoters = null, rounds = emptyList(), current = emptyMap())
+        assertEquals(bare, Drafts.decodeVote(Drafts.encodeVote(bare)))
+    }
+
+    @Test
+    fun `role form survives the round trip`() {
+        val draft = RoleDraft(
+            id = "consigliere",
+            name = "Консильери",
+            nameFeminine = "",
+            faction = Faction.BLACK,
+            abilities = listOf(
+                AbilityDraft(action = ActionKind.CHECK, reveals = Reveals.EXACT_ROLE),
+                AbilityDraft(action = ActionKind.ATTACK, actor = Actor.FACTION, target = TargetRule.NOT_SELF, sharesTargetWith = 0),
+            ),
+            wakeOrder = 26,
+            editing = RoleId("consigliere"),
+            idByHand = true,
+        )
+        assertEquals(draft, Drafts.decodeRoleDraft(Drafts.encodeRoleDraft(draft)))
+    }
+
+    @Test
+    fun `a foreign or broken list is dropped, not thrown`() {
+        assertNull(Drafts.decodeSeating(listOf("table", "1")))
+        assertNull(Drafts.decodeNight(listOf("night", "g", "x")))
+        assertNull(Drafts.decodeVote(emptyList()))
+        assertNull(Drafts.decodeRoleDraft(listOf("role")))
+    }
+
+    @Test
+    fun `the vote controller remembers the hands of every round it played`() {
+        val catalog = RoleCatalog.builtIn()
+        val roles = listOf(BuiltInRoles.MAFIA) + List(4) { BuiltInRoles.CIVILIAN }
+        val roster = roles.groupingBy { it }.eachCount()
+        val seats = roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "Игрок ${i + 1}") }
+        val config = TableConfig(roster)
+        var state = GameReducer.fold(
+            listOf(
+                GameEvent.TableSet(config, seats, roster.keys.map(catalog::role)),
+                GameEvent.RolesAssigned(roles.mapIndexed { i, r -> SeatNo(i + 1) to r }.toMap()),
+                GameEvent.NightResolved(1, emptyList(), me.strlnkv.mafia.engine.NightOutcome(emptyList(), emptyList(), emptySet(), emptyList(), emptySet(), emptySet())),
+            ),
+            catalog,
+        )
+        val controller = VoteController(state, catalog)
+        controller.castVote(SeatNo(1), SeatNo(2))
+        controller.castVote(SeatNo(3), SeatNo(4))
+        val step = controller.finishRound()
+        assertEquals(listOf(SeatNo(2), SeatNo(4)), (step as VoteStep.Runoff).candidates)
+        assertEquals(listOf(mapOf(SeatNo(1) to SeatNo(2), SeatNo(3) to SeatNo(4))), controller.ballotRounds)
+        assertNull(controller.skipVoters)
+    }
+}

@@ -112,6 +112,30 @@ class VoteViewModel(private val session: GameSession) {
     fun name(seat: SeatNo): String = basis.players.firstOrNull { it.seat == seat }?.name.orEmpty()
 
     /**
+     * Круги, поднятые из сохранённого состояния после пересоздания активности, **переигрываются**
+     * контроллером заново, бюллетень за бюллетенем: так восстановленный день проходит те же
+     * проверки, что и живой, и невозможное состояние не поднимается. Бюллетень, который
+     * контроллер отверг (стол успел измениться), пропускается.
+     */
+    fun restore(
+        rounds: List<Map<SeatNo, SeatNo>>,
+        current: Map<SeatNo, SeatNo>,
+        raiseAllAnswer: Boolean?,
+        skipVoters: Set<SeatNo>?,
+    ) {
+        if (committed) return
+        controller = VoteController(basis, session.catalog)
+        for (ballots in rounds) {
+            ballots.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
+            if (runCatching { controller.finishRound() }.isFailure) break
+        }
+        current.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
+        if (raiseAllAnswer != null && controller.awaitingRaiseAll) controller.answerRaiseAll(raiseAllAnswer)
+        if (skipVoters != null) runCatching { controller.putSkipToTheCity(skipVoters) }
+        ui = snapshot()
+    }
+
+    /**
      * Кто голосует за этого кандидата — списком целиком, а не по одному человеку.
      *
      * За столом руки поднимаются пачкой, и ведущий отмечает их одним заходом: всё, чего

@@ -163,6 +163,10 @@ class SeatViewModel(seatCount: Int) {
     var state: SeatingUiState by mutableStateOf(fitted(SeatingUiState(slots = List(seatCount) { SeatSlot() })))
         private set
 
+    /** Рассадка, поднятая из сохранённого состояния после пересоздания активности. */
+    constructor(restored: SeatingUiState) : this(restored.slots.size.coerceIn(MIN_PLAYER_COUNT, MAX_PLAYER_COUNT)) {
+        if (restored.slots.size in MIN_PLAYER_COUNT..MAX_PLAYER_COUNT) state = fitted(restored)
+    }
     /**
      * Ещё одно место в конец стола — пустое: пришёл человек, которого ещё не записали.
      *

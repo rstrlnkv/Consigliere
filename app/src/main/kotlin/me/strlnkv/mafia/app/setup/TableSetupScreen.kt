@@ -270,6 +270,7 @@ private fun describeError(error: RosterError, state: TableSetupUiState): String 
     RosterError.NoRed -> "В составе нет ни одной красной роли"
     RosterError.UnknownRole -> "В составе есть роль не из каталога"
     RosterError.UnusableRole -> "В составе есть роль, которую нельзя разыграть"
+    RosterError.EmptyRole -> "В составе есть роль без единого места"
 }
 
 /**

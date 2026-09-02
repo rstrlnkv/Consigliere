@@ -2,7 +2,10 @@ package me.strlnkv.mafia.app.archive
 
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.GameSession
@@ -115,12 +118,14 @@ class ArchiveViewModel(
     private val players: PlayerRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val now: () -> Long = System::currentTimeMillis,
+    /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
     private val _state = MutableStateFlow(ArchiveUiState())
     val state: StateFlow<ArchiveUiState> = _state
 
-    suspend fun refresh() {
+    suspend fun refresh() = withContext(background) {
         val read = archive.observeAll().first().map { entryFor(it) }
 
         // Кому достаётся «Продолжить». Незакрытая и самая свежая — и она же должна читаться:
@@ -151,11 +156,13 @@ class ArchiveViewModel(
      * Сессия по выбранной партии, или null, если продолжать нечего. Сборка сессии не пишется
      * второй раз — она общая с главным экраном (`GameSession.restore`).
      */
-    suspend fun resume(id: String): GameSession? = try {
+    suspend fun resume(id: String): GameSession? = withContext(background) {
+        try {
         GameSession.restore(id, archive)
     } catch (broken: IllegalArgumentException) {
         _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
         null
+    }
     }
 
     /**
@@ -169,7 +176,8 @@ class ArchiveViewModel(
      * Пустой список — карточка назовёт игроков именами из рассадки, а склонит их правилом;
      * репозиторий модель ради этого не заводит, потому что клуб на экране архива уже читают.
      */
-    suspend fun open(entry: ArchiveEntry, club: List<ClubPlayer> = emptyList()): GameCard? = try {
+    suspend fun open(entry: ArchiveEntry, club: List<ClubPlayer> = emptyList()): GameCard? = withContext(background) {
+        try {
         val events = archive.loadEvents(entry.id)
         if (events == null) {
             _state.value = _state.value.copy(error = "Партия не найдена в архиве")
@@ -180,6 +188,7 @@ class ArchiveViewModel(
     } catch (broken: IllegalArgumentException) {
         _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
         null
+    }
     }
 
     /**

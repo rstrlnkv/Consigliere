@@ -3,7 +3,10 @@ package me.strlnkv.mafia.app.stats
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.data.ArchivedGame
@@ -63,23 +66,27 @@ class StatsViewModel(
     private val players: PlayerRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val now: () -> Long = System::currentTimeMillis,
+    /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
     private val _state = MutableStateFlow(StatsUiState())
     val state: StateFlow<StatsUiState> = _state
 
-    suspend fun refresh() {
+    // Свёртка идёт не на главном потоке (`background`), а чтение обоих источников
+    // остаётся под разбором ошибок: сломанный архив показывается строкой, а не падением.
+    suspend fun refresh() = withContext(background) {
         val club = try {
             players.observeAll().first()
         } catch (broken: Exception) {
             _state.value = StatsUiState(loaded = true, error = "Клуб не удалось прочитать: ${broken.message}")
-            return
+            return@withContext
         }
         val archived = try {
             archive.observeAll().first()
         } catch (broken: Exception) {
             _state.value = StatsUiState(loaded = true, error = "Архив не удалось прочитать: ${broken.message}")
-            return
+            return@withContext
         }
 
         val counted = mutableListOf<CountedGame>()

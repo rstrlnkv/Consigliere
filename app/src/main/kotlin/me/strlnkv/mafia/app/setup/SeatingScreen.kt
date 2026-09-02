@@ -75,6 +75,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.common.BottomRow
+import me.strlnkv.mafia.app.common.rowMotion
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
@@ -230,24 +231,27 @@ fun SeatingScreen(
                 // `widthIn(min = 32)`: при 28 sp двузначный номер просит 33.6, — и поле
                 // имени переезжало вправо ровно там, где список надо читать вниз.
                 itemsIndexed(state.slots, key = { index, _ -> index }) { index, slot ->
-                    SeatRow(
-                        seatNo = index + 1,
-                        numberColumn = seatColumn,
-                        slot = slot,
-                        clubPlayers = clubPlayers,
-                        seatedIds = seatedIds,
-                        onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
-                        onAssignGuest = { name -> onAssignGuest(index, name) },
-                        onAssignNickname = { nickname -> onAssignNickname(index, nickname) },
-                        onMoveUp = { if (index > 0) onMove(index, index - 1) },
-                        onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
-                    )
-                    // Между строками, а не после каждой: хвостовая линия под последним
-                    // местом закрывала список снизу и читалась началом пятого места,
-                    // которого нет. Стояла она тут ровно потому, что проверка правила
-                    // держала `SeatingScreen` в списке исключений — с причиной, которая
-                    // к этому месту никогда не относилась.
-                    if (index < state.slots.lastIndex) HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                    // Добавленное и убранное место приходит и уходит движением (MOTION_SPEC A5).
+                    Column(modifier = rowMotion()) {
+                        SeatRow(
+                            seatNo = index + 1,
+                            numberColumn = seatColumn,
+                            slot = slot,
+                            clubPlayers = clubPlayers,
+                            seatedIds = seatedIds,
+                            onAssignClubPlayer = { player -> onAssignClubPlayer(index, player) },
+                            onAssignGuest = { name -> onAssignGuest(index, name) },
+                            onAssignNickname = { nickname -> onAssignNickname(index, nickname) },
+                            onMoveUp = { if (index > 0) onMove(index, index - 1) },
+                            onMoveDown = { if (index < state.slots.lastIndex) onMove(index, index + 1) },
+                        )
+                        // Между строками, а не после каждой: хвостовая линия под последним
+                        // местом закрывала список снизу и читалась началом пятого места,
+                        // которого нет.
+                        if (index < state.slots.lastIndex) {
+                            HorizontalDivider(color = LocalMafiaColors.current.hairline)
+                        }
+                    }
                 }
             }
 

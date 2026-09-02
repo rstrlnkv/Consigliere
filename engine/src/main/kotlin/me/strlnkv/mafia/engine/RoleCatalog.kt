@@ -48,6 +48,13 @@ class RoleCatalog private constructor(
     val overridden: Set<RoleId> = emptySet(),
 ) {
 
+    init {
+        val twice = all.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+        require(twice.isEmpty()) {
+            "Один идентификатор — одна роль, а здесь повторяются: ${twice.joinToString { it.value }}"
+        }
+    }
+
     private val byId: Map<RoleId, Role> = all.associateBy { it.id }
 
     fun role(id: RoleId): Role =

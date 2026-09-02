@@ -71,6 +71,9 @@ internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
 
 private val SCREENS_BY_NAME: Map<String, Screen> = SCREEN_NAMES.entries.associate { (k, v) -> v to k }
 
+/** Экран по сохраняемому имени; `null` — имени нет. */
+internal fun screenNamed(name: String): Screen? = SCREENS_BY_NAME[name]
+
 /**
  * Состояние навигации плоским списком строк и обратно.
  *

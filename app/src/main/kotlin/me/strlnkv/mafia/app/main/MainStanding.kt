@@ -18,7 +18,6 @@ fun standingPhase(phase: Phase): String = when (phase) {
     Phase.RoleAssignment -> "Раздача ролей"
     is Phase.Night -> "Ночь ${phase.n}"
     is Phase.Day -> "День ${phase.n}"
-    is Phase.Vote -> "Голосование дня ${phase.n}"
     Phase.Finished -> "Партия окончена"
 }
 

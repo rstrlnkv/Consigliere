@@ -70,6 +70,26 @@ class TableSetupViewModel(
     var state: TableSetupUiState by mutableStateOf(rememberedState(remembered, playerCount))
         private set
 
+    /**
+     * Состав и переключатели, поднятые из сохранённого состояния после пересоздания активности.
+     * Ошибки и предупреждения пересчитываются: они зависят от каталога, а не от черновика.
+     */
+    fun restore(saved: TableSetupUiState) {
+        state = state.copy(
+            dealMode = saved.dealMode,
+            firstNightIsIntro = saved.firstNightIsIntro,
+            firstDayNoVote = saved.firstDayNoVote,
+            raiseAllOnTie = saved.raiseAllOnTie,
+            skipVoteOnMajority = saved.skipVoteOnMajority,
+            factionMayShootItsOwn = saved.factionMayShootItsOwn,
+            foulLimit = saved.foulLimit.coerceIn(0, MAX_FOUL_LIMIT),
+        )
+        applyRoster(
+            playerCount = saved.playerCount.coerceAtLeast(SeatViewModel.MIN_PLAYER_COUNT),
+            roster = saved.roster.filterKeys(catalog::contains).filterValues { it > 0 },
+        )
+    }
+
     fun setCount(role: RoleId, count: Int) {
         val roster = state.roster.toMutableMap()
         if (count <= 0) roster.remove(role) else roster[role] = count

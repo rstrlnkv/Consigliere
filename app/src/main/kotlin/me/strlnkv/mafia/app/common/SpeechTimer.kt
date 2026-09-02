@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,14 +26,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Минута речи — числом на экране дня.
@@ -54,14 +59,23 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
     var left by remember(seconds) { mutableIntStateOf(seconds) }
     var running by remember(seconds) { mutableStateOf(false) }
     val gong = rememberGong()
-
-    // Секунда отсчитывается сном, а не системными часами: экран живёт ровно столько, сколько
-    // идёт круг, и дрейф в доли секунды за минуту речи ведущему безразличен. Часы, снятые
-    // с `System.currentTimeMillis`, потребовали бы ещё и обработки перевода времени.
+    val haptics = LocalHapticFeedback.current
+    // Последние десять секунд — цвет цифр уходит в янтарь эффектной пружиной, на десятой
+    // короткая отдача (MOTION_SPEC A8). Кольца и полосы нет намеренно (C10).
+    val ink by animateColorAsState(
+        targetValue = when {
+            left == 0 -> colors.text
+            running && left <= WARN_AT -> colors.warn
+            else -> colors.textDim
+        },
+        animationSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
+        label = "timer-ink",
+    )
     LaunchedEffect(running, seconds) {
         while (running && left > 0) {
             delay(1000)
             left -= 1
+            if (left == WARN_AT) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             if (left == 0) {
                 running = false
                 gong()
@@ -87,7 +101,7 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
             // Табличные цифры: строка стоит вплотную к краю и не имеет права дёргаться,
             // пока число меняется каждую секунду.
             style = MafiaType.micro.copy(fontFeatureSettings = "tnum"),
-            color = if (left == 0) colors.text else colors.textDim,
+            color = ink,
             textAlign = TextAlign.Center,
         )
     }
@@ -145,5 +159,8 @@ private fun vibrator(context: Context): Vibrator? =
 private const val DEFAULT_AMPLITUDE = VibrationEffect.DEFAULT_AMPLITUDE
 private const val GONG_VOLUME = 80
 private const val GONG_MS = 400
+
+/** С какой секунды цифры предупреждают цветом и отдачей. */
+private const val WARN_AT = 10
 private val TIMER_MIN_WIDTH = 56.dp
 private val TIMER_SHAPE = RoundedCornerShape(8.dp)
