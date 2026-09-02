@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.archive.ArchiveScreen
 import me.strlnkv.mafia.app.archive.ArchiveViewModel
@@ -118,7 +119,7 @@ private val AppStateSaver: Saver<AppState, Any> = Saver(
  * `Screen.Main` ставится с работающей партией на руках.
  */
 @Composable
-fun MafiaApp(data: MafiaData) {
+fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // **Пересоздание активности — штатное событие**, а не редкость: поворот телефона, смена
     // системного шрифта, возврат из фона после того, как система убрала процесс. С обычным
     // `remember` ведущий оказывался на главном экране посреди ночи, и всё, что он ввёл
@@ -368,6 +369,81 @@ fun MafiaApp(data: MafiaData) {
         dealViewModel = deal
     }
 
+    /**
+     * Открыть экран по просьбе отладки (`DebugRequest`), с теми же снимками и моделями, что
+     * и в живом проходе: справочные экраны читают базу до показа, рассадка заполняется
+     * клубом, стол и раздача собираются как после «Дальше», игровые экраны поднимают
+     * партию из архива тем же `openRestored`.
+     */
+    suspend fun openForDebug(request: DebugRequest) {
+        suspend fun randomSeating(): SeatingViewModel {
+            val club = data.players.observeActive().first()
+            val seating = SeatingViewModel.forNewTable(data.settings)
+            seating.fillFromClub(club)
+            seating.state.slots.forEachIndexed { index, slot ->
+                if (!slot.isSeated) seating.assignGuest(index, "Гость ${index + 1}")
+            }
+            return seating
+        }
+        suspend fun randomTable(seating: SeatingViewModel): TableSetupViewModel =
+            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size)
+
+        when (request.screen) {
+            Screen.Main -> Unit
+            Screen.Club -> { clubViewModel.refresh(); appState = AppState(Screen.Club, listOf(Screen.Main)) }
+            Screen.Roles -> { roleEditorViewModel.refresh(); appState = AppState(Screen.Roles, listOf(Screen.Main)) }
+            Screen.RoleEditor -> {
+                roleEditorViewModel.refresh()
+                roleEditorViewModel.create()
+                appState = AppState(Screen.RoleEditor, listOf(Screen.Main, Screen.Roles))
+            }
+            Screen.Archive -> { archiveViewModel.refresh(); appState = AppState(Screen.Archive, listOf(Screen.Main)) }
+            Screen.GameCard -> {
+                archiveViewModel.refresh()
+                val entry = archiveViewModel.state.value.evenings.flatMap { it.games }.firstOrNull { it.openable }
+                gameCard = entry?.let { archiveViewModel.open(it, clubRoster) }
+                appState = AppState(Screen.GameCard, listOf(Screen.Main, Screen.Archive))
+            }
+            Screen.Stats -> { statsViewModel.refresh(); appState = AppState(Screen.Stats, listOf(Screen.Main)) }
+            Screen.Settings -> appState = AppState(Screen.Settings, listOf(Screen.Main))
+            Screen.About -> { aboutViewModel.refresh(); appState = AppState(Screen.About, listOf(Screen.Main, Screen.Settings)) }
+            Screen.Seating -> {
+                seatingViewModel = randomSeating()
+                appState = AppState(Screen.Seating, listOf(Screen.Main))
+            }
+            Screen.TableSetup -> {
+                val seating = randomSeating()
+                seatingViewModel = seating
+                tableSetupViewModel = randomTable(seating)
+                appState = AppState(Screen.TableSetup, listOf(Screen.Main, Screen.Seating))
+            }
+            Screen.Dealing -> {
+                val seating = randomSeating()
+                val table = randomTable(seating)
+                seatingViewModel = seating
+                tableSetupViewModel = table
+                dealViewModel = DealViewModel(
+                    seats = seating.seats(),
+                    names = SeatNames.of(seating.seats(), clubRoster),
+                    config = table.tableConfig(),
+                    catalog = table.catalog,
+                    mode = table.state.dealMode,
+                )
+                appState = AppState(Screen.Dealing, listOf(Screen.Main, Screen.Seating, Screen.TableSetup))
+            }
+            Screen.Night, Screen.NightSummary, Screen.Vote -> {
+                val restored = request.gameId?.let { GameSession.restore(it, data.archive) } ?: return
+                appState = AppState(request.screen, emptyList(), inGame = true)
+                openRestored(restored, atDebrief = request.screen == Screen.NightSummary)
+            }
+            Screen.GameOver -> {
+                val restored = request.gameId?.let { GameSession.restore(it, data.archive) } ?: return
+                session = restored
+                appState = appState.finishGame()
+            }
+        }
+    }
+
     // Партию поднимают обратно **один раз** и только если навигация говорит, что она шла:
     // ключ эффекта — сам идентификатор, и повторный проход по той же партии его не запустит.
     LaunchedEffect(restoredGameId) {
@@ -391,6 +467,11 @@ fun MafiaApp(data: MafiaData) {
                 returnToMain()
             }
         }
+    }
+
+    // Отладка просит открыть экран или партию: только debug-сборка, только при запуске.
+    LaunchedEffect(debugRequest) {
+        if (debugRequest != null) openForDebug(debugRequest)
     }
 
     // §9б: «системная кнопка „назад" внутри партии закрывает лист или доску, и больше
@@ -506,6 +587,7 @@ fun MafiaApp(data: MafiaData) {
                         onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
                         onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
                         onAbout = { openLoaded(Screen.About, aboutViewModel::refresh) },
+                        onDebug = DebugDoor.entry?.let { entry -> { activity?.let(entry::open) } },
                     )
                 }
 

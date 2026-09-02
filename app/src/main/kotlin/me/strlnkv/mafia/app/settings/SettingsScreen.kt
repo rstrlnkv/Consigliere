@@ -71,6 +71,8 @@ fun SettingsScreen(
     onSpeechSecondsChange: (Int) -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Дверь в отладку: есть только в debug-сборке, где `DebugDoor.entry` не пуст. */
+    onDebug: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -133,6 +135,15 @@ fun SettingsScreen(
             value = BuildConfig.VERSION_NAME,
             onClick = onAbout,
         )
+
+        if (onDebug != null) {
+            ValueRow(
+                title = "Отладка",
+                reason = "Случайные игроки и партии, любой экран, стенд движений. Только в отладочной сборке.",
+                value = "debug",
+                onClick = onDebug,
+            )
+        }
     }
 }
 

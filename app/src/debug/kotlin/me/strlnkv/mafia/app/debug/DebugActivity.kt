@@ -1,0 +1,207 @@
+package me.strlnkv.mafia.app.debug
+
+import android.content.Intent
+import android.graphics.Color as AndroidColor
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.DebugRequest
+import me.strlnkv.mafia.app.MainActivity
+import me.strlnkv.mafia.app.SCREEN_NAMES
+import me.strlnkv.mafia.app.Screen
+import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaTheme
+import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.data.MafiaData
+
+/**
+ * Экран «Отладка» — только в debug-сборке. Случайные игроки и партии в ту же базу, что
+ * у приложения, и переход на любой экран: главная активность получает просьбу
+ * (`DebugRequest`) и открывает экран теми же моделями, что и в живом проходе.
+ */
+class DebugActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
+        val data = MafiaData.create(applicationContext)
+        setContent {
+            MafiaTheme {
+                DebugScreen(data)
+            }
+        }
+    }
+}
+
+private data class ScreenDoor(val screen: Screen, val title: String, val until: RandomData.Until? = null)
+
+private val DOORS = listOf(
+    ScreenDoor(Screen.Main, "Главный"),
+    ScreenDoor(Screen.Club, "Игроки"),
+    ScreenDoor(Screen.Roles, "Роли"),
+    ScreenDoor(Screen.RoleEditor, "Форма роли"),
+    ScreenDoor(Screen.Archive, "Архив"),
+    ScreenDoor(Screen.GameCard, "Карточка партии"),
+    ScreenDoor(Screen.Stats, "Статистика"),
+    ScreenDoor(Screen.Settings, "Настройки"),
+    ScreenDoor(Screen.About, "О приложении"),
+    ScreenDoor(Screen.Seating, "Рассадка (из клуба)"),
+    ScreenDoor(Screen.TableSetup, "Состав стола"),
+    ScreenDoor(Screen.Dealing, "Раздача"),
+    ScreenDoor(Screen.Night, "Ночь (случайная партия, ночь 2)", RandomData.Until.NIGHT),
+    ScreenDoor(Screen.NightSummary, "Разбор ночи", RandomData.Until.DEBRIEF),
+    ScreenDoor(Screen.Vote, "Голосование", RandomData.Until.DAY),
+    ScreenDoor(Screen.GameOver, "Итог партии", RandomData.Until.END),
+)
+
+@Composable
+private fun DebugScreen(data: MafiaData) {
+    val colors = LocalMafiaColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val club by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val games by data.archive.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    var note by remember { mutableStateOf<String?>(null) }
+
+    fun launch(screen: Screen, gameId: String? = null) {
+        context.startActivity(
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(DebugRequest.EXTRA_SCREEN, SCREEN_NAMES.getValue(screen))
+                .putExtra(DebugRequest.EXTRA_GAME, gameId),
+        )
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+        ) {
+            Text(text = "Отладка", style = MafiaType.cue, color = colors.text)
+            Text(
+                text = "В клубе ${club.size}, в архиве ${games.size}. Только в отладочной сборке.",
+                style = MafiaType.note,
+                color = colors.textDim,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            note?.let {
+                Text(text = it, style = MafiaType.note, color = colors.factionNeutral, modifier = Modifier.padding(top = 8.dp))
+            }
+
+            Section("Данные")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DoorButton("+10 игроков", onClick = {
+                    scope.launch { RandomData.addPlayers(data, 10); note = "Добавлено десять игроков" }
+                })
+                DoorButton("+5 партий", onClick = {
+                    scope.launch {
+                        repeat(5) { RandomData.addGame(data, RandomData.Until.END) }
+                        note = "Пять сыгранных партий в архиве"
+                    }
+                })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                DoorButton("+1 незакрытая", onClick = {
+                    scope.launch { RandomData.addGame(data, RandomData.Until.NIGHT); note = "Незакрытая партия в архиве" }
+                })
+            }
+
+            Section("Экраны")
+            DOORS.forEach { door ->
+                DoorRow(door.title, onClick = {
+                    if (door.until == null) {
+                        launch(door.screen)
+                    } else {
+                        scope.launch {
+                            val id = RandomData.addGame(data, door.until)
+                            launch(door.screen, id)
+                        }
+                    }
+                })
+            }
+
+            Section("Движение")
+            DoorRow("Motion Lab", onClick = {
+                context.startActivity(Intent(context, MotionLabActivity::class.java))
+            })
+            Spacer(modifier = Modifier.height(48.dp))
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String) {
+    Text(
+        text = title,
+        style = MafiaType.label,
+        color = LocalMafiaColors.current.textDim,
+        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun DoorButton(label: String, onClick: () -> Unit) {
+    val colors = LocalMafiaColors.current
+    Text(
+        text = label,
+        style = MafiaType.label,
+        color = colors.text,
+        modifier = Modifier
+            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    )
+}
+
+@Composable
+private fun DoorRow(label: String, onClick: () -> Unit) {
+    val colors = LocalMafiaColors.current
+    Text(
+        text = label,
+        style = MafiaType.body,
+        color = colors.text,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+    )
+}

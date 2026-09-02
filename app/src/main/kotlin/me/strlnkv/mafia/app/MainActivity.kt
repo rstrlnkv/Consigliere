@@ -100,9 +100,11 @@ class MainActivity : ComponentActivity() {
         // партию, и платить за плавность неподвижным экраном нечем.
         requestHighestRefreshRate()
 
+        // Просьба отладки открыть экран или партию — только в debug-сборке (`DebugRequest`).
+        val debugRequest = DebugRequest.from(intent)
         setContent {
             MafiaTheme {
-                MafiaApp(data)
+                MafiaApp(data, debugRequest)
             }
         }
     }
