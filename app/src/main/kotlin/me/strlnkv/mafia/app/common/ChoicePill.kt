@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,9 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Выбор одного из двух — пилюлей, а не залитой кнопкой.
@@ -71,12 +68,7 @@ fun ChoicePill(
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    // Форма морфится под пальцем и обратно, света в ответе нет (A13).
-    val radius by animateDpAsState(
-        targetValue = if (pressed) PRESSED_RADIUS else HEIGHT / 2,
-        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-        label = "радиус пилюли",
-    )
+    val radius = if (pressed) PRESSED_RADIUS else HEIGHT / 2
     val edge = if (selected && enabled) colors.border else colors.hairline
     val ink = when {
         !enabled -> colors.textInert

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -39,9 +38,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Лесенка кнопок M3 Expressive, §4: высота, паддинг, кегль и пара радиусов «покой → нажато».
@@ -146,12 +143,7 @@ private fun pressRadius(
     size: MafiaButtonSize,
 ): Dp {
     val pressed by interactionSource.collectIsPressedAsState()
-    // Радиус морфится под пальцем и обратно — света в ответе нет, только форма (A13).
-    val radius by animateDpAsState(
-        targetValue = if (pressed) size.pressedRadius else size.restRadius,
-        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-        label = "радиус кнопки",
-    )
+    val radius = if (pressed) size.pressedRadius else size.restRadius
     return radius
 }
 

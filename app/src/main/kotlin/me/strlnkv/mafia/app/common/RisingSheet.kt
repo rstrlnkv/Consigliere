@@ -1,8 +1,6 @@
 package me.strlnkv.mafia.app.common
 
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -29,7 +27,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,8 +46,6 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.motionSpec
-import me.strlnkv.mafia.app.theme.MafiaSpring
 
 /**
  * Лист, поднимающийся снизу поверх экрана, который его позвал.
@@ -96,21 +91,16 @@ fun BoxScope.RisingSheet(
 
     // **Доля пути, а не пиксели**: рост листа знает только раскладка, и держать его вторым
     // числом значило бы мерить дважды. Ноль — лист на месте, единица — за нижним краем.
-    // Приезд и уход — пружиной `SLOW_SETTLE` (A11): лист большой, и на нём одном перелёт
-    // читается массой, а не отдачей. Под пальцем пружины нет вовсе — доля пути прибавляется
-    // мгновенно, иначе лист отставал бы от руки.
-    val shift = remember { Animatable(1f) }
-    val rise: AnimationSpec<Float> = motionSpec(MafiaSpring.SLOW_SETTLE, VISIBILITY_THRESHOLD)
-    val scope = rememberCoroutineScope()
+    var shift by remember { mutableFloatStateOf(1f) }
     var height by remember { mutableIntStateOf(0) }
     var present by remember { mutableStateOf(false) }
 
     LaunchedEffect(visible) {
         if (visible) {
             present = true
-            shift.animateTo(0f, rise)
+            shift = 0f
         } else if (present) {
-            shift.animateTo(1f, rise)
+            shift = 1f
             present = false
         }
     }
@@ -118,9 +108,9 @@ fun BoxScope.RisingSheet(
     /** Палец тянет лист: доля пути прибавляется мгновенно. */
     fun drag(deltaPx: Float): Float {
         if (height <= 0) return 0f
-        val was = shift.value
+        val was = shift
         val now = (was + deltaPx / height).coerceIn(0f, 1f)
-        scope.launch { shift.snapTo(now) }
+        shift = now
         return (now - was) * height
     }
 
@@ -134,15 +124,13 @@ fun BoxScope.RisingSheet(
      */
     fun release(velocityPxPerSec: Float) {
         val flung = velocityPxPerSec > with(density) { FLING_TO_DISMISS.toPx() }
-        val dragged = shift.value > DISMISS_AT
+        val dragged = shift > DISMISS_AT
         if (flung || dragged) {
-            scope.launch {
-                shift.animateTo(1f, rise)
-                present = false
-                onDismiss()
-            }
+            shift = 1f
+            present = false
+            onDismiss()
         } else {
-            scope.launch { shift.animateTo(0f, rise) }
+            shift = 0f
         }
     }
 
@@ -154,7 +142,7 @@ fun BoxScope.RisingSheet(
         object : NestedScrollConnection {
             // Тянут вверх, а лист уже сдвинут: сперва возвращается лист, потом едет список.
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-                if (available.y < 0 && shift.value > 0f) Offset(0f, drag(available.y)) else Offset.Zero
+                if (available.y < 0 && shift > 0f) Offset(0f, drag(available.y)) else Offset.Zero
 
             // Список докрутился до края и отдал остаток — этим остатком тянут лист.
             override fun onPostScroll(
@@ -165,7 +153,7 @@ fun BoxScope.RisingSheet(
 
             // Бросок достаётся листу, только если он уже сдвинут: иначе бросок принадлежит списку.
             override suspend fun onPreFling(available: Velocity): Velocity =
-                if (shift.value > 0f) {
+                if (shift > 0f) {
                     release(available.y)
                     available
                 } else {
@@ -183,7 +171,7 @@ fun BoxScope.RisingSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = (1f - shift.value) * SCRIM_ALPHA }
+                .graphicsLayer { alpha = (1f - shift) * SCRIM_ALPHA }
                 .background(colors.shield)
                 // Без ряби и без морфа: подложка не кнопка, а место, где лист кончается.
                 .clickable(
@@ -216,7 +204,7 @@ fun BoxScope.RisingSheet(
                     }
                 )
                 .onSizeChanged { height = it.height }
-                .graphicsLayer { translationY = shift.value * size.height }
+                .graphicsLayer { translationY = shift * size.height }
                 .clip(SHEET_SHAPE)
                 .background(colors.raised)
                 .nestedScroll(nested)
@@ -315,5 +303,4 @@ private const val DISMISS_AT = 0.33f
 /** Бросок, после которого лист уезжает независимо от пройденного пути. */
 private val FLING_TO_DISMISS = 600.dp
 
-/** Порог видимости доли пути: 1/4000 высоты листа — меньше половины точки на 120 Гц. */
-private const val VISIBILITY_THRESHOLD = 1f / 4000f
+

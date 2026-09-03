@@ -76,7 +76,6 @@ fun SettingsScreen(
      * включится, а тут включать нечего.
      */
     onVoteByCountChange: (Boolean) -> Unit,
-    onLessMotionChange: (Boolean) -> Unit,
     onExport: (() -> Unit)?,
     /** Чем кончилась последняя выгрузка. `null` — её ещё не было. */
     exportNote: String?,
@@ -141,18 +140,6 @@ fun SettingsScreen(
                 "с мэром он поэтому недоступен.",
             checked = settings.voteByCount,
             onChange = onVoteByCountChange,
-        )
-
-        // Отдельно от системного «Убрать анимации»: та снимает движение целиком и живёт
-        // в доступности; эта оставляет то, что сообщает смену состояния, и снимает то,
-        // что просто красиво (MOTION_SPEC §3).
-        SwitchRow(
-            title = "Меньше движения",
-            reason = "Снимает необязательное: показ победителя, бегущее длинное имя, " +
-                "переезд фишек при смене формы стола. Движение, которое отвечает на " +
-                "«что изменилось», остаётся.",
-            checked = settings.lessMotion,
-            onChange = onLessMotionChange,
         )
 
         // **Выгрузка стоит в умолчаниях стола, а не в справке.** Справка рассказывает

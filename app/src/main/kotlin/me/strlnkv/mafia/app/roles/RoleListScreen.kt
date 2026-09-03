@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
-import me.strlnkv.mafia.app.common.dialogEntrance
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -595,7 +594,6 @@ private fun BriefSection(label: String, text: String, color: Color) {
 @Composable
 private fun DeleteRoleDialog(role: Role, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
-        modifier = dialogEntrance(),
         onDismissRequest = onDismiss,
         title = { Text("Удалить роль") },
         text = {

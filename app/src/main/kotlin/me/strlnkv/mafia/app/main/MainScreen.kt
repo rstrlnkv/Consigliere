@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +45,7 @@ import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
 import me.strlnkv.mafia.app.common.measuredTextWidth
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 
 /**
  * Главный экран — **воздух, два действия и мелкий ряд справочников**.
@@ -317,12 +314,7 @@ private fun SmallButton(title: String, mark: MenuMark, onClick: () -> Unit, modi
     val colors = LocalMafiaColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    // Форма морфится под пальцем и обратно, света в ответе нет (A13).
-    val radius by animateDpAsState(
-        targetValue = if (pressed) MainMenu.CELL_PRESSED_RADIUS else MainMenu.SMALL_RADIUS,
-        animationSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-        label = "радиус плитки меню",
-    )
+    val radius = if (pressed) MainMenu.CELL_PRESSED_RADIUS else MainMenu.SMALL_RADIUS
     val shape = RoundedCornerShape(radius)
 
     Column(

@@ -46,7 +46,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
-import me.strlnkv.mafia.app.common.dialogEntrance
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
@@ -60,9 +59,7 @@ import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.app.theme.PlexMono
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
@@ -195,12 +192,7 @@ fun ClubScreen(
                         item(key = "гости") { GuestsHeader() }
 
                         itemsIndexed(state.guests, key = { _, it -> "гость $it" }) { index, name ->
-                            // Строка приходит, уходит и уступает место движением (A5).
-                            Column(modifier = Modifier.animateItem(
-                                fadeInSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-                                placementSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
-                                fadeOutSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-                            )) {
+                            Column {
                                 GuestRow(
                                     name = name,
                                     sign = guestRowSign(clubEditing = editing),
@@ -227,12 +219,7 @@ fun ClubScreen(
                         }
 
                         itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
-                            // Строка приходит, уходит и уступает место движением (A5).
-                            Column(modifier = Modifier.animateItem(
-                                fadeInSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-                                placementSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
-                                fadeOutSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-                            )) {
+                            Column {
                                 ClubPlayerRow(
                                     player = player,
                                     record = state.records[player.id],
@@ -338,7 +325,6 @@ private fun DeleteConfirm(
     val warning = clubDeleteWarning(games, player.gender)
 
     AlertDialog(
-        modifier = dialogEntrance(),
         onDismissRequest = onDismiss,
         title = { Text("Удалить из клуба") },
         text = {
@@ -645,7 +631,6 @@ private fun PlayerCard(
     var draft by rememberSaveable(initial, stateSaver = PlayerDraftSaver) { mutableStateOf(initial) }
 
     AlertDialog(
-        modifier = dialogEntrance(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

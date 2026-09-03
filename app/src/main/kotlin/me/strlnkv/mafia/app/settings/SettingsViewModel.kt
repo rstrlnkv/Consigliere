@@ -82,11 +82,6 @@ class SettingsViewModel(private val settings: SettingsRepository) {
     }
 
     /** Как ведущий собирает круг: поимённо или счётом. Свойство клуба, а не стола. */
-    /** «Меньше движения»: снимает группу B, группа A остаётся (MOTION_SPEC §3). */
-    suspend fun setLessMotion(on: Boolean) {
-        settings.update { it.copy(lessMotion = on) }
-    }
-
     suspend fun setVoteByCount(on: Boolean) {
         settings.update { it.copy(voteByCount = on) }
     }

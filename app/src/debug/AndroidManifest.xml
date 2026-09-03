@@ -3,24 +3,22 @@
 
     <!--
       Только для отладочной сборки: этот манифест лежит в `src/debug` и в release не сливается,
-      поэтому «Motion Lab» в магазинной сборке не существует вовсе — ни активности, ни ярлыка.
+      поэтому экрана «Отладка» в магазинной сборке не существует вовсе — ни активности, ни двери.
 
-      Второй ярлык на рабочем столе («Мафия · Motion Lab») — намеренно: стенд открывают
-      отдельно от партии, и дверь в него из самого приложения была бы кодом в основном
-      дереве, которого этап 3 не трогает.
+      **Ярлыка на рабочем столе у неё нет** — решение владельца. Второй значок рядом с «Мафией»
+      выглядел вторым приложением и путал: отладка — это часть приложения, а не соседнее.
+      Дверь одна и живёт там, где ей место: «Настройки → Отладка» (`DebugDoor`).
+
+      `exported="false"`: активность запускает само приложение своим `Intent`, снаружи её
+      открывать некому. Без фильтра намерений и без `LAUNCHER` система ярлык не заводит.
     -->
     <application>
         <activity
             android:name=".debug.DebugActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="Мафия · Отладка"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.Mafia">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.Mafia" />
     </application>
 
 </manifest>

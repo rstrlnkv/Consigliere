@@ -5,13 +5,6 @@ import android.content.Intent
 import android.provider.Settings
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.with
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,7 +37,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import me.strlnkv.mafia.app.archive.ArchiveScreen
@@ -67,9 +58,6 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatNames
-import me.strlnkv.mafia.app.common.transitionFor
-import me.strlnkv.mafia.app.common.screenMotion
-import me.strlnkv.mafia.app.common.ScreenMotion
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.deal.DealScreen
@@ -97,10 +85,6 @@ import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.motionSpec
-import me.strlnkv.mafia.app.theme.MafiaSpring
-import me.strlnkv.mafia.app.theme.LocalLessMotion
-import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
@@ -111,6 +95,7 @@ import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.WinState
+import kotlinx.coroutines.delay
 
 /**
  * Навигация переживает пересоздание активности плоским списком строк — `Bundle` умеет хранить
@@ -535,12 +520,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // Переключатель раздаётся деревом, а не параметром: 11b и 11c — всплывающие листы
     // внутри голосования, и протаскивать флаг через два уровня частных composable значило бы
     // завести два места, где его можно забыть (и где его уже забыли однажды).
-    CompositionLocalProvider(
-        LocalIgnoreGameFontScale provides ignoreGameFontScale,
-        // Группа B спрашивает настройку на месте: тащить её параметром пришлось бы через
-        // пять уровней частных composable, и одно из мест забыли бы (MOTION_SPEC §3).
-        LocalLessMotion provides (hostSettings?.lessMotion == true),
-    ) {
+    CompositionLocalProvider(LocalIgnoreGameFontScale provides ignoreGameFontScale) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -552,40 +532,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 val turnOffGameFontScale = { scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(true) } }
 
-                // **Переход экрана играет смена состояния, а не палец** (MOTION_SPEC A1, §1.5).
-                //
-                // Жеста здесь нет и быть не должно: он целиком у системы. К моменту, когда
-                // `appState.screen` изменился, жест уже отработал и палец с экрана снят —
-                // `AnimatedContent` просто отыгрывает переход к новому значению. Второго
-                // источника правды о видимом экране не заводится: состояние перехода живёт
-                // внутри `AnimatedContent` и наружу не выставляется. Ровно этим вторым
-                // источником и ломались четыре прежние редакции (MOTION_SPEC §10).
-                //
-                // Направление считает `screenMotion` по паре состояний, а не по паре экранов:
-                // «вперёд это куда» живёт в глубине стека возврата. Обновление стоит прямо
-                // в композиции, без эффекта: `remember(ключ)` рядом с эффектом на другом
-                // ключе уже дважды давал в этом приложении несравнимые симптомы.
-                var shownState by remember { mutableStateOf(appState) }
-                var motion by remember { mutableStateOf(ScreenMotion.FORWARD) }
-                if (shownState.screen != appState.screen) {
-                    motion = screenMotion(shownState, appState)
-                    shownState = appState
-                }
-                val density = LocalDensity.current
-                val reduced = LocalReduceMotion.current
-
-                AnimatedContent(
-                    targetState = appState.screen,
-                    transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
-                    label = "экран",
-                ) { currentScreen ->
-                    // **У экрана свой плотный фон, и это часть перехода.** Сдвиг вперёд и назад
-                    // сделан «как у окон»: приходящий экран приезжает во всю ширину и закрывает
-                    // уходящий. Закрывать нечем, если экран прозрачен — общая подложка лежит
-                    // под обоими, и во время сдвига два текста читаются один сквозь другой.
-                    // Цвет тот же, что у `Surface` выше: шва на границе не будет.
-                    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                when (currentScreen) {
+                when (appState.screen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { mainViewModel.refresh() }
@@ -657,7 +604,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
                         onAbout = { openLoaded(Screen.About, aboutViewModel::refresh) },
                         onVoteByCountChange = { on -> scope.launch { settingsViewModel.setVoteByCount(on) } },
-                        onLessMotionChange = { on -> scope.launch { settingsViewModel.setLessMotion(on) } },
                         onExport = { saveTo.launch(EXPORT_NAME) },
                         exportNote = exportNote,
                         onDebug = DebugDoor.entry?.let { entry -> { activity?.let(entry::open) } },
@@ -1260,10 +1206,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     }
                 }
                 }
-                
-                    }
-}
-
             }
 
             // **Карточка партии — лист поверх архива** (§6), той же породы, что доска ночи.
@@ -1278,26 +1220,25 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             }
 
             // **Отказ хода — строка внизу, а не падение** (AUDIT 1.5). Показ её потерялся
-            // при слиянии: `moveError` заполнялся, а рисовать его было некому.
+            // при слиянии веток: `moveError` заполнялся, а рисовать его было некому, и
+            // правка лежала мёртвой. Движения у строки нет — она встаёт и исчезает кадром,
+            // как и всё остальное в приложении.
             //
-            // Въезжает снизу на свою высоту и проявляется; уходит только гашением и быстрее
-            // входа (A10): приход — событие, уход — уборка. Держится шесть секунд или до
-            // касания. Последнее сообщение помнится отдельно: иначе строка гасла бы пустой.
+            // Держится шесть секунд или до касания. Последнее сообщение помнится отдельно
+            // затем, что обнуление `moveError` и снятие строки — один кадр: без держателя
+            // строка успела бы мигнуть пустой.
             LaunchedEffect(moveError) {
                 if (moveError != null) {
                     delay(MOVE_ERROR_SHOWN_MS)
                     moveError = null
                 }
             }
-            val shownError = rememberLast(moveError)
-            AnimatedVisibility(
-                visible = moveError != null,
-                enter = slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it } +
-                    fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)),
-                exit = fadeOut(motionSpec(MafiaSpring.FAST_EFFECTS)),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                MoveErrorBar(message = shownError.orEmpty(), onDismiss = { moveError = null })
+            if (moveError != null) {
+                MoveErrorBar(
+                    message = moveError.orEmpty(),
+                    onDismiss = { moveError = null },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
 
             // **Доска — слой поверх мастера, а не подмена ему.** Ведущий зовёт её по нескольку

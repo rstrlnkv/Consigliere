@@ -124,19 +124,18 @@ class GameLockTest {
      * не завела его заново мимо этого разговора.
      */
     @Test
-    fun `экраны сменяются переходом, а жест ведёт система`() {
+    fun `экраны сменяются без перехода`() {
         val app = codeOf("MafiaApp.kt")
 
-        // Запрещено не движение, а способ: всё, чем приложение перехватывало бы жест
-        // или заводило второй источник правды о видимом экране (MOTION_SPEC §10).
-        for (forbidden in listOf(
+        for (moving in listOf(
             "SeekableTransitionState",
             "PredictiveBackHandler",
+            "AnimatedContent",
             "rememberTransition",
+            "animateTo(",
         )) {
-            assertTrue(forbidden !in app, "переход экрана снова ведут пальцем (`$forbidden`) — так ломались редакции 2-4")
+            assertTrue(moving !in app, "переходу экранов вернули движение (`$moving`) — оно снято решением владельца")
         }
-        assertTrue("AnimatedContent(" in app, "переход экрана снят целиком — A1 требует движения при смене состояния")
         assertTrue(
             "BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack) {" in app,
             "шаг назад перестал менять состояние сразу — экран, открытый следом, уйдёт не в тот стек",

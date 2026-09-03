@@ -81,13 +81,8 @@ import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
-import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
-import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.data.ClubPlayer
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import me.strlnkv.mafia.app.theme.LocalLessMotion
 
 /**
  * Рассадка — **первый экран новой партии** и два вида одного стола, переключаются они в шапке.
@@ -229,12 +224,7 @@ fun SeatingScreen(
                 // `widthIn(min = 32)`: при 28 sp двузначный номер просит 33.6, — и поле
                 // имени переезжало вправо ровно там, где список надо читать вниз.
                 itemsIndexed(state.slots, key = { index, _ -> index }) { index, slot ->
-                    // Добавленное и убранное место приходит и уходит движением (A5).
-                    Column(modifier = Modifier.animateItem(
-                            fadeInSpec = motionSpec(MafiaSpring.DEFAULT_EFFECTS),
-                            placementSpec = motionSpec(MafiaSpring.DEFAULT_SPATIAL),
-                            fadeOutSpec = motionSpec(MafiaSpring.FAST_EFFECTS),
-                        )) {
+                    Column {
                         SeatRow(
                             seatNo = index + 1,
                             numberColumn = seatColumn,
@@ -513,16 +503,8 @@ private fun TableView(
 
             spots.forEach { spot ->
                 val index = spot.seatNo - 1
-                // **Места переезжают, а не перескакивают** (MOTION_SPEC B5). Форма стола
-                // меняется одним касанием, и все десять мест уходят на новые точки разом:
-                // без перехода это читается подменой картинки, а не сменой формы.
-                //
-                // Группа B: «Меньше движения» и системное «Убрать анимации» возвращают
-                // перескок — `motionSpec` отдаёт `snap()`, и лишнего кадра не будет.
-                val seatSpec = motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)
-                val still = LocalLessMotion.current
-                val x by animateFloatAsState(spot.x, if (still) snap() else seatSpec, label = "место по X")
-                val y by animateFloatAsState(spot.y, if (still) snap() else seatSpec, label = "место по Y")
+                val x = spot.x
+                val y = spot.y
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
@@ -649,16 +631,11 @@ internal fun home(spots: List<ChipSpot>, index: Int): Offset {
 @Composable
 private fun TableSurface(shape: TableShape, scale: Float) {
     val target = TableSchema.surface(shape)
-    // Поверхность едет теми же числами, что и места: иначе стол менял бы форму кадром,
-    // а фишки переезжали — и на полпути они оказывались бы вне своего стола (B5).
-    val spec = motionSpec<Float>(MafiaSpring.DEFAULT_SPATIAL)
-    val still = LocalLessMotion.current
-    val move = if (still) snap<Float>() else spec
-    val x by animateFloatAsState(target.x, move, label = "стол по X")
-    val y by animateFloatAsState(target.y, move, label = "стол по Y")
-    val width by animateFloatAsState(target.width, move, label = "ширина стола")
-    val height by animateFloatAsState(target.height, move, label = "высота стола")
-    val radius by animateFloatAsState(target.radius, move, label = "радиус стола")
+    val x = target.x
+    val y = target.y
+    val width = target.width
+    val height = target.height
+    val radius = target.radius
     Box(
         modifier = Modifier
             .offset(x = (x * scale).dp, y = (y * scale).dp)

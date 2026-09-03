@@ -81,14 +81,13 @@ class RisingSheetTest {
      * выглядит движением поверх неподвижного.
      */
     @Test
-    fun `лист идёт за пальцем без пружины, а доводится ею`() {
-        // A11: под пальцем пружины нет — доля пути прибавляется мгновенно, иначе лист
-        // отстаёт от руки. Приезд и уход, наоборот, доводятся `SLOW_SETTLE`: лист большой,
-        // и перелёт на нём читается массой.
-        assertTrue("snapTo(now)" in sheet, "лист под пальцем снова доводится пружиной — он отстанет от руки")
-        assertTrue("animateTo(0f, rise)" in sheet && "animateTo(1f, rise)" in sheet, "приезд и уход листа снова без пружины")
+    fun `лист не доводится движением, а идёт за пальцем`() {
         assertTrue(
-            "alpha = (1f - shift.value) * SCRIM_ALPHA" in sheet,
+            "animateTo(" !in sheet && "Animatable(" !in sheet,
+            "листу вернули доводку движением — движение снято из приложения целиком",
+        )
+        assertTrue(
+            "alpha = (1f - shift) * SCRIM_ALPHA" in sheet,
             "подложка перестала следовать за листом",
         )
     }
@@ -106,7 +105,7 @@ class RisingSheetTest {
     @Test
     fun `сдвиг живёт в слое отрисовки, а не в композиции`() {
         assertTrue(
-            "graphicsLayer { translationY = shift.value * size.height }" in sheet,
+            "graphicsLayer { translationY = shift * size.height }" in sheet,
             "лист снова едет композицией — работа доски ляжет на каждый кадр перетаскивания",
         )
         assertTrue(
@@ -114,7 +113,7 @@ class RisingSheetTest {
             "лист снимается с дерева не по флагу присутствия: уход оборвётся на полпути",
         )
         assertTrue(
-            "if (visible || shift.value" !in sheet,
+            "if (visible || shift" !in sheet,
             "ворота дерева снова по сдвигу — доска пересоберётся каждый кадр перетаскивания",
         )
     }

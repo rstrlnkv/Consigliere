@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,15 +23,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import me.strlnkv.mafia.app.theme.LocalLessMotion
-import me.strlnkv.mafia.app.theme.LocalReduceMotion
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 
 /**
  * **Имя целиком или началом наружу — но не исчезает** (§6). Одно место на всё приложение,
@@ -68,20 +60,12 @@ fun ScrollingName(
     when (SeatNameRule.fitInWindow(name, measured, window)) {
         SeatNameFit.HIDDEN -> Unit
         SeatNameFit.WHOLE -> Text(text = name, style = style, color = color, maxLines = 1, modifier = modifier)
-        // **Маятник — группа B, и только на свету** (MOTION_SPEC B4). Единственная петля
-        // в приложении: непрерывное движение в тёмной комнате ведущий пережидает, поэтому
-        // «Меньше движения» и системное «Убрать анимации» возвращают неподвижный обрез.
-        SeatNameFit.CLIPPED -> if (LocalLessMotion.current || LocalReduceMotion.current) {
-            FadedName(name = name, style = style, color = color, modifier = modifier.width(window))
-        } else {
-            Marquee(
-                name = name,
-                style = style,
-                color = color,
-                travel = (measured - window).coerceAtLeast(0.dp),
-                modifier = modifier.width(window),
-            )
-        }
+        SeatNameFit.CLIPPED -> FadedName(
+            name = name,
+            style = style,
+            color = color,
+            modifier = modifier.width(window),
+        )
     }
 }
 
@@ -97,8 +81,6 @@ private fun FadedName(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
-    /** Сдвиг имени внутри окна: ноль у неподвижного обреза, ход маятника у B4. */
-    offsetX: () -> Float = { 0f },
 ) {
     Box(
         modifier = modifier
@@ -130,10 +112,6 @@ private fun FadedName(
             softWrap = false,
             overflow = TextOverflow.Clip,
             modifier = Modifier
-                // Ход маятника (B4). У неподвижного обреза он всегда ноль, и слой не
-                // заводится напрасно: `graphicsLayer` двигает уже отрисованное, а не
-                // пересобирает строку — иначе петля пересобирала бы её каждый кадр.
-                .graphicsLayer { translationX = offsetX() }
                 // **Строка выкладывается во всю свою длину и стоит началом наружу.**
                 //
                 // Два условия, и оба пришлось назвать вслух. Без первого `Text` меряется
@@ -151,44 +129,3 @@ private fun FadedName(
         )
     }
 }
-
-/**
- * Имя длиннее окна: **едет маятником** — до конца и обратно (MOTION_SPEC B4).
- *
- * Семь секунд на ход: имя должно успеть прочитаться целиком, а не мелькнуть. Линейно
- * и с разворотом: ускорения у маятника нет — он не событие, а способ дочитать; прыжок
- * обратно (`Restart`) читался бы вторым именем.
- *
- * Края растушёваны той же маской, что у неподвижного обреза: движение не отменяет знака
- * «слово длиннее окна», оно только показывает вторую половину.
- */
-@Composable
-private fun Marquee(
-    name: String,
-    style: TextStyle,
-    color: Color,
-    travel: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val loop = rememberInfiniteTransition(label = "маятник имени")
-    val shift by loop.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = MARQUEE_PERIOD_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ход маятника",
-    )
-    val travelPx = with(LocalDensity.current) { travel.toPx() }
-    FadedName(
-        name = name,
-        style = style,
-        color = color,
-        modifier = modifier,
-        offsetX = { -shift * travelPx },
-    )
-}
-
-/** Ход маятника в одну сторону, миллисекунды. */
-private const val MARQUEE_PERIOD_MS = 7_000
