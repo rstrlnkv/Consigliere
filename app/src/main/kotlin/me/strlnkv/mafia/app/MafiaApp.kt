@@ -97,6 +97,8 @@ import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.WinState
 import kotlinx.coroutines.delay
+import me.strlnkv.mafia.app.club.ClubActivity
+import me.strlnkv.mafia.app.stats.StatsActivity
 
 /**
  * Навигация переживает пересоздание активности плоским списком строк — `Bundle` умеет хранить
@@ -146,10 +148,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     val mainViewModel = remember { MainViewModel(data.archive) }
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
-    val clubViewModel = remember { ClubViewModel(data.players, data.archive) }
     val archiveViewModel = remember { ArchiveViewModel(data.archive, data.players) }
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
-    val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
     // Настройки читаются на корне, а не только на своём экране: масштаб игровых экранов
     // задаётся отсюда, и спросить его надо до того, как игровой экран начнёт мериться.
@@ -399,7 +399,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 
         when (request.screen) {
             Screen.Main -> Unit
-            Screen.Club -> { clubViewModel.refresh(); appState = AppState(Screen.Club, listOf(Screen.Main)) }
             Screen.Roles -> { roleEditorViewModel.refresh(); appState = AppState(Screen.Roles, listOf(Screen.Main)) }
             Screen.RoleEditor -> {
                 roleEditorViewModel.refresh()
@@ -407,7 +406,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 appState = AppState(Screen.RoleEditor, listOf(Screen.Main, Screen.Roles))
             }
             Screen.Archive -> { archiveViewModel.refresh(); appState = AppState(Screen.Archive, listOf(Screen.Main)) }
-            Screen.Stats -> { statsViewModel.refresh(); appState = AppState(Screen.Stats, listOf(Screen.Main)) }
             Screen.Seating -> {
                 seatingViewModel = randomSeating()
                 appState = AppState(Screen.Seating, listOf(Screen.Main))
@@ -552,9 +550,9 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 appState = appState.go(Screen.Seating)
                             }
                         },
-                        onClub = { openLoaded(Screen.Club, clubViewModel::refresh) },
+                        onClub = { context.startActivity(Intent(context, ClubActivity::class.java)) },
                         onArchive = { openLoaded(Screen.Archive, archiveViewModel::refresh) },
-                        onStats = { openLoaded(Screen.Stats, statsViewModel::refresh) },
+                        onStats = { context.startActivity(Intent(context, StatsActivity::class.java)) },
                         onRoles = { openLoaded(Screen.Roles, roleEditorViewModel::refresh) },
                         // **Настройки — отдельная активность.** Переход и возврат рисует
                         // система (`SettingsActivity`), приложение анимации не пишет.
@@ -599,31 +597,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     )
                 }
 
-                Screen.Stats -> {
-                    val statsState by statsViewModel.state.collectAsStateWithLifecycle()
-                    // Снимок на открытие, а не подписка: свод по всем партиям — работа
-                    // не на каждый кадр, и живая партия пишет в архив после каждого хода.
-                    LaunchedEffect(Unit) { statsViewModel.refresh() }
-
-                    StatsScreen(onBack = { appState = appState.back() }, state = statsState)
-                }
 
 
-                Screen.Club -> {
-                    val clubState by clubViewModel.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { clubViewModel.refresh() }
-
-                    ClubScreen(
-                        onBack = { appState = appState.back() },
-                        state = clubState,
-                        onAdd = { draft -> scope.launch { clubViewModel.add(draft) } },
-                        onEdit = { id, draft -> scope.launch { clubViewModel.edit(id, draft) } },
-                        onRetire = { id -> scope.launch { clubViewModel.retire(id) } },
-                        onUnretire = { id -> scope.launch { clubViewModel.unretire(id) } },
-                        onDelete = { id -> scope.launch { clubViewModel.delete(id) } },
-                        onAdmit = { name -> scope.launch { clubViewModel.admit(name) } },
-                    )
-                }
 
                 Screen.Roles -> {
                     // Список перечитывается при каждом заходе, в том числе при возврате

@@ -47,6 +47,8 @@ import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.app.settings.SettingsActivity
 import me.strlnkv.mafia.app.settings.AboutActivity
 import me.strlnkv.mafia.app.settings.RulesActivity
+import me.strlnkv.mafia.app.club.ClubActivity
+import me.strlnkv.mafia.app.stats.StatsActivity
 
 /**
  * Экран «Отладка» — только в debug-сборке. Случайные игроки и партии в ту же базу, что
@@ -74,11 +76,9 @@ private data class ScreenDoor(val screen: Screen, val title: String, val until: 
 
 private val DOORS = listOf(
     ScreenDoor(Screen.Main, "Главный"),
-    ScreenDoor(Screen.Club, "Игроки"),
     ScreenDoor(Screen.Roles, "Роли"),
     ScreenDoor(Screen.RoleEditor, "Форма роли"),
     ScreenDoor(Screen.Archive, "Архив"),
-    ScreenDoor(Screen.Stats, "Статистика"),
     ScreenDoor(Screen.Seating, "Рассадка (из клуба)"),
     ScreenDoor(Screen.TableSetup, "Состав стола"),
     ScreenDoor(Screen.Dealing, "Раздача"),
@@ -147,6 +147,12 @@ private fun DebugScreen(data: MafiaData) {
             // `Intent`, а не через `DebugRequest`: у них нет `Screen`, потому что `Screen`
             // описывает экраны одной активности (`MOTION_SPEC.md` §10, `AppState`).
             Section("Справка")
+            DoorRow("Игроки", onClick = {
+                context.startActivity(Intent(context, ClubActivity::class.java))
+            })
+            DoorRow("Статистика", onClick = {
+                context.startActivity(Intent(context, StatsActivity::class.java))
+            })
             DoorRow("Настройки", onClick = {
                 context.startActivity(Intent(context, SettingsActivity::class.java))
             })

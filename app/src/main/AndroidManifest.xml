@@ -47,6 +47,14 @@
             android:name=".settings.RulesActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".club.ClubActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".stats.StatsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
     </application>
 
 </manifest>

@@ -7,7 +7,6 @@ package me.strlnkv.mafia.app
 // экранов своё окно и свой возврат, который ведёт система.
 sealed interface Screen {
     data object Main : Screen
-    data object Club : Screen
     data object Roles : Screen
 
     /**
@@ -18,7 +17,6 @@ sealed interface Screen {
     data object Archive : Screen
 
 
-    data object Stats : Screen
 
     /**
      * Порядок объявления — порядок партии: сперва рассадка (кто пришёл), потом состав
@@ -45,11 +43,9 @@ sealed interface Screen {
  */
 internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.Main to "main",
-    Screen.Club to "club",
     Screen.Roles to "roles",
     Screen.RoleEditor to "role-editor",
     Screen.Archive to "archive",
-    Screen.Stats to "stats",
     Screen.Seating to "seating",
     Screen.TableSetup to "table-setup",
     Screen.Dealing to "dealing",
