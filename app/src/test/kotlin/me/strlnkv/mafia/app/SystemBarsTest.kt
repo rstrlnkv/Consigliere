@@ -20,13 +20,16 @@ import kotlin.test.assertTrue
 class SystemBarsTest {
 
     private val mainActivity = source("MainActivity.kt")
+    // Оконная настройка одна на все активности и живёт в общей рамке: активностей
+    // стало семь, и второе место для «как выглядит окно» разошлось бы молча.
+    private val window = source("common/MafiaWindow.kt")
     private val mafiaApp = source("MafiaApp.kt")
     private val nightScreen = source("night/NightScreen.kt")
     private val theme = File(MAIN, "res/values/themes.xml")
 
     @Test
     fun `the test is actually looking at the sources`() {
-        listOf(mainActivity, mafiaApp, nightScreen, theme).forEach {
+        listOf(mainActivity, window, mafiaApp, nightScreen, theme).forEach {
             assertTrue(it.isFile, "не найден ${it.path} — тест смотрит в пустоту из ${System.getProperty("user.dir")}")
         }
     }
@@ -37,7 +40,7 @@ class SystemBarsTest {
      */
     @Test
     fun `both bars are declared transparent`() {
-        val text = mainActivity.readText()
+        val text = window.readText()
 
         assertTrue("enableEdgeToEdge(" in text, "без edge-to-edge фон под полосы не уходит вовсе")
         assertTrue(
@@ -51,17 +54,32 @@ class SystemBarsTest {
     }
 
     /**
-     * Половина всей починки, а выглядит мелочью. Пока контраст навязан — а по умолчанию
-     * он навязан, — Android в трёхкнопочном режиме кладёт поверх нижней полосы собственный
-     * полупрозрачный скрим, и полоса остаётся тёмной, **даже когда под ней честно нарисован
-     * фон приложения**. Прозрачность без этой строки не работает, и увидеть это можно
-     * только на телефоне с тремя кнопками.
+     * **Скрим снимается, и вот при каком условии это верно.**
+     *
+     * Скрим кладётся поверх прозрачной полосы. Пока под ней ровный `ground`, он читается
+     * тёмной перемычкой поперёк экрана — тем швом, ради которого написан §7б.
+     *
+     * Условие: под кнопки содержимое не заходит. Экраны разводят это по
+     * `WindowInsets.tappableElement` — нулевой снизу в жестовом режиме и равной высоте
+     * полосы в кнопочном. Тогда разделять скриму нечего, а шов он рисует.
+     *
+     * Прежний довод (историческая справка).
+     *
+     * Прежде здесь стояло `false`, и довод был верен для того приложения: содержимое под
+     * полосу не заходило, под ней стоял ровный `ground`, и системный скрим поверх него
+     * читался тёмной перемычкой поперёк экрана.
+     *
+     * Теперь содержимое под полосу заходит. В жестовом режиме система скрим не кладёт,
+     * и под индикатором виден список — то, что нужно. В режиме трёх кнопок значки
+     * оказались бы поверх строк, и различить их нечем; скрим для этого и существует.
+     * `true` включает его только там, где он нужен: приложение не знает, каким режимом
+     * навигации пользуются сейчас, и знать не должно.
      */
     @Test
     fun `the navigation bar contrast scrim is turned off`() {
         assertTrue(
-            "isNavigationBarContrastEnforced = false" in mainActivity.readText(),
-            "вернулся системный скрим над нижней полосой: она снова тёмная поверх нарисованного фона",
+            "isNavigationBarContrastEnforced = false" in window.readText(),
+            "вернулся системный скрим над нижней полосой: он рисует шов поперёк экрана",
         )
     }
 
@@ -72,7 +90,7 @@ class SystemBarsTest {
      */
     @Test
     fun `the clock and the battery are told to stay light`() {
-        val text = mainActivity.readText()
+        val text = window.readText()
 
         assertTrue("isAppearanceLightStatusBars = false" in text, "значки полосы состояния отданы системной теме")
         assertTrue("isAppearanceLightNavigationBars = false" in text, "значки полосы навигации отданы системной теме")

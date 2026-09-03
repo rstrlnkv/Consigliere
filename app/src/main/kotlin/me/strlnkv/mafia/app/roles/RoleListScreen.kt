@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.tappableElement
 
 /**
  * Библиотека ролей: сначала заведённые ведущим, потом встроенные.
@@ -127,10 +128,23 @@ fun RoleListScreen(
         // **Поле экрана не кладётся снизу.** 24 dp со всех сторон обрезали бы прокрутку
         // так же, как отступ окна: список кончался бы выше нижнего края, и под ним стояла
         // бы сплошная полоса фона. Низ отдан списку внутрь — вместе с полосой навигации.
+        // **Низ экрана зависит от режима навигации, и приложение узнаёт его не догадкой.**
+        //
+        // `WindowInsets.tappableElement` — вставка, которую нельзя занимать нажимаемым:
+        // в жестовом режиме снизу она нулевая (индикатор тонкий и жест сквозь него проходит),
+        // в режиме трёх кнопок равна высоте полосы. По ней и разводятся два поведения:
+        //
+        // - жесты: список уходит под индикатор, под ним видно строки — полоса прозрачна;
+        // - кнопки: список останавливается над ними, полоса остаётся ровной заливкой `ground`.
+        //   Пускать строки под кнопки нельзя — значки лягут поверх текста, а системный скрим,
+        //   который для этого существует, рисует шов (§7б).
+        val tappable = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
+        val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+                .padding(bottom = tappable),
         ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
@@ -162,9 +176,9 @@ fun RoleListScreen(
             modifier = Modifier.weight(1f).padding(top = 16.dp),
             // Внутрь списка: поле экрана снизу и полоса навигации. Строки проходят под
             // полосой, а конец списка не залезает под неё — и не прячется за жестом.
-            contentPadding = PaddingValues(
-                bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-            ),
+            // Внутрь списка: поле экрана снизу и та часть полосы, под которую содержимому
+            // ходить можно. В режиме кнопок эта часть нулевая — полосу уже занял отступ выше.
+            contentPadding = PaddingValues(bottom = 24.dp + (bars - tappable).coerceAtLeast(0.dp)),
         ) {
             if (!read) return@LazyColumn
 

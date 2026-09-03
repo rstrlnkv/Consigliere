@@ -41,9 +41,22 @@ fun ComponentActivity.applyMafiaWindow() {
         statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
     )
+    // **Контраст нижней полосы снимается — и вот при каком условии это верно.**
+    //
+    // Системный скрим кладётся поверх нижней полосы, когда та прозрачна. Пока под ней
+    // стоит ровный `ground`, он читается тёмной перемычкой поперёк экрана — тем самым швом,
+    // ради которого написан §7б.
+    //
+    // Условие такое: **под кнопки содержимое не заходит**. Экраны разводят это сами по
+    // `WindowInsets.tappableElement` — в жестовом режиме его нижняя вставка нулевая, и
+    // список уходит под тонкий индикатор; в режиме трёх кнопок она равна высоте полосы,
+    // список останавливается над ней, и полоса остаётся ровной заливкой `ground`.
+    //
+    // Системный скрим при этом не нужен и вреден: разделять ему нечего, а шов он рисует.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         window.isNavigationBarContrastEnforced = false
     }
+
     WindowCompat.getInsetsController(window, window.decorView).apply {
         isAppearanceLightStatusBars = false
         isAppearanceLightNavigationBars = false

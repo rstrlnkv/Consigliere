@@ -18,6 +18,7 @@ import me.strlnkv.mafia.app.common.ScreenMode
 import me.strlnkv.mafia.app.common.highestRefreshRate
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.app.common.applyMafiaWindow
 
 /**
  * Единственная Activity приложения. Партия линейна: экраны переключаются внутри Compose
@@ -39,27 +40,10 @@ class MainActivity : ComponentActivity() {
         // Зовётся после `super.onCreate`, как в шаблонах androidx: прежний порядок работал
         // на `ComponentActivity` случайно, а объяснение при нём было неверным (AUDIT 3.17).
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
-
-        // **Половина всей починки, а выглядит мелочью.** Пока контраст навязан — а по
-        // умолчанию он навязан, — Android в трёхкнопочном режиме кладёт поверх нижней
-        // полосы собственный полупрозрачный скрим, и полоса остаётся тёмной, даже когда
-        // под ней честно нарисован фон приложения. Прозрачность без этой строки не работает.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
-
-        // Светлые значки задаются явно, а не по умолчанию: приложение существует только
-        // в тёмной теме, а часть оболочек наследует тёмные значки от системной темы —
-        // и часы с батареей пропадают на `ground`. `SystemBarStyle.dark` просит о том же,
-        // но просит через окно, и оболочка вправе перерешить при смене темы системы.
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
+        // Оконная настройка одна на все активности приложения: полосы не красятся,
+        // а убираются; контраст нижней полосы навязывается, чтобы система сама положила
+        // заливку под три кнопки и не трогала жестовую. Разбор — у `applyMafiaWindow`.
+        applyMafiaWindow()
 
         // Настройка приходит из DataStore асинхронно, Flow.observe() не отдаёт значение
         // синхронно на первом кадре. `HostSettings.keepScreenOn` по умолчанию `true` —
