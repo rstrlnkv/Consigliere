@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -38,6 +39,7 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * Архив партий: ни одна сыгранная партия не теряется.
@@ -80,7 +82,15 @@ fun ArchiveScreen(
     // столько, сколько открыт, и закрывается через `asking = null`, унося состояние с собой.
     var asking by remember { mutableStateOf<ArchiveEntry?>(null) }
 
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+    val bottom = bottomInsets()
+    // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
+    // Снаружи — только полоса кнопок, если режим кнопочный (§7б).
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            .padding(bottom = bottom.outer),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
@@ -126,7 +136,11 @@ fun ArchiveScreen(
             }
         }
 
-        LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
+        LazyColumn(
+            modifier = Modifier.padding(top = 8.dp),
+            // Внутрь списка: поле экрана снизу и жестовый индикатор, под который строки уходят.
+            contentPadding = PaddingValues(bottom = 24.dp + bottom.underBar),
+        ) {
             state.evenings.forEach { evening ->
                 item(key = "вечер ${evening.date}") {
                     SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size))

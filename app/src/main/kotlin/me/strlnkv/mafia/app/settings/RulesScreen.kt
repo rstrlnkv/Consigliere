@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -36,8 +37,17 @@ import me.strlnkv.mafia.app.theme.MafiaType
 fun RulesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
 
+    val bottom = bottomInsets()
+
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
+            // под который содержимому ходить можно (§7б, `bottomInsets`).
+            .padding(bottom = bottom.outer)
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            .padding(bottom = 24.dp + bottom.underBar),
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))

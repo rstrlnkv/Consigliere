@@ -18,6 +18,6 @@ class RulesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyMafiaWindow()
-        setContent { MafiaTheme { MafiaWindowFrame { RulesScreen(onBack = ::finish) } } }
+        setContent { MafiaTheme { MafiaWindowFrame(bottomInset = false) { RulesScreen(onBack = ::finish) } } }
     }
 }

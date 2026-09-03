@@ -30,7 +30,8 @@ class StatsActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                MafiaWindowFrame {
+                // Низ отдан экрану: свод статистики уходит под жестовый индикатор (§7б).
+                MafiaWindowFrame(bottomInset = false) {
                     val viewModel = remember { StatsViewModel(data.archive, data.players) }
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { viewModel.refresh() }

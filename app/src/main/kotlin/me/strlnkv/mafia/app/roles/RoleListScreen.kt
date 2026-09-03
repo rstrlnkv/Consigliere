@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -138,13 +139,12 @@ fun RoleListScreen(
         // - кнопки: список останавливается над ними, полоса остаётся ровной заливкой `ground`.
         //   Пускать строки под кнопки нельзя — значки лягут поверх текста, а системный скрим,
         //   который для этого существует, рисует шов (§7б).
-        val tappable = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
-        val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottom = bottomInsets()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 24.dp, end = 24.dp, top = 24.dp)
-                .padding(bottom = tappable),
+                .padding(bottom = bottom.outer),
         ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
@@ -178,7 +178,7 @@ fun RoleListScreen(
             // полосой, а конец списка не залезает под неё — и не прячется за жестом.
             // Внутрь списка: поле экрана снизу и та часть полосы, под которую содержимому
             // ходить можно. В режиме кнопок эта часть нулевая — полосу уже занял отступ выше.
-            contentPadding = PaddingValues(bottom = 24.dp + (bars - tappable).coerceAtLeast(0.dp)),
+            contentPadding = PaddingValues(bottom = 24.dp + bottom.underBar),
         ) {
             if (!read) return@LazyColumn
 

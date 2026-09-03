@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.RisingSheet
@@ -49,6 +50,7 @@ import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
+import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * Статистика клуба.
@@ -84,8 +86,16 @@ fun StatsScreen(
     // его в `LaunchedEffect` при входе на статистику, — а лист экрана не покидает.
     var opened: PlayerStats? by remember { mutableStateOf<PlayerStats?>(null) }
 
+    val bottom = bottomInsets()
     Box(modifier = modifier.fillMaxSize()) {
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+    // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
+    // Снаружи — только полоса кнопок, если режим кнопочный (§7б).
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            .padding(bottom = bottom.outer),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(text = "Статистика", style = MafiaType.cue, color = LocalMafiaColors.current.text)
@@ -130,7 +140,10 @@ fun StatsScreen(
                 val tableWidth = StatsColumns.tableWidth(maxWidth, columns.name, columns.count, columns.rate)
                 val sideways = rememberScrollState()
 
-                LazyColumn {
+                LazyColumn(
+                    // Внутрь списка: поле экрана снизу и жестовый индикатор.
+                    contentPadding = PaddingValues(bottom = 24.dp + bottom.underBar),
+                ) {
                     if (state.notCalled.isNotEmpty()) {
                         item(key = "заголовок давно не звали") {
                             SectionTitle(text = "Давно не звали", top = 16.dp)

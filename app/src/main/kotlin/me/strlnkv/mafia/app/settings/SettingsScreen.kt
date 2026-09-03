@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
 import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.brightnessPercent
@@ -83,8 +84,16 @@ fun SettingsScreen(
     /** Дверь в отладку: есть только в debug-сборке, где `DebugDoor.entry` не пуст. */
     onDebug: (() -> Unit)? = null,
 ) {
+    val bottom = bottomInsets()
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
+            // под который содержимому ходить можно (§7б, `bottomInsets`).
+            .padding(bottom = bottom.outer)
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            .padding(bottom = 24.dp + bottom.underBar),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))

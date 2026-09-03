@@ -43,7 +43,8 @@ class ArchiveActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                MafiaWindowFrame {
+                // Низ отдан экрану: список архива уходит под жестовый индикатор (§7б).
+                MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     val viewModel = remember { ArchiveViewModel(data.archive, data.players) }
                     val state by viewModel.state.collectAsStateWithLifecycle()

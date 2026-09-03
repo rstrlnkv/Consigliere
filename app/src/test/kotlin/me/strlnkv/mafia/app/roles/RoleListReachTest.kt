@@ -93,7 +93,7 @@ class RoleListReachTest {
             "список перестал забирать остаток высоты:\n$body",
         )
         assertTrue(
-            "WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()" in body,
+            "bottom.underBar" in body,
             "список снова упирается в полосу навигации вместо того, чтобы уходить под неё",
         )
         // Поле экрана снизу тоже внутри списка: положенное снаружи, оно обрезало бы
@@ -104,8 +104,10 @@ class RoleListReachTest {
         )
         // Два режима навигации разводятся вставкой, а не догадкой: под кнопки содержимое
         // не заходит, под жестовый индикатор — заходит (§7б).
+        // Расчёт вставок один на приложение (`common/MafiaWindow.bottomInsets`): повторённый
+        // в каждом из семи экранов, он разошёлся бы молча.
         assertTrue(
-            "WindowInsets.tappableElement" in body,
+            "bottomInsets()" in body && "bottom.outer" in body,
             "экран перестал различать жесты и кнопки: строки лягут под кнопки навигации",
         )
     }

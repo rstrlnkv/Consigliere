@@ -18,6 +18,12 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Оконная настройка, одна на все активности приложения.
@@ -104,4 +110,42 @@ fun MafiaWindowFrame(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(sides)),
         ) { content() }
     }
+}
+
+/**
+ * **Низ экрана, разведённый по режиму навигации.**
+ *
+ * Расчёт один на приложение затем, что правило одно, а экранов с ним семь: повторённый
+ * в каждом, он разошёлся бы молча — как уже разошлась оконная настройка, пока лежала
+ * в двух копиях.
+ *
+ * `WindowInsets.tappableElement` — вставка, которую нельзя занимать нажимаемым. Снизу она
+ * **нулевая в жестовом режиме** (индикатор тонкий, жест проходит сквозь него) и **равна
+ * высоте полосы в режиме трёх кнопок**. Это и есть способ различить режимы, не спрашивая
+ * систему напрямую и не угадывая по высоте.
+ */
+@Immutable
+data class BottomInsets(
+    /**
+     * Сколько занять **снаружи** прокрутки: высота полосы в режиме кнопок, ноль в жестовом.
+     *
+     * Под кнопки содержимое пускать нельзя — значки лягут поверх текста, а системный скрим,
+     * который для этого существует, рисует шов поперёк экрана (§7б).
+     */
+    val outer: Dp,
+    /**
+     * Под сколько содержимому **можно** уходить: жестовый индикатор.
+     *
+     * Отдаётся прокрутке внутрь (`contentPadding`). Снаружи оно обрезало бы её ровно так же,
+     * как отступ окна, и полоса снова читалась бы сплошным фоном.
+     */
+    val underBar: Dp,
+)
+
+/** Низ экрана по текущему режиму навигации. Разбор — у [BottomInsets]. */
+@Composable
+fun bottomInsets(): BottomInsets {
+    val tappable = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
+    val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return BottomInsets(outer = tappable, underBar = (bars - tappable).coerceAtLeast(0.dp))
 }

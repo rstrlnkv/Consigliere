@@ -33,6 +33,7 @@ import me.strlnkv.mafia.app.AppIdentity
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -73,8 +74,17 @@ fun AboutScreen(
 ) {
     val colors = LocalMafiaColors.current
 
+    val bottom = bottomInsets()
+
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
+            // под который содержимому ходить можно (§7б, `bottomInsets`).
+            .padding(bottom = bottom.outer)
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            .padding(bottom = 24.dp + bottom.underBar),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Возврат — стрелка слева, как на всех справочных экранах ([BackArrow]). Прежде

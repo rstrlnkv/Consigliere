@@ -46,6 +46,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
@@ -63,6 +64,9 @@ import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.PlexMono
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 /**
  * Штатный список M3 (§7: клуб — намеренно простой экран, используется до темноты,
@@ -115,12 +119,20 @@ fun ClubScreen(
     // с делом, ради которого её открыли.
     var editing by remember { mutableStateOf(false) }
 
+    val bottom = bottomInsets()
     Box(modifier = modifier.fillMaxSize()) {
         var query by remember { mutableStateOf("") }
     // Отбор считается один раз на кадр, а не в теле цикла.
     val shown = remember(state.players, query) { clubSearch(state.players, query) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+    // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
+    // Снаружи — только полоса кнопок, если режим кнопочный (§7б).
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            .padding(bottom = bottom.outer),
+    ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
                 Text(
@@ -184,7 +196,11 @@ fun ClubScreen(
                     modifier = Modifier.padding(top = if (counted) 0.dp else 16.dp),
                     // Запас под плавающую кнопку: она стоит поверх списка, и без него
                     // последняя строка клуба остаётся закрытой ею навсегда.
-                    contentPadding = PaddingValues(bottom = MafiaFabSize.RESERVE),
+                    // Запас под плавающую кнопку плюс поле экрана и жестовый индикатор,
+                    // под который строки уходят.
+                    contentPadding = PaddingValues(
+                        bottom = MafiaFabSize.RESERVE + 24.dp + bottom.underBar,
+                    ),
                 ) {
                     // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
                     // на этом экране никуда не денется.
@@ -247,7 +263,12 @@ fun ClubScreen(
         MafiaFab(
             label = "Добавить игрока",
             onClick = { adding = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(MafiaFabSize.INSET),
+            // Кнопка под полосу не уходит ни в одном режиме: нажимать её пришлось бы
+            // сквозь жест или мимо кнопки навигации.
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(MafiaFabSize.INSET),
         )
     }
 

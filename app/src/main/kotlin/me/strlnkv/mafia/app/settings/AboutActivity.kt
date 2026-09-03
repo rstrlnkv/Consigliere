@@ -33,7 +33,8 @@ class AboutActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                MafiaWindowFrame {
+                // Низ отдан экрану: справка уходит под жестовый индикатор (§7б).
+                MafiaWindowFrame(bottomInset = false) {
                 val viewModel = remember { AboutViewModel(data.customRoles) }
                 val roles by viewModel.roles.collectAsStateWithLifecycle()
                 // Снимок на открытие: каталог меняется в редакторе ролей, а сюда

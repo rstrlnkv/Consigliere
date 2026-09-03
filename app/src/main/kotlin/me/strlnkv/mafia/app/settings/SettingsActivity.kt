@@ -48,7 +48,8 @@ class SettingsActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                MafiaWindowFrame {
+                // Низ отдан экрану: настройки уходит под жестовый индикатор (§7б).
+                MafiaWindowFrame(bottomInset = false) {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
                 val viewModel = remember { SettingsViewModel(data.settings) }

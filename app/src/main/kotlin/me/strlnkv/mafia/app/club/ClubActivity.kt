@@ -33,7 +33,8 @@ class ClubActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                MafiaWindowFrame {
+                // Низ отдан экрану: список клуба уходит под жестовый индикатор (§7б).
+                MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     val viewModel = remember { ClubViewModel(data.players, data.archive) }
                     val state by viewModel.state.collectAsStateWithLifecycle()
