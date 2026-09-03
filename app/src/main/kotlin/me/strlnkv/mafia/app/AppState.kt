@@ -7,13 +7,7 @@ package me.strlnkv.mafia.app
 // экранов своё окно и свой возврат, который ведёт система.
 sealed interface Screen {
     data object Main : Screen
-    data object Roles : Screen
 
-    /**
-     * Форма роли — отдельный экран, а не шторка поверх списка: «назад» обязано вернуть
-     * ведущего к списку, не потеряв заполненную форму заодно с экраном.
-     */
-    data object RoleEditor : Screen
 
 
 
@@ -42,8 +36,6 @@ sealed interface Screen {
  */
 internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.Main to "main",
-    Screen.Roles to "roles",
-    Screen.RoleEditor to "role-editor",
     Screen.Seating to "seating",
     Screen.TableSetup to "table-setup",
     Screen.Dealing to "dealing",

@@ -14,7 +14,7 @@ class AppStateTest {
 
     @Test
     fun `going somewhere and back returns to where you were`() {
-        val state = AppState().go(Screen.Roles).back()
+        val state = AppState().go(Screen.Seating).back()
         assertEquals(Screen.Main, state.screen)
     }
 
@@ -36,7 +36,7 @@ class AppStateTest {
     /** Внутри приложения жест наш: под текущим экраном стоит предыдущий. */
     @Test
     fun `back inside the app stays ours`() {
-        val inner = AppState().go(Screen.Roles)
+        val inner = AppState().go(Screen.Seating)
 
         assertFalse(inner.exitsOnBack, "жест внутри приложения отдали системе — экран закроется вместе с партией")
         assertEquals(Screen.Main, inner.back().screen)

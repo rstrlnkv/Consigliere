@@ -100,6 +100,7 @@ import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.club.ClubActivity
 import me.strlnkv.mafia.app.stats.StatsActivity
 import me.strlnkv.mafia.app.archive.ArchiveActivity
+import me.strlnkv.mafia.app.roles.RolesActivity
 
 /**
  * Навигация переживает пересоздание активности плоским списком строк — `Bundle` умеет хранить
@@ -149,7 +150,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     val mainViewModel = remember { MainViewModel(data.archive) }
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
-    val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
     // Настройки читаются на корне, а не только на своём экране: масштаб игровых экранов
     // задаётся отсюда, и спросить его надо до того, как игровой экран начнёт мериться.
@@ -413,12 +413,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 
         when (request.screen) {
             Screen.Main -> Unit
-            Screen.Roles -> { roleEditorViewModel.refresh(); appState = AppState(Screen.Roles, listOf(Screen.Main)) }
-            Screen.RoleEditor -> {
-                roleEditorViewModel.refresh()
-                roleEditorViewModel.create()
-                appState = AppState(Screen.RoleEditor, listOf(Screen.Main, Screen.Roles))
-            }
             Screen.Seating -> {
                 seatingViewModel = randomSeating()
                 appState = AppState(Screen.Seating, listOf(Screen.Main))
@@ -567,7 +561,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         // живут здесь. Архив называет номер, поднимает его `openArchive`.
                         onArchive = { openArchive.launch(Intent(context, ArchiveActivity::class.java)) },
                         onStats = { context.startActivity(Intent(context, StatsActivity::class.java)) },
-                        onRoles = { openLoaded(Screen.Roles, roleEditorViewModel::refresh) },
+                        onRoles = { context.startActivity(Intent(context, RolesActivity::class.java)) },
                         // **Настройки — отдельная активность.** Переход и возврат рисует
                         // система (`SettingsActivity`), приложение анимации не пишет.
                         onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
@@ -581,79 +575,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 
 
 
-                Screen.Roles -> {
-                    // Список перечитывается при каждом заходе, в том числе при возврате
-                    // из формы: сохранённая роль обязана быть видна сразу.
-                    LaunchedEffect(Unit) { roleEditorViewModel.refresh() }
 
-                    RoleListScreen(
-                        onBack = { appState = appState.back() },
-                        state = roleEditorViewModel.state,
-                        onCreate = {
-                            roleEditorViewModel.create()
-                            appState = appState.go(Screen.RoleEditor)
-                        },
-                        onEdit = { role ->
-                            roleEditorViewModel.edit(role)
-                            appState = appState.go(Screen.RoleEditor)
-                        },
-                        onDelete = { role -> scope.launch { roleEditorViewModel.delete(role) } },
-                        onRevert = { role -> scope.launch { roleEditorViewModel.revert(role) } },
-                        hidden = hostSettings?.hiddenRoles.orEmpty(),
-                        onHiddenChange = { role, hide ->
-                            scope.launch { settingsViewModel.setRoleHidden(role.id, hide) }
-                        },
-                    )
-                }
-
-                Screen.RoleEditor -> {
-                    val editing = roleEditorViewModel.draft
-                    if (editing == null) {
-                        // Форма поднимается из черновика после пересоздания активности; без
-                        // черновика — назад к списку, а не заглушка (AUDIT 2.6, 2.10).
-                        LaunchedEffect(Unit) {
-                            val saved = roleDraft?.let(Drafts::decodeRoleDraft)
-                            if (saved != null) {
-                                roleEditorViewModel.refresh()
-                                roleEditorViewModel.restoreDraft(saved)
-                            } else {
-                                appState = appState.back()
-                            }
-                        }
-                    } else {
-                        LaunchedEffect(editing) { roleDraft = Drafts.encodeRoleDraft(editing) }
-                        RoleEditorScreen(
-                            onBack = { appState = appState.back() },
-                            draft = editing,
-                            error = roleEditorViewModel.state.error,
-                            // Соседи по пробуждению считаются по всему, что уже есть:
-                            // встроенная роль и своя стоят в одной очереди.
-                            roles = roleEditorViewModel.state.builtIn + roleEditorViewModel.state.custom,
-                            onChange = roleEditorViewModel::change,
-                            // Отказ оставляет форму открытой: ведущий заполнял её руками,
-                            // и терять эту работу ради сообщения об ошибке нельзя.
-                            onSave = {
-                                scope.launch {
-                                    if (roleEditorViewModel.save()) {
-                                        roleEditorViewModel.refresh()
-                                        roleDraft = null
-                                        appState = appState.back()
-                                    }
-                                }
-                            },
-                            onCancel = {
-                                roleEditorViewModel.dismiss()
-                                roleDraft = null
-                                appState = appState.back()
-                            },
-                            onDuplicate = if (roleCardCopyable(editing)) {
-                                { roleEditorViewModel.duplicate(editing.toRole()) }
-                            } else {
-                                null
-                            },
-                        )
-                    }
-                }
 
                 Screen.Seating -> run seating@{
                     val seatingVm = seatingViewModel ?: run {

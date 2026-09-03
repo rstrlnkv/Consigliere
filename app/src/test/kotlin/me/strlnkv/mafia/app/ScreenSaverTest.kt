@@ -29,9 +29,9 @@ class ScreenSaverTest {
 
         // Двенадцать, а не пятнадцать: настройки, справка и правила ушли отдельными
         // активностями, и `Screen` их больше не описывает (`AppState`).
-        // Десять: справочные экраны переехали отдельными активностями, и `Screen`
+        // Восемь: все справочные экраны переехали отдельными активностями, и `Screen`
         // описывает только экраны `MainActivity` (`AppState`).
-        assertTrue(declared.size >= 10, "экранов нашлось ${declared.size} — проверка смотрит не туда")
+        assertTrue(declared.size >= 8, "экранов нашлось ${declared.size} — проверка смотрит не туда")
         assertEquals(
             declared.size,
             SCREEN_NAMES.size,
@@ -60,7 +60,7 @@ class ScreenSaverTest {
 
     @Test
     fun `состояние возвращается тем же, каким ушло`() {
-        val deep = AppState().go(Screen.Roles).go(Screen.RoleEditor)
+        val deep = AppState().go(Screen.Seating).go(Screen.TableSetup)
         assertEquals(deep, restoredAppState(deep.saved()))
 
         val playing = AppState().go(Screen.TableSetup).go(Screen.Seating).startGame()

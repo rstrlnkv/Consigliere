@@ -50,6 +50,7 @@ import me.strlnkv.mafia.app.settings.RulesActivity
 import me.strlnkv.mafia.app.club.ClubActivity
 import me.strlnkv.mafia.app.stats.StatsActivity
 import me.strlnkv.mafia.app.archive.ArchiveActivity
+import me.strlnkv.mafia.app.roles.RolesActivity
 
 /**
  * Экран «Отладка» — только в debug-сборке. Случайные игроки и партии в ту же базу, что
@@ -77,8 +78,6 @@ private data class ScreenDoor(val screen: Screen, val title: String, val until: 
 
 private val DOORS = listOf(
     ScreenDoor(Screen.Main, "Главный"),
-    ScreenDoor(Screen.Roles, "Роли"),
-    ScreenDoor(Screen.RoleEditor, "Форма роли"),
     ScreenDoor(Screen.Seating, "Рассадка (из клуба)"),
     ScreenDoor(Screen.TableSetup, "Состав стола"),
     ScreenDoor(Screen.Dealing, "Раздача"),
@@ -152,6 +151,9 @@ private fun DebugScreen(data: MafiaData) {
             })
             DoorRow("Статистика", onClick = {
                 context.startActivity(Intent(context, StatsActivity::class.java))
+            })
+            DoorRow("Роли", onClick = {
+                context.startActivity(Intent(context, RolesActivity::class.java))
             })
             DoorRow("Архив", onClick = {
                 context.startActivity(Intent(context, ArchiveActivity::class.java))

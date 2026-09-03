@@ -48,8 +48,7 @@ class GameBrightnessTest {
         // Справочных экранов в списке нет: они отдельные активности, и яркость окна
         // к ним не относится — своё окно приложение не гасит нигде, кроме партии.
         val lit = listOf(
-            Screen.Main, Screen.Roles, Screen.RoleEditor,
-            Screen.TableSetup, Screen.Seating,
+            Screen.Main, Screen.TableSetup, Screen.Seating,
         )
 
         for (screen in dark) {
@@ -84,7 +83,9 @@ class GameBrightnessTest {
             .findAll(file.readText())
             .map { it.groupValues[1] }
             .toSortedSet()
-            .also { assertTrue(it.size >= 10, "экранов нашлось ${it.size} — разбор сломался") }
+            // Восемь: справочные экраны переехали отдельными активностями, и `Screen`
+            // описывает только экраны `MainActivity`.
+            .also { assertTrue(it.size >= 8, "экранов нашлось ${it.size} — разбор сломался") }
     }
 
     /**
