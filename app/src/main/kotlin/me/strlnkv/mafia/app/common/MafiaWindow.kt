@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +62,7 @@ fun ComponentActivity.applyMafiaWindow() {
  * в `MafiaApp`, и второе место для «какого цвета окно» заводить незачем.
  */
 @Composable
-fun MafiaWindowFrame(content: @Composable () -> Unit) {
+fun MafiaWindowFrame(content: @Composable BoxScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,

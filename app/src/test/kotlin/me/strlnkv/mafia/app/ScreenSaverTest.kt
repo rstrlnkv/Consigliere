@@ -60,7 +60,7 @@ class ScreenSaverTest {
 
     @Test
     fun `состояние возвращается тем же, каким ушло`() {
-        val deep = AppState().go(Screen.Roles).go(Screen.RoleEditor).go(Screen.Archive)
+        val deep = AppState().go(Screen.Roles).go(Screen.RoleEditor)
         assertEquals(deep, restoredAppState(deep.saved()))
 
         val playing = AppState().go(Screen.TableSetup).go(Screen.Seating).startGame()

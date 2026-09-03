@@ -14,7 +14,6 @@ sealed interface Screen {
      * ведущего к списку, не потеряв заполненную форму заодно с экраном.
      */
     data object RoleEditor : Screen
-    data object Archive : Screen
 
 
 
@@ -45,7 +44,6 @@ internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.Main to "main",
     Screen.Roles to "roles",
     Screen.RoleEditor to "role-editor",
-    Screen.Archive to "archive",
     Screen.Seating to "seating",
     Screen.TableSetup to "table-setup",
     Screen.Dealing to "dealing",

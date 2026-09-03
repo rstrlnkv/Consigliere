@@ -98,15 +98,17 @@ class GameLockTest {
             "BackHandler(enabled = boardOpen) { boardOpen = false }" in app,
             "доска снова не закрывается системным жестом",
         )
+        // Карточка партии уехала вместе с архивом в своё окно (`ArchiveActivity`),
+        // и обработчик её листа живёт там же. В главной активности его больше нет.
         assertTrue(
-            "BackHandler(enabled = cardOpen) { gameCard = null }" in app,
+            "BackHandler(enabled = card != null) { card = null }" in codeOf("archive/ArchiveActivity.kt"),
             "карточка партии снова не закрывается системным жестом",
         )
         // Третье условие — про корневой экран: оттуда жест уходит системе, чтобы Android 16
         // показал, что за приложением (`AppState.exitsOnBack`). Листы это не отменяет:
         // пока лист открыт, `exitsOnBack` нас не касается — обработчик листа стоит выше.
         assertTrue(
-            "BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack)" in app,
+            "BackHandler(enabled = !boardOpen && !appState.exitsOnBack)" in app,
             "общий обработчик перехватывает жест раньше листа или отбирает его у системы на корне",
         )
     }
@@ -137,7 +139,7 @@ class GameLockTest {
             assertTrue(moving !in app, "переходу экранов вернули движение (`$moving`) — оно снято решением владельца")
         }
         assertTrue(
-            "BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack) {" in app,
+            "BackHandler(enabled = !boardOpen && !appState.exitsOnBack) {" in app,
             "шаг назад перестал менять состояние сразу — экран, открытый следом, уйдёт не в тот стек",
         )
     }

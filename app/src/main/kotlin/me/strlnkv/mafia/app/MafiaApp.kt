@@ -99,6 +99,7 @@ import me.strlnkv.mafia.engine.WinState
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.club.ClubActivity
 import me.strlnkv.mafia.app.stats.StatsActivity
+import me.strlnkv.mafia.app.archive.ArchiveActivity
 
 /**
  * Навигация переживает пересоздание активности плоским списком строк — `Bundle` умеет хранить
@@ -148,7 +149,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     val mainViewModel = remember { MainViewModel(data.archive) }
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
-    val archiveViewModel = remember { ArchiveViewModel(data.archive, data.players) }
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
     // Настройки читаются на корне, а не только на своём экране: масштаб игровых экранов
@@ -159,7 +159,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     val ignoreGameFontScale = hostSettings?.ignoreSystemFontScaleInGame == true
     // Разобранная карточка партии живёт до ухода с её экрана: перечитывать события
     // на каждом кадре незачем — партия в архиве уже не меняется.
-    var gameCard by remember { mutableStateOf<GameCard?>(null) }
     // Каталог ролей не живёт в этой функции: он снимается с репозитория на выходе
     // с рассадки и дальше едет внутри `TableSetupViewModel` — в раздачу, в `Game`,
     // в `GameSession`. Держать его тут в `remember` значило бы, что роль, заведённая
@@ -338,6 +337,21 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         if (phase is Phase.Day) openDay(restored)
     }
 
+    // Архив закрывается и говорит, какую партию поднять: `RESULT_OK` с номером. Отмена —
+    // обычное закрытие окна, и поднимать нечего.
+    val openArchive = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val id = result.data?.getStringExtra(ArchiveActivity.EXTRA_RESUME_GAME)
+        if (result.resultCode == Activity.RESULT_OK && id != null) {
+            scope.launch {
+                // Битую запись архив уже отверг бы на своей стороне; здесь отказ значит,
+                // что партию удалили между закрытием окна и возвратом. Молча ничего
+                // не поднимаем — главный экран остаётся на месте.
+                runCatching { GameSession.restore(id, data.archive) }.getOrNull()?.let { openRestored(it) }
+            }
+        }
+    }
+
+
     /**
      * Собрать заново модели рассадки, стола и раздачи после пересоздания активности — из
      * черновиков `Drafts`, насколько они есть. Чего нет, то отступает на шаг назад: стол без
@@ -405,7 +419,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 roleEditorViewModel.create()
                 appState = AppState(Screen.RoleEditor, listOf(Screen.Main, Screen.Roles))
             }
-            Screen.Archive -> { archiveViewModel.refresh(); appState = AppState(Screen.Archive, listOf(Screen.Main)) }
             Screen.Seating -> {
                 seatingViewModel = randomSeating()
                 appState = AppState(Screen.Seating, listOf(Screen.Main))
@@ -485,8 +498,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // Условие включает экран, а не только наличие карточки: карточка переживает уход
     // из архива (её держит `remember` всего приложения), и без этой половины «назад»
     // с главного экрана закрывало бы невидимый лист.
-    val cardOpen = gameCard != null && appState.screen == Screen.Archive
-    BackHandler(enabled = cardOpen) { gameCard = null }
 
     // **Жест с корневого экрана приложение не берёт** — и это то, ради чего у Android 16
     // предиктивный «назад» вообще существует. Пока обработчик стоял без этого условия,
@@ -494,7 +505,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // где из-под уезжающего окна показывается домашний экран, телефон просто гасил окно.
     // Теперь на корне жест доходит до системы, и она рисует его сама — вместе с возвратом,
     // если палец отпустили на полпути.
-    BackHandler(enabled = !boardOpen && !cardOpen && !appState.exitsOnBack) {
+    BackHandler(enabled = !boardOpen && !appState.exitsOnBack) {
         appState = appState.back()
     }
 
@@ -551,7 +562,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             }
                         },
                         onClub = { context.startActivity(Intent(context, ClubActivity::class.java)) },
-                        onArchive = { openLoaded(Screen.Archive, archiveViewModel::refresh) },
+                        // **Архив — отдельная активность, и она возвращает результат.**
+                        // Продолжить партию может только главная: сессия и игровые экраны
+                        // живут здесь. Архив называет номер, поднимает его `openArchive`.
+                        onArchive = { openArchive.launch(Intent(context, ArchiveActivity::class.java)) },
                         onStats = { context.startActivity(Intent(context, StatsActivity::class.java)) },
                         onRoles = { openLoaded(Screen.Roles, roleEditorViewModel::refresh) },
                         // **Настройки — отдельная активность.** Переход и возврат рисует
@@ -563,39 +577,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 
 
 
-                Screen.Archive -> {
-                    val archiveState by archiveViewModel.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { archiveViewModel.refresh() }
-
-                    ArchiveScreen(
-                        onBack = { appState = appState.back() },
-                        state = archiveState,
-                        // Дыра закрывается здесь: продолжить можно любую незакрытую партию,
-                        // а не только ту одну, которую видит главный экран.
-                        onResume = { id ->
-                            scope.launch {
-                                archiveViewModel.resume(id)?.let { openRestored(it) }
-                            }
-                        },
-                        // Карточка открывается и у незакрытой партии: разобрать можно и то,
-                        // что успело случиться.
-                        onOpen = { entry ->
-                            scope.launch {
-                                // **Лист, а не экран** (§6). Карточку смотрят и закрывают
-                                // подряд по нескольким партиям вечера, и экран стоил бы
-                                // каждому такому взгляду ухода из архива и возврата в него —
-                                // вместе с пересчётом списка. Тот же довод, которым доска
-                                // ночи и карточка игрока стали листами.
-                                archiveViewModel.open(entry, clubRoster)?.let { gameCard = it }
-                            }
-                        },
-                        // Спросили на экране — здесь уже только исполнение. Идущая сессия
-                        // ничего про это не знает и знать не должна: удаляют из архива,
-                        // а не из партии, и удалённая незакрытая просто перестаёт быть
-                        // той, которую предлагает «Продолжить» (`GameArchive.unfinished`).
-                        onDelete = { entry -> scope.launch { archiveViewModel.delete(entry) } },
-                    )
-                }
 
 
 
@@ -1082,8 +1063,12 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 // привести на главный экран, а не обратно к итогу партии, у
                                 // которого сессии больше нет.
                                 onArchive = {
+                                    // Обе двери отпускают сессию — партия уже закрыта
+                                    // в архиве. Архив открывается своим окном, а стек
+                                    // приложения возвращается к главному экрану.
                                     session = null
-                                    appState = AppState(screen = Screen.Archive, backStack = listOf(Screen.Main))
+                                    appState = AppState(screen = Screen.Main, backStack = emptyList())
+                                    context.startActivity(Intent(context, ArchiveActivity::class.java))
                                 },
                                 // Та же дверь, что «Новая партия» на главном экране: рассадка,
                                 // открытая вчерашним числом мест. Состав стола ждёт за ней и уже
@@ -1112,9 +1097,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             //
             // Живёт вне ветки `when` по той же причине, что и доска: экран под ним обязан
             // остаться собранным, иначе архив пересчитает список на каждый взгляд в карточку.
-            RisingSheet(visible = cardOpen, onDismiss = { gameCard = null }) {
-                gameCard?.let { card -> GameCardScreen(card = card) }
-            }
 
             // **Отказ хода — строка внизу, а не падение** (AUDIT 1.5). Показ её потерялся
             // при слиянии веток: `moveError` заполнялся, а рисовать его было некому, и

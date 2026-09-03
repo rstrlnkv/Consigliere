@@ -48,7 +48,7 @@ class GameBrightnessTest {
         // Справочных экранов в списке нет: они отдельные активности, и яркость окна
         // к ним не относится — своё окно приложение не гасит нигде, кроме партии.
         val lit = listOf(
-            Screen.Main, Screen.Roles, Screen.RoleEditor, Screen.Archive,
+            Screen.Main, Screen.Roles, Screen.RoleEditor,
             Screen.TableSetup, Screen.Seating,
         )
 
