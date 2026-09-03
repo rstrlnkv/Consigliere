@@ -177,7 +177,7 @@ Compose, тёмная тема, `minSdk 26`. Своих иконок нет ни
 (API 30) при `minSdk 26` — приложение не запустилось бы на Android 8–10, и сказал об этом
 только lint.
 
-1 578 проверок: `:engine` 324, `:data` 93, `:app` 1 161.
+1 606 проверок: `:engine` 345, `:data` 93, `:app` 1 168.
 
 ```bash
 ANDROID_SERIAL=<серийник> ./gradlew :app:installDebug   # поставить на телефон
@@ -254,7 +254,7 @@ ANDROID_SERIAL=<серийник> ./gradlew :app:installDebug   # постави
 `engine/src/test/.../play/`.
 
 ```bash
-./gradlew :engine:test     # 324 проверки, ~1.5 с
+./gradlew :engine:test     # 345 проверок, ~1.5 с
 ./gradlew :engine:play     # сыграть партию и напечатать расшифровку
 ```
 
@@ -289,5 +289,9 @@ ANDROID_SERIAL=<серийник> ./gradlew :app:installDebug   # постави
 
 - `docs/superpowers/grabli.md` — грабли, на которые уже наступали. Читать **до** правки.
 - `docs/superpowers/specs/2026-08-30-visual-system.md` — визуальная система целиком.
+- `docs/superpowers/specs/2026-08-31-screens.md` — опись экранов и карта навигации.
 - `docs/superpowers/specs/2026-08-29-mafia-host-design.md` — продуктовое направление.
+- `MOTION_SPEC.md` — движение: что отдано системе, чего не делаем и пять редакций,
+  которые не повторяем. Читать **до** любой правки анимации.
 - `docs/design/screens.html` — нарисованные экраны.
+- `docs/superpowers/plans/README.md` — указатель на исполненные планы; сами они в истории git.
