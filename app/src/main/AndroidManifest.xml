@@ -23,6 +23,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          **Справочные экраны — отдельные активности, и это решение про движение.**
+
+          Переход между активностями рисует система: cross-activity анимации Android 16
+          включены по умолчанию, а жест «назад» она ведёт сама. Внутри одной активности
+          системного перехода не существует вовсе, и пять попыток нарисовать его руками
+          кончились ничем (`MOTION_SPEC.md` §10). Приложение не пишет ни строки анимации.
+
+          `exported="false"`: их открывает само приложение, снаружи звать некому.
+          Портрет — как у главной: приложение живёт в одной ориентации.
+        -->
+        <activity
+            android:name=".settings.SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".settings.AboutActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".settings.RulesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
     </application>
 
 </manifest>

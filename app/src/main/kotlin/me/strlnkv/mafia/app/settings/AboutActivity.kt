@@ -1,0 +1,63 @@
+package me.strlnkv.mafia.app.settings
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.strlnkv.mafia.app.AppIdentity
+import me.strlnkv.mafia.app.BuildConfig
+import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.theme.MafiaTheme
+import me.strlnkv.mafia.data.MafiaData
+
+/**
+ * «О приложении» — отдельная активность по той же причине, что и «Настройки»
+ * (см. [SettingsActivity]): переход рисует система, приложение не пишет анимации.
+ *
+ * Открывается только из настроек, и стек активностей повторяет прежний стек экранов:
+ * главный → настройки → справка. Возврат ведёт система.
+ */
+class AboutActivity : ComponentActivity() {
+
+    private val data by lazy { MafiaData.create(applicationContext) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        applyMafiaWindow()
+
+        setContent {
+            MafiaTheme {
+                val viewModel = remember { AboutViewModel(data.customRoles) }
+                val roles by viewModel.roles.collectAsStateWithLifecycle()
+                // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
+                // возвращаются заново — активность создаётся с нуля.
+                LaunchedEffect(Unit) { viewModel.refresh() }
+
+                AboutScreen(
+                    roles = roles,
+                    onBack = ::finish,
+                    onRules = { startActivity(Intent(this@AboutActivity, RulesActivity::class.java)) },
+                    // **Письмо, а не форма.** Форма требует сети и живёт на чужом сервере;
+                    // почта уже настроена на телефоне. Тема несёт версию — первое, что
+                    // спрашивают в ответ.
+                    onFeedback = {
+                        val letter = Intent(Intent.ACTION_SENDTO)
+                            .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
+                            .putExtra(Intent.EXTRA_SUBJECT, "${AppIdentity.NAME} ${BuildConfig.VERSION_NAME}")
+                        // Почтового клиента может не быть вовсе — тогда экран остаётся
+                        // на месте: падать из-за отсутствия почты справка не должна.
+                        runCatching { startActivity(letter) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Куда идёт письмо из справки. Один адрес на приложение, и он же в подписи автора. */
+internal const val FEEDBACK_ADDRESS = "r.strlnkv@proton.me"

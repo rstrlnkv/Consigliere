@@ -44,6 +44,9 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.app.settings.SettingsActivity
+import me.strlnkv.mafia.app.settings.AboutActivity
+import me.strlnkv.mafia.app.settings.RulesActivity
 
 /**
  * Экран «Отладка» — только в debug-сборке. Случайные игроки и партии в ту же базу, что
@@ -76,8 +79,6 @@ private val DOORS = listOf(
     ScreenDoor(Screen.RoleEditor, "Форма роли"),
     ScreenDoor(Screen.Archive, "Архив"),
     ScreenDoor(Screen.Stats, "Статистика"),
-    ScreenDoor(Screen.Settings, "Настройки"),
-    ScreenDoor(Screen.About, "О приложении"),
     ScreenDoor(Screen.Seating, "Рассадка (из клуба)"),
     ScreenDoor(Screen.TableSetup, "Состав стола"),
     ScreenDoor(Screen.Dealing, "Раздача"),
@@ -141,6 +142,20 @@ private fun DebugScreen(data: MafiaData) {
                     scope.launch { RandomData.addGame(data, RandomData.Until.NIGHT); note = "Незакрытая партия в архиве" }
                 })
             }
+
+            // **Справочные экраны — отдельные активности**, и открываются они своим
+            // `Intent`, а не через `DebugRequest`: у них нет `Screen`, потому что `Screen`
+            // описывает экраны одной активности (`MOTION_SPEC.md` §10, `AppState`).
+            Section("Справка")
+            DoorRow("Настройки", onClick = {
+                context.startActivity(Intent(context, SettingsActivity::class.java))
+            })
+            DoorRow("О приложении", onClick = {
+                context.startActivity(Intent(context, AboutActivity::class.java))
+            })
+            DoorRow("Правила игры", onClick = {
+                context.startActivity(Intent(context, RulesActivity::class.java))
+            })
 
             Section("Экраны")
             DOORS.forEach { door ->

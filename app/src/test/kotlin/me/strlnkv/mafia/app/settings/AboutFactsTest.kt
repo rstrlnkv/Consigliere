@@ -103,13 +103,23 @@ class AboutFactsTest {
     @Test
     fun `строка настроек ведёт в заведённый экран`() {
         val settings = File(sourceRoot, "settings/SettingsScreen.kt").readText()
-        val app = File(sourceRoot, "MafiaApp.kt").readText()
-        val state = File(sourceRoot, "AppState.kt").readText()
+        val settingsActivity = File(sourceRoot, "settings/SettingsActivity.kt").readText()
+        val aboutActivity = File(sourceRoot, "settings/AboutActivity.kt").readText()
 
+        // «О приложении» — отдельная активность: переход между активностями рисует
+        // система, внутри одной активности его нет вовсе (`MOTION_SPEC.md` §10).
         assertTrue("onClick = onAbout" in settings, "строка «О приложении» никуда не ведёт")
-        assertTrue("data object About : Screen" in state, "экрана «О приложении» нет в перечислении")
-        assertTrue("Screen.About ->" in app, "экран не проведён: ветки в `MafiaApp` нет")
-        assertTrue("AboutScreen(" in app, "ветка есть, а экрана за ней нет")
+        assertTrue(
+            "AboutActivity::class.java" in settingsActivity,
+            "строка «О приложении» не открывает свою активность",
+        )
+        assertTrue("AboutScreen(" in aboutActivity, "активность есть, а экрана за ней нет")
+        // Смотрим код, а не текст: слово `BackHandler` стоит в объяснении обеих активностей
+        // именно затем, чтобы его туда не завели, — и запрет ловил бы сам себя.
+        assertTrue(
+            "BackHandler" !in codeOnly(aboutActivity) && "BackHandler" !in codeOnly(settingsActivity),
+            "справочной активности завели обработчик «назад» — он глушит системную анимацию возврата",
+        )
     }
 
     // ── Замер ────────────────────────────────────────────────────────────────────
@@ -172,4 +182,9 @@ class AboutFactsTest {
         )
     }
 
+
+    /** Исходник без комментариев: замки смотрят на код, а не на объяснения к нему. */
+    private fun codeOnly(source: String): String = source
+        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
+        .replace(Regex("""//.*"""), " ")
 }

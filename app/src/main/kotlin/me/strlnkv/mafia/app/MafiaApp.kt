@@ -74,6 +74,7 @@ import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.settings.AboutScreen
+import me.strlnkv.mafia.app.settings.SettingsActivity
 import me.strlnkv.mafia.app.settings.AboutViewModel
 import me.strlnkv.mafia.app.settings.RulesScreen
 import me.strlnkv.mafia.app.settings.SettingsScreen
@@ -150,7 +151,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     val roleEditorViewModel = remember { RoleEditorViewModel(data.customRoles) }
     val statsViewModel = remember { StatsViewModel(data.archive, data.players) }
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
-    val aboutViewModel = remember { AboutViewModel(data.customRoles) }
     // Настройки читаются на корне, а не только на своём экране: масштаб игровых экранов
     // задаётся отсюда, и спросить его надо до того, как игровой экран начнёт мериться.
     // `null` до первого значения с диска — строки, нарисованные умолчаниями и переставленные
@@ -407,10 +407,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 appState = AppState(Screen.RoleEditor, listOf(Screen.Main, Screen.Roles))
             }
             Screen.Archive -> { archiveViewModel.refresh(); appState = AppState(Screen.Archive, listOf(Screen.Main)) }
-            Screen.Rules -> appState = AppState(Screen.Rules, listOf(Screen.Main))
             Screen.Stats -> { statsViewModel.refresh(); appState = AppState(Screen.Stats, listOf(Screen.Main)) }
-            Screen.Settings -> appState = AppState(Screen.Settings, listOf(Screen.Main))
-            Screen.About -> { aboutViewModel.refresh(); appState = AppState(Screen.About, listOf(Screen.Main, Screen.Settings)) }
             Screen.Seating -> {
                 seatingViewModel = randomSeating()
                 appState = AppState(Screen.Seating, listOf(Screen.Main))
@@ -559,89 +556,14 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         onArchive = { openLoaded(Screen.Archive, archiveViewModel::refresh) },
                         onStats = { openLoaded(Screen.Stats, statsViewModel::refresh) },
                         onRoles = { openLoaded(Screen.Roles, roleEditorViewModel::refresh) },
-                        onSettings = { appState = appState.go(Screen.Settings) },
+                        // **Настройки — отдельная активность.** Переход и возврат рисует
+                        // система (`SettingsActivity`), приложение анимации не пишет.
+                        onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
                     )
                 }
 
-                Screen.Settings -> {
-                    // **Файл выбирает система, а не приложение.** `CreateDocument` открывает
-                    // системный выбор места, и приложению не нужно ни одного разрешения:
-                    // оно получает поток на файл, который ведущий назвал сам. Просить доступ
-                    // ко всему хранилищу ради одной выгрузки — плата не по счёту.
-                    var exportNote: String? by remember { mutableStateOf<String?>(null) }
-                    val saveTo = rememberLauncherForActivityResult(
-                        ActivityResultContracts.CreateDocument(EXPORT_MIME),
-                    ) { target ->
-                        // Отмена выбора — не отказ: ведущий передумал, и говорить ему
-                        // об этом нечего.
-                        if (target == null) return@rememberLauncherForActivityResult
-                        scope.launch {
-                            exportNote = runCatching {
-                                val text = data.export.json(System.currentTimeMillis())
-                                context.contentResolver.openOutputStream(target)?.use { out ->
-                                    out.write(text.toByteArray())
-                                } ?: error("файл не открылся на запись")
-                                "Выгружено: ${text.length} знаков"
-                            }.getOrElse { failure ->
-                                // Отказ называется словами и остаётся на строке: молчащая
-                                // выгрузка неотличима от выгрузки, которой не было.
-                                "Не выгрузилось: ${failure.message ?: "запись не удалась"}"
-                            }
-                        }
-                    }
 
-                    SettingsScreen(
-                        onBack = { appState = appState.back() },
-                        settings = hostSettings,
-                        onKeepScreenOnChange = { on -> scope.launch { settingsViewModel.setKeepScreenOn(on) } },
-                        onGameBrightnessChange = { value ->
-                            scope.launch { settingsViewModel.setGameBrightness(value) }
-                        },
-                        onIgnoreSystemFontScaleChange = { on ->
-                            scope.launch { settingsViewModel.setIgnoreSystemFontScaleInGame(on) }
-                        },
-                        onDealModeChange = { mode -> scope.launch { settingsViewModel.setDealMode(mode) } },
-                        onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
-                        onAbout = { openLoaded(Screen.About, aboutViewModel::refresh) },
-                        onVoteByCountChange = { on -> scope.launch { settingsViewModel.setVoteByCount(on) } },
-                        onExport = { saveTo.launch(EXPORT_NAME) },
-                        exportNote = exportNote,
-                        onDebug = DebugDoor.entry?.let { entry -> { activity?.let(entry::open) } },
-                    )
-                }
 
-                Screen.Rules -> RulesScreen(onBack = { appState = appState.back() })
-
-                Screen.About -> {
-                    val roles by aboutViewModel.roles.collectAsStateWithLifecycle()
-                    // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
-                    // возвращаются через этот же экран, то есть заново.
-                    LaunchedEffect(Unit) { aboutViewModel.refresh() }
-
-                    AboutScreen(
-                        roles = roles,
-                        onBack = { appState = appState.back() },
-                        onRules = { appState = appState.go(Screen.Rules) },
-                        // **Письмо, а не форма.** Форма требует сети и живёт на чужом
-                        // сервере; почта уже настроена на телефоне, письмо уходит из
-                        // черновиков при первом же интернете, и адрес виден отправителю.
-                        //
-                        // Тема письма несёт версию: первое, что спрашивают в ответ.
-                        onFeedback = {
-                            val subject = "${AppIdentity.NAME} ${BuildConfig.VERSION_NAME}"
-                            // `setData`, а не `data =`: внутри `apply` имя `data` уже
-                            // занято хранилищем приложения, и присваивание молча метило бы
-                            // не туда — компилятор поймал, но читателю это тоже видно.
-                            val letter = Intent(Intent.ACTION_SENDTO)
-                                .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
-                                .putExtra(Intent.EXTRA_SUBJECT, subject)
-                            // Почтового клиента может не быть вовсе — на планшете без
-                            // учётной записи это обычное дело. Тогда экран остаётся
-                            // на месте: падать из-за отсутствия почты справка не должна.
-                            runCatching { context.startActivity(letter) }
-                        },
-                    )
-                }
 
                 Screen.Archive -> {
                     val archiveState by archiveViewModel.state.collectAsStateWithLifecycle()

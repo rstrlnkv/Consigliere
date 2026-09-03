@@ -27,7 +27,9 @@ class ScreenSaverTest {
         // ничего не держит. Забытый экран сохранится как «нет такого» и вернёт на главный.
         val declared = Regex("""data object (\w+) : Screen""").findAll(source).map { it.groupValues[1] }.toSet()
 
-        assertTrue(declared.size >= 15, "экранов нашлось ${declared.size} — проверка смотрит не туда")
+        // Двенадцать, а не пятнадцать: настройки, справка и правила ушли отдельными
+        // активностями, и `Screen` их больше не описывает (`AppState`).
+        assertTrue(declared.size >= 12, "экранов нашлось ${declared.size} — проверка смотрит не туда")
         assertEquals(
             declared.size,
             SCREEN_NAMES.size,

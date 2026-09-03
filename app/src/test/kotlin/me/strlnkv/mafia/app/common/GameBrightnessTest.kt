@@ -45,10 +45,11 @@ class GameBrightnessTest {
         val dark = listOf(
             Screen.Dealing, Screen.Night, Screen.NightSummary, Screen.Vote, Screen.GameOver,
         )
+        // Настроек, справки и правил в списке нет: они отдельные активности, и яркость
+        // окна к ним не относится — своё окно приложение не гасит нигде, кроме партии.
         val lit = listOf(
             Screen.Main, Screen.Club, Screen.Roles, Screen.RoleEditor, Screen.Archive,
-            Screen.Settings, Screen.About, Screen.Rules, Screen.Stats, Screen.TableSetup,
-            Screen.Seating,
+            Screen.Stats, Screen.TableSetup, Screen.Seating,
         )
 
         for (screen in dark) {

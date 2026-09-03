@@ -1,5 +1,10 @@
 package me.strlnkv.mafia.app
 
+// **Настройки, «О приложении» и «Правила игры» здесь не перечислены** — и это не пропуск.
+// Они отдельные активности (`settings/SettingsActivity`), потому что переход между
+// активностями рисует система, а внутри одной активности системного перехода нет вовсе
+// (`MOTION_SPEC.md` §10). `Screen` описывает экраны **одной** активности; у справочных
+// экранов своё окно и свой возврат, который ведёт система.
 sealed interface Screen {
     data object Main : Screen
     data object Club : Screen
@@ -11,20 +16,8 @@ sealed interface Screen {
      */
     data object RoleEditor : Screen
     data object Archive : Screen
-    data object Settings : Screen
 
-    /**
-     * «О приложении» — отдельный экран, а не строка в настройках: значок, версия,
-     * номер сборки, каталог и автор в строку не встают, а стрелка в никуда была бы
-     * обещанием, которого приложение не держит.
-     */
-    data object About : Screen
 
-    /**
-     * Правила игры — **внутри приложения и без сети**. Играют в мафию там, где интернета
-     * может не быть вовсе, а вопрос «как ходит дон» возникает ровно за столом.
-     */
-    data object Rules : Screen
     data object Stats : Screen
 
     /**
@@ -56,9 +49,6 @@ internal val SCREEN_NAMES: Map<Screen, String> = mapOf(
     Screen.Roles to "roles",
     Screen.RoleEditor to "role-editor",
     Screen.Archive to "archive",
-    Screen.Settings to "settings",
-    Screen.About to "about",
-    Screen.Rules to "rules",
     Screen.Stats to "stats",
     Screen.Seating to "seating",
     Screen.TableSetup to "table-setup",
