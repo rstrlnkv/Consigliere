@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugDoor
+import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
@@ -47,6 +48,7 @@ class SettingsActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
+                MafiaWindowFrame {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
                 val viewModel = remember { SettingsViewModel(data.settings) }
@@ -90,12 +92,12 @@ class SettingsActivity : ComponentActivity() {
                     onExport = { saveTo.launch(EXPORT_NAME) },
                     exportNote = exportNote,
                     onDebug = DebugDoor.entry?.let { entry -> { entry.open(this@SettingsActivity) } },
-                )
+                    )
+                }
             }
         }
     }
 }
-
 /** Тип выгружаемого файла. JSON, потому что его открывают глазами и читают программами. */
 internal const val EXPORT_MIME = "application/json"
 

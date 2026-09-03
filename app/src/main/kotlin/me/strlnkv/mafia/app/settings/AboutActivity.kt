@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.strlnkv.mafia.app.AppIdentity
 import me.strlnkv.mafia.app.BuildConfig
+import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
@@ -32,6 +33,7 @@ class AboutActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
+                MafiaWindowFrame {
                 val viewModel = remember { AboutViewModel(data.customRoles) }
                 val roles by viewModel.roles.collectAsStateWithLifecycle()
                 // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
@@ -53,11 +55,11 @@ class AboutActivity : ComponentActivity() {
                         // на месте: падать из-за отсутствия почты справка не должна.
                         runCatching { startActivity(letter) }
                     },
-                )
+                    )
+                }
             }
         }
     }
 }
-
 /** Куда идёт письмо из справки. Один адрес на приложение, и он же в подписи автора. */
 internal const val FEEDBACK_ADDRESS = "r.strlnkv@proton.me"

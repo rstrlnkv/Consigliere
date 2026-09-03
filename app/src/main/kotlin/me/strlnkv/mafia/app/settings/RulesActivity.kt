@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.theme.MafiaTheme
 
@@ -17,6 +18,6 @@ class RulesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyMafiaWindow()
-        setContent { MafiaTheme { RulesScreen(onBack = ::finish) } }
+        setContent { MafiaTheme { MafiaWindowFrame { RulesScreen(onBack = ::finish) } } }
     }
 }

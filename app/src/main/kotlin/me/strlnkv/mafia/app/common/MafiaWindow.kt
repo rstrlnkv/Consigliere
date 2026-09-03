@@ -6,6 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
 /**
  * Оконная настройка, одна на все активности приложения.
@@ -41,3 +48,24 @@ fun ComponentActivity.applyMafiaWindow() {
 // Частоту кадров просит только `MainActivity`: у неё есть гард для Android 8-10
 // (`Activity.getDisplay()` заведён в API 30) и разбор, почему просьба подаётся двумя
 // способами разом. Справочные экраны — короткий текст, им хватает системного умолчания.
+
+/**
+ * **Рамка окна активности: фон и отступ по системным полосам.**
+ *
+ * Начиная с API 35 система рисует содержимое под строкой состояния и жестовой полосой,
+ * и `targetSdk` 37 включает это без спроса. Внутри `MainActivity` отступ ставит `MafiaApp`;
+ * справочные активности рисуют экран напрямую, и без этой рамки заголовок оказывается
+ * буквально под часами — ровно это владелец и увидел в первой сборке с активностями.
+ *
+ * Фон красится здесь же, а не темой: `Surface` цвета схемы — то же самое, что стоит
+ * в `MafiaApp`, и второе место для «какого цвета окно» заводить незачем.
+ */
+@Composable
+fun MafiaWindowFrame(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) { content() }
+    }
+}
