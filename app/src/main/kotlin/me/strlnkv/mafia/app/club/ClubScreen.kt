@@ -46,6 +46,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.dialogEntrance
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.ListRow
@@ -337,6 +338,7 @@ private fun DeleteConfirm(
     val warning = clubDeleteWarning(games, player.gender)
 
     AlertDialog(
+        modifier = dialogEntrance(),
         onDismissRequest = onDismiss,
         title = { Text("Удалить из клуба") },
         text = {
@@ -643,6 +645,7 @@ private fun PlayerCard(
     var draft by rememberSaveable(initial, stateSaver = PlayerDraftSaver) { mutableStateOf(initial) }
 
     AlertDialog(
+        modifier = dialogEntrance(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

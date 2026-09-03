@@ -28,6 +28,17 @@ import androidx.compose.ui.platform.LocalContext
 val LocalReduceMotion: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /**
+ * **«Меньше движения»** — настройка ведущего, а не системы.
+ *
+ * Снимает группу B из `MOTION_SPEC.md`: то, что просто красиво. Группа A остаётся —
+ * она отвечает на «что изменилось», и без неё смена состояния читается подменой кадра.
+ *
+ * Отдельно от [LocalReduceMotion]: тот приходит из доступности и снимает **всё**.
+ * Включённая доступность перекрывает эту настройку — движения нет вовсе.
+ */
+val LocalLessMotion: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+/**
  * Спросить систему — и **следить за ответом**, а не прочитать его один раз.
  *
  * Читается `ANIMATOR_DURATION_SCALE`: ноль означает «анимации выключены», и это тот самый

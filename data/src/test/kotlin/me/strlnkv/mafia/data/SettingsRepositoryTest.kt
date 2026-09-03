@@ -129,6 +129,7 @@ class SettingsRepositoryTest {
             hiddenRoles = setOf(BuiltInRoles.MANIAC, BuiltInRoles.DON),
             voteByCount = true,
             doNotDisturbOffered = true,
+            lessMotion = true,
         )
         onSettings(file) { it.update(stored) }
 

@@ -8,6 +8,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.with
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import me.strlnkv.mafia.app.archive.ArchiveScreen
@@ -92,6 +97,9 @@ import me.strlnkv.mafia.app.setup.TableSetupViewModel
 import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.motionSpec
+import me.strlnkv.mafia.app.theme.MafiaSpring
+import me.strlnkv.mafia.app.theme.LocalLessMotion
 import me.strlnkv.mafia.app.theme.LocalReduceMotion
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.vote.VoteScreen
@@ -527,7 +535,12 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // Переключатель раздаётся деревом, а не параметром: 11b и 11c — всплывающие листы
     // внутри голосования, и протаскивать флаг через два уровня частных composable значило бы
     // завести два места, где его можно забыть (и где его уже забыли однажды).
-    CompositionLocalProvider(LocalIgnoreGameFontScale provides ignoreGameFontScale) {
+    CompositionLocalProvider(
+        LocalIgnoreGameFontScale provides ignoreGameFontScale,
+        // Группа B спрашивает настройку на месте: тащить её параметром пришлось бы через
+        // пять уровней частных composable, и одно из мест забыли бы (MOTION_SPEC §3).
+        LocalLessMotion provides (hostSettings?.lessMotion == true),
+    ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -644,6 +657,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         onSpeechSecondsChange = { s -> scope.launch { settingsViewModel.setSpeechSeconds(s) } },
                         onAbout = { openLoaded(Screen.About, aboutViewModel::refresh) },
                         onVoteByCountChange = { on -> scope.launch { settingsViewModel.setVoteByCount(on) } },
+                        onLessMotionChange = { on -> scope.launch { settingsViewModel.setLessMotion(on) } },
                         onExport = { saveTo.launch(EXPORT_NAME) },
                         exportNote = exportNote,
                         onDebug = DebugDoor.entry?.let { entry -> { activity?.let(entry::open) } },
@@ -1261,6 +1275,29 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             // остаться собранным, иначе архив пересчитает список на каждый взгляд в карточку.
             RisingSheet(visible = cardOpen, onDismiss = { gameCard = null }) {
                 gameCard?.let { card -> GameCardScreen(card = card) }
+            }
+
+            // **Отказ хода — строка внизу, а не падение** (AUDIT 1.5). Показ её потерялся
+            // при слиянии: `moveError` заполнялся, а рисовать его было некому.
+            //
+            // Въезжает снизу на свою высоту и проявляется; уходит только гашением и быстрее
+            // входа (A10): приход — событие, уход — уборка. Держится шесть секунд или до
+            // касания. Последнее сообщение помнится отдельно: иначе строка гасла бы пустой.
+            LaunchedEffect(moveError) {
+                if (moveError != null) {
+                    delay(MOVE_ERROR_SHOWN_MS)
+                    moveError = null
+                }
+            }
+            val shownError = rememberLast(moveError)
+            AnimatedVisibility(
+                visible = moveError != null,
+                enter = slideInVertically(motionSpec(MafiaSpring.DEFAULT_SPATIAL)) { it } +
+                    fadeIn(motionSpec(MafiaSpring.DEFAULT_EFFECTS)),
+                exit = fadeOut(motionSpec(MafiaSpring.FAST_EFFECTS)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                MoveErrorBar(message = shownError.orEmpty(), onDismiss = { moveError = null })
             }
 
             // **Доска — слой поверх мастера, а не подмена ему.** Ведущий зовёт её по нескольку

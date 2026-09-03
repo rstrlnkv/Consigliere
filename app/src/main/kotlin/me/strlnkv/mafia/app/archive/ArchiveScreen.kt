@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
+import me.strlnkv.mafia.app.common.dialogEntrance
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -181,6 +182,7 @@ private fun DeleteQuestion(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
+        modifier = dialogEntrance(),
         onDismissRequest = onDismiss,
         title = { Text(deleteTitle(entry)) },
         text = {

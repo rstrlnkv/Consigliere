@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ import me.strlnkv.mafia.app.common.ViewToggle
 import me.strlnkv.mafia.app.common.factionColor
 import me.strlnkv.mafia.app.common.rememberSeatColumn
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.LocalLessMotion
 import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.motionSpec
@@ -104,9 +106,11 @@ fun GameOverScreen(
                 // медленно (B1). Группа B — за настройкой «Меньше движения».
                 var revealed by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { revealed = true }
+                // Группа B: «Меньше движения» снимает показ, оставляя итог на месте.
+                val lessMotion = LocalLessMotion.current
                 val appear by animateFloatAsState(
                     targetValue = if (revealed) 1f else 0f,
-                    animationSpec = motionSpec(MafiaSpring.SLOW_EFFECTS),
+                    animationSpec = if (lessMotion) snap() else motionSpec(MafiaSpring.SLOW_EFFECTS),
                     label = "победитель",
                 )
                 Text(

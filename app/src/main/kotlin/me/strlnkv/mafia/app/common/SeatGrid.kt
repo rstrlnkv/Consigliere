@@ -2,6 +2,11 @@ package me.strlnkv.mafia.app.common
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -60,8 +65,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
+import me.strlnkv.mafia.app.theme.MafiaSpring
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.theme.motionSpec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -315,7 +322,24 @@ private fun SeatTileView(
     onLongPress: ((SeatNo, Rect) -> Unit)? = null,
 ) {
     val colors = LocalMafiaColors.current
-    val ink = seatTileInk(seatState(tile), colors)
+    // **Две скорости у одного цвета** (A6, C1).
+    //
+    // §4 требует от плитки мгновенной инверсии: её трогают пальцем, и подтверждать надо
+    // попадание, а не перемену — «плавное» подтверждение читается задержкой приложения.
+    // Но смерть, выбывание и фол пальцем не трогают: они приходят событием движка, и без
+    // перехода половина стола гасла за кадр, пока строки над ней уже ехали.
+    //
+    // Заливка и рамка не анимируются: заливка — это и есть инверсия выбора, а рамка ходит
+    // вместе с ней.
+    val target = seatTileInk(seatState(tile), colors)
+    val wasSelected = remember { booleanArrayOf(tile.selected) }
+    val instant = tile.selected != wasSelected[0]
+    wasSelected[0] = tile.selected
+    val inkSpec: FiniteAnimationSpec<Color> =
+        if (instant) snap() else motionSpec(MafiaSpring.DEFAULT_EFFECTS)
+    val numberInk by animateColorAsState(target.number, inkSpec, label = "чернила номера")
+    val nameInk by animateColorAsState(target.name, inkSpec, label = "чернила имени")
+    val ink = target.copy(number = numberInk, name = nameInk)
     var revealing by remember(tile.seatNo) { mutableStateOf(false) }
 
     // **Плитка отвечала на касание единственная из всех целей приложения — ничем.**
@@ -415,10 +439,17 @@ private fun SeatTileView(
             ActingRuler(color = tile.actingColor, shape = shape)
         }
 
-        if (tile.fouls > 0) {
-            Box(modifier = Modifier.align(Alignment.BottomStart)) {
-                FoulDots(count = tile.fouls, ink = ink)
-            }
+        // Счёт фолов проявляется, а не появляется (A6). Уходя, показывает последний счёт:
+        // иначе точки успевали бы исчезнуть до того, как исчезнет их место.
+        val shownFouls = remember { intArrayOf(tile.fouls) }
+        if (tile.fouls > 0) shownFouls[0] = tile.fouls
+        androidx.compose.animation.AnimatedVisibility(
+            visible = tile.fouls > 0,
+            enter = fadeIn(motionSpec(MafiaSpring.FAST_EFFECTS)),
+            exit = fadeOut(motionSpec(MafiaSpring.FAST_EFFECTS)),
+            modifier = Modifier.align(Alignment.BottomStart),
+        ) {
+            FoulDots(count = shownFouls[0], ink = ink)
         }
 
         if (revealing && tile.roleName != null) {
