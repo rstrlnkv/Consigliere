@@ -54,6 +54,10 @@ import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleId
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 /**
  * Библиотека ролей: сначала заведённые ведущим, потом встроенные.
@@ -142,7 +146,14 @@ fun RoleListScreen(
         // словами «своих ролей пока нет» значило бы сказать неправду на первом кадре.
         val read = state.builtIn.isNotEmpty()
 
-        LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
+        // **Список уходит под полосу навигации, а не упирается в неё** (§7б). Полоса
+        // прозрачна, и содержимое под ней — то, чем она отличается от сплошного фона
+        // поперёк экрана. Высота полосы отдаётся списку внутрь (`contentPadding`), а не
+        // снаружи: снаружи она обрезала бы прокрутку ровно так же, как отступ окна.
+        LazyColumn(
+            modifier = Modifier.weight(1f).padding(top = 16.dp),
+            contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        ) {
             if (!read) return@LazyColumn
 
             item { SectionTitle("Твои роли") }
@@ -241,7 +252,12 @@ fun RoleListScreen(
         MafiaFab(
             label = "Завести роль",
             onClick = onCreate,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(MafiaFabSize.INSET),
+            // Кнопка закреплена и под полосу не уходит: нажимать её пришлось бы сквозь
+            // системный жест.
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(MafiaFabSize.INSET),
         )
 
         // **Справка — лист, а не экран.** Её открывают и закрывают подряд по нескольким

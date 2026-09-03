@@ -50,8 +50,14 @@ class RoleListReachTest {
             "плавающая кнопка ролей потеряла подпись — для TalkBack она станет безымянной",
         )
         assertTrue(
-            "Modifier.align(Alignment.BottomEnd)" in body,
+            ".align(Alignment.BottomEnd)" in body,
             "действие уехало из нижнего угла: до верха экрана одной рукой не дотянуться",
+        )
+        // Кнопка, в отличие от списка, под полосу не уходит: нажимать её пришлось бы
+        // сквозь системный жест.
+        assertTrue(
+            ".windowInsetsPadding(WindowInsets.navigationBars)" in body,
+            "кнопка ушла под полосу навигации — по ней нельзя попасть, не задев жест",
         )
     }
 
@@ -79,9 +85,16 @@ class RoleListReachTest {
     @Test
     fun `список занимает всю высоту под шапкой`() {
         val body = screenBody()
+        // Список забирает остаток высоты и **уходит под полосу навигации** (§7б): высота
+        // полосы отдана ему внутрь, `contentPadding`. Снаружи она обрезала бы прокрутку
+        // так же, как отступ окна, и полоса читалась бы сплошным фоном.
         assertTrue(
-            "LazyColumn(modifier = Modifier.weight(1f)" in body,
+            "modifier = Modifier.weight(1f)" in body && "LazyColumn(" in body,
             "список перестал забирать остаток высоты:\n$body",
+        )
+        assertTrue(
+            "contentPadding = WindowInsets.navigationBars.asPaddingValues()" in body,
+            "список снова упирается в полосу навигации вместо того, чтобы уходить под неё",
         )
     }
 

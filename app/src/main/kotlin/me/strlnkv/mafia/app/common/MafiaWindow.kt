@@ -9,11 +9,15 @@ import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 
 /**
  * Оконная настройка, одна на все активности приложения.
@@ -62,11 +66,29 @@ fun ComponentActivity.applyMafiaWindow() {
  * в `MafiaApp`, и второе место для «какого цвета окно» заводить незачем.
  */
 @Composable
-fun MafiaWindowFrame(content: @Composable BoxScope.() -> Unit) {
+fun MafiaWindowFrame(
+    /**
+     * Отступать ли по нижней полосе.
+     *
+     * `true` — экран целиком стоит над полосой; так живут экраны с закреплённым низом.
+     * `false` — низ отдан экрану: прокручиваемый список обязан **уходить под полосу**,
+     * иначе она читается сплошным фоном поперёк экрана, а не полосой поверх содержимого.
+     * Такой экран сам добавляет `WindowInsets.navigationBars` — списку в `contentPadding`,
+     * закреплённым кнопкам в отступ.
+     */
+    bottomInset: Boolean = true,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val sides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top +
+        if (bottomInset) WindowInsetsSides.Bottom else WindowInsetsSides.Top
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) { content() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(sides)),
+        ) { content() }
     }
 }

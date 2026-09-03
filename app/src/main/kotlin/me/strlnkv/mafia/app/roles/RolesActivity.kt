@@ -35,7 +35,8 @@ class RolesActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                MafiaWindowFrame {
+                // Низ отдан экрану: список уходит под полосу навигации (§7б).
+                MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     val viewModel = remember { RoleEditorViewModel(data.customRoles) }
                     val settingsViewModel = remember { SettingsViewModel(data.settings) }
