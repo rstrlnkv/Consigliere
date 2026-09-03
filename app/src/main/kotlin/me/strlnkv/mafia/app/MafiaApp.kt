@@ -566,6 +566,12 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     transitionSpec = { transitionFor(motion, density, reduced).using(SizeTransform(clip = false)) },
                     label = "экран",
                 ) { currentScreen ->
+                    // **У экрана свой плотный фон, и это часть перехода.** Сдвиг вперёд и назад
+                    // сделан «как у окон»: приходящий экран приезжает во всю ширину и закрывает
+                    // уходящий. Закрывать нечем, если экран прозрачен — общая подложка лежит
+                    // под обоими, и во время сдвига два текста читаются один сквозь другой.
+                    // Цвет тот же, что у `Surface` выше: шва на границе не будет.
+                    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 when (currentScreen) {
                 Screen.Main -> {
                     val uiState by mainViewModel.state.collectAsStateWithLifecycle()
@@ -1240,7 +1246,9 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     }
                 }
                 }
-                }
+                
+                    }
+}
 
             }
 
