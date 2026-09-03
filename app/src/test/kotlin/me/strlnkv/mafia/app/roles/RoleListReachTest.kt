@@ -93,8 +93,14 @@ class RoleListReachTest {
             "список перестал забирать остаток высоты:\n$body",
         )
         assertTrue(
-            "contentPadding = WindowInsets.navigationBars.asPaddingValues()" in body,
+            "WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()" in body,
             "список снова упирается в полосу навигации вместо того, чтобы уходить под неё",
+        )
+        // Поле экрана снизу тоже внутри списка: положенное снаружи, оно обрезало бы
+        // прокрутку ровно так же, как отступ окна.
+        assertTrue(
+            "padding(start = 24.dp, end = 24.dp, top = 24.dp)" in body,
+            "поле экрана вернулось на низ — под списком снова встанет полоса пустого фона",
         )
     }
 

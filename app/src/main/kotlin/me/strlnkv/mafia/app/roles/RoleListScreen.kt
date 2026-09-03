@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * Библиотека ролей: сначала заведённые ведущим, потом встроенные.
@@ -123,7 +124,14 @@ fun RoleListScreen(
     // раз больше, и библиотека ролей от этого была самым светлым экраном приложения.
     // Одинаковые экраны получают одинаковый низ; список забирает освободившуюся высоту.
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        // **Поле экрана не кладётся снизу.** 24 dp со всех сторон обрезали бы прокрутку
+        // так же, как отступ окна: список кончался бы выше нижнего края, и под ним стояла
+        // бы сплошная полоса фона. Низ отдан списку внутрь — вместе с полосой навигации.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+        ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
@@ -152,7 +160,11 @@ fun RoleListScreen(
         // снаружи: снаружи она обрезала бы прокрутку ровно так же, как отступ окна.
         LazyColumn(
             modifier = Modifier.weight(1f).padding(top = 16.dp),
-            contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+            // Внутрь списка: поле экрана снизу и полоса навигации. Строки проходят под
+            // полосой, а конец списка не залезает под неё — и не прячется за жестом.
+            contentPadding = PaddingValues(
+                bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            ),
         ) {
             if (!read) return@LazyColumn
 
