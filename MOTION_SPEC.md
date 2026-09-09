@@ -1,164 +1,170 @@
-# Движение — «Мафия», пульт ведущего
+# Mafia — motion
 
-> **Состояние на 2026-09-03.** Приложение не пишет анимации ни строки. Движение между
-> справочными экранами рисует **система**: они отдельные активности, и cross-activity
-> переходы Android 16 включены по умолчанию (§3). Внутри `MainActivity` движения нет —
-> и как двигать фазы партии, вопрос открытый (§6).
->
-> Спека живёт ради двух вещей: **правил отбора** (§2, §4) и **списка того, что уже
-> не сработало** (§6). Прежде чем заводить движение снова — прочитать §5.
->
-> Первая редакция этой спеки описывала движение внутри одной активности: группы A и B,
-> раскадровки, стенд `Motion Lab`. Всё это убрано вместе с редакцией, которую описывало.
-> Полный текст — в истории git, начиная с коммита `c3d25ed`.
+What motion the application has and how it is chosen. It is a declared addition to
+`ARCHITECTURE.md`, which names it. The orders that came out of the same analysis — what
+is refused and why — live in `CLAUDE.md`; the editions that failed are recorded with the
+roles that meet them.
 
-## 1. Что прочитано
+Several source files cite this document by a section number that belongs to an earlier
+edition, `MOTION_SPEC.md §10`, and two cite motion groups `A8` and `A14` that were
+removed together with the edition that defined them. This document carries named sections
+and no numbers, so those citations point at nothing:
 
-Читано 2026-09-02, страницы открыты, а не вспомнены. Строки ниже — те, из которых
-выведено всё остальное; **решающая первая**: обработчик возврата и системная анимация
-взаимно исключают друг друга, и это объясняет, почему приложение пять раз не могло
-получить анимацию, которую хотело.
+```
+app/src/main/AndroidManifest.xml:33
+app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:6
+app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:31
+app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt:147
+app/src/test/kotlin/me/strlnkv/mafia/app/settings/AboutFactsTest.kt:110
+app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:201
+app/src/main/kotlin/me/strlnkv/mafia/app/common/SpeechTimer.kt:61
+```
 
-| Страница | Что взято |
-|---|---|
-| `developer.android.com/guide/navigation/custom-back/predictive-back-gesture` | **Решающее:** «If your app enables an `OnBackPressedCallback` or an `OnBackInvokedCallback` with `PRIORITY_DEFAULT` or `PRIORITY_OVERLAY`, the predictive back animations don't run and you must handle the back event». `PRIORITY_SYSTEM_NAVIGATION_OBSERVER` (Android 16+) не потребляет событие — но и навигацию им не сделать |
-| `developer.android.com/develop/ui/compose/system/predictive-back-setup` | «Predictive back and system animations are enabled by default»; «Intercepting back at the root activity (e.g. `MainActivity.kt`) disables the back-to-home animation, and intercepting back at an Activity disables the cross-activity animation» |
-| `developer.android.com/about/versions/16/behavior-changes-16` | «For apps targeting Android 16 (API level 36)… the predictive back system animations (back-to-home, cross-task, and cross-activity) are enabled by default. Additionally, `onBackPressed` is not called and `KEYCODE_BACK` is not dispatched anymore» |
-| `developer.android.com/guide/navigation/navigation-event/handle-back` | Новый слой `NavigationEventHandler` / `NavigationBackHandler` / `NavigationEventState` (`progress`, `swipeEdge`). Оговорка оттуда же: «if you're already using a navigation library with built-in Predictive Back support, like Navigation 3, use that instead of implementing the guidance here» |
-| `developer.android.com/develop/ui/compose/animation/choose-api` | Дерево выбора: `AnimatedVisibility` — появление, `AnimatedContent` — смена содержимого, `animate*AsState` — одно значение, `updateTransition` — зависимые значения, `animateItem()` — списки, `Animatable` — жест |
-| `developer.android.com/develop/ui/compose/lists` | «It is important to provide a key to each item to ensure `animateItem()` works as expected»; параметры `fadeInSpec`, `placementSpec`, `fadeOutSpec` |
+## The state of it
 
-**Вывод, из которого растёт вся вторая редакция.** Системной анимации возврата **внутри**
-одной Activity не существует: back-to-home, cross-task и cross-activity — это переходы между
-задачами и активностями, а у приложения **была** одна Activity и экраны внутри неё. Как только
-приложение включает `BackHandler`, чтобы снять свой экран со стека, системная анимация этого
-события не играет — по прямому тексту документации. Значит выбор ровно из двух:
+The application writes no line of animation. Motion between the reference screens is
+drawn by the system, because those screens are separate activities and Android 16's
+cross-activity predictive-back transitions are on by default. Inside `MainActivity` there
+is no motion at all, and how to move the phases of a game is an open question.
 
-- **приложение рисует возврат само** — то есть перехватывает жест и ведёт экран за пальцем.
-  Это делалось пять раз и пять раз ломалось (§5);
-- **приложение жест не трогает.** На корне обработчика нет вовсе — система играет back-to-home
-  сама. Внутри приложения обработчик снимает экран со стека, и движение играет не жест,
-  а **последствие**: состояние сменилось, `AnimatedContent` отыграл переход. Палец к этому
-  движению не привязан.
+The removal was physical rather than switched off:
 
-Взято второе.
+```bash
+ls app/src/main/kotlin/me/strlnkv/mafia/app/theme/
+command grep -rn 'MotionScheme\|expressive()' app/src/main/ | wc -l
+command grep -rni 'reducemotion' app/src/main/ | wc -l
+command grep -rn 'PredictiveBackHandler\|SeekableTransitionState\|rememberTransition' \
+  app/src/main/ | wc -l
+```
 
-## 2. Правила отбора
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` is the gate back. Its
+first test lists nineteen Compose calls that start motion — `animateDpAsState(`,
+`animateFloatAsState(`, `animateIntAsState(`, `animateColorAsState(`,
+`animateContentSize(`, `AnimatedContent(`, `AnimatedVisibility(`, `Crossfade(`,
+`Animatable(`, `updateTransition(`, `rememberTransition(`, `rememberInfiniteTransition(`,
+`SeekableTransitionState(`, `PredictiveBackHandler(`, `animateTo(`, `spring(`, `tween(`,
+`keyframes(`, `snap(` — and fails on the first one it finds in `:app`. Its second test
+asserts that four deleted files stay deleted:
 
-Ведущий работает быстро, в полутьме, часто одной рукой. Движение допускается, только если оно
-**сообщает смену состояния** или **связывает два экрана**. Всё, что просто красиво, — в группу C
-с причиной.
+```
+app/src/main/kotlin/me/strlnkv/mafia/app/theme/Motion.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/theme/ReduceMotion.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/common/ScreenTransitions.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/common/ScreenMotion.kt
+```
 
-Из документации выводятся четыре правила, и они совпадают с §9 визуальной системы проекта (раздел историчен: движение оттуда снято):
+and that four names stay absent — `MafiaSpring`, `motionSpec`, `LocalReduceMotion`,
+`MafiaMotionSteps`. Comments are stripped before matching, so writing about the removed
+motion in KDoc is legal while calling it is not. The list carries no exceptions on
+purpose: dragging a sheet or a chip does not count as motion, because those follow the
+finger — a fraction of the path added by the gesture, with no spring settling it — and
+they call none of the nineteen.
 
-1. **Положение и размер — пространственной пружиной, цвет и прозрачность — эффектной**
-   (`MotionScheme`: spatial «may change the shape or bounds», effects «do not»). Перелёт
-   читается как масса; у прозрачности массы нет.
-2. **Схема — `expressive()`, но только на экранах при свете.** Google: expressive «for prominent
-   UI elements and hero interactions», standard — «for utilitarian… recurring interactions».
-   Игровые экраны — recurring по определению, но у проекта они уже на `defaultSpatial` 0.8/380
-   решением владельца, и в темноте перелёт в полтора процента не виден. Не меняем.
-3. **Уходящий экран не сдвигается** — M3 forward/backward для Android: «a fade as screens
-   slide… reduces the amount of motion». Проект это уже делает.
-4. **Отдача — системными типами и редко.** «Less is more»; «use that constant».
-5. **Жест не перехватывается ради анимации.** Ни один обработчик возврата не заводится
-   затем, чтобы что-то нарисовать. `PredictiveBackHandler` в приложении не используется
-   вовсе. Обработчик возврата существует только там, где ему есть что снять со стека, —
-   и снимает молча; движение играет смена состояния, а не палец.
+## What was read, and what follows from it
 
-Длительности ниже — время успокоения пружины до 0.2 %. Таблица посчитана тестом и жила
-в `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Motion.kt`; файл удалён вместе с движением
-(`13a1970`), и числа сохранены здесь именно потому, что источника больше нет.
+The analysis cites six pages of Android documentation. Their content is not verifiable
+against the tree; what is verifiable is what the code did with the decisive one.
 
-| Пружина | ζ | k | мс |
+The decisive line is that an `OnBackPressedCallback` or `OnBackInvokedCallback` at
+`PRIORITY_DEFAULT` or `PRIORITY_OVERLAY` stops the predictive-back animations from
+running, leaving the application to handle the back event itself.
+`PRIORITY_SYSTEM_NAVIGATION_OBSERVER`, from Android 16, does not consume the event, and
+navigation cannot be built on it either. Alongside it: predictive back and system
+animations are enabled by default; intercepting back at the root activity disables the
+back-to-home animation, and intercepting it at an activity disables the cross-activity
+one; for applications targeting API 36 the back-to-home, cross-task and cross-activity
+animations are on by default, `onBackPressed` is no longer called and `KEYCODE_BACK` is
+no longer dispatched.
+
+From that follows the sentence the whole present shape grows out of: **there is no system
+return animation inside a single Activity.** Back-to-home, cross-task and cross-activity
+are transitions between tasks and activities, and the application had one activity with
+screens inside it. So the choice lay between two things — the application draws the
+return itself, leading the screen by the finger, which was attempted five times and broke
+five times; or the application leaves the gesture alone, in which case the system plays
+back-to-home by itself and, inside the application, a handler pops a screen off the stack
+while the motion is played by the *consequence* rather than by the gesture. The second
+was taken.
+
+Two of the pages also fixed the choice of API for the day motion returns:
+`AnimatedVisibility` for appearance, `AnimatedContent` for a change of content,
+`animate*AsState` for a single value, `updateTransition` for dependent values,
+`animateItem()` for lists, `Animatable` for a gesture; and for lists, a key per item is
+what makes `animateItem()` work.
+
+## How motion is chosen
+
+The host works fast, in half-darkness, often one-handed. Motion is admissible when it
+*reports a change of state* or *joins two screens*; anything merely pretty is refused,
+and the refusals with their reasons are orders, so they live in `CLAUDE.md`.
+
+Four rules come out of the documentation, and they agreed with the visual system's own
+section on motion:
+
+1. **Position and size take a spatial spring, colour and opacity an effects spring.** A
+   spatial scheme may change shape or bounds and an effects scheme does not; overshoot
+   reads as mass, and opacity has no mass.
+2. **The scheme is `expressive()`, and only on screens seen in light.** Expressive is for
+   prominent elements and hero interactions, standard for utilitarian recurring ones. The
+   game screens are recurring by definition, yet the project had already set them to
+   `defaultSpatial` at 0.8/380 by the owner's decision, and in darkness a
+   one-and-a-half-percent overshoot is invisible.
+3. **The outgoing screen does not shift.** M3's forward and backward guidance for Android
+   has the screens fade as they slide, which reduces the amount of motion.
+4. **Feedback comes from system types, and rarely.** Five system haptic constants are in
+   use across `:app`: `Confirm` twice, `ContextClick` twice, `LongPress`, `Reject`,
+   `SegmentTick`.
+
+A fifth line of the same analysis is an order and lives in `CLAUDE.md`: it concerns
+leaving the back gesture alone rather than intercepting it for the sake of an animation.
+
+The spring table below is the settling time to 0.2 %. It was computed by a test and lived
+in a file that was deleted along with the motion:
+
+```
+app/src/main/kotlin/me/strlnkv/mafia/app/theme/Motion.kt
+```
+
+The numbers survive here because their source no longer exists.
+
+| spring | ζ | k | ms |
 |---|---|---|---|
 | fastSpatial | 0.6 | 800 | 348 |
 | defaultSpatial | 0.8 | 380 | 412 |
 | fastEffects | 1.0 | 3800 | 138 |
 | defaultEffects | 1.0 | 1600 | 212 |
 | slowEffects | 1.0 | 800 | 300 |
-| slowSettle (своя) | 1.0 | 500 | 378 (на экране ≈480) |
+| slowSettle — the project's own | 1.0 | 500 | 378, about 480 on screen |
 
+## What was handed to the system
 
-## 3. Что отдано системе
+The finding came from one observation: in one place the application already had exactly
+the animation it wanted — entering the debug screen and coming back. Debug was a separate
+Activity and the system drew the transition. The application wrote no animation for it; a
+search across the animation APIs returned zero.
 
-**2026-09-03.** Разбор §5 кончился находкой, которой не хватало пяти редакциям сразу.
+The consequence explains five failures at once: there is no system transition inside a
+single Activity. Five editions in a row drew by hand what was working by itself next
+door.
 
-Владелец заметил, что в одном месте приложения анимация есть — и ровно та, которую он
-хотел с самого начала: переход в отладку и обратно. Отладка была **отдельной Activity**,
-и рисовала переход система. Приложение не писало ни строки анимации: поиск по API давал ноль.
+The owner's decision was that the reference screens become separate activities. That was
+done — nine activities in `app/src/main/AndroidManifest.xml` instead of eight branches of
+a `when` — and the system draws the transition between them as it did for debug. The
+application still writes no animation.
 
-Из этого следует то, что объясняет все пять неудач разом: **системного перехода внутри
-одной Activity не существует**. `back-to-home`, `cross-task` и `cross-activity` живут между
-задачами и активностями; у приложения была одна активность и экраны внутри неё, и системе
-там нечего анимировать. Пять редакций подряд рисовали руками то, что рядом работало само.
+For this document it means that the earlier catalogue of screen, phase and game-entry
+transitions is largely unnecessary: those transitions were handed to the system wherever
+screens became windows.
 
-Решение владельца: справочные экраны становятся отдельными активностями. Сделано —
-восемь окон вместо восьми веток `when`, и переход между ними рисует система, как в отладке.
-Приложение по-прежнему не пишет анимации.
+## What is left: the phases of a game
 
-**Что это значит для этой спеки.** Группы A и B описывали движение внутри одной активности,
-и большая их часть теперь не нужна: A1, A3 и A4 (переходы экранов, фаз, входа в партию)
-отданы системе там, где экраны стали окнами. Осталась область, ради которой спека и живёт
-дальше — **фазы одной партии**: ночь, разбор, день, голосование, итог. Между ними «назад»
-не ходит, окнами их не разнести, и движение там придётся проектировать заново, из другого
-довода: не «переход между экранами», а «смена состояния одного экрана».
+Inside `MainActivity` the phases of one game remain — night, night summary, day, vote,
+result — and there is no motion there.
+`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-25` names them as `Screen`:
+`Main, Seating, TableSetup, Dealing, Night, NightSummary, Vote, GameOver`.
 
-Прежде чем заводить его, прочитать §5 и не повторить седьмую редакцию шестой.
-
-
-## 4. Чего не делаем и почему
-
-| # | Момент | Почему нет |
-|---|---|---|
-| C1 | Выбор плитки места | 0 мс по направлению проекта: инверсия и отдача одновременны; любая пружина здесь — задержка между пальцем и ответом |
-| C2 | Приращение счёта голосов | Цифра — факт, а не событие; бегущий счётчик заставляет ждать, пока он «доедет», и в темноте читается хуже неподвижного |
-| C3 | Показ роли на раздаче и по долгому нажатию | 0 мс туда и обратно — приватность: доля секунды полупрозрачной роли видна соседу |
-| C4 | Ответ проверки шерифа/дона | Появляется сразу, **задержки нет**: пауза прячет ответ от самого ведущего |
-| C5 | Смена режима раскладки (сетка ↔ лента ↔ компактная шкала) | Выбирается размером экрана один раз на партию; «плавно перестроить» означало бы, что раскладка меняется во время игры |
-| C6 | Скелетоны и шиммер загрузки | Загрузки, которую надо скрашивать, нет: снимок читается до смены экрана (`7b68d49`). Пульсирующий скелетон в темноте — свет без сообщения |
-| C7 | Появление строк списка при первом открытии («лестница» въезда) | Это и был баг 1: одно и то же открытие выглядело по-разному. Список стоит целиком с первого кадра |
-| C8 | Ripple, свечение, тени при нажатии | Световой бюджет (визуальная система, §1–2): волна светится; замена — смена формы кадром и тактильная отдача |
-| C9 | Параллакс, масштаб и фон при прокрутке | Просто красиво; на 120 Гц ещё и дорого в отладочной сборке, а меряют в ней |
-| C10 | Кольцо или полоса прогресса таймера | Непрерывное движение в темноте, на которое ведущий отвлекается; цифр достаточно, состояние сообщают цвет цифр и гонг |
-| C11 | Анимация запуска (splash) | Стартовое окно уже цвета фона; каждая миллисекунда до главного экрана — ожидание |
-| C12 | Общие элементы между фазами партии | Фазы необратимы, между ними нет «той же вещи»; контейнер-трансформ обещал бы возврат |
-| C13 | Вибрация на каждое действие сверх нужного | «Less is more»; отдача на каждое касание тикает там, где ведущий не хочет привлекать внимание |
-| C14 | Анимация смены темы, динамические цвета | Тема одна, тёмная; светлой нет по визуальной системе §1 |
-| C15 | Предпросмотр жеста «назад» внутри приложения | Решение владельца после пяти провалившихся редакций (§5). Ведение экрана за пальцем требует перехватить жест, а перехват гасит системную анимацию и заводит второй источник правды о том, какой экран сейчас виден. Цена — пять дефектов подряд; польза — предпросмотр на справочных экранах, куда заходят между партиями |
-
-
-## 5. Пять редакций, которые не повторяем
-
-Раздел существует затем, чтобы шестая редакция не была седьмой попыткой того же. Все четыре
-делали одно и то же — **приложение вело возврат само** — и ломались каждая по-своему.
-
-| № | Что сделали | Как сломалось |
-|---|---|---|
-| 1 | Shared axis X на 30 dp | «Картинка дрогнула и сменилась»: сдвиг читался рывком, а не переходом |
-| 2 | Два слоя: под уезжающим экраном рисовался предыдущий | Длинный возврат жестом собирал экран дважды — сначала нижним слоем, потом заново в `AnimatedContent`. Владелец: «если делать длительный возврат через жест, то повторно проигрывается анимация появления контента» |
-| 3 | `SeekableTransitionState` без своей пружины | `animateTo` брал длительность у дочерних пружин, переход схлопывался в кадр — «анимации вообще нет» |
-| 4 | Та же перемотка со своей пружиной | «Статистика» всплывала после архива: `currentState` меняется только когда анимация доиграла, уйти можно раньше — и целью перехода оставался брошенный экран |
-
-Общее у всех четырёх — **два источника правды о том, какой экран виден**: `AppState.screen`
-и внутреннее состояние перехода. Пока жест ведёт приложение, они обязаны существовать оба
-и обязаны расходиться. Пятая редакция убирает второй: состояние перехода живёт внутри
-`AnimatedContent` и наружу не выставляется, а жест до него не доходит вовсе.
-
-**Признак нарушения, который стоит искать при разборе:** в `MafiaApp.kt` появились
-`PredictiveBackHandler`, `SeekableTransitionState`, `rememberTransition` или лямбда с телом
-экрана, вызываемая дважды. Любое из четырёх означает, что редакция снова пятая по счёту
-и первая по ошибке.
-
-
-## 6. Что осталось: фазы партии
-
-Справочные экраны стали окнами, и движение между ними рисует система. Внутри `MainActivity`
-остались **фазы одной партии** — ночь, разбор, день, голосование, итог, — и там движения нет.
-
-Окнами их не разнести: между фазами «назад» не ходит, это не навигация. Значит движение там
-придётся проектировать заново, и довод у него другой: не «переход между экранами», а **смена
-состояния одного экрана**. Прежние группы A и B этой спеки описывали первое и потому здесь
-не годятся — они убраны вместе с редакцией, которую описывали.
-
-Прежде чем заводить: прочитать §5.
+They cannot be split into windows: back does not travel between phases, so this is not
+navigation. Motion there would have to be designed afresh, on a different argument — not
+"a transition between screens" but "a change of state of one screen". The earlier
+catalogue described the first and is therefore of no use here; it was removed together
+with the edition it described.

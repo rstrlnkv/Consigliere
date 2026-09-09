@@ -1,297 +1,469 @@
-# Устройство «Мафии»
+# Mafia — architecture
 
-Пульт ведущего для настольной «Мафии»: раздать роли, провести ночь, свести голоса, записать
-партию. Один человек, один телефон, тёмная комната.
+Mafia is a host's console for the tabletop game Mafia: it deals the roles, runs the
+night, resolves the votes and keeps the record of a game. One person, one phone, a dark
+room, offline, with vibration as the single permission. The program is three Gradle
+modules declared in `settings.gradle.kts` — `:engine`, the rules of the game in plain
+Kotlin; `:data`, Room and DataStore; `:app`, a Compose interface in one dark theme. The
+application label at `app/src/main/AndroidManifest.xml:13` is the Russian spelling of
+Consigliere, which is also the repository's name.
 
-Документ описывает **как это устроено и почему именно так**. Что рисовать — в
-`docs/superpowers/specs/2026-08-30-visual-system.md`; на какие грабли уже наступали —
-в `docs/superpowers/grabli.md`.
+## Three modules, and why three
 
----
+`settings.gradle.kts` includes exactly three, and their weight is counted rather than
+written down:
 
-## 1. Три модуля и почему их три
+```bash
+command grep -n include settings.gradle.kts
+for m in engine data app; do
+  echo "$m $(find $m/src/main -name '*.kt' -not -path '*/build/*' | wc -l) files, \
+$(find $m/src/main -name '*.kt' -not -path '*/build/*' -exec cat {} + | wc -l) lines"
+done
+```
 
-| модуль | что внутри | чего внутри нет |
-|---|---:|---|
-| `:engine` | 22 файла, ~2 200 строк | ни одного `android.*` |
-| `:data` | 20 файлов, ~1 200 строк | ни одного `androidx.compose.*` |
-| `:app` | 103 файла, ~26 000 строк | ни одного правила игры |
+`:engine` holds the rules and nothing of Android. `engine/build.gradle.kts` applies only
+`kotlin.jvm` and `kotlin.serialization`, so Android is not on its classpath at all:
+`command grep -rn 'import android' engine/src/main/kotlin/ | wc -l` prints `0`.
 
-Граница `:engine` — не вкус, а **проверка**: архитектурный тест падает, если в модуль приедет
-`android.*`. Смысл в том, что правила игры должны проверяться без эмулятора и переживать
-любую смену интерфейса: `WinChecker` знает, кто победил, и не знает, что такое `Composable`.
+That boundary is two checks rather than a preference, and both sit in
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/PurityTest.kt`. The first walks
+`engine/src/main/kotlin` and collects any file whose line begins `import android`. The
+second reads `engine/build.gradle.kts` and fails on the substring `android` in any case;
+its own comment explains why the second is the load-bearing one — with Android absent
+from the classpath an import would not compile, so the hole that matters is the
+dependency that would make such imports resolve again.
 
-Обратное тоже верно и тоже проверено: `:app` не решает, кто победил. Экран показывает исход,
-посчитанный движком, и если исхода нет — не выдумывает его.
+The reverse boundary is written down as a list of names.
+`app/src/test/kotlin/me/strlnkv/mafia/app/ArchitectureTest.kt` names four rule types —
+`NightResolver`, `VoteResolver`, `WinChecker`, `NightPlanner` — and the finite set of
+`:app` files allowed to reach them, each with the reason it is on the list:
 
----
+```
+app/src/main/kotlin/me/strlnkv/mafia/app/GameSession.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteController.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/night/NightViewModel.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealViewModel.kt
+```
 
-## 2. Партия — это список событий
+It reads source text rather than byte-code, because an unused `import` is dropped by the
+compiler and an unused import is exactly the first step the ban exists against.
 
-Состояние партии нигде не хранится. Хранится **лента событий** (`GameEvent`), а `GameState` —
-её свёртка (`GameReducer`). Отсюда почти всё остальное:
+**The dependency graph is not the import graph.** `:app` declares one project
+dependency, `implementation(project(":data"))` at `app/build.gradle.kts:82`, and imports
+47 distinct engine types:
 
-- «Отменить» — это снять последнее событие, а не обратить действие;
-- архив хранит ленту, а не снимок, и партию можно доиграть с любого места;
-- разбор ночи и доска показывают одно и то же, считая из одной ленты разным кодом.
+```bash
+command grep -rhoE 'import me\.strlnkv\.mafia\.engine\.[A-Za-z0-9_.]+' \
+  app/src/main/kotlin/ | sort -u | wc -l
+```
 
-**`Engine.SCHEMA_VERSION` растёт на новый тип события, а не на новое поле с умолчанием.**
-Поле с умолчанием старая лента переживает; новый тип — нет, и версия говорит об этом честно.
+They resolve because `:data` exports the engine onward: `api(project(":engine"))` at
+`data/build.gradle.kts:35`. The engine is therefore on `:app`'s compile classpath by
+`:data`'s choice and not by `:app`'s own declaration, which is why the rule types are
+reachable from any file in `:app` and why `ArchitectureTest` — a list of names, not the
+build file — is what holds that line.
 
----
+`:data` carries no Compose: `command grep -rn 'androidx.compose' data/src/main/ | wc -l`
+prints `0`.
 
-## 3. Три осознанные позиции по ошибкам
+## A game is a list of events
 
-Разные слои обязаны вести себя по-разному, и это не разнобой:
+No game state is stored. What is stored is the event log — `GameEvent`, declared in
+`engine/src/main/kotlin/me/strlnkv/mafia/engine/GameEvent.kt` as a sealed interface with
+nine cases (`TableSet`, `RolesAssigned`, `NightResolved`, `VoteResolved`, `VoteSkipped`,
+`DayEnded`, `PlayerRemoved`, `FoulGiven`, `GameFinished`) — and `GameState` is its fold,
+computed by `engine/src/main/kotlin/me/strlnkv/mafia/engine/GameReducer.kt`.
 
-| слой | на кривой вход | почему |
+Almost everything else follows from that one decision:
+
+- Undo is dropping the last event rather than inverting an action.
+  `engine/src/main/kotlin/me/strlnkv/mafia/engine/Game.kt:162` removes the last entry of
+  the log and re-folds the whole thing; its own comment says only the last event is
+  undoable, since anything after it was computed against a history that would no longer
+  exist.
+- The archive keeps the log rather than a snapshot, so a game can be finished from any
+  point.
+- The night summary and the board show the same thing, computed from one log by
+  different code.
+
+`Engine.SCHEMA_VERSION`
+(`engine/src/main/kotlin/me/strlnkv/mafia/engine/Engine.kt:23`) stands at `4`. It rises
+on a new event type rather than on a new field with a default: an old log survives a
+defaulted field and does not survive an unknown type, and the version says which of the
+two happened. `engine/src/main/kotlin/me/strlnkv/mafia/engine/GameState.kt:16` carries
+the same rule in prose.
+
+## Three positions on errors
+
+Three layers behave differently on the same malformed input, and the difference between
+them is designed:
+
+| layer | on bad input | why |
 |---|---|---|
-| `GameReducer` | **терпит** | лента могла прийти из архива, записанного другой версией; уронить её значит потерять партию |
-| фасад `Game` | **отказывает громко** | сюда приходят вызовы экрана, и тихо проглоченный неверный ход — это неверная партия |
-| `EventCodec` | **отказывается читать** | испорченный архив лучше не открыть, чем открыть наполовину |
+| `engine/src/main/kotlin/me/strlnkv/mafia/engine/GameReducer.kt` | tolerates | the log may have arrived from an archive written by another version, and killing it loses the game |
+| `engine/src/main/kotlin/me/strlnkv/mafia/engine/Game.kt` — the facade | refuses loudly | screen calls arrive here, and a silently swallowed wrong move is a wrong game |
+| `engine/src/main/kotlin/me/strlnkv/mafia/engine/EventCodec.kt` | refuses to read | a corrupted archive is better left unopened than opened half-way |
 
-Каждая позиция закрыта своими тестами. Протечка любой в чужую зону — дефект.
+The positions are visible in the code as counts:
 
----
+```bash
+command grep -cE 'require\(|error\(|check\(' \
+  engine/src/main/kotlin/me/strlnkv/mafia/engine/GameReducer.kt
+command grep -cE 'require\(|error\(|check\(' \
+  engine/src/main/kotlin/me/strlnkv/mafia/engine/Game.kt
+```
 
-## 4. Что чем считает
+`EventCodec.decode` reads the envelope version in a separate pass before parsing the
+events, so an archive written by a newer application says "written by a newer version"
+instead of failing as a serialization error; an unknown event type at a known version is
+re-thrown as `IllegalArgumentException` with a sentence about the record rather than
+about JSON.
+
+## What computes what
 
 ```
-рассадка  →  состав стола  →  раздача  →  ночь знакомства  →  день  →  ночь  →  …  →  конец
+seating → table composition → dealing → acquaintance night → day → night → … → end
 ```
 
-- `RosterSuggester` — какой состав ролей предложить на N игроков;
-- `RosterValidator` / `RoleValidator` — можно ли играть этим составом и этой ролью;
-- `RoleDealer` — раздача (или ручной ввод, если ведущий раздал картами);
-- `NightPlanner` — **порядок пробуждения** (`wakeOrder`), то есть кого будить за кем;
-- `NightResolver` — конвейер ночи: блокировки → проверки → защита → выстрелы;
-- `VoteResolver` — круг, перестрелка, «поднимать всех», отказ города;
-- `WinChecker` — четыре исхода: `PARITY`, `TABLE_CLEARED`, `LAST_NEUTRAL`, `NO_ONE_ALIVE`.
+Every stage lives in `engine/src/main/kotlin/me/strlnkv/mafia/engine/`:
 
-Порядок конвейера читается из движка, а не переписывается в интерфейсе: доска показывает
-ровно те стадии и в том порядке, в каком их посчитает `NightResolver`, и за расхождение
-отвечает тест.
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/RosterSuggester.kt` — which roster to
+  propose for N players;
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/RosterValidator.kt` and
+  `engine/src/main/kotlin/me/strlnkv/mafia/engine/RoleValidator.kt` — whether this roster
+  and this role are playable;
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/RoleDealer.kt` — the deal, or the
+  host's manual entry when the cards were dealt by hand;
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/NightPlanner.kt` — the waking order.
+  `wakeOrder` is the single ordering in the engine, ties broken by role id and then by
+  ability number
+  (`engine/src/main/kotlin/me/strlnkv/mafia/engine/NightPlanner.kt:52,103`); `introOrder`
+  (`engine/src/main/kotlin/me/strlnkv/mafia/engine/NightPlanner.kt:62`) is the
+  acquaintance-night variant, and `allowedTargets`
+  (`engine/src/main/kotlin/me/strlnkv/mafia/engine/NightPlanner.kt:169`) says what a step
+  may aim at;
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/NightResolver.kt` — the night pipeline:
+  blocks, then checks, then protection, then shots;
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/VoteResolver.kt` — the round, the
+  shootout, "raise everyone", the town's refusal. Its four day outcomes are the enum
+  `VoteEnd { ELIMINATED, NOBODY_VOTED, TIE_UNRESOLVED, PROTECTED }`
+  (`engine/src/main/kotlin/me/strlnkv/mafia/engine/Vote.kt:23`);
+- `engine/src/main/kotlin/me/strlnkv/mafia/engine/WinChecker.kt` — the four endings
+  `PARITY`, `TABLE_CLEARED`, `LAST_NEUTRAL`, `NO_ONE_ALIVE`, declared in
+  `engine/src/main/kotlin/me/strlnkv/mafia/engine/GameEnding.kt:25-34`.
 
----
+The role catalogue holds twenty-one built-in roles and their ids are already English —
+civilian, sheriff, doctor, bodyguard, defender, immortal, seer, gunman, mayor, judge,
+beauty, sheriff-shooter, mafia, don, courtesan, lawyer, godfather, silent, thief,
+lawyer-checker, maniac:
 
-## 5. Данные
+```bash
+command grep -cE 'val [A-Z_]+ = RoleId\(' \
+  engine/src/main/kotlin/me/strlnkv/mafia/engine/RoleCatalog.kt
+```
 
-Room, миграции 1→2, 2→3, 3→4 (фамилия игрока). Схемы заморожены в `data/schemas/*.json`.
-`fallbackToDestructiveMigration` **запрещён**: у ведущего в архиве вечера, которых больше
-негде взять.
+`RoleCatalog` refuses construction when one id appears twice, and it tracks `overridden`
+— built-in roles the host has edited, which stay built-in and carry the host's fields.
+The suggester reaches eight of the twenty-one:
 
-Настройки — DataStore: не гасить экран, яркость в партии, не масштабировать игровые экраны,
-умолчания стола.
+```bash
+command grep -oE 'BuiltInRoles\.[A-Z_]+' \
+  engine/src/main/kotlin/me/strlnkv/mafia/engine/RosterSuggester.kt | sort -u | wc -l
+```
 
----
+The pipeline order is read out of the engine rather than restated in the interface: the
+board shows the stages `NightResolver` computes, in the order it computes them.
 
-## 6. Интерфейс
+## Data
 
-Compose, тёмная тема, `minSdk 26`. Своих иконок нет ни одной — знаки набраны текстом
-(`←`, `+`, фигуры фракций рисуются `Canvas`).
+Room stands at version 4
+(`data/src/main/kotlin/me/strlnkv/mafia/data/MafiaDatabase.kt:8`) with three migrations —
+`MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4` — declared in
+`data/src/main/kotlin/me/strlnkv/mafia/data/Migrations.kt` and registered at
+`data/src/main/kotlin/me/strlnkv/mafia/data/DataModule.kt:48`. `MIGRATION_3_4` adds the
+player's surname. The schemas are frozen as files, one per version:
 
-Три вещи, которые стоит знать до первой правки:
+```bash
+ls data/schemas/me.strlnkv.mafia.data.MafiaDatabase/
+```
 
-**Ripple погашен целиком.** Волна светится, а у приложения посчитан световой бюджет
-(`docs/.../visual-system.md`, §1–§2). Взамен: тактильный щелчок (`MafiaIndication`) и смена
-формы у компонентов со своей подложкой — кадром, без доводки. Кто и чем отвечает на нажатие —
-держит `PressFeedbackTest`.
+The database is built without `fallbackToDestructiveMigration`, and the absence is
+deliberate: `data/src/main/kotlin/me/strlnkv/mafia/data/DataModule.kt:45` carries the
+reason in a comment — the host's archive holds club evenings that exist nowhere else —
+and `data/src/test/kotlin/me/strlnkv/mafia/data/PlayerMigrationTest.kt:461` records that
+a migration gap is a test failure rather than a wipe.
 
-**Приложение не пишет анимации ни строки — и движение при этом есть.** Снято физически
-после пяти редакций перехода, каждая из которых чинила предыдущую и открывала следующую
-(`MOTION_SPEC.md` §5): пружин, флага `reduceMotion` и файлов движения в проекте нет,
-а `NoMotionTest` перечисляет вызовы поимённо и краснеет на первом же.
+Settings are DataStore preferences, declared as keys at
+`data/src/main/kotlin/me/strlnkv/mafia/data/SettingsRepository.kt:58-73`: the table
+defaults (`last_player_count`, `deal_mode`, `last_roster`, `hidden_roles`), the rule
+switches (`first_night_is_intro`, `first_day_no_vote`, `raise_all_on_tie`,
+`skip_vote_on_majority`, `faction_may_shoot_its_own`, `foul_limit`, `speech_seconds`,
+`vote_by_count`) and the physical ones (`keep_screen_on`, `game_brightness`,
+`ignore_system_font_scale_in_game`, `do_not_disturb_offered`). The host-facing shape of
+the same settings sits in `data/src/main/kotlin/me/strlnkv/mafia/data/HostSettings.kt`.
 
-Движение между справочными экранами рисует **система** — они отдельные активности, см. ниже.
-Внутри `MainActivity` движения нет вовсе: фазы партии пока сменяются кадром, и как их
-двигать — вопрос открытый (`MOTION_SPEC.md` §6).
+## The interface
 
-Перетаскивание листа и фишки движением не считается: они идут за пальцем, а не доводятся
-пружиной.
+Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
+(`app/build.gradle.kts:31,35,36`).
 
-**Справочные экраны — отдельные активности, игровые — состояния одной.** Это решение
-про движение, а не про архитектуру, и его стоит знать до первой правки навигации.
+There are no icon assets inside the interface. `app/src/main/res/drawable/` holds three
+files and all three are launcher layers; every sign inside the application is either
+typed text or drawn in a `Canvas`:
 
-Переход между активностями рисует **система**: cross-activity анимации Android 16 включены
-по умолчанию, а жест «назад» она ведёт сама — уходящее окно уменьшается в карточку
-со скруглёнными углами, из-под него выходит предыдущее. Внутри одной активности такого
-перехода **не существует**: с точки зрения системы окно одно и не меняется. Пять редакций
-подряд приложение пыталось нарисовать это руками и ломалось (`MOTION_SPEC.md` §5).
+```
+app/src/main/kotlin/me/strlnkv/mafia/app/common/RoleGlyph.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/common/ControlGlyph.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/common/MenuGlyph.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/common/Spine.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt
+```
 
-Поэтому «Настройки», «О приложении», «Правила игры», «Игроки», «Роли», «Форма роли»,
-«Архив» и «Статистика» — восемь окон, а `Screen` описывает только экраны `MainActivity`:
-главный и семь игровых. Справочные для этого и подходят: они не часть партии, состояния
-между ними не переносится, каждый читает свой снимок при открытии. Игровые остаются
-вместе, потому что это не навигация, а фазы одной партии.
+Two font families ship in `app/src/main/res/font/`: Golos Text and IBM Plex Mono in two
+weights. There is no resource file of strings — `ls app/src/main/res/values/` lists
+colors.xml and themes.xml and nothing else, and every visible string lives in Kotlin.
 
-Три следствия, о которых легко забыть:
+**Ripple is extinguished whole.**
+`app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt:290` provides `LocalIndication`
+with `MafiaIndication` and `LocalRippleConfiguration` with `null`, both *inside*
+`MaterialTheme` rather than around it, since `MaterialTheme` installs its own ripple into
+`LocalIndication`. `MafiaIndication` is an `IndicationNodeFactory` declared at
+`app/src/main/kotlin/me/strlnkv/mafia/app/theme/Indication.kt:42`; it carries the haptic
+click and nothing visual, because an indication node sits after the shape in the modifier
+chain and cannot morph it. The shape change on press is a per-component matter and
+happens in one frame without settling
+(`app/src/main/kotlin/me/strlnkv/mafia/app/common/Buttons.kt:116-133`).
+`app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` is the registry of
+which touch target answers with what. Haptics are system constants only, and five are in
+use: `Confirm` twice, `ContextClick` twice, `LongPress`, `Reject`, `SegmentTick`.
 
-- **Обработчиков «назад» в справочных активностях нет ни одного.** Любой включённый
-  `BackHandler` глушит системную анимацию — прямой текст документации. Стрелка зовёт
-  `finish()`. Единственный законный обработчик — у листа карточки партии в архиве, и он
-  включён, только пока лист открыт.
-- **Партию поднимает главная, а не архив.** Архив возвращает номер результатом
-  (`ArchiveActivity.EXTRA_RESUME_GAME`): сессия и игровые экраны живут в `MainActivity`,
-  иначе партия оказалась бы в двух окнах разом.
-- **Оконная настройка одна на всех** — `common/MafiaWindow`. Пока она лежала в двух копиях,
-  они уже начали расходиться.
+**The application writes no animation, and motion exists anyway.** The full account is in
+`MOTION_SPEC.md`; the short of it is that the springs, the `reduceMotion` flag and the
+motion files were removed from the tree rather than switched off, and
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` is the gate back.
 
-**Раскладка игровых экранов считается заранее и одинаково.** Сетка мест получает форму
-(`SeatGridForm`) снаружи, чтобы день и ночь считали одну геометрию, а не две похожих.
-Когда рамка на пару dp меньше посчитанного, сетка **ужимается**, а не срезается
-(`SeatGridForm.fitInto`).
+**Reference screens are separate activities; game screens are states of one.** That is a
+decision about motion rather than about architecture, and it shapes navigation.
+`app/src/main/AndroidManifest.xml` declares nine activities: `.MainActivity` plus
+`.settings.SettingsActivity`, `.settings.AboutActivity`, `.settings.RulesActivity`,
+`.club.ClubActivity`, `.stats.StatsActivity`, `.archive.ArchiveActivity`,
+`.roles.RolesActivity`, `.roles.RoleEditorActivity`. Motion between them is drawn by the
+system, since cross-activity predictive-back animations are on by default from Android
+16. Inside one activity no such transition exists, because from the system's point of
+view the window has not changed.
 
----
+`Screen` therefore describes only the screens of `MainActivity` — the main one and seven
+of the game. `app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-25` declares `Main,
+Seating, TableSetup, Dealing, Night, NightSummary, Vote, GameOver`, and `SCREEN_NAMES`
+(`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:37-45`) gives each a saved name —
+`main`, `seating`, `table-setup`, `dealing`, `night`, `night-summary`, `vote`,
+`game-over` — which
+`app/src/test/kotlin/me/strlnkv/mafia/app/ScreenSaverTest.kt` watches.
 
-## 7. Реестры вместо честного слова
+Three consequences of that split are easy to forget:
 
-Правил, которые нельзя выразить типом, в проекте много. Каждое такое правило закрыто
-**реестром** — тестом, который перечисляет, кому можно, и падает на любом новом нарушителе.
-Реестр устроен не как «не делайте так», а как «делайте вот это»:
+- **Back handlers.** The reference activities carry none, since an enabled `BackHandler`
+  silences the system animation and the arrow calls `finish()`;
+  `app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:37` states this
+  in place. The one handler in a reference activity belongs to the archive's game-card
+  sheet and is live only while the sheet is open
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:55`). Inside
+  `MainActivity` handlers exist for the board and for in-game sheets
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:487,502`,
+  `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1018,1255`,
+  `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:57`).
+- **The main activity resumes a game and the archive does not.** `ArchiveActivity`
+  returns the identifier as a result
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:94`,
+  `EXTRA_RESUME_GAME = "me.strlnkv.mafia.archive.RESUME_GAME"`), and
+  `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:343` reads it; the session and the
+  game screens live in `MainActivity`, so a game cannot end up open in two windows.
+- **One window setup for all.**
+  `app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt` is the single
+  definition, and all nine activities reference it.
 
-| реестр | что держит |
+**The layout of the game screens is computed ahead and identically.** The seat grid is
+given its form from outside as `SeatGridForm`, declared in
+`app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGridMetrics.kt`, so the day and the
+night compute one geometry rather than two similar ones; when the frame comes out a
+couple of dp short of the computed size, `SeatGridForm.fitInto`
+(`app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGridMetrics.kt:196`) shrinks the
+grid instead of cropping it.
+
+`FLAG_SECURE` is set on the whole dealing screen rather than on the reveal card alone
+(`app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt:108`) and cleared on the way
+out (`:110`); the reason at
+`app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt:66` is the task snapshot.
+
+## Registries instead of a promise
+
+A rule that no type can express is closed here by a registry — a test that lists who is
+allowed and fails on any new violator. A registry is shaped as a list of who may, rather
+than as a prohibition, so a new violator is a diff against a list rather than an argument
+about intent. Eight of them stand in the tree:
+
+| registry | what it holds |
 |---|---|
-| `ButtonRegistryTest` | одна залитая кнопка на экран; FAB — приём экранов-списков |
-| `NoMotionTest` | в `:app` нет ни одного вызова, заводящего анимацию |
-| `PressFeedbackTest` | у каждой цели касания есть отклик; сырой жест — только в двух местах |
-| `BackReachTest` | возврат есть на каждом справочном экране и нет на игровых |
-| `BottomRowTest` | нижний ряд — одна строка одной геометрии |
-| `TypeScaleTest` | кегли темы совпадают с таблицей §3; мёртвых ступеней нет |
-| `AccessibleTargetsTest` | кнопка-рисунок называет себя, а не только своё действие |
-| `ScreenSaverTest` | у каждого экрана есть сохраняемое имя |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/common/ButtonRegistryTest.kt` | one filled button per screen; the FAB is a list-screen device |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` | `:app` contains no call that starts an animation |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` | every touch target answers; the raw gesture is allowed in two places |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/common/BackReachTest.kt` | a back arrow on every reference screen and none on the game ones |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/common/BottomRowTest.kt` | the bottom row is one line of one geometry |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/theme/TypeScaleTest.kt` | the theme's sizes match the table, with no dead steps |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/AccessibleTargetsTest.kt` | a drawn button names itself, not only its action |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/ScreenSaverTest.kt` | every screen has a saved name |
 
-Реестры окупились быстрее, чем ожидалось: `ScreenSaverTest` поймал **первый же** экран,
-заведённый после него, — не по небрежности автора, а потому что тот работал параллельно
-и о механизме не знал.
+`BackReachTest` keeps its two lists by hand — seven reference screens with the arrow, six
+game screens without — and says so in place: whether a file is a reference screen does
+not follow from its text.
 
----
+## How the checking is arranged
 
-## 8. Как это собирать и проверять
+The build is Gradle with the Android application plugin on `:app`
+(`app/build.gradle.kts:2-3`), `kotlin.jvm` on `:engine`, JVM toolchain 21. The checking
+is `test` together with `lint`, and the pair is not decoration: the tests run on the JVM
+where `android.*` is a stub, so a call that does not exist at `minSdk` is invisible to
+them by construction. That is how `Activity.getDisplay()`, an API 30 call, reached a
+project at `minSdk 26`; the trace is at
+`app/src/main/kotlin/me/strlnkv/mafia/app/MainActivity.kt:126` and
+`app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt:73`.
 
-```bash
-./gradlew test lint
-```
-
-**`lint`, а не только `test`.** Тесты идут на JVM, где `android.*` — заглушки: вызов, которого
-нет на `minSdk`, они не видят по построению. Ровно так в проект приехал `Activity.getDisplay()`
-(API 30) при `minSdk 26` — приложение не запустилось бы на Android 8–10, и сказал об этом
-только lint.
-
-1 606 проверок: `:engine` 345, `:data` 93, `:app` 1 168.
+The number of checks is a count rather than a constant:
 
 ```bash
-ANDROID_SERIAL=<серийник> ./gradlew :app:installDebug   # поставить на телефон
-./gradlew :app:assembleDebug                            # собрать APK
+for m in engine data app; do
+  echo "$m $(command grep -rh '@Test' $m/src/test --include='*.kt' | wc -l)"
+done
 ```
 
-**Собранный APK кладётся в `builds/` в папке проекта**, именем
-`consigliere-<версия>-<сборка>-<вариант>.apk` — чтобы его было чем взять руками и чтобы
-по имени было видно, из чего он собран. Кладёт его задача `collectDebugApk` /
-`collectReleaseApk`, привязанная к `assemble*`. В историю папка не едет (`.gitignore`):
-десять мегабайт на сборку.
+### The seven layers of engine checking
 
-> Эта строка полгода описывала папку, которой никто не наполнял: механизма не было ни разу,
-> apk копировали руками. Найдено сверкой документов с кодом — и чинилось не документом,
-> а задачей.
+Each layer answers its own question and none replaces its neighbour. The order is not
+accidental: cheap and narrow at the top, expensive and broad at the bottom.
 
-### Семь слоёв проверки движка
-
-Каждый слой отвечает на свой вопрос, и ни один не заменяет соседа.
-
-| слой | вопрос | чем платим |
+| layer | question | cost |
 |---|---|---|
-| **правила** (`*Test`, ~250) | верно ли одно правило | меняются вместе с правилом |
-| **перебор законного** (`GameFuzzTest`) | кончается ли любая партия и переживает ли архив | 2 000 партий по зерну; **кривой вход не видит по построению** |
-| **инварианты** (`InvariantFuzzTest`) | держатся ли свойства **на каждом шаге**, а не в конце | 1 000 партий, семь свойств |
-| **перебор враждебного** (`FacadeFuzzTest`) | отказывает ли фасад, а не падает | 500 нарочно испорченных заявок |
-| **покрытие перебора** (`FuzzCoverageTest`) | доходит ли перебор до каждой роли, действия и исхода дня | 800 партий |
-| **корпус** (`ArchiveCorpusTest`) | сворачивается ли **записанная** партия в то же самое | пополняется руками, `./gradlew :engine:record` |
-| **живая партия** (`play/`) | а как оно вообще играется | дорого; находит то, чего никто не догадался утверждать |
+| rules — the `*Test` files in `engine/src/test/kotlin/me/strlnkv/mafia/engine/` | is one rule right | changes together with the rule |
+| legal fuzzing — `engine/src/test/kotlin/me/strlnkv/mafia/engine/GameFuzzTest.kt` | does every game end, does the archive survive | 2000 games per seed (`GameFuzzTest.kt:15`); malformed input is invisible to it by construction |
+| invariants — `engine/src/test/kotlin/me/strlnkv/mafia/engine/InvariantFuzzTest.kt` | do the properties hold at every step rather than at the end | 1000 games (`InvariantFuzzTest.kt:289`), seven properties |
+| hostile fuzzing — `engine/src/test/kotlin/me/strlnkv/mafia/engine/FacadeFuzzTest.kt` | does the facade refuse rather than fall over | 500 deliberately spoiled requests (`FacadeFuzzTest.kt:148`) |
+| fuzz coverage — `engine/src/test/kotlin/me/strlnkv/mafia/engine/FuzzCoverageTest.kt` | does the fuzzing reach every role, action and day outcome | 800 games (`FuzzCoverageTest.kt:178`) |
+| corpus — `engine/src/test/kotlin/me/strlnkv/mafia/engine/ArchiveCorpusTest.kt` | does a recorded game fold into the same thing | filled by hand through the `:engine:record` task; `ls engine/src/test/resources/corpus \| wc -l` |
+| a live game — `engine/src/test/kotlin/me/strlnkv/mafia/engine/play/` | how does it actually play | expensive; finds what nobody thought to assert |
 
-Порядок не случаен: сверху дёшево и узко, снизу дорого и широко. Первые пять гоняются
-на каждой сборке, корпус — тоже, а стенд `play/` — руками, когда меняются правила.
+Legal fuzzing does not replace hostile fuzzing: `GameFuzzTest` builds nights *from the
+plan* (`NightPlanner.plan` and `allowedTargets`), so by definition it feeds only what is
+already allowed, and every facade hole found by review lay exactly where it does not go.
 
-**Почему перебор законного не заменяет враждебный.** `GameFuzzTest` строит ночи **из плана**
-(`NightPlanner.plan` и `allowedTargets`), то есть по определению подаёт только то, что и так
-разрешено. Все четыре дыры фасада, найденные разбором, лежали ровно там, куда он не ходит.
+Invariants sit apart from rules because a rule — "the sheriff sees the don as black" —
+changes with the rule, while an invariant — "the dead stay dead" — holds under any rules;
+and checking invariants at the end of a game is pointless, since a game where a corpse
+rose on the third night and died again on the fifth looks flawless at the end.
 
-**Почему инварианты отдельно от правил.** Правило («шериф видит дона чёрным») живёт в своём
-тесте и меняется вместе с правилом. Инвариант («мёртвый не оживает») верен при любых правилах,
-и его нарушение — дефект, чем бы его ни объясняли. Проверять инварианты в конце партии
-бессмысленно: партия, в которой мертвец ожил на третьей ночи и снова умер на пятой,
-в конце выглядит безупречно.
+Fuzz coverage is an assertion rather than a report: it checks the fuzzing, not the
+engine. `RosterSuggester` reaches eight roles of twenty-one, so while the whole of the
+fuzzing drew its tables through it, thirteen mechanics went unexercised — every one-shot
+ability, every passive, the lawyer, the judge, the beauty with a shared goal. The same
+measurement found the day going one way only: nominate one, hang them. Two of the four
+`VoteEnd` outcomes occurred; the shootout, "raise everyone", an unresolved tie, a nil
+round and the town's refusal did not occur once, and the whole of `VoteResolver` rested
+on individual tests.
 
-**Покрытие перебора — утверждение, а не отчёт.** Слой, которого не хватало больше прочих,
-и он проверяет не движок, а **сам перебор**: доходит ли тот до каждой роли, каждого действия
-и каждого из четырёх исходов дня. Найден не рассуждением — инвариант «потраченная способность
-не возвращается» прошёл мутацию зелёным, потому что проверять было нечего.
+The corpus is not replaceable by fuzzing: fuzzing plays games with today's engine, so if
+the fold drifts the fuzzing drifts with it and stays green. An archived game was recorded
+once and its right answer is known in advance, which makes the corpus the only layer that
+catches a silent change of meaning in old records. It grows by addition — the `record`
+task in `engine/build.gradle.kts` exists precisely so that the corpus does not move with
+every build.
 
-**Столы берутся из всего каталога, а не из подсказчика.** `RosterSuggester` знает восемь
-ролей из двадцати одной, и пока весь перебор ходил через него, тринадцать механик
-не проверялись **никогда** — все разовые способности, все пассивы, адвокат, судья,
-красотка с общей целью.
+### The engine plays without the application
 
-Тот же замер нашёл вторую дыру: день шёл **одним путём** — выставить одного и повесить.
-Из четырёх исходов дня случались два; перестрелка, «поднимать всех», неразрешённое
-равенство, нулевой круг и отказ города не случались ни разу, и весь `VoteResolver`
-держался штучными тестами.
+`:engine` is clean Kotlin, so a game can be played inside it in a second. The bench is
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/`, five files:
 
-**Пустая проверка выглядит точно так же, как выполненная** — отличить их может только
-замер или мутация.
-
-**Почему корпус не заменяется перебором.** Перебор играет партии **сегодняшним** движком:
-поедет свёртка — поедет и он, оставшись зелёным. Партия из архива записана раз и навсегда,
-и правильный ответ на неё известен заранее. Корпус — единственный слой, который ловит
-молчаливое изменение смысла старых записей.
-
-**Корпус пополняется, а не переписывается.** Если правка *должна* изменить исход старой
-партии, это разговор, а не правка ожидаемого файла: у ведущего в архиве лежат вечера,
-и они обязаны читаться так же, как читались.
-
-### Движок играется без приложения
-
-`:engine` чист, и партию в нём можно сыграть за секунду — стенд лежит в
-`engine/src/test/.../play/`.
-
-```bash
-./gradlew :engine:test     # 345 проверок, ~1.5 с
-./gradlew :engine:play     # сыграть партию и напечатать расшифровку
+```
+engine/src/test/kotlin/me/strlnkv/mafia/engine/play/Playground.kt
+engine/src/test/kotlin/me/strlnkv/mafia/engine/play/Table.kt
+engine/src/test/kotlin/me/strlnkv/mafia/engine/play/StartDoorTest.kt
+engine/src/test/kotlin/me/strlnkv/mafia/engine/play/NightDoorTest.kt
+engine/src/test/kotlin/me/strlnkv/mafia/engine/play/DuplicateRolesTest.kt
 ```
 
-`Table` собирает стол перечислением «место — роль», ночь пишется словами того, что
-происходит («третий стреляет в пятого»), состояние читается расшифровкой. Вопрос
-о правиле стоит одной строки вместо тридцати строк подготовки — а правила проверяют
-перебором случаев, и перебор стоит ровно столько, сколько стоит один случай.
+`engine/build.gradle.kts` registers two `JavaExec` tasks in the `verification` group:
+`play`, whose main class is `me.strlnkv.mafia.engine.play.PlaygroundKt`, and `record`,
+whose main class is `me.strlnkv.mafia.engine.ArchiveCorpusTestKt`.
 
-Каждый ход идёт **через тот же фасад `Game`**, которым ходит приложение: стенд, обходящий
-фасад, показывал бы не ту игру, которую играют. Для проверок самого фасада есть `nightRaw`
-и `claimRaw` — они нужны, чтобы показать, что фасад **пропускает**
-(`play/StartDoorTest.kt`, `play/NightDoorTest.kt`).
+`Table` assembles a table by listing "seat — role", the night is written in the words of
+what happens, and the state is read back as a transcript. Every move goes through the
+same `Game` facade the application uses, since a bench that bypassed the facade would
+show a different game than the one played; `nightRaw` and `claimRaw` exist to demonstrate
+what the facade lets through, and they are called from
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/StartDoorTest.kt` and
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/NightDoorTest.kt`. The `play` task
+asserts nothing — it prints and stays quiet, which is the shape of an answer to "what
+happens if", where the expected value is not yet known. The bench lives in the test
+sources deliberately: it adds nothing to the engine and stays out of the application
+build.
 
-`:engine:play` ничего не утверждает: он печатает и молчит. Это ответ на вопрос «а что
-будет, если», у которого ожидаемое ещё неизвестно, — на такой вопрос `assertEquals`
-не отвечает. Всё, что пригодилось дважды, переезжает в тест.
+### Measuring on a device
 
-**`ANDROID_SERIAL` обязателен.** Без него Gradle ставит сборку на **все** подключённые
-устройства разом — так дважды прилетала чужая ветка на личный телефон владельца.
+The accessibility tree is taken with `uiautomator dump`. There are no endless animations
+left in the application, so system animations need not be silenced for the dump to
+settle. The dealing screen and the acquaintance night set `FLAG_SECURE`, so their
+screenshots come out black and they can be measured only through the tree. On the owner's
+phone `screenrecord` is blocked by the manufacturer, which is a fact about that one
+device and is recorded here because nothing on the build machine prints it.
 
-Замеры на устройстве:
+## Release
 
-- дерево доступности снимается `uiautomator dump`; бесконечных анимаций в приложении
-  больше нет вовсе (§9 спеки), и гасить системные анимации ради дампа не нужно;
-- у экранов раздачи и ночи знакомства стоит `FLAG_SECURE`: снимок выходит чёрным, и мерить
-  их можно только по дереву;
-- `screenrecord` на телефоне владельца заблокирован производителем.
+The version name is a person's decision and the build number is a counter. `val
+appVersion = "0.2.0"` sits at `app/build.gradle.kts:22`; the number of the next build is
+the single integer in `app/build-number.txt`, read at `app/build.gradle.kts:24` and
+written back at `app/build.gradle.kts:129`. The counter hangs on the `doLast` of the
+packaging task rather than on a `finalizedBy`, so a task recognised as `UP-TO-DATE` does
+not spend a number and a rebuild without a single edit counts nothing; the recorded
+integer is the number of the *next* build, since the current one already reached the
+manifest at configuration time.
 
----
+The assembled APK is copied into `builds/` at the project root under the name
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:151,154` register
+the copy tasks, bound to `assemble*`. The directory is ignored by git (`.gitignore:12`),
+because an APK weighs about ten megabytes and goes stale in a day.
 
-## 9. Что дальше читать
+Gradle's install tasks act on every device currently attached: with several plugged in
+and no `ANDROID_SERIAL` in the environment, one `installDebug` reaches all of them at
+once. The variable is Gradle's own and not a project setting —
+`command grep -n ANDROID_SERIAL app/build.gradle.kts` prints nothing.
 
-- `docs/superpowers/grabli.md` — грабли, на которые уже наступали. Читать **до** правки.
-- `docs/superpowers/specs/2026-08-30-visual-system.md` — визуальная система целиком.
-- `docs/superpowers/specs/2026-08-31-screens.md` — опись экранов и карта навигации.
-- `docs/superpowers/specs/2026-08-29-mafia-host-design.md` — продуктовое направление.
-- `MOTION_SPEC.md` — движение: что отдано системе, чего не делаем и пять редакций,
-  которые не повторяем. Читать **до** любой правки анимации.
-- `docs/design/screens.html` — нарисованные экраны.
-- `docs/superpowers/plans/README.md` — указатель на исполненные планы; сами они в истории git.
+The repository carries no git tags at all (`git tag | wc -l` prints `0`), so the version
+name in `app/build.gradle.kts` is the only place a release number is written down, and
+there is no `LICENSE` file in the tree. The two font families are under the SIL Open Font
+Licence.
+
+## What else to read
+
+Two documents stand beside this one in the root of the tree:
+
+- `README.md` — what Mafia is, what it needs, and how it is built and installed.
+- `CLAUDE.md` — the commands, what to do before a change, and what not to do with the
+  reason it breaks. It is the imperative half of this document.
+
+One addition is declared:
+
+- `MOTION_SPEC.md` — motion: what motion the application has, why it writes none itself,
+  what was handed to the system when the reference screens became separate activities,
+  the four rules by which motion is chosen, the spring table whose source file no longer
+  exists, and the one question left open — the phases of a game inside `MainActivity`.
+
+Four further documents are working papers rather than standing ones, and they are more
+detailed than this file wherever they overlap it:
+
+- `docs/superpowers/specs/2026-08-30-visual-system.md` — the visual system in full.
+- `docs/superpowers/specs/2026-08-31-screens.md` — the inventory of screens and the
+  navigation map.
+- `docs/superpowers/specs/2026-08-29-mafia-host-design.md` — the product direction.
+- `docs/superpowers/plans/README.md` — the index of executed plans; the plans themselves
+  are in the git history.
+
+`docs/design/screens.html` is the drawn form of the screens.
