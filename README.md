@@ -54,7 +54,7 @@ Offline by construction: not one request leaves the device. The manifest declare
 permission, `android.permission.VIBRATE`, for the gong at the end of a speech; it is
 granted with the install and asks nothing.
 
-The interface is Russian. There is no `strings.xml` and no localisation mechanism in
+The interface is Russian. There is no strings.xml and no localisation mechanism in
 the tree — the English words in this file are the engine's own identifiers.
 
 ## Build from source
