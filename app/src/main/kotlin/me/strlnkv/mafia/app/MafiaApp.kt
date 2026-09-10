@@ -1010,7 +1010,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // after `move` would read it before the model has written anything
                             // (finding F1). The sheet reads `ui.lastSkipAttempt` instead, once
                             // the model actually publishes it.
-                            onPutSkipToCity = { voters -> move { vm.putSkipToTheCity(voters) } },
+                            onPutSkipToCity = { voters, ask -> move { vm.putSkipToTheCity(voters, ask) } },
                             onContinue = {
                                 move {
                                     vm.commit()

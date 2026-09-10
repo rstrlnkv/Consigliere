@@ -231,9 +231,13 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      * Город отвечает на вопрос о пропуске: поднятые руки пачкой, как и в круге.
      * Возвращает `true`, если отказ прошёл; `false` оставляет круг нетронутым,
      * и экрану остаётся сказать об этом словами.
+     *
+     * [ask] passes straight through to [VoteController.putSkipToTheCity] — see its KDoc and
+     * [SkipAttempt] for what it names and why a caller that does not track it can leave it
+     * at its default.
      */
-    fun putSkipToTheCity(voters: Set<SeatNo>): Boolean =
-        controller.putSkipToTheCity(voters).also { ui = snapshot() }
+    fun putSkipToTheCity(voters: Set<SeatNo>, ask: Int = 0): Boolean =
+        controller.putSkipToTheCity(voters, ask).also { ui = snapshot() }
 
     /**
      * Партия изменилась под голосованием (ведущий убрал игрока, отменил ход) — начать

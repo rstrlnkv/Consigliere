@@ -128,8 +128,12 @@ fun VoteScreen(
      * The city's answer to the skip question. Answers nothing straight back: the call runs
      * through `move` and is only queued, not run, before this returns, so whether it carried
      * is read from [VoteUiState.lastSkipAttempt], published by the model once it actually runs.
+     *
+     * The second argument is `skipAsk` below — which opening of the ask-skip sheet the call
+     * came from — passed straight to `VoteViewModel.putSkipToTheCity`'s `ask` (see its KDoc
+     * and [SkipAttempt]).
      */
-    onPutSkipToCity: (Set<SeatNo>) -> Unit,
+    onPutSkipToCity: (Set<SeatNo>, ask: Int) -> Unit,
     onContinue: () -> Unit,
     /** Отменить решённое голосование и пересчитать день заново. */
     onCancel: () -> Unit,
@@ -159,12 +163,18 @@ fun VoteScreen(
     // Сколько голов не хватило в последней попытке — экран говорит это словами и возвращает
     // ведущего к кругу. Держится до следующей попытки: круг от этого не меняется.
     var skipMissed: Int? by remember { mutableStateOf<Int?>(null) }
+    // Which opening of the ask-skip sheet the next call belongs to — see `onAskSkip` below and
+    // `SkipAttempt.ask`. Without it, reopening the sheet and missing again with the same raised
+    // heads publishes a `SkipAttempt` equal to the first, and the effect below — keyed on that
+    // value, by design — does not relaunch: the host raises other hands, taps "Done", and this
+    // screen says nothing at all.
+    var skipAsk by remember { mutableIntStateOf(0) }
     // `onPutSkipToCity` answers nothing straight back (finding F1): `move` only queues the
     // call, so this reacts to the model's own publication of the answer instead. A carried
     // skip needs nothing here — `ui.finished` already switches the screen to `Outcome` — so
-    // only a missed attempt has anything to write, and `SkipAttempt.seq` tells two misses with
-    // the same head count apart, which the effect needs since `LaunchedEffect` would not
-    // relaunch on two equal values otherwise.
+    // only a missed attempt has anything to write. This is the one place `ui.lastSkipAttempt`
+    // is read for `skipMissed`: a value counted or cached anywhere else would not be the
+    // model's own answer to the call this screen made.
     LaunchedEffect(ui.lastSkipAttempt) {
         val attempt = ui.lastSkipAttempt
         if (attempt != null && !attempt.carried) skipMissed = attempt.votes
@@ -258,6 +268,9 @@ fun VoteScreen(
                             skipMissed = skipMissed,
                             onAskSkip = {
                                 skipMissed = null
+                                // A fresh opening of the sheet is a new attempt, whatever heads
+                                // it ends up counting (see `skipAsk` above).
+                                skipAsk++
                                 asking = true
                             },
                             onIgnoreScale = onIgnoreScale,
@@ -352,8 +365,13 @@ fun VoteScreen(
                     onConfirm = { voters ->
                         // The sheet closes either way: a carried skip shows through `Outcome`
                         // once the model publishes it, and a missed one is picked up by the
-                        // `LaunchedEffect` above, not read from this call (finding F1).
-                        onPutSkipToCity(voters)
+                        // `LaunchedEffect` above, not read from this call (finding F1). `skipAsk`
+                        // only moves in `onAskSkip`, which does not run again before the sheet
+                        // is dismissed, so a double tap on "Done" — both taps land here before
+                        // `asking` turns the sheet off — sends the same opening twice, and the
+                        // controller answers the second the same as the first (finding this task
+                        // fixes was about a repeat from a *different* opening, not this one).
+                        onPutSkipToCity(voters, skipAsk)
                         asking = false
                     },
                 )

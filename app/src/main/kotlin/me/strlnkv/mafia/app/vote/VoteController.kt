@@ -35,12 +35,20 @@ sealed interface VoteOutcome {
  * before the model has written anything (finding F1, `MafiaApp.kt`). A carried skip is visible
  * afterwards through [VoteUiState.outcome]; a missed one leaves nothing else behind, since
  * nothing about the table changes when it does not carry (`VoteController.putSkipToTheCity`'s
- * KDoc). No sequence number: a repeated call with the same [votes] answers with the same
- * [carried] by construction here, same as every other repeated tap in this class, and carrying
- * one would make `back.ui` differ from `vm.ui` after a genuine repeat with nothing changed —
- * `VoteViewModelTest`'s restore tests hold both equal on purpose.
+ * KDoc).
+ *
+ * [ask] tells two misses with the same [votes] apart without counting calls: it names which
+ * opening of the ask-skip sheet a call was made from, and only `VoteScreen`'s `skipAsk` advances
+ * it, once per opening of the sheet — a double tap on the sheet's own confirm button reuses the
+ * same opening and therefore the same [ask]. A call that does not come from a fresh opening —
+ * every repeated tap this class already answers with the previous answer, a restore replaying a
+ * saved skip, every direct call in `VoteControllerTest`/`VoteViewModelTest` — leaves [ask] at its
+ * default and gets back an equal [SkipAttempt], so `back.ui` still matches `vm.ui` after a genuine
+ * repeat with nothing changed (`VoteViewModelTest`'s restore tests). A counter incremented on
+ * every call was tried here once and dropped: it changed on a repeat of the same tap too, which
+ * broke that rule.
  */
-data class SkipAttempt(val votes: Int, val carried: Boolean)
+data class SkipAttempt(val votes: Int, val carried: Boolean, val ask: Int = 0)
 
 /**
  * Words [VoteController]'s `check`/`require` refusals need but have no `Context` to resolve —
@@ -475,14 +483,18 @@ class VoteController(
      * Не набралось — не меняется ничего: круг стоит там, где стоял, бюллетени целы,
      * и вопрос можно задать снова. Отказ города голосовать — не круг голосования,
      * он не сбрасывает поднятые руки и не сгорает от одной попытки.
+     *
+     * [ask] is the opening of the ask-skip sheet the call came from — see [SkipAttempt] — and it
+     * is carried into [lastSkipAttempt] unchanged, never read here otherwise: whether the skip
+     * carries depends only on [voters].
      */
-    fun putSkipToTheCity(voters: Set<SeatNo>): Boolean {
+    fun putSkipToTheCity(voters: Set<SeatNo>, ask: Int = 0): Boolean {
         check(skipOffered) { words.skipNotOffered }
         // Nothing left to ask: answer what the first tap answered. `false` here means
         // "the skip did not carry" — and it did not, voting ended some other way.
         if (finished || awaitingRaiseAll) {
             val carried = outcome is VoteOutcome.Skipped
-            lastSkipAttempt = SkipAttempt(voters.size, carried)
+            lastSkipAttempt = SkipAttempt(voters.size, carried, ask)
             return carried
         }
         val strangers = voters - alive.toSet()
@@ -495,7 +507,7 @@ class VoteController(
             skipVoters = voters
             outcome = VoteOutcome.Skipped(voters.size)
         }
-        lastSkipAttempt = SkipAttempt(voters.size, carried)
+        lastSkipAttempt = SkipAttempt(voters.size, carried, ask)
         return carried
     }
 }
