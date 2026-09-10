@@ -14,12 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.SeatColumn
@@ -91,8 +93,9 @@ internal fun seatFates(
     events: List<GameEvent>,
     catalog: RoleCatalog,
     genders: Map<SeatNo, Gender>,
+    words: SeatFateWords,
 ): List<SeatFate> {
-    val fates = deathLines(events)
+    val fates = deathLines(events, words)
     return players.map { player ->
         val role = player.roleId?.let(catalog::role)
         val gender = genders[player.seat]
@@ -102,40 +105,86 @@ internal fun seatFates(
             roleName = role?.let { roleNameFor(it.name, it.nameFeminine, gender) },
             faction = role?.faction,
             alive = player.alive,
-            fate = (if (player.alive) ALIVE else fates[player.seat] ?: GONE).genderless,
+            fate = (if (player.alive) words.alive else fates[player.seat] ?: words.gone).genderless,
         )
     }
 }
 
 /**
- * Дожил до конца. В ведомости берётся назывное «в игре»: партия кончилась, а место осталось
- * живым. Мужская и женская формы держатся тут же — фраза одна на приложение, и произносит
- * её разбор.
+ * Words [seatFates] needs but cannot resolve itself — Task 19, Stage 3: a plain function has
+ * no `Context`, so the composable caller resolves each once via `stringResource` and hands the
+ * whole set down, the same shape `MainViewModel.unreadable` already draws for a caller with
+ * no scope of its own. The `*Template` fields keep their `%1$d` placeholder unresolved:
+ * [killedAt] and [votedOutAt] format it with the night or the day, neither of which is known
+ * until the events are read. A test builds the same shape from `values-ru/strings.xml` by key
+ * rather than keeping a second, hand-typed copy of the word.
  */
-private val ALIVE = GenderedPhrase("жив", "жива", "в игре")
+internal data class SeatFateWords(
+    val alive: GenderedPhrase,
+    val gone: GenderedPhrase,
+    val hostRemoved: GenderedPhrase,
+    val leftTable: GenderedPhrase,
+    val killedAtTemplate: GenderedPhrase,
+    val votedOutAtTemplate: GenderedPhrase,
+)
+
+@Composable
+internal fun seatFateWords(): SeatFateWords = SeatFateWords(
+    alive = GenderedPhrase(
+        stringResource(R.string.over_alive_m),
+        stringResource(R.string.over_alive_f),
+        stringResource(R.string.over_alive_genderless),
+    ),
+    gone = GenderedPhrase(
+        stringResource(R.string.over_gone_m),
+        stringResource(R.string.over_gone_f),
+        stringResource(R.string.over_gone_genderless),
+    ),
+    hostRemoved = GenderedPhrase(
+        stringResource(R.string.over_host_removed_m),
+        stringResource(R.string.over_host_removed_f),
+        stringResource(R.string.over_host_removed_genderless),
+    ),
+    leftTable = GenderedPhrase(
+        stringResource(R.string.over_left_table_m),
+        stringResource(R.string.over_left_table_f),
+        stringResource(R.string.over_left_table_genderless),
+    ),
+    killedAtTemplate = GenderedPhrase(
+        stringResource(R.string.over_killed_at_m),
+        stringResource(R.string.over_killed_at_f),
+        stringResource(R.string.over_killed_at_genderless),
+    ),
+    votedOutAtTemplate = GenderedPhrase(
+        stringResource(R.string.over_voted_out_at_m),
+        stringResource(R.string.over_voted_out_at_f),
+        stringResource(R.string.over_voted_out_at_genderless),
+    ),
+)
 
 /**
- * Место опустело, а события не сказали как. Строка на всякий случай, а не на известный
- * исход: молчать про пустое место хуже, чем сказать, что человека за столом больше нет.
+ * `template` carries `%1$d` in each of its three forms; a plain `String.format` fills it,
+ * the same text `stringResource(id, night)` would have produced had the night been known
+ * at composition time.
  */
-private val GONE = GenderedPhrase("выбыл", "выбыла", "вне игры")
+private fun killedAt(night: Int, template: GenderedPhrase) = GenderedPhrase(
+    template.masculine.format(night),
+    template.feminine.format(night),
+    template.genderless.format(night),
+)
 
-private fun killedAt(night: Int) =
-    GenderedPhrase("убит в ночь $night", "убита в ночь $night", "выстрел, ночь $night")
-
-private fun votedOutAt(day: Int) =
-    GenderedPhrase("изгнан в день $day", "изгнана в день $day", "голосование, день $day")
-
-private val HOST_REMOVED = GenderedPhrase("снят ведущим", "снята ведущим", "решение ведущего")
-
-private val LEFT_TABLE = GenderedPhrase("ушёл со стола", "ушла со стола", "уход со стола")
+private fun votedOutAt(day: Int, template: GenderedPhrase) = GenderedPhrase(
+    template.masculine.format(day),
+    template.feminine.format(day),
+    template.genderless.format(day),
+)
 
 /**
  * Игрок умирает один раз — первая причина и остаётся настоящей, ровно как в `GameReducer`.
  * Поэтому строка ставится только на пустое место: ночной выстрел по уже изгнанному
  * ничего не переписывает.
  */
-private fun deathLines(events: List<GameEvent>): Map<SeatNo, GenderedPhrase> {
+private fun deathLines(events: List<GameEvent>, words: SeatFateWords): Map<SeatNo, GenderedPhrase> {
     val lines = mutableMapOf<SeatNo, GenderedPhrase>()
 
     fun put(seat: SeatNo, line: GenderedPhrase) {
@@ -144,16 +193,16 @@ private fun deathLines(events: List<GameEvent>): Map<SeatNo, GenderedPhrase> {
 
     for (event in events) when (event) {
         is GameEvent.NightResolved ->
-            event.outcome.deaths.forEach { death -> put(death.seat, killedAt(event.night)) }
+            event.outcome.deaths.forEach { death -> put(death.seat, killedAt(event.night, words.killedAtTemplate)) }
 
         is GameEvent.VoteResolved ->
-            event.eliminated.forEach { seat -> put(seat, votedOutAt(event.day)) }
+            event.eliminated.forEach { seat -> put(seat, votedOutAt(event.day, words.votedOutAtTemplate)) }
 
         is GameEvent.PlayerRemoved -> put(
             event.seat,
             when (event.reason) {
-                RemovalReason.HOST_DECISION -> HOST_REMOVED
-                RemovalReason.LEFT_TABLE -> LEFT_TABLE
+                RemovalReason.HOST_DECISION -> words.hostRemoved
+                RemovalReason.LEFT_TABLE -> words.leftTable
             },
         )
 
@@ -212,7 +261,7 @@ fun FateRow(
             modifier = Modifier.weight(1f).padding(start = SeatColumn.GAP),
         )
         Text(
-            text = fate.roleName ?: "без роли",
+            text = fate.roleName ?: stringResource(R.string.over_no_role),
             style = MafiaType.label,
             color = fate.faction?.let { factionColor(it) } ?: colors.textInert,
             maxLines = 1,
@@ -242,7 +291,7 @@ fun FateHeader(numberColumn: Dp, columns: FateColumns, modifier: Modifier = Modi
     val colors = LocalMafiaColors.current
     Row(modifier = modifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Text(
-            text = "№",
+            text = stringResource(R.string.over_col_number),
             style = MafiaType.micro,
             color = colors.textInert,
             textAlign = TextAlign.End,
@@ -250,19 +299,19 @@ fun FateHeader(numberColumn: Dp, columns: FateColumns, modifier: Modifier = Modi
         )
         Spacer(Modifier.width(SeatColumn.GAP + GLYPH_COLUMN))
         Text(
-            text = "игрок",
+            text = stringResource(R.string.over_col_player),
             style = MafiaType.micro,
             color = colors.textInert,
             modifier = Modifier.weight(1f).padding(start = SeatColumn.GAP),
         )
         Text(
-            text = "роль",
+            text = stringResource(R.string.over_col_role),
             style = MafiaType.micro,
             color = colors.textInert,
             modifier = Modifier.padding(start = SeatColumn.GAP).width(columns.role),
         )
         Text(
-            text = "судьба",
+            text = stringResource(R.string.over_col_fate),
             style = MafiaType.micro,
             color = colors.textInert,
             textAlign = TextAlign.End,
@@ -295,14 +344,17 @@ data class FateColumns(val role: Dp, val fate: Dp)
 fun rememberFateColumns(fates: List<SeatFate>): FateColumns {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(fates, measurer, density) {
+    val noRole = stringResource(R.string.over_no_role)
+    val roleHeader = stringResource(R.string.over_col_role)
+    val fateHeader = stringResource(R.string.over_col_fate)
+    return remember(fates, measurer, density, noRole, roleHeader, fateHeader) {
         fun widest(style: TextStyle, texts: List<String>): Dp = texts.maxOfOrNull { text ->
             with(density) { measurer.measure(text, style).size.width.toDp() }
         } ?: 0.dp
 
         FateColumns(
-            role = widest(MafiaType.label, fates.map { it.roleName ?: "без роли" } + "роль"),
-            fate = widest(MafiaType.micro, fates.map { it.fate } + "судьба"),
+            role = widest(MafiaType.label, fates.map { it.roleName ?: noRole } + roleHeader),
+            fate = widest(MafiaType.micro, fates.map { it.fate } + fateHeader),
         )
     }
 }

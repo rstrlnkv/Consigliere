@@ -1,11 +1,13 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.Section
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.over.SeatFate
+import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.app.over.seatFates
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
@@ -91,10 +93,26 @@ fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPl
             events = events.size,
         ),
         phases = phases,
-        fates = seatFates(players, events, catalog, genders),
+        fates = seatFates(players, events, catalog, genders, GAME_CARD_FATE_WORDS),
         finished = ended != null,
     )
 }
+
+/**
+ * `seatFates` (Task 19, Stage 3) needs its words resolved by the caller, and this one is a
+ * plain function reached from `ArchiveViewModel`, itself reached with no `Context` of its
+ * own — threading `stringResource` all the way here is the archive package's own migration,
+ * not this one's. Until then, this holds today's words verbatim, unchanged, so the card a
+ * host opens a month later still reads exactly as it does today.
+ */
+private val GAME_CARD_FATE_WORDS = SeatFateWords(
+    alive = GenderedPhrase("жив", "жива", "в игре"),
+    gone = GenderedPhrase("выбыл", "выбыла", "вне игры"),
+    hostRemoved = GenderedPhrase("снят ведущим", "снята ведущим", "решение ведущего"),
+    leftTable = GenderedPhrase("ушёл со стола", "ушла со стола", "уход со стола"),
+    killedAtTemplate = GenderedPhrase("убит в ночь %1\$d", "убита в ночь %1\$d", "выстрел, ночь %1\$d"),
+    votedOutAtTemplate = GenderedPhrase("изгнан в день %1\$d", "изгнана в день %1\$d", "голосование, день %1\$d"),
+)
 
 /**
  * Событие в фазу. `RolesAssigned` фазы не заводит: роздать роли — не ход партии, а её

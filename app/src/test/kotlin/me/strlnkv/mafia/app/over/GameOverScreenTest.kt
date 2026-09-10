@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -33,6 +34,64 @@ class GameOverScreenTest {
 
     private val catalog = RoleCatalog.builtIn()
 
+    // ── Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
+    // hand-typed copy of the word (AppSourceTree.russianString). ──────────────────────────
+
+    private val winWords = WinnerWords(
+        wonRed = AppSourceTree.russianString("over_won_red"),
+        wonBlack = AppSourceTree.russianString("over_won_black"),
+        wonNeutral = AppSourceTree.russianString("over_won_neutral"),
+        draw = AppSourceTree.russianString("over_draw"),
+        notFinished = AppSourceTree.russianString("over_not_finished"),
+    )
+
+    private val fateWords = SeatFateWords(
+        alive = GenderedPhrase(
+            AppSourceTree.russianString("over_alive_m"),
+            AppSourceTree.russianString("over_alive_f"),
+            AppSourceTree.russianString("over_alive_genderless"),
+        ),
+        gone = GenderedPhrase(
+            AppSourceTree.russianString("over_gone_m"),
+            AppSourceTree.russianString("over_gone_f"),
+            AppSourceTree.russianString("over_gone_genderless"),
+        ),
+        hostRemoved = GenderedPhrase(
+            AppSourceTree.russianString("over_host_removed_m"),
+            AppSourceTree.russianString("over_host_removed_f"),
+            AppSourceTree.russianString("over_host_removed_genderless"),
+        ),
+        leftTable = GenderedPhrase(
+            AppSourceTree.russianString("over_left_table_m"),
+            AppSourceTree.russianString("over_left_table_f"),
+            AppSourceTree.russianString("over_left_table_genderless"),
+        ),
+        killedAtTemplate = GenderedPhrase(
+            AppSourceTree.russianString("over_killed_at_m"),
+            AppSourceTree.russianString("over_killed_at_f"),
+            AppSourceTree.russianString("over_killed_at_genderless"),
+        ),
+        votedOutAtTemplate = GenderedPhrase(
+            AppSourceTree.russianString("over_voted_out_at_m"),
+            AppSourceTree.russianString("over_voted_out_at_f"),
+            AppSourceTree.russianString("over_voted_out_at_genderless"),
+        ),
+    )
+
+    private val ALIVE_LINE = fateWords.alive.genderless
+    private val GONE_LINE = fateWords.gone.genderless
+    private val HOST_REMOVED_LINE = fateWords.hostRemoved.genderless
+    private val LEFT_TABLE_LINE = fateWords.leftTable.genderless
+    private fun killedLine(night: Int) = fateWords.killedAtTemplate.genderless.format(night)
+    private fun votedOutLine(day: Int) = fateWords.votedOutAtTemplate.genderless.format(day)
+
+    private val ARCHIVE = AppSourceTree.russianString("over_archive")
+    private val NEW_GAME = AppSourceTree.russianString("over_new_game")
+
+    /** How each door's label reads in the screen's own source, since it is a resource call now and not a literal. */
+    private val ARCHIVE_TEXT = """text = stringResource(R.string.over_archive),"""
+    private val NEW_GAME_TEXT = """text = stringResource(R.string.over_new_game),"""
+
     private fun game(roles: List<RoleId>): Game {
         val roster = roles.groupingBy { it }.eachCount()
         val seats = roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "Игрок ${i + 1}") }
@@ -51,17 +110,17 @@ class GameOverScreenTest {
      * то состояние, в котором фраза обязана обходиться без рода.
      */
     private fun fatesOf(game: Game, genders: Map<SeatNo, Gender> = emptyMap()) =
-        seatFates(game.state.players, game.events, catalog, genders)
+        seatFates(game.state.players, game.events, catalog, genders, fateWords)
 
     private fun fateOf(game: Game, seat: Int, genders: Map<SeatNo, Gender> = emptyMap()) =
         fatesOf(game, genders).first { it.seat == SeatNo(seat) }.fate
 
     @Test
     fun `winner lines name the side, not the rule`() {
-        assertEquals("Победили красные", winnerLine(WinState.Won(Faction.RED)))
-        assertEquals("Победили чёрные", winnerLine(WinState.Won(Faction.BLACK)))
-        assertEquals("Победил нейтрал", winnerLine(WinState.Won(Faction.NEUTRAL)))
-        assertEquals("Ничья", winnerLine(WinState.Draw))
+        assertEquals(winWords.wonRed, winnerLine(WinState.Won(Faction.RED), winWords))
+        assertEquals(winWords.wonBlack, winnerLine(WinState.Won(Faction.BLACK), winWords))
+        assertEquals(winWords.wonNeutral, winnerLine(WinState.Won(Faction.NEUTRAL), winWords))
+        assertEquals(winWords.draw, winnerLine(WinState.Draw, winWords))
     }
 
     @Test
@@ -73,7 +132,7 @@ class GameOverScreenTest {
         assertEquals(listOf("Игрок 1", "Игрок 2", "Игрок 3"), fates.map { it.name })
         assertEquals(listOf("Mafia", "Sheriff", "Civilian"), fates.map { it.roleName })
         assertEquals(listOf(Faction.BLACK, Faction.RED, Faction.RED), fates.map { it.faction })
-        assertEquals(listOf("в игре", "в игре", "в игре"), fates.map { it.fate })
+        assertEquals(listOf(ALIVE_LINE, ALIVE_LINE, ALIVE_LINE), fates.map { it.fate })
     }
 
     /** Ночь, голосование и рука ведущего — три разные строки, а не общее «мёртв». */
@@ -96,11 +155,11 @@ class GameOverScreenTest {
         game.removePlayer(SeatNo(6), RemovalReason.LEFT_TABLE)
         game.commitNight(listOf(shot(1, BuiltInRoles.MAFIA, 3)))
 
-        assertEquals("выстрел, ночь 1", fateOf(game, 4))
-        assertEquals("голосование, день 1", fateOf(game, 5))
-        assertEquals("уход со стола", fateOf(game, 6))
-        assertEquals("выстрел, ночь 2", fateOf(game, 3))
-        assertEquals("в игре", fateOf(game, 1))
+        assertEquals(killedLine(1), fateOf(game, 4))
+        assertEquals(votedOutLine(1), fateOf(game, 5))
+        assertEquals(LEFT_TABLE_LINE, fateOf(game, 6))
+        assertEquals(killedLine(2), fateOf(game, 3))
+        assertEquals(ALIVE_LINE, fateOf(game, 1))
     }
 
     /**
@@ -137,11 +196,11 @@ class GameOverScreenTest {
         val men = (1..8).associate { SeatNo(it) to Gender.MALE }
 
         for (genders in listOf(women, men, emptyMap())) {
-            assertEquals("выстрел, ночь 1", fateOf(game, 4, genders))
-            assertEquals("голосование, день 1", fateOf(game, 5, genders))
-            assertEquals("уход со стола", fateOf(game, 6, genders))
-            assertEquals("решение ведущего", fateOf(game, 7, genders))
-            assertEquals("в игре", fateOf(game, 1, genders))
+            assertEquals(killedLine(1), fateOf(game, 4, genders))
+            assertEquals(votedOutLine(1), fateOf(game, 5, genders))
+            assertEquals(LEFT_TABLE_LINE, fateOf(game, 6, genders))
+            assertEquals(HOST_REMOVED_LINE, fateOf(game, 7, genders))
+            assertEquals(ALIVE_LINE, fateOf(game, 1, genders))
         }
     }
 
@@ -162,10 +221,10 @@ class GameOverScreenTest {
         // про род, 4 — гость, которого в клубе нет вовсе.
         val genders = mapOf(SeatNo(1) to Gender.FEMALE, SeatNo(2) to Gender.MALE)
 
-        assertEquals("в игре", fateOf(game, 1, genders), "клубная женщина")
-        assertEquals("в игре", fateOf(game, 2, genders), "клубный мужчина")
-        assertEquals("выстрел, ночь 1", fateOf(game, 3, genders), "старая запись без рода")
-        assertEquals("в игре", fateOf(game, 4, genders), "гость, которого в клубе нет")
+        assertEquals(ALIVE_LINE, fateOf(game, 1, genders), "клубная женщина")
+        assertEquals(ALIVE_LINE, fateOf(game, 2, genders), "клубный мужчина")
+        assertEquals(killedLine(1), fateOf(game, 3, genders), "старая запись без рода")
+        assertEquals(ALIVE_LINE, fateOf(game, 4, genders), "гость, которого в клубе нет")
     }
 
     /**
@@ -190,7 +249,7 @@ class GameOverScreenTest {
         )
         game.removePlayer(SeatNo(4), RemovalReason.HOST_DECISION)
 
-        assertEquals("решение ведущего", fateOf(game, 4))
+        assertEquals(HOST_REMOVED_LINE, fateOf(game, 4))
     }
 
     /**
@@ -221,7 +280,7 @@ class GameOverScreenTest {
 
         val fates = fatesOf(game)
         assertEquals(
-            listOf("выстрел, ночь 2", "в игре", "выстрел, ночь 1", "выстрел, ночь 1", "выстрел, ночь 2"),
+            listOf(killedLine(2), ALIVE_LINE, killedLine(1), killedLine(1), killedLine(2)),
             fates.map { it.fate },
         )
         assertEquals(
@@ -258,7 +317,7 @@ class GameOverScreenTest {
         game.commitVote(listOf(VoteRound(candidates = listOf(SeatNo(5)), votes = mapOf(SeatNo(5) to 3))))
         game.apply(GameEvent.PlayerRemoved(SeatNo(5), RemovalReason.HOST_DECISION))
 
-        assertEquals("голосование, день 1", fateOf(game, 5))
+        assertEquals(votedOutLine(1), fateOf(game, 5))
     }
 
     // ── Две двери внизу ──────────────────────────────────────────────────────────
@@ -276,16 +335,16 @@ class GameOverScreenTest {
         val plate = plate("konec")
 
         assertTrue(
-            """<button class="b o b-m" style="flex:1;padding:0">В архив</button>""" in plate,
+            """<button class="b o b-m" style="flex:1;padding:0">$ARCHIVE</button>""" in plate,
             "макет 13 перестал называть контурную дверь — сверьте подпись руками",
         )
         assertTrue(
-            """<button class="b b-m" style="flex:1;padding:0">Ещё партия</button>""" in plate,
+            """<button class="b b-m" style="flex:1;padding:0">$NEW_GAME</button>""" in plate,
             "макет 13 перестал называть залитую дверь — сверьте подпись руками",
         )
 
-        assertTrue("""text = "В архив",""" in source, "экран потерял дверь в архив")
-        assertTrue("""text = "Ещё партия",""" in source, "экран потерял дверь в следующую партию")
+        assertTrue(ARCHIVE_TEXT in source, "экран потерял дверь в архив")
+        assertTrue(NEW_GAME_TEXT in source, "экран потерял дверь в следующую партию")
         assertTrue(""""В начало"""" !in source, "«В начало» вернулось на экран конца партии")
     }
 
@@ -298,8 +357,8 @@ class GameOverScreenTest {
      */
     @Test
     fun `залита дверь в следующую партию, а не в архив`() {
-        val archive = source.indexOf("""text = "В архив",""")
-        val again = source.indexOf("""text = "Ещё партия",""")
+        val archive = source.indexOf(ARCHIVE_TEXT)
+        val again = source.indexOf(NEW_GAME_TEXT)
 
         assertTrue(archive > 0 && again > 0, "дверей на экране больше нет — проверять нечего")
         assertEquals(
@@ -326,17 +385,17 @@ class GameOverScreenTest {
      */
     @Test
     fun `ряд из двух дверей не помещается ни на 320, ни на выросшем шрифте`() {
-        assertDp(143.3f, button("Ещё партия", filled = true), "«Ещё партия» ступенью M")
-        assertDp(110.4f, button("В архив", filled = false), "«В архив» ступенью M")
+        assertDp(143.3f, button(NEW_GAME, filled = true), "«Ещё партия» ступенью M")
+        assertDp(110.4f, button(ARCHIVE, filled = false), "«В архив» ступенью M")
 
         assertDp(130f, half(320f), "половина ряда на 320 dp")
         assertTrue(
-            button("Ещё партия", filled = true) > half(320f),
+            button(NEW_GAME, filled = true) > half(320f),
             "замер обязан показать, что на 320 dp ряд не встаёт",
         )
         assertDp(150f, half(360f), "половина ряда на нарисованных 360")
         assertTrue(
-            button("Ещё партия", filled = true, fontScale = 1.15f) > half(360f),
+            button(NEW_GAME, filled = true, fontScale = 1.15f) > half(360f),
             "ряд перестал ломаться на выросшем шрифте — замер смотрит не туда",
         )
     }
@@ -348,7 +407,7 @@ class GameOverScreenTest {
      */
     @Test
     fun `двери стоят столбцом на всю ширину`() {
-        val doors = source.substringAfter("""text = "В архив",""").substringBefore("internal object GameOver")
+        val doors = source.substringAfter(ARCHIVE_TEXT).substringBefore("internal object GameOver")
 
         assertTrue(doors.isNotEmpty(), "не нашлись двери — проверка смотрит в пустоту")
         assertTrue("Row(" !in doors, "двери снова стоят рядом — на 320 dp подпись обрежется")
@@ -423,7 +482,12 @@ class GameOverScreenTest {
             "роль снова стоит перед именем игрока",
         )
         assertTrue("fun FateHeader(" in reveal, "у таблицы раскрытия пропали заголовки")
-        for (заголовок in listOf("\"№\"", "\"игрок\"", "\"роль\"", "\"судьба\"")) {
+        for (заголовок in listOf(
+            "R.string.over_col_number",
+            "R.string.over_col_player",
+            "R.string.over_col_role",
+            "R.string.over_col_fate",
+        )) {
             assertTrue(заголовок in reveal, "заголовок $заголовок пропал")
         }
     }

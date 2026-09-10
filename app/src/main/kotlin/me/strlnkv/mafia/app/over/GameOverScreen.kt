@@ -23,8 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.SeatGrid
@@ -83,7 +85,9 @@ fun GameOverScreen(
     onNewGame: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fates = remember(players, events, genders) { seatFates(players, events, catalog, genders) }
+    val fateWords = seatFateWords()
+    val fates = remember(players, events, genders, fateWords) { seatFates(players, events, catalog, genders, fateWords) }
+    val winWords = winnerWords()
 
     // Вид живёт столько же, сколько экран: раскрытие смотрят один раз и подряд, и
     // возвращать ведущего туда, где он смотрел прошлую партию, тут нечего.
@@ -91,14 +95,18 @@ fun GameOverScreen(
 
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(text = "Партия окончена", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
+            Text(
+                text = stringResource(R.string.over_title),
+                style = MafiaType.label,
+                color = LocalMafiaColors.current.textDim,
+            )
             // **Переключатель стоит в строке победителя, а не своей строкой.** Своей он
             // растянулся бы по ширине экрана и весил бы как раздел, хотя переключает вид
             // одного списка. Тот же угол и тот же знак, что на рассадке: ведущий учит
             // переключатель один раз.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Text(
-                    text = winnerLine(win),
+                    text = winnerLine(win, winWords),
                     style = MafiaType.result,
                     color = winnerColor(win),
                     modifier = Modifier.weight(1f),
@@ -170,13 +178,13 @@ fun GameOverScreen(
         // (1.15 просит 157.6), а на самом узком телефоне проекта — 320 — ряд не встаёт
         // и при масштабе 1 (`GameOverScreenTest`). Обрезанная подпись хуже переноса.
         MafiaOutlinedButton(
-            text = "В архив",
+            text = stringResource(R.string.over_archive),
             onClick = onArchive,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
 
         MafiaButton(
-            text = "Ещё партия",
+            text = stringResource(R.string.over_new_game),
             onClick = onNewGame,
             modifier = Modifier.fillMaxWidth().padding(top = GameOver.GAP),
         )
@@ -190,18 +198,42 @@ internal object GameOver {
     val GAP: Dp = 12.dp
 }
 
-internal fun winnerLine(win: WinState): String = when (win) {
+internal fun winnerLine(win: WinState, words: WinnerWords): String = when (win) {
     is WinState.Won -> when (win.faction) {
-        Faction.RED -> "Победили красные"
-        Faction.BLACK -> "Победили чёрные"
-        Faction.NEUTRAL -> "Победил нейтрал"
+        Faction.RED -> words.wonRed
+        Faction.BLACK -> words.wonBlack
+        Faction.NEUTRAL -> words.wonNeutral
     }
-    WinState.Draw -> "Ничья"
+    WinState.Draw -> words.draw
     // Сюда партия попасть не должна: экран открывается после `Game.finish`, а тот
     // отказывается закрывать нерешённую партию. Но врать про победителя хуже, чем
     // показать ведущему, что приложение привело его не туда.
-    WinState.Continue -> "Партия не окончена"
+    WinState.Continue -> words.notFinished
 }
+
+/**
+ * Words [winnerLine] needs — Task 19, Stage 3: a plain function has no `Context` of its own,
+ * so the composable caller resolves each once via `stringResource` and hands the whole set
+ * down, the same shape `MainViewModel.unreadable` already draws for a caller with no scope.
+ * A test builds the same shape from `values-ru/strings.xml` by key instead of keeping a
+ * second, hand-typed copy of the word.
+ */
+internal data class WinnerWords(
+    val wonRed: String,
+    val wonBlack: String,
+    val wonNeutral: String,
+    val draw: String,
+    val notFinished: String,
+)
+
+@Composable
+internal fun winnerWords(): WinnerWords = WinnerWords(
+    wonRed = stringResource(R.string.over_won_red),
+    wonBlack = stringResource(R.string.over_won_black),
+    wonNeutral = stringResource(R.string.over_won_neutral),
+    draw = stringResource(R.string.over_draw),
+    notFinished = stringResource(R.string.over_not_finished),
+)
 
 @Composable
 @ReadOnlyComposable

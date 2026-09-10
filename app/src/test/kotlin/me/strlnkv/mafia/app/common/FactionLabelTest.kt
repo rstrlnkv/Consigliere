@@ -109,6 +109,14 @@ class FactionLabelTest {
      * проверка про **классификацию** не молчала о том, что видит.
      *
      * Шестого быть не должно: именно так и разъехались первые три.
+     *
+     * **`GameOverScreen.kt` сюда больше не попадает литералами** (Task 19, Stage 3): `winnerLine`
+     * переводит фракцию через `WinnerWords`, чьи слова резолвит `stringResource`, а не через
+     * строку в самом `when`. Сканер ниже ищет кириллицу в кавычках и об индирекции ничего
+     * не знает — не потому что словарь исчез, а потому что переехал в `values-ru/strings.xml`.
+     * Отдельная проверка ниже (`словарь конца партии называет три разных поля слов`) держит
+     * ровно то же число веток тем же способом, каким это делает остальной проект после
+     * переезда, — по структуре вызова, а не по литералу.
      */
     @Test
     fun `словарей фракции ровно пять и каждый на своём месте`() {
@@ -129,12 +137,28 @@ class FactionLabelTest {
                 // список ролей, разбор способностей и лента фаз, то есть общий код
                 // импортировал экран.
                 "FactionText.kt" to Faction.entries.size * 3,
-                "GameOverScreen.kt" to Faction.entries.size,
                 "ArchiveText.kt" to Faction.entries.size,
             ),
             dictionaries,
             "перевод фракции в слово написан не там, где ему положено: $dictionaries",
         )
+    }
+
+    /**
+     * Четвёртый словарь — `winnerLine` — не пропал, а переехал на `stringResource` (Task 19,
+     * Stage 3), и литеральный сканер выше об этом не знает. Здесь считаются не слова, а поля:
+     * ровно три ветки, и у каждой фракции — своё поле, а не общее на всех, которое стёрло бы
+     * разницу между «победили красные» и «победил нейтрал» тем же способом, каким её однажды
+     * стёрло совпадение по родовому окончанию (см. класс-комментарий).
+     */
+    @Test
+    fun `словарь конца партии называет три разных поля слов, по одному на фракцию`() {
+        val fields = WINNER_DICTIONARY.findAll(source("over/GameOverScreen.kt").readText())
+            .map { it.groupValues[2] }
+            .toList()
+
+        assertEquals(Faction.entries.size, fields.size, "веток в winnerLine стало не три: $fields")
+        assertEquals(fields.size, fields.toSet().size, "две фракции читают одно и то же поле: $fields")
     }
 
     private fun source(path: String): File = File(sourceRoot, path).also {
@@ -148,6 +172,9 @@ class FactionLabelTest {
 
         /** Значение `Faction`, переведённое в строку: `Faction.RED -> "…"` и `Faction.RED to "…"`. */
         val DICTIONARY = Regex("""Faction\.(RED|BLACK|NEUTRAL)\s*(->|to)\s*"([^"]*)"""")
+
+        /** Ветка `winnerLine`: `Faction.RED -> words.wonRed` — поле, а не строка (Task 19, Stage 3). */
+        val WINNER_DICTIONARY = Regex("""Faction\.(RED|BLACK|NEUTRAL)\s*->\s*words\.(\w+)""")
 
         val CYRILLIC = Regex("[А-Яа-яЁё]")
     }
