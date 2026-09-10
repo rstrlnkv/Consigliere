@@ -414,8 +414,19 @@ The corpus is not replaceable by fuzzing: fuzzing plays games with today's engin
 the fold drifts the fuzzing drifts with it and stays green. An archived game was recorded
 once and its right answer is known in advance, which makes the corpus the only layer that
 catches a silent change of meaning in old records. It grows by addition — the `record`
-task in `engine/build.gradle.kts` exists precisely so that the corpus does not move with
-every build.
+task in `engine/build.gradle.kts` refuses to overwrite a recording that already exists, so
+the corpus does not move with every build.
+
+The five recordings in the tree — `fuzz-3`, `fuzz-17`, `fuzz-42`, `fuzz-101`, `fuzz-777`,
+named by the seed that produced them — hold `"version":3` while the engine writes
+`SCHEMA_VERSION = 4` (`engine/src/main/kotlin/me/strlnkv/mafia/engine/Engine.kt:23`), and
+the current engine still reads and folds every one of them the same way it did when they
+were recorded. That gap between the recorded version and the reading engine is the layer
+working, not the layer being stale. The five games cover seven roles of the catalogue's
+twenty-one — civilian, mafia, sheriff, doctor, don, maniac, courtesan — and all five ended
+with a win for BLACK; widening either reach is a decision about how much of a frozen layer
+is worth freezing, made by adding a seed to the list in `ArchiveCorpusTest.kt` and running
+`record`, which adds without touching what is there.
 
 ### The engine plays without the application
 

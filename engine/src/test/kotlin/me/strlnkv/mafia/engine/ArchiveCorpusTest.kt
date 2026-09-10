@@ -70,24 +70,6 @@ class ArchiveCorpusTest {
         }
     }
 
-    /**
-     * Итог партии словами. Формат нарочно человеческий: файл ожидаемого читают глазами,
-     * когда он вдруг разошёлся, и «SeatNo(value=4)» в этот момент помогает мало.
-     */
-    private fun summary(game: Game): String = buildString {
-        val state = game.state
-        appendLine("фаза: ${state.phase}")
-        appendLine("итог: ${game.winState()}")
-        game.ending()?.let { appendLine("исход: победа ${it.winner}, причина ${it.cause}, на ${it.at}") }
-        appendLine("места:")
-        state.players.sortedBy { it.seat.value }.forEach { p ->
-            val role = p.roleId?.value ?: "без роли"
-            val death = p.death?.let { "мёртв, ${it.cause}" } ?: "жив"
-            appendLine("  ${p.seat.value}: $role — $death")
-        }
-        appendLine("событий: ${game.events.size}")
-    }
-
     private val record: Boolean get() = System.getenv("RECORD") == "1"
 
     private val archives: List<File> by lazy {
@@ -104,10 +86,37 @@ class ArchiveCorpusTest {
 }
 
 /**
+ * Итог партии словами. Формат нарочно человеческий: файл ожидаемого читают глазами,
+ * когда он вдруг разошёлся, и «SeatNo(value=4)» в этот момент помогает мало.
+ *
+ * File-scope rather than a class member, so both the test and `record`'s `main()` below
+ * call the one function instead of two copies drifting apart.
+ */
+private fun summary(game: Game): String = buildString {
+    val state = game.state
+    appendLine("фаза: ${state.phase}")
+    appendLine("итог: ${game.winState()}")
+    game.ending()?.let { appendLine("исход: победа ${it.winner}, причина ${it.cause}, на ${it.at}") }
+    appendLine("места:")
+    state.players.sortedBy { it.seat.value }.forEach { p ->
+        val role = p.roleId?.value ?: "без роли"
+        val death = p.death?.let { "мёртв, ${it.cause}" } ?: "жив"
+        appendLine("  ${p.seat.value}: $role — $death")
+    }
+    appendLine("событий: ${game.events.size}")
+}
+
+/**
  * Пополнить корпус: сыграть партии сегодняшним движком и записать их лентами.
  *
  * Запускается руками (`./gradlew :engine:record`), не тестом: корпус — это то, что уже
  * записано, и пополнять его каждой сборкой значит потерять смысл слоя.
+ *
+ * Refuses to overwrite a recording that already exists: the corpus exists because it does
+ * not move with the engine, and a schema bump would silently replace old-schema evidence
+ * with tapes the current engine wrote — `summary()` above reports phase, outcome, seats
+ * and event count, none of which would change on a schema-version bump alone. Growth is
+ * adding a seed to the list below, not rewriting what is already there.
  */
 fun main() {
     // Путь ищется вверх от рабочего каталога: у `JavaExec` он — каталог модуля, а не
@@ -150,7 +159,19 @@ fun main() {
                 else -> break
             }
         }
-        File(root, "fuzz-$seed.json").writeText(EventCodec.encode(game.events))
+        val json = File(root, "fuzz-$seed.json")
+        if (json.isFile) {
+            // The corpus exists because it does not move with the engine: the tree holds
+            // tapes at schema version 3 while the engine writes 4, and that gap is exactly
+            // what this layer checks. Overwriting would replace that evidence with tapes
+            // the current engine wrote, and `summary()` reports phase, outcome, seats and
+            // event count — none of which would move on a schema bump, so the replacement
+            // would be silent.
+            println("skipped fuzz-$seed.json: already recorded; the corpus grows by a new seed, not by overwriting")
+            continue
+        }
+        json.writeText(EventCodec.encode(game.events))
+        File(root, "fuzz-$seed.txt").writeText(summary(game))
         println("записана fuzz-$seed.json: ${game.events.size} событий, ${game.winState()}")
     }
 }
