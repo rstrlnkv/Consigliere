@@ -20,6 +20,12 @@
        by language (a name in the nominative for English, the accusative for Russian), the call
        passes every form it has, always in the same order, and each locale's template picks the
        one it needs — no branch on language. `lint`'s `StringFormatMatches` checks the arity.
+     - **A value whose leading or trailing space matters is wrapped in double quotes** —
+       `" and "`, not ` and `. aapt2 strips edge whitespace from an unquoted value, silently:
+       the XML reads right, the built APK holds the word with its spaces gone, and the sentence
+       comes out glued. Six keys shipped that way from the stats and common screens before it
+       was caught by reading the APK rather than the file. `aapt2 dump resources <apk>` is what
+       tells the truth here.
      - A test that used to assert a literal takes its expected value from this pair of files by
        key instead — reading values-ru/strings.xml the way `AppIdentityTest` already does for a
        plain-JVM test with no `Context` — and never keeps a second, hand-typed copy of the word.
@@ -217,11 +223,11 @@
     <string name="stats_row_a11y">How %1$s plays</string>
     <string name="stats_card_no_games">no games yet</string>
     <string name="stats_card_breakdown_hint">The breakdown appears after the first completed game.</string>
-    <string name="stats_card_partial_prefix">Only completed games count: </string>
+    <string name="stats_card_partial_prefix">"Only completed games count: "</string>
     <!-- Task 19, Stage 3: was `"партий $games · побед $wins · $percent"` — word order kept
          verbatim (the label before the number, as today), one template with three placeholders. -->
     <string name="stats_card_summary">games %1$d · wins %2$d · %3$s</string>
-    <string name="stats_card_retired_suffix"> · retired</string>
+    <string name="stats_card_retired_suffix">" · retired"</string>
     <string name="stats_section_roles">Roles</string>
     <!-- StatsText.kt: statsScope/count/lastCalledText take these as a StatsWords parameter —
          a plain function with no Context, resolved once by the composable caller, the same
@@ -239,7 +245,7 @@
     <string name="stats_unreadable_one">unreadable</string>
     <string name="stats_unreadable_many">unreadable</string>
     <string name="stats_never">never</string>
-    <string name="stats_last_called_prefix">last — </string>
+    <string name="stats_last_called_prefix">"last — "</string>
 
     <!-- The club screen (Task 19, Stage 3): app/src/main/kotlin/.../app/club/. -->
     <string name="club_title">Players</string>
@@ -360,9 +366,9 @@
     <string name="ability_sleep_no_wake">You sleep. Nobody wakes you.</string>
     <string name="ability_extra_prefix">Separately, %1$s</string>
     <string name="ability_wakes_with_faction">You wake up together with your own and %1$s.</string>
-    <string name="ability_target_one_player"> one player</string>
-    <string name="ability_protect_vote_tail"> from being voted out</string>
-    <string name="ability_and_conjunction"> and </string>
+    <string name="ability_target_one_player">" one player"</string>
+    <string name="ability_protect_vote_tail">" from being voted out"</string>
+    <string name="ability_and_conjunction">" and "</string>
     <string name="ability_verb_attack">shoot at</string>
     <string name="ability_verb_check">check</string>
     <string name="ability_verb_block">block</string>

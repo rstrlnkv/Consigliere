@@ -154,9 +154,9 @@
     <string name="stats_row_a11y">Как играет: %1$s</string>
     <string name="stats_card_no_games">партий пока нет</string>
     <string name="stats_card_breakdown_hint">Разбивка появится после первой доигранной партии.</string>
-    <string name="stats_card_partial_prefix">В счёт идут только доигранные: </string>
+    <string name="stats_card_partial_prefix">"В счёт идут только доигранные: "</string>
     <string name="stats_card_summary">партий %1$d · побед %2$d · %3$s</string>
-    <string name="stats_card_retired_suffix"> · в отставке</string>
+    <string name="stats_card_retired_suffix">" · в отставке"</string>
     <string name="stats_section_roles">Роли</string>
     <string name="stats_counted_template">в счёт: %1$d %2$s из %3$d</string>
     <string name="stats_game_one">партия</string>
@@ -170,7 +170,7 @@
     <string name="stats_unreadable_one">не читается</string>
     <string name="stats_unreadable_many">не читаются</string>
     <string name="stats_never">ни разу</string>
-    <string name="stats_last_called_prefix">последняя — </string>
+    <string name="stats_last_called_prefix">"последняя — "</string>
 
     <!-- The club screen (Task 19, Stage 3). Verbatim, character for character, from the
          ClubScreen.kt/ClubText.kt Kotlin literals this file replaces — today's wording,
@@ -266,9 +266,9 @@
     <string name="ability_sleep_no_wake">Спишь. Тебя не будят.</string>
     <string name="ability_extra_prefix">Отдельно %1$s</string>
     <string name="ability_wakes_with_faction">Просыпаешься вместе со своими и %1$s.</string>
-    <string name="ability_target_one_player"> одного игрока</string>
-    <string name="ability_protect_vote_tail"> от изгнания</string>
-    <string name="ability_and_conjunction"> и </string>
+    <string name="ability_target_one_player">" одного игрока"</string>
+    <string name="ability_protect_vote_tail">" от изгнания"</string>
+    <string name="ability_and_conjunction">" и "</string>
     <string name="ability_verb_attack">стреляешь в</string>
     <string name="ability_verb_check">проверяешь</string>
     <string name="ability_verb_block">блокируешь</string>
