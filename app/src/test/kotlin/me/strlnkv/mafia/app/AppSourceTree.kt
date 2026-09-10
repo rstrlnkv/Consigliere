@@ -58,6 +58,22 @@ internal object AppSourceTree {
     fun file(path: String): File = File(repoRoot(), path)
 
     /**
+     * One entry of `values-ru/strings.xml`, read by key.
+     *
+     * For a check that needs today's actual Russian word — a text width, a word count — and
+     * not merely the resource id that names it: a plain-JVM test has no `Context` to ask
+     * `stringResource` to resolve an id for, so it reads the file the same way production
+     * resolves the id, minus the indirection. `AppIdentityTest` reads this same file the same
+     * way, inline, because it came first (Task 19, Stage 1); this is the one place a check
+     * added afterwards borrows the reader from instead of writing the loop again.
+     */
+    fun russianString(key: String): String {
+        val xml = file("app/src/main/res/values-ru/strings.xml").readText()
+        return Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
+            ?: error("values-ru/strings.xml has no $key")
+    }
+
+    /**
      * Все файлы Kotlin под [path], **в порядке пути**: отчёт проверки обязан быть одинаков
      * от запуска к запуску, а обход каталога этого не обещает.
      */

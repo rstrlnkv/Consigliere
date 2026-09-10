@@ -25,9 +25,6 @@ data class MainUiState(
     val error: String? = null,
 )
 
-/** Одна фраза на все три места, где партия не прочиталась. */
-private const val UNREADABLE = "Недоигранную партию не удалось прочитать"
-
 /**
  * Состояние главного экрана. Настоящая работа здесь одна — «продолжить партию»: убедиться,
  * что недоигранная партия действительно читается, прежде чем предложить кнопку, нажатие
@@ -35,8 +32,17 @@ private const val UNREADABLE = "Недоигранную партию не уд�
  *
  * Битый архив — не исключение экрану, а состояние: ведущему нужен рабочий главный экран,
  * а не краш при запуске.
+ *
+ * **Task 19, Stage 3.** [unreadable] is the one word this class needs from resources, and it
+ * is handed in by the caller rather than looked up here: a view model has no `Context`, and
+ * Stage 2 already drew this line once for `CustomRoleRepository.catalog` — a resource is read
+ * where there is a `Context` or a composable scope, never reached for from a plain class.
+ * `MafiaApp.kt`, which builds this view model, has that scope and reads `R.string.main_unreadable`
+ * with `stringResource` before the constructor call.
  */
-class MainViewModel(private val archive: GameArchive,
+class MainViewModel(
+    private val archive: GameArchive,
+    private val unreadable: String,
     /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
     private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
@@ -62,7 +68,7 @@ class MainViewModel(private val archive: GameArchive,
             // выбрасывался, и такая запись молча считалась годной — до первого нажатия
             // на «Продолжить».
             val events = archive.loadEvents(unfinished.id)
-                ?: return@withContext run { _state.value = MainUiState(error = UNREADABLE) }
+                ?: return@withContext run { _state.value = MainUiState(error = unreadable) }
             val replayed = Game.from(events)
             MainUiState(
                 resumable = unfinished,
@@ -73,7 +79,7 @@ class MainViewModel(private val archive: GameArchive,
                 ),
             )
         } catch (broken: IllegalArgumentException) {
-            MainUiState(error = "$UNREADABLE: ${broken.message}")
+            MainUiState(error = "$unreadable: ${broken.message}")
         }
     }
 
@@ -84,7 +90,7 @@ class MainViewModel(private val archive: GameArchive,
         return@withContext try {
             GameSession.restore(id, archive)
         } catch (broken: IllegalArgumentException) {
-            _state.value = MainUiState(error = "$UNREADABLE: ${broken.message}")
+            _state.value = MainUiState(error = "$unreadable: ${broken.message}")
             null
         }
     }

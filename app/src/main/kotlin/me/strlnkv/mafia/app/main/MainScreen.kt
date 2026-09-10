@@ -133,15 +133,16 @@ fun MainScreen(
                     }
                 }
 
+                val newGame = stringResource(MainMenu.newGameRes)
                 if (hasCard) {
                     MafiaOutlinedButton(
-                        text = MainMenu.NEW_GAME,
+                        text = newGame,
                         onClick = onNewGame,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     MafiaButton(
-                        text = MainMenu.NEW_GAME,
+                        text = newGame,
                         onClick = onNewGame,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -215,28 +216,31 @@ private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit)
     // Часовой пояс берётся у системы: экран не тестируется отрисовкой, и протаскивать
     // его через состояние ради одной строки значило бы завести шов там, где его нет.
     val zone = remember { ZoneId.systemDefault() }
-    val label = "${MainMenu.RESUME}: ${standingPhase(standing.phase)}"
+    val resumeLabel = stringResource(MainMenu.resumeRes)
+    val phaseText = standingPhaseText(standing.phase)
+    val aliveText = stringResource(standingAliveRes, standing.alive, standing.total)
+    val label = "$resumeLabel: $phaseText"
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MainMenu.CARD)
-            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.RESUME)
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = resumeLabel)
             .semantics { contentDescription = label }
             .background(colors.text, RoundedCornerShape(MainMenu.CELL_RADIUS))
             .clip(RoundedCornerShape(MainMenu.CELL_RADIUS))
             .padding(horizontal = MainMenu.CELL_PAD_H, vertical = MainMenu.CELL_PAD_V),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(text = "Партия идёт", style = MafiaType.micro, color = colors.ground.copy(alpha = CARD_LABEL))
+        Text(text = stringResource(cardInProgressRes), style = MafiaType.micro, color = colors.ground.copy(alpha = CARD_LABEL))
         Text(
-            text = "${standingPhase(standing.phase)} · ${standingAlive(standing.alive, standing.total)}",
+            text = "$phaseText · $aliveText",
             style = MafiaType.question,
             color = colors.ground,
             modifier = Modifier.padding(top = 2.dp),
         )
         Text(
-            text = "начата в ${timeText(startedAt, zone)}",
+            text = stringResource(cardStartedAtRes, timeText(startedAt, zone)),
             style = MafiaType.label,
             color = colors.ground.copy(alpha = CARD_SUB),
         )
@@ -252,10 +256,10 @@ private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit)
 @Composable
 private fun SmallRow(onClub: () -> Unit, onRoles: () -> Unit, onArchive: () -> Unit, onStats: () -> Unit) {
     val entries = listOf(
-        Triple(MainMenu.CLUB_SHORT, MenuMark.CLUB, onClub),
-        Triple(MainMenu.ROLES, MenuMark.ROLES, onRoles),
-        Triple(MainMenu.ARCHIVE_SHORT, MenuMark.ARCHIVE, onArchive),
-        Triple(MainMenu.STATS, MenuMark.STATS, onStats),
+        Triple(stringResource(MainMenu.clubShortRes), MenuMark.CLUB, onClub),
+        Triple(stringResource(MainMenu.rolesRes), MenuMark.ROLES, onRoles),
+        Triple(stringResource(MainMenu.archiveShortRes), MenuMark.ARCHIVE, onArchive),
+        Triple(stringResource(MainMenu.statsRes), MenuMark.STATS, onStats),
     )
 
     // Подписи меряются **тем же стилем, которым рисуются**, и при текущем системном
@@ -355,12 +359,13 @@ private fun SmallButton(title: String, mark: MenuMark, onClick: () -> Unit, modi
 @Composable
 private fun SettingsRow(onClick: () -> Unit) {
     val colors = LocalMafiaColors.current
+    val settingsLabel = stringResource(MainMenu.settingsRes)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(MainMenu.SETTINGS_ROW)
-            .clickable(onClick = onClick, role = Role.Button, onClickLabel = MainMenu.SETTINGS)
-            .semantics { contentDescription = MainMenu.SETTINGS },
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = settingsLabel)
+            .semantics { contentDescription = settingsLabel },
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -368,7 +373,7 @@ private fun SettingsRow(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             MenuGlyph(mark = MenuMark.SETTINGS, color = colors.textDim, size = MainMenu.GLYPH)
-            Text(text = MainMenu.SETTINGS, style = MafiaType.note, color = colors.textDim)
+            Text(text = settingsLabel, style = MafiaType.note, color = colors.textDim)
         }
     }
 }

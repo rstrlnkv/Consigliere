@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Task 19, Stage 3 conventions — the ones this file and its values-ru/ twin follow from the
+     first migrated screen onward, so the next one does not have to reinvent them:
+
+     - Key names are `<area>_<what>`, lowercase, no abbreviations — `main_club_short`, not
+       `main.clubShort` or `main_club_s`. `<area>` is the screen package a word was first
+       written in (`main`, `stats`, …), the same rule CLAUDE.md already states for a borrowed
+       word in Kotlin: it lives where it was first written, and a second screen borrows it back
+       rather than declaring its own copy.
+     - This file holds English; values-ru/strings.xml holds today's Russian **verbatim** —
+       character for character, copied from the Kotlin literal it replaces, never re-translated.
+       The invariant this whole migration answers to: on a Russian phone not one word changes.
+     - `stringResource(...)` reads a key from a `@Composable` function; `getString(...)` reads
+       one where there is a `Context` but no composable scope — a view model, say. Neither is
+       called from a plain class with access to no Context at all; that class takes the resolved
+       word as a parameter from whichever caller does have one (`MainViewModel.unreadable`).
+     - A string built by interpolation stops being a language-shaped concatenation and becomes
+       one resource with a `%1$s`/`%1$d` placeholder — `main_standing_night`'s "Night %1$d" is
+       one key, not a prefix glued to a number by `+`. Where a value's grammatical case differs
+       by language (a name in the nominative for English, the accusative for Russian), the call
+       passes every form it has, always in the same order, and each locale's template picks the
+       one it needs — no branch on language. `lint`'s `StringFormatMatches` checks the arity.
+     - A test that used to assert a literal takes its expected value from this pair of files by
+       key instead — reading values-ru/strings.xml the way `AppIdentityTest` already does for a
+       plain-JVM test with no `Context` — and never keeps a second, hand-typed copy of the word.
+-->
 <resources>
     <!-- The launcher name, the manifest label, and what the main screen and "About" print
          under it. Consigliere is the repository's own name and every APK's name already
@@ -64,4 +89,31 @@
     <string name="role_lawyer_checker_feminine"></string>
     <string name="role_maniac_name">Maniac</string>
     <string name="role_maniac_feminine"></string>
+
+    <!-- The main screen (Task 19, Stage 3): app/src/main/kotlin/.../app/main/. -->
+    <string name="main_resume">Continue the game</string>
+    <string name="main_new_game">New game</string>
+    <string name="main_club">Club players</string>
+    <!-- Short names for the small row of four — see MainMenu.clubShortRes's KDoc for why a
+         short name is a different context and not an abbreviation for space. -->
+    <string name="main_club_short">Players</string>
+    <string name="main_archive">Game archive</string>
+    <string name="main_archive_short">Archive</string>
+    <string name="main_stats">Statistics</string>
+    <string name="main_roles">Roles</string>
+    <string name="main_settings">Settings</string>
+    <string name="main_unreadable">Could not read the unfinished game</string>
+    <!-- The continuation card's headline: which phase the game stood at. Nominative and a
+         digit — "Night 3" reads in one glance — unlike the archive's "on the fourth night",
+         which closes a sentence and takes its case from the preposition (MainStanding.kt). -->
+    <string name="main_standing_setup">The table is being seated</string>
+    <string name="main_standing_role_assignment">Dealing roles</string>
+    <string name="main_standing_night">Night %1$d</string>
+    <string name="main_standing_day">Day %1$d</string>
+    <string name="main_standing_finished">The game is over</string>
+    <!-- A fraction, not a bare count — "7 alive" does not say whether that is many or few.
+         Both languages take the same two numbers in the same order. -->
+    <string name="main_standing_alive">%1$d of %2$d alive</string>
+    <string name="main_card_in_progress">Game in progress</string>
+    <string name="main_card_started_at">started at %1$s</string>
 </resources>

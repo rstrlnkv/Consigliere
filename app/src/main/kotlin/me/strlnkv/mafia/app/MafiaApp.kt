@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +47,7 @@ import java.util.UUID
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.archive.ArchiveScreen
 import me.strlnkv.mafia.app.archive.ArchiveViewModel
 import me.strlnkv.mafia.app.archive.GameCard
@@ -149,7 +151,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var roleDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
-    val mainViewModel = remember { MainViewModel(data.archive) }
+    // The one string MainViewModel needs from resources, read here where a composable scope
+    // exists (Task 19, Stage 3): a view model has no Context of its own.
+    val unreadableGame = stringResource(R.string.main_unreadable)
+    val mainViewModel = remember(unreadableGame) { MainViewModel(data.archive, unreadableGame) }
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
     val settingsViewModel = remember { SettingsViewModel(data.settings) }

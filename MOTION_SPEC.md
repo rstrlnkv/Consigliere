@@ -16,7 +16,7 @@ app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:6
 app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:32
 app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt:163
 app/src/test/kotlin/me/strlnkv/mafia/app/settings/AboutFactsTest.kt:110
-app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:206
+app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:211
 app/src/main/kotlin/me/strlnkv/mafia/app/common/SpeechTimer.kt:61
 ```
 

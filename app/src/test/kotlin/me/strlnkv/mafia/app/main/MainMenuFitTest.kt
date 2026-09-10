@@ -32,6 +32,23 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class MainMenuFitTest {
 
+    // ── Слова (Task 19, Stage 3) ────────────────────────────────────────────────
+    //
+    // `MainMenu` больше не хранит сами слова, только id ресурса — измерять ширину и считать
+    // слова здесь можно только настоящим текстом, а resolve ресурса нужен `stringResource`,
+    // которого у голого JVM-теста нет. Читается напрямую из `values-ru/strings.xml`, тем же
+    // способом, каким уже читает этот файл `AppIdentityTest`.
+    private val RESUME = AppSourceTree.russianString("main_resume")
+    private val CLUB = AppSourceTree.russianString("main_club")
+    private val ROLES = AppSourceTree.russianString("main_roles")
+    private val ARCHIVE = AppSourceTree.russianString("main_archive")
+    private val STATS = AppSourceTree.russianString("main_stats")
+    private val NEW_GAME = AppSourceTree.russianString("main_new_game")
+    private val SETTINGS = AppSourceTree.russianString("main_settings")
+
+    /** То же самое, что [MainMenu.TITLES], но словами, а не ресурсами — см. выше. */
+    private val CELL_TITLES = listOf(CLUB, ROLES, ARCHIVE, STATS, NEW_GAME)
+
     // ── Замер ────────────────────────────────────────────────────────────────────
 
     /**
@@ -54,9 +71,9 @@ class MainMenuFitTest {
      */
     @Test
     fun `самая длинная подпись меряется, а не прикидывается`() {
-        assertDp(151.3f, TypeMetrics.width(MainMenu.RESUME, MainMenu.LABEL), "«Продолжить партию» 15 sp Golos")
-        assertDp(101.3f, TypeMetrics.width(MainMenu.CLUB, MainMenu.LABEL), "«Игроки клуба»")
-        assertDp(84.3f, TypeMetrics.width(MainMenu.STATS, MainMenu.LABEL), "«Статистика»")
+        assertDp(151.3f, TypeMetrics.width(RESUME, MainMenu.LABEL), "«Продолжить партию» 15 sp Golos")
+        assertDp(101.3f, TypeMetrics.width(CLUB, MainMenu.LABEL), "«Игроки клуба»")
+        assertDp(84.3f, TypeMetrics.width(STATS, MainMenu.LABEL), "«Статистика»")
 
         assertDp(123f, labelWidth(360.dp), "подписи в клетке на 360 dp остаётся 123")
         assertDp(103f, labelWidth(320.dp), "на 320 dp — 103")
@@ -70,8 +87,8 @@ class MainMenuFitTest {
     @Test
     fun `клетка на 360 dp выходит 151 на 96`() {
         assertDp(151f, cellWidth(360.dp), "ширина клетки")
-        assertDp(96f, cellHeight(MainMenu.CLUB, 360.dp, 1f), "рост клетки в покое")
-        assertDp(96f, cellHeight(MainMenu.RESUME, 360.dp, 1f), "две строки подписи ровно занимают 96")
+        assertDp(96f, cellHeight(CLUB, 360.dp, 1f), "рост клетки в покое")
+        assertDp(96f, cellHeight(RESUME, 360.dp, 1f), "две строки подписи ровно занимают 96")
     }
 
     /**
@@ -107,9 +124,9 @@ class MainMenuFitTest {
      */
     @Test
     fun `третья строка растит клетку`() {
-        assertEquals(3, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(360.dp), 1.6f))
-        assertDp(117f, cellHeight(MainMenu.RESUME, 360.dp, 1f, forcedRows = 3), "клетка под три строки")
-        assertTrue(cellHeight(MainMenu.RESUME, 360.dp, 1f, forcedRows = 3) > MainMenu.CELL_MIN)
+        assertEquals(3, rows(RESUME, MainMenu.LABEL, labelWidth(360.dp), 1.6f))
+        assertDp(117f, cellHeight(RESUME, 360.dp, 1f, forcedRows = 3), "клетка под три строки")
+        assertTrue(cellHeight(RESUME, 360.dp, 1f, forcedRows = 3) > MainMenu.CELL_MIN)
     }
 
     // ── Что просит экран ─────────────────────────────────────────────────────────
@@ -132,7 +149,7 @@ class MainMenuFitTest {
         assertDp(440f, required(360.dp, resumable = true), "экран целиком")
 
         assertDp(329f, gridHeight(280.dp, resumable = true), "сетка на 280 dp")
-        assertEquals(3, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(280.dp), 1f), "и вот почему")
+        assertEquals(3, rows(RESUME, MainMenu.LABEL, labelWidth(280.dp), 1f), "и вот почему")
     }
 
     /**
@@ -243,11 +260,11 @@ class MainMenuFitTest {
      */
     @Test
     fun `на 320 dp подпись переезжает в три строки на масштабе 1,12`() {
-        assertEquals(2, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.11f))
-        assertEquals(3, rows(MainMenu.RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.12f))
+        assertEquals(2, rows(RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.11f))
+        assertEquals(3, rows(RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.12f))
 
-        assertDp(100.6f, cellHeight(MainMenu.RESUME, 320.dp, 1.11f))
-        assertDp(124.6f, cellHeight(MainMenu.RESUME, 320.dp, 1.12f))
+        assertDp(100.6f, cellHeight(RESUME, 320.dp, 1.11f))
+        assertDp(124.6f, cellHeight(RESUME, 320.dp, 1.12f))
     }
 
     // ── Экран действительно тот, который посчитали ───────────────────────────────
@@ -299,7 +316,7 @@ class MainMenuFitTest {
 
         // Ступени считаются числом, а не описываются словами: на широком экране ряд ровный,
         // на узком — нет, и обе половины обязаны быть верны, иначе лестницы просто нет.
-        val widest = TypeMetrics.width(MainMenu.STATS, MainMenu.SMALL_LABEL, 1f)
+        val widest = TypeMetrics.width(STATS, MainMenu.SMALL_LABEL, 1f)
         assertFalse(
             smallRowEven(cell(360.dp), widest),
             "на 360 dp ряд снова считается ровным, а подпись там подходит к контуру вплотную",
@@ -342,14 +359,17 @@ class MainMenuFitTest {
      */
     @Test
     fun `подписи мелкого ряда экрану известны`() {
-        listOf("CLUB_SHORT", "ROLES", "ARCHIVE_SHORT", "STATS").forEach { const ->
+        // Task 19, Stage 3: имена стали `<area>_<what>Res`, а не самим словом, но проверка
+        // всё так же смотрит в исходный текст, а не в значение — она про то, что экран знает
+        // о нужном ключе, а не про то, что этот ключ сейчас говорит.
+        listOf("clubShortRes", "rolesRes", "archiveShortRes", "statsRes").forEach { const ->
             assertTrue("MainMenu." + const in code, "подпись " + const + " экрану неизвестна")
         }
         // Кнопки рисуются циклом по списку, а не четырьмя вызовами подряд: ряд считает
         // ширины замером, и список — единственное место, где их четыре.
         assertEquals(
             4,
-            Regex("Triple\\(MainMenu\\.").findAll(code).count(),
+            Regex("Triple\\(stringResource\\(MainMenu\\.").findAll(code).count(),
             "справочников в мелком ряду стало не четыре",
         )
     }
@@ -388,7 +408,7 @@ class MainMenuFitTest {
      */
     @Test
     fun `настройки стоят внизу отдельной строкой`() {
-        assertTrue(MainMenu.SETTINGS !in MainMenu.TITLES, "настройки вернулись в список клеток")
+        assertTrue(MainMenu.settingsRes !in MainMenu.TITLES, "настройки вернулись в список клеток")
         assertTrue("SettingsRow" in code, "строки настроек внизу нет")
         assertTrue(
             "MainHeader" !in code,
@@ -404,7 +424,7 @@ class MainMenuFitTest {
      */
     @Test
     fun `подпись клетки держится в двух словах`() {
-        (MainMenu.TITLES + MainMenu.RESUME + MainMenu.SETTINGS).forEach { title ->
+        (CELL_TITLES + RESUME + SETTINGS).forEach { title ->
             val words = title.split(' ').count { word -> word.any { it.isLetter() } }
             assertTrue(words <= 2, "подпись «$title» в $words слова (§9г)")
         }
@@ -442,9 +462,9 @@ class MainMenuFitTest {
      * во всю ширину, а не мёртвой парой.
      */
     private fun rowsOf(resumable: Boolean): List<List<String>> = listOf(
-        listOf(MainMenu.CLUB, MainMenu.ROLES),
-        listOf(MainMenu.ARCHIVE, MainMenu.STATS),
-        if (resumable) listOf(MainMenu.NEW_GAME, MainMenu.RESUME) else listOf(MainMenu.NEW_GAME),
+        listOf(CLUB, ROLES),
+        listOf(ARCHIVE, STATS),
+        if (resumable) listOf(NEW_GAME, RESUME) else listOf(NEW_GAME),
     )
 
     /**

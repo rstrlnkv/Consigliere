@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.main
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MENU_GLYPH
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -226,33 +227,43 @@ object MainMenu {
         return air - minOf(TOP_AIR_CAP, air / 2)
     }
 
-    const val RESUME = "Продолжить партию"
+    // ── Labels (Task 19, Stage 3) ────────────────────────────────────────────────
+    //
+    // Each of these used to be the word itself, a `const val String`; it is now the resource
+    // id that holds the word, exactly as `AppIdentity.nameRes` already does for the app's own
+    // name. A composable resolves it with `stringResource(...)`; a plain-JVM test that needs
+    // the actual Russian word — a text width, a word count — reads it out of
+    // `values-ru/strings.xml` by key instead, the way `AbilityTextTest` already reads a role's
+    // name: there is no `Context` on the JVM to ask `stringResource` to resolve an id for.
 
-    const val NEW_GAME = "Новая партия"
-    const val CLUB = "Игроки клуба"
+    val resumeRes: Int = R.string.main_resume
 
-    /**
-     * Короткие имена для мелкого ряда. **Не сокращение ради места, а другой контекст:**
-     * в клетке подпись стояла одна и обязана была называть раздел целиком; в ряду из
-     * четырёх соседи объясняют друг друга, и «Игроки клуба» рядом с «Ролями» и «Архивом»
-     * читается как «Игроки» без потери.
-     */
-    const val CLUB_SHORT = "Игроки"
-    const val ARCHIVE = "Архив партий"
-
-    /** Короткое имя архива для мелкого ряда — см. [CLUB_SHORT]. */
-    const val ARCHIVE_SHORT = "Архив"
-    const val STATS = "Статистика"
-    const val ROLES = "Роли"
-    const val SETTINGS = "Настройки"
+    val newGameRes: Int = R.string.main_new_game
+    val clubRes: Int = R.string.main_club
 
     /**
-     * Подписи клеток в порядке отрисовки — без [RESUME], которой бывает и не быть. Список
-     * не украшение: по нему считается высота сетки, и клетка, заведённая мимо него,
-     * вернула бы ровно тот дефект, ради которого экран стал прокручиваться.
-     * `MainMenuFitTest` сверяет длину списка с числом клеток в самом экране.
+     * Short names for the small row. **Not an abbreviation for space, but a different
+     * context:** in a cell the label stood alone and had to name the whole section; in a row
+     * of four the neighbours explain each other, and "Club players" next to "Roles" and
+     * "Archive" reads as "Players" without losing anything.
      */
-    val TITLES = listOf(CLUB, ROLES, ARCHIVE, STATS, NEW_GAME)
+    val clubShortRes: Int = R.string.main_club_short
+    val archiveRes: Int = R.string.main_archive
+
+    /** The archive's short name for the small row — see [clubShortRes]. */
+    val archiveShortRes: Int = R.string.main_archive_short
+    val statsRes: Int = R.string.main_stats
+    val rolesRes: Int = R.string.main_roles
+    val settingsRes: Int = R.string.main_settings
+
+    /**
+     * Cell labels in drawing order — without [resumeRes], which may not exist at all. The list
+     * is not decoration: the grid's height is counted from it, and a cell wired around it would
+     * bring back exactly the defect that made the screen scroll in the first place.
+     * `MainMenuFitTest` checks the list's length against the number of cells the screen itself
+     * draws.
+     */
+    val TITLES: List<Int> = listOf(clubRes, rolesRes, archiveRes, statsRes, newGameRes)
 }
 
 /**

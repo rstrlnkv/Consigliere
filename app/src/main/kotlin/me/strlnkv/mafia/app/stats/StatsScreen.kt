@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,7 +124,11 @@ fun StatsScreen(
                 // Подсказка называет **дверь**, а не комнату: ведущий ищет глазами кнопку
                 // на главном экране, и она подписана «Игроки клуба». Имя комнаты («Игроки»)
                 // он увидит, только когда уже дойдёт.
-                hint = "Статистика считается по игрокам клуба. Заведи их на экране «${MainMenu.CLUB}».",
+                // `MainMenu.clubRes` — Stage 3 turned the constant this line borrows from a
+                // literal into a resource id (Task 19), so the word is resolved here instead
+                // of interpolated directly; the sentence around it is this screen's own and
+                // stays untouched until stats itself is migrated.
+                hint = "Статистика считается по игрокам клуба. Заведи их на экране «${stringResource(MainMenu.clubRes)}».",
             )
 
             state.counted == 0 -> EmptyNote(

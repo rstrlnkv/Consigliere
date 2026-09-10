@@ -262,7 +262,7 @@ class FullGameTest {
 
         // Приложение убито: сессия и мастер исчезают, остаётся только архив. Восстанавливаемся
         // тем же путём, что и кнопка «продолжить партию» на главном экране.
-        val main = MainViewModel(brokenArchive)
+        val main = MainViewModel(brokenArchive, unreadable = "unreadable")
         main.refresh()
         assertEquals("interrupted", main.state.value.resumable?.id, "недоигранная партия обязана предлагаться")
         val restored = assertNotNull(main.resume(), "восстановить партию из архива не удалось")

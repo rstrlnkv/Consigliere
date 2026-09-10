@@ -19,6 +19,11 @@ import kotlin.test.assertNull
  */
 class MainViewModelTest {
 
+    // A test double, not the real word: none of the tests below inspect the error's text, only
+    // that it is set, so this stays decoupled from whatever values/values-ru actually say
+    // (Task 19, Stage 3 — MainViewModel takes the resolved word from its caller).
+    private val UNREADABLE = "unreadable"
+
     private val catalog = RoleCatalog.builtIn()
 
     /** Партия на трёх местах, дошедшая до ночи — как в `GameSessionTest`. */
@@ -42,7 +47,7 @@ class MainViewModelTest {
 
     @Test
     fun `an empty archive offers nothing to continue`() = runTest {
-        val vm = MainViewModel(FakeArchive())
+        val vm = MainViewModel(FakeArchive(), UNREADABLE)
         vm.refresh()
 
         assertNull(vm.state.value.resumable)
@@ -54,7 +59,7 @@ class MainViewModelTest {
         archive.create("g1", startedAt = 1000L)
         archive.save("g1", freshGame(), finishedAt = null)
 
-        val vm = MainViewModel(archive)
+        val vm = MainViewModel(archive, UNREADABLE)
         vm.refresh()
 
         val resumable = assertNotNull(vm.state.value.resumable)
@@ -68,7 +73,7 @@ class MainViewModelTest {
         archive.create("g1", startedAt = 1000L)
         archive.save("g1", freshGame(), finishedAt = 2000L)
 
-        val vm = MainViewModel(archive)
+        val vm = MainViewModel(archive, UNREADABLE)
         vm.refresh()
 
         assertNull(vm.state.value.resumable)
@@ -81,7 +86,7 @@ class MainViewModelTest {
         val game = freshGame()
         archive.save("g1", game, finishedAt = null)
 
-        val vm = MainViewModel(archive)
+        val vm = MainViewModel(archive, UNREADABLE)
         vm.refresh()
         val session = assertNotNull(vm.resume())
 
@@ -97,7 +102,7 @@ class MainViewModelTest {
             archive.save("g1", freshGame(), finishedAt = null)
             archive.corrupt("g1")
 
-            val vm = MainViewModel(archive)
+            val vm = MainViewModel(archive, UNREADABLE)
             vm.refresh()
 
             assertNull(vm.state.value.resumable)
