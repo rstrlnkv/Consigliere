@@ -96,7 +96,7 @@ class TypeScaleTest {
     }
 
     private companion object {
-        const val SPEC = "docs/superpowers/specs/2026-08-30-visual-system.md"
+        const val SPEC = "docs/specs/2026-08-30-visual-system.md"
         const val SOURCE = "app/src/main/kotlin/me/strlnkv/mafia/app"
     }
 }

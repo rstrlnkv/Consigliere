@@ -279,8 +279,9 @@ app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt
 ```
 
 Two font families ship in `app/src/main/res/font/`: Golos Text and IBM Plex Mono in two
-weights. There is no resource file of strings — `ls app/src/main/res/values/` lists
-colors.xml and themes.xml and nothing else, and every visible string lives in Kotlin.
+weights. `ls app/src/main/res/values/` lists colors.xml, strings.xml and themes.xml —
+the role-name pack the language migration put there, alongside its Russian counterpart
+in `values-ru/`; every other visible string still lives in Kotlin.
 
 **Ripple is extinguished whole.**
 `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt:290` provides `LocalIndication`
@@ -587,7 +588,7 @@ here:
 find docs -type f -name '*.md' -not -path '*/.claude/*' | sort
 ```
 
-Among them, `docs/superpowers/specs/2026-08-31-phrasebook.md` is cited from production
+Among them, `docs/specs/2026-08-31-phrasebook.md` is cited from production
 code rather than only from another document —
 `app/src/main/kotlin/me/strlnkv/mafia/app/night/NightQuestions.kt:21` — so a reader who
 follows that citation arrives at a file this section used to leave out.

@@ -18,7 +18,7 @@ import me.strlnkv.mafia.engine.RoleId
  * Нулевая фраза каждого банка — простой вопрос: его получает первая ночь, когда стол ещё
  * учит, кто есть кто, и играть словами рано.
  *
- * Разбор — `docs/superpowers/specs/2026-08-31-phrasebook.md` и визуальная система §9д.
+ * Разбор — `docs/specs/2026-08-31-phrasebook.md` и визуальная система §9д.
  */
 internal val NIGHT_QUESTION_BANKS: Map<RoleId, List<String>> = mapOf(
     // Доктор · 12 фраз

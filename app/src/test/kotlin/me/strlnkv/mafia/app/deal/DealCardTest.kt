@@ -242,7 +242,7 @@ class DealCardTest {
     }
 
     private fun spec(): String {
-        val file = AppSourceTree.file("docs/superpowers/specs/2026-08-30-visual-system.md")
+        val file = AppSourceTree.file("docs/specs/2026-08-30-visual-system.md")
         assertTrue(file.isFile, "не найдена спека — тест смотрит в пустоту")
         return file.readText()
     }

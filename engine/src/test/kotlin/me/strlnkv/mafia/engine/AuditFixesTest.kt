@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * Правила, дописанные по аудиту 2026-09-02. Каждый тест — один пункт разбора
- * (`docs/superpowers/reviews/2026-09-02-night-audit.md`); имя пункта
+ * (`docs/reviews/2026-09-02-night-audit.md`); имя пункта
  * стоит в подписи, чтобы разбор и проверка читались рядом.
  */
 class AuditFixesTest {
