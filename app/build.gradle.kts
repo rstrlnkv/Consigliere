@@ -116,6 +116,19 @@ tasks.withType<Test> {
     // а тест зелёным, не запустившись. Проверено мутацией: без входа обе подмены цвета
     // в монохроме и вынос знака за безопасный круг проходили молча.
     inputs.dir("src/main/res").withPropertyName("resources")
+    // The four standing documents are an input, since DocAddressTest reads them off disk.
+    // `dependsOn` would set an order and say nothing about freshness: an edit to CLAUDE.md would
+    // not invalidate the cache, and DocAddressTest would stay green without having run.
+    inputs.files(
+        rootProject.layout.projectDirectory.files(
+            "CLAUDE.md", "ARCHITECTURE.md", "README.md", "MOTION_SPEC.md",
+            "settings.gradle.kts", "engine/build.gradle.kts", ".gitignore",
+        ),
+    ).withPropertyName("standingDocuments")
+    // :engine's and :data's tests are not on :app's classpath, and the documents name their
+    // files by path — without these two lines, moving an engine test invalidates nothing here.
+    inputs.dir(rootProject.layout.projectDirectory.dir("engine/src/test")).withPropertyName("engineTestSources")
+    inputs.dir(rootProject.layout.projectDirectory.dir("data/src/test")).withPropertyName("dataTestSources")
 }
 
 /**
