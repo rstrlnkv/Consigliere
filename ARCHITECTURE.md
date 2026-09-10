@@ -343,7 +343,16 @@ this screen invented can be told apart from what was played and taken back as a 
 A rule that no type can express is closed here by a registry — a test that lists who is
 allowed and fails on any new violator. A registry is shaped as a list of who may, rather
 than as a prohibition, so a new violator is a diff against a list rather than an argument
-about intent. Eight of them stand in the tree:
+about intent. The registries in the tree are the ones this command names:
+
+```bash
+command grep -rln 'реестр' app/src/test --include='*.kt' | sort
+ls app/src/test/kotlin/me/strlnkv/mafia/app/common/CaptionRegistryTest.kt
+```
+
+— that second line because `CaptionRegistryTest` is a registry by name and holds no
+occurrence of the word. The table below is the explanation and not the census, and keeps
+only the ones worth walking through in prose:
 
 | registry | what it holds |
 |---|---|
@@ -356,9 +365,11 @@ about intent. Eight of them stand in the tree:
 | `app/src/test/kotlin/me/strlnkv/mafia/app/AccessibleTargetsTest.kt` | a drawn button names itself, not only its action |
 | `app/src/test/kotlin/me/strlnkv/mafia/app/ScreenSaverTest.kt` | every screen has a saved name |
 
-`BackReachTest` keeps its two lists by hand — seven reference screens with the arrow, six
-game screens without — and says so in place: whether a file is a reference screen does
-not follow from its text.
+`BackReachTest` keeps its two lists by hand — which screens carry the arrow and which must
+not — and says so in place: whether a file is a reference screen does not follow from its
+text. A third check in the same file holds the two lists to that limit: their union must
+account for every screen under `app/src/main/kotlin/me/strlnkv/mafia/app/` that draws the
+arrow, so a screen that belongs to neither list is a red test rather than a silent gap.
 
 ## How the checking is arranged
 

@@ -34,6 +34,7 @@ class BackReachTest {
         "stats/StatsScreen.kt",
         "settings/SettingsScreen.kt",
         "settings/AboutScreen.kt",
+        "settings/RulesScreen.kt",
     )
 
     /**
@@ -75,6 +76,29 @@ class BackReachTest {
             emptyList(),
             strays,
             "во время партии возврат — контурная кнопка внизу, а не стрелка в шапке: $strays",
+        )
+    }
+
+    /**
+     * The two lists above stay hand-kept — whether a file is a reference screen does not
+     * follow from its text. What this checks instead is that their union covers every screen
+     * that draws one: a file in neither list is invisible to the two tests above, so an arrow
+     * removed from it would stay green. `settings/RulesScreen.kt` carried a `BackArrow(` and
+     * stood in neither list until this check named it.
+     */
+    @Test
+    fun `registry knows about every screen that draws a back arrow`() {
+        val known = (reference + inGame).toSet()
+        val drawing = AppSourceTree.files(AppSourceTree.PACKAGE)
+            .filter { it.name != "BackArrow.kt" }
+            .map { it.relativeTo(AppSourceTree.root()).path }
+            .filter { "BackArrow(" in codeOf(it) }
+            .sorted()
+        assertEquals(
+            emptyList(),
+            drawing - known,
+            "a screen draws a back arrow and is in neither list above — removing the arrow " +
+                "from it would have stayed green",
         )
     }
 
