@@ -7,43 +7,54 @@ plugins {
 val appVersion = "0.2.0"
 
 /**
- * Номер сборки — **число коммитов в истории**, посчитанное заново на каждой сборке, той же
- * командой Helm использует для собственного номера (`Helm/Scripts/package-app.sh:70`): владелец
- * решил, что там, где два проекта решают одну задачу по-разному, способ Helm — умолчание, и это
- * первое применение этого правила.
+ * **The build number is the number of commits in the history — `git rev-list --count HEAD`.**
+ * It feeds `versionCode` and the APK's name, and it is how Helm numbers its builds too.
  *
- * Раньше число хранил `app/build-number.txt`, который упаковка переписывала в `doLast`, и каждая
- * `assembleDebug` пачкала дерево — десять из последних сорока двух коммитов были только этой
- * перезаписью. Счётчик, который пишет в контроль версий сама сборка, — известный антипаттерн:
- * он пачкает дерево и конфликтует сам с собой между ветками. Число коммитов не хранится нигде и
- * не пишется никем — тот же код (тот же коммит) даёт то же число дважды, что и есть
- * воспроизводимость.
+ * It used to live in a tracked file the packaging task rewrote in `doLast`, so every
+ * `assembleDebug` dirtied the tree — ten of forty-two commits were nothing but that rewrite.
+ * A counter the build writes into version control dirties the tree and conflicts with itself
+ * across branches; a count of commits is stored nowhere and written by nobody, and the same
+ * commit yields the same number twice, which is what reproducible means.
  *
- * `providers.exec` вместо `Runtime.exec`, чтобы чтение оставалось видимым кэшу конфигурации —
- * запуск процесса в обход этого API для кэша не существует, и он продолжит отдавать вчерашнее
- * число после правки, которая должна была его сдвинуть.
+ * Read through `providers.exec` rather than `Runtime.exec`, so the configuration cache sees
+ * the read — a process started around that API is invisible to the cache, which would go on
+ * serving yesterday's number after a commit that should have moved it.
  *
- * Число растёт монотонно только пока запушенный `main` не переписывают: перебазирование или
- * принудительный пуш меняет множество коммитов под тем же именем ветки, и число может пойти
- * назад — это не проверяется здесь и держится дисциплиной вне этого файла.
+ * The number only rises while the pushed `main` is never rewritten: a rebase or a force-push
+ * changes the set of commits under the same branch name and can send it backwards. Nothing
+ * here checks that; it is held by discipline outside this file.
  *
- * **Если историю посчитать нельзя — нет `.git`, мелкая (shallow) копия, исходники без истории —
- * сборка обязана упасть, а не подставить единицу.** Единица, предложенная телефону, на котором
- * уже стоит сборка с большим `versionCode`, либо будет отвергнута, либо — хуже — принята и
- * перепутана с чужой сборкой; безопасной подстановки для этого числа нет.
+ * **When the history cannot be counted, the build fails — it never substitutes a number.**
+ * Two ways to fail to count, and both are caught: no repository at all, which exits non-zero,
+ * and a shallow clone, which exits zero with a count of only the commits it fetched —
+ * measured, a `--depth 5` clone answers `5`. Either would hand the phone a `versionCode` below
+ * the build it already runs, and there is no safe number to put in its place.
  */
+val shallowExec = providers.exec {
+    commandLine("git", "rev-parse", "--is-shallow-repository")
+    isIgnoreExitValue = true
+}
 val buildNumberExec = providers.exec {
     commandLine("git", "rev-list", "--count", "HEAD")
     isIgnoreExitValue = true
 }
-val buildNumber = buildNumberExec.result.get().exitValue.let { exitValue ->
-    if (exitValue != 0) {
+val buildNumber: Int = run {
+    val countExit = buildNumberExec.result.get().exitValue
+    if (countExit != 0) {
         throw GradleException(
-            "Номер сборки берётся из `git rev-list --count HEAD`, и команда завершилась " +
-                "с кодом $exitValue. Это дерево — не читаемая git-копия (нет `.git`, мелкая " +
-                "(shallow) копия или архив без истории). Подставить сюда 1 нельзя: телефон, на " +
-                "котором уже стоит сборка с бОльшим versionCode, либо откажется ставить эту, " +
-                "либо примет её и перепутает со старой.",
+            "The build number is `git rev-list --count HEAD`, and that command exited with " +
+                "$countExit: this is not a readable git checkout (no .git, or sources without " +
+                "their history). The build refuses to substitute a number — a versionCode below " +
+                "the installed one is refused by the phone, and uninstalling to get past it " +
+                "erases the club's archive.",
+        )
+    }
+    if (shallowExec.standardOutput.asText.get().trim() == "true") {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and this is a shallow clone: it " +
+                "counts only the commits it fetched, so the number would come out too small " +
+                "with no error at all. Fetch the full history (`git fetch --unshallow`) and " +
+                "build again.",
         )
     }
     buildNumberExec.standardOutput.asText.get().trim().toInt()
