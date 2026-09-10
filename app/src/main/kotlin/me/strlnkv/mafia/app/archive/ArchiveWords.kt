@@ -16,9 +16,10 @@ import me.strlnkv.mafia.app.R
  * site, the same text `stringResource(id, ...)` would have produced.
  *
  * The ten-entry ordinal lists ([nightOrdinals], [dayOrdinals]) replace `ArchiveText.kt`'s old
- * `FEMININE`/`MASCULINE` arrays word for word. [dayOrdinals] carries the "в"/"во" preposition
- * baked into each entry rather than choosing it in code: the choice is Russian's own (a
- * consonant clash before "второй"), English never needs it, and baking it into the resource
+ * `FEMININE`/`MASCULINE` arrays word for word. [dayOrdinals] carries the Russian preposition,
+ * whose form changes before some ordinals, baked into each entry rather than choosing it in
+ * code: the choice is Russian's own (a consonant clash before the second), English never
+ * needs it, and baking it into the resource
  * keeps the arity — one placeholder per locale — that `lint`'s `StringFormatMatches` checks,
  * rather than branching on language to decide whether to pass it at all.
  */
@@ -80,7 +81,8 @@ data class ArchiveWords(
     val gameOne: String,
     val gameFew: String,
     val gameMany: String,
-    val oneUnreadable: String,
+    /** "%1$s · one cannot be read" — %1$s is the games count [archiveCount] already built. */
+    val oneUnreadableTemplate: String,
     /** "%1$d cannot be read" */
     val manyUnreadableTemplate: String,
     val seatOne: String,
@@ -92,6 +94,9 @@ data class ArchiveWords(
     val eventOne: String,
     val eventFew: String,
     val eventMany: String,
+    // ── Evening heading (eveningTitle) ──────────────────────────────────────────
+    val today: String,
+    val yesterday: String,
     // ── The game card's phases (GameCard.kt) ────────────────────────────────────
     // Note: the day/vote phase (voteDayPhase/roundLines/raiseAllLines) is not here — it is
     // shared with night/NightBoard.kt and out of this commit's reach (see ArchiveText.kt's
@@ -184,7 +189,7 @@ fun archiveWords(): ArchiveWords = ArchiveWords(
     gameOne = stringResource(R.string.archive_game_one),
     gameFew = stringResource(R.string.archive_game_few),
     gameMany = stringResource(R.string.archive_game_many),
-    oneUnreadable = stringResource(R.string.archive_one_unreadable),
+    oneUnreadableTemplate = stringResource(R.string.archive_one_unreadable_template),
     manyUnreadableTemplate = stringResource(R.string.archive_many_unreadable_template),
     seatOne = stringResource(R.string.archive_seat_one),
     seatFew = stringResource(R.string.archive_seat_few),
@@ -195,6 +200,8 @@ fun archiveWords(): ArchiveWords = ArchiveWords(
     eventOne = stringResource(R.string.archive_event_one),
     eventFew = stringResource(R.string.archive_event_few),
     eventMany = stringResource(R.string.archive_event_many),
+    today = stringResource(R.string.archive_today),
+    yesterday = stringResource(R.string.archive_yesterday),
     seatLineTemplate = stringResource(R.string.archive_seat_line_template),
     phaseTitleSeating = stringResource(R.string.archive_phase_title_seating),
     phaseTitleIntroNight = stringResource(R.string.archive_phase_title_intro_night),

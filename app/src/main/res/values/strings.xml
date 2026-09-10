@@ -593,7 +593,7 @@
     <string name="archive_game_one">game</string>
     <string name="archive_game_few">games</string>
     <string name="archive_game_many">games</string>
-    <string name="archive_one_unreadable">one cannot be read</string>
+    <string name="archive_one_unreadable_template">%1$s · one cannot be read</string>
     <string name="archive_many_unreadable_template">%1$d cannot be read</string>
     <string name="archive_seat_one">seat</string>
     <string name="archive_seat_few">seats</string>
@@ -604,6 +604,14 @@
     <string name="archive_event_one">event</string>
     <string name="archive_event_few">events</string>
     <string name="archive_event_many">events</string>
+    <!-- eveningTitle's heading pair, sentence-initial. -->
+    <string name="archive_today">Today</string>
+    <string name="archive_yesterday">Yesterday</string>
+    <!-- Borrowed back by stats/StatsText.kt's lastCalledText, mid-sentence: its own words rather
+         than archive_today/archive_yesterday lower-cased, since a language may need a different
+         word there and not only a different case. -->
+    <string name="archive_today_mid_sentence">today</string>
+    <string name="archive_yesterday_mid_sentence">yesterday</string>
     <!-- GameCard.kt's phases. seat_line_template is the dash join Task 19 named directly
          (was "${it.no.value} — ${it.name}"): one resource now, identical in both locales
          since a seat number and a name join the same way regardless of language.

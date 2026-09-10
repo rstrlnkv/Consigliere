@@ -107,7 +107,7 @@ class ArchiveViewModelTest {
         gameOne = AppSourceTree.russianString("archive_game_one"),
         gameFew = AppSourceTree.russianString("archive_game_few"),
         gameMany = AppSourceTree.russianString("archive_game_many"),
-        oneUnreadable = AppSourceTree.russianString("archive_one_unreadable"),
+        oneUnreadableTemplate = AppSourceTree.russianString("archive_one_unreadable_template"),
         manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
         seatOne = AppSourceTree.russianString("archive_seat_one"),
         seatFew = AppSourceTree.russianString("archive_seat_few"),
@@ -118,6 +118,8 @@ class ArchiveViewModelTest {
         eventOne = AppSourceTree.russianString("archive_event_one"),
         eventFew = AppSourceTree.russianString("archive_event_few"),
         eventMany = AppSourceTree.russianString("archive_event_many"),
+        today = AppSourceTree.russianString("archive_today"),
+        yesterday = AppSourceTree.russianString("archive_yesterday"),
         seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
         phaseTitleSeating = AppSourceTree.russianString("archive_phase_title_seating"),
         phaseTitleIntroNight = AppSourceTree.russianString("archive_phase_title_intro_night"),
@@ -447,7 +449,7 @@ class ArchiveViewModelTest {
         assertEquals(games(31), archiveCount(total = 31, unreadable = 0, words = words))
         assertEquals(games(2), archiveCount(total = 2, unreadable = 0, words = words))
         assertEquals(games(14), archiveCount(total = 14, unreadable = 0, words = words))
-        assertEquals("${games(31)} · ${words.oneUnreadable}", archiveCount(total = 31, unreadable = 1, words = words))
+        assertEquals(words.oneUnreadableTemplate.format(games(31)), archiveCount(total = 31, unreadable = 1, words = words))
         assertEquals(
             "${games(31)} · ${words.manyUnreadableTemplate.format(3)}",
             archiveCount(total = 31, unreadable = 3, words = words),
@@ -458,9 +460,9 @@ class ArchiveViewModelTest {
     fun `the evening headline says today and yesterday before it says a date`() {
         val today = LocalDate.of(2026, 8, 30)
 
-        assertEquals("Сегодня", eveningTitle(today, today))
-        assertEquals("Вчера", eveningTitle(today.minusDays(1), today))
-        assertEquals("28 августа", eveningTitle(LocalDate.of(2026, 8, 28), today))
-        assertEquals("28 августа 2025", eveningTitle(LocalDate.of(2025, 8, 28), today))
+        assertEquals(words.today, eveningTitle(today, today, words))
+        assertEquals(words.yesterday, eveningTitle(today.minusDays(1), today, words))
+        assertEquals("28 августа", eveningTitle(LocalDate.of(2026, 8, 28), today, words))
+        assertEquals("28 августа 2025", eveningTitle(LocalDate.of(2025, 8, 28), today, words))
     }
 }

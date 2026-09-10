@@ -110,13 +110,14 @@ class FactionLabelTest {
      *
      * Шестого быть не должно: именно так и разъехались первые три.
      *
-     * **Ни `GameOverScreen.kt`, ни `ArchiveText.kt` сюда больше не попадают литералами**
-     * (Task 19, Stage 3): `winnerLine` переводит фракцию через `WinnerWords`, `winnerText` —
-     * через `ArchiveWords`, и оба резолвят слова `stringResource`, а не строку в самом `when`.
-     * Сканер ниже ищет кириллицу в кавычках и об индирекции ничего не знает — не потому что
-     * словарь исчез, а потому что переехал в `values-ru/strings.xml`. Отдельные проверки ниже
-     * держат ровно то же число веток тем же способом, каким это делает остальной проект после
-     * переезда, — по структуре вызова, а не по литералу.
+     * **Neither `GameOverScreen.kt` nor `ArchiveText.kt` land here as literals any more**
+     * (Task 19, Stage 3): `winnerLine` translates the faction through `WinnerWords`, `winnerText`
+     * through `ArchiveWords`, and both resolve the words with `stringResource` rather than a
+     * string in the `when` itself. The scanner below looks for Cyrillic inside quotes and knows
+     * nothing of the indirection — not because the dictionary is gone, but because it moved into
+     * `values-ru/strings.xml`. The separate checks below hold the same branch count the same way
+     * the rest of the project does after such a move — by the shape of the call, not by the
+     * literal.
      */
     @Test
     fun `словарей фракции ровно пять и каждый на своём месте`() {
@@ -161,18 +162,18 @@ class FactionLabelTest {
     }
 
     /**
-     * Пятый словарь — `winnerText` в `ArchiveText.kt` — переехал тем же приёмом (Task 19,
-     * Stage 3): та же проверка, что у `winnerLine` выше, потому что литеральный сканер
-     * не видит индирекцию через `ArchiveWords`.
+     * The fifth dictionary — `winnerText` in `ArchiveText.kt` — moved by the same trick
+     * (Task 19, Stage 3): the same check as `winnerLine`'s above, because the literal scanner
+     * does not see the indirection through `ArchiveWords`.
      */
     @Test
-    fun `словарь архива называет три разных поля слов, по одному на фракцию`() {
+    fun `the archive dictionary names three distinct word fields, one per faction`() {
         val fields = WINNER_DICTIONARY.findAll(source("archive/ArchiveText.kt").readText())
             .map { it.groupValues[2] }
             .toList()
 
-        assertEquals(Faction.entries.size, fields.size, "веток в winnerText стало не три: $fields")
-        assertEquals(fields.size, fields.toSet().size, "две фракции читают одно и то же поле: $fields")
+        assertEquals(Faction.entries.size, fields.size, "winnerText's branches are no longer three: $fields")
+        assertEquals(fields.size, fields.toSet().size, "two factions read the same field: $fields")
     }
 
     private fun source(path: String): File = File(sourceRoot, path).also {

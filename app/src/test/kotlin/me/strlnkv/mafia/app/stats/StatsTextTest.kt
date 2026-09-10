@@ -37,6 +37,8 @@ class StatsTextTest {
         unreadableMany = AppSourceTree.russianString("stats_unreadable_many"),
         never = AppSourceTree.russianString("stats_never"),
         lastCalledPrefix = AppSourceTree.russianString("stats_last_called_prefix"),
+        today = AppSourceTree.russianString("archive_today_mid_sentence"),
+        yesterday = AppSourceTree.russianString("archive_yesterday_mid_sentence"),
     )
 
     @Test

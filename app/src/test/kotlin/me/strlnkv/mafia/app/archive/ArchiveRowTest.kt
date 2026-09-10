@@ -97,7 +97,7 @@ class ArchiveRowTest {
         gameOne = AppSourceTree.russianString("archive_game_one"),
         gameFew = AppSourceTree.russianString("archive_game_few"),
         gameMany = AppSourceTree.russianString("archive_game_many"),
-        oneUnreadable = AppSourceTree.russianString("archive_one_unreadable"),
+        oneUnreadableTemplate = AppSourceTree.russianString("archive_one_unreadable_template"),
         manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
         seatOne = AppSourceTree.russianString("archive_seat_one"),
         seatFew = AppSourceTree.russianString("archive_seat_few"),
@@ -108,6 +108,8 @@ class ArchiveRowTest {
         eventOne = AppSourceTree.russianString("archive_event_one"),
         eventFew = AppSourceTree.russianString("archive_event_few"),
         eventMany = AppSourceTree.russianString("archive_event_many"),
+        today = AppSourceTree.russianString("archive_today"),
+        yesterday = AppSourceTree.russianString("archive_yesterday"),
         seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
         phaseTitleSeating = AppSourceTree.russianString("archive_phase_title_seating"),
         phaseTitleIntroNight = AppSourceTree.russianString("archive_phase_title_intro_night"),
@@ -138,7 +140,7 @@ class ArchiveRowTest {
     private val ended = ArchiveOutcome.Ended(GameEnding(Faction.BLACK, EndingCause.PARITY, Phase.Night(4)))
 
     private fun heading(date: LocalDate, games: Int) =
-        "${eveningTitle(date, today)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
+        "${eveningTitle(date, today, words)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
 
     // ── Заголовок вечера ─────────────────────────────────────────────────────────
 

@@ -46,6 +46,14 @@ data class StatsWords(
     val never: String,
     /** «последняя — » — the fixed lead-in [lastCalledLine] puts in front of the date. */
     val lastCalledPrefix: String,
+    /**
+     * The mid-sentence form `archive/ArchiveText.kt`'s `eveningTitle` needs a caller-supplied
+     * pair for (Task 19, Stage 3) — borrowed back from `archive_today_mid_sentence` rather than
+     * lower-cased here, since lower-casing a word is a Russian-only assumption and each language
+     * carries the form its own sentence needs.
+     */
+    val today: String,
+    val yesterday: String,
 )
 
 @Composable
@@ -63,6 +71,8 @@ fun statsWords(): StatsWords = StatsWords(
     unreadableMany = stringResource(R.string.stats_unreadable_many),
     never = stringResource(R.string.stats_never),
     lastCalledPrefix = stringResource(R.string.stats_last_called_prefix),
+    today = stringResource(R.string.archive_today_mid_sentence),
+    yesterday = stringResource(R.string.archive_yesterday_mid_sentence),
 )
 
 /**
@@ -114,7 +124,7 @@ private fun count(n: Int, one: String, many: String, oneWord: String): String {
 fun lastCalledText(at: Long?, zone: ZoneId, today: LocalDate, words: StatsWords): String {
     val millis = at ?: return words.never
     val date = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-    return eveningTitle(date, today).lowercase()
+    return eveningTitle(date, today, words.today, words.yesterday)
 }
 
 /**

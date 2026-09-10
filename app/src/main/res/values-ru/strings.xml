@@ -453,7 +453,7 @@
     <string name="archive_game_one">партия</string>
     <string name="archive_game_few">партии</string>
     <string name="archive_game_many">партий</string>
-    <string name="archive_one_unreadable">одна не читается</string>
+    <string name="archive_one_unreadable_template">%1$s · одна не читается</string>
     <string name="archive_many_unreadable_template">%1$d не читаются</string>
     <string name="archive_seat_one">место</string>
     <string name="archive_seat_few">места</string>
@@ -464,6 +464,10 @@
     <string name="archive_event_one">событие</string>
     <string name="archive_event_few">события</string>
     <string name="archive_event_many">событий</string>
+    <string name="archive_today">Сегодня</string>
+    <string name="archive_yesterday">Вчера</string>
+    <string name="archive_today_mid_sentence">сегодня</string>
+    <string name="archive_yesterday_mid_sentence">вчера</string>
     <string name="archive_seat_line_template">%1$d — %2$s</string>
     <string name="archive_phase_title_seating">Рассадка</string>
     <string name="archive_phase_title_intro_night">Ночь 1 · знакомство</string>

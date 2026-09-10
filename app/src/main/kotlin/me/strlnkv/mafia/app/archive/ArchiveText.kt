@@ -149,7 +149,7 @@ fun archiveCount(total: Int, unreadable: Int, words: ArchiveWords): String {
     val games = "$total ${plural(total, words.gameOne, words.gameFew, words.gameMany)}"
     return when {
         unreadable == 0 -> games
-        unreadable == 1 -> "$games · ${words.oneUnreadable}"
+        unreadable == 1 -> words.oneUnreadableTemplate.format(games)
         else -> "$games · ${words.manyUnreadableTemplate.format(unreadable)}"
     }
 }
@@ -187,21 +187,32 @@ fun votesText(count: Int): String = "$count ${plural(count, "голос", "го�
  * "31 games" in a header does not answer that question.
  */
 fun eveningHeading(date: LocalDate, today: LocalDate, games: Int, words: ArchiveWords): String =
-    "${eveningTitle(date, today)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
+    "${eveningTitle(date, today, words)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
 
 /**
  * The heading alone, with no count.
  *
- * [today] is the evening under way right now, not the calendar's "today" — and the two words
- * this still uses ("Сегодня"/"Вчера") are borrowed by `stats/StatsText.kt`'s `eveningTitle`
- * call, defined here first (CLAUDE.md: a word lives where it was first written). Threading
- * a caller-supplied language into it would mean editing that already-migrated screen's own
- * call chain to thread the same words further up — reaching into another screen, which this
- * commit stops short of (see the report's Open section).
+ * [today] is the evening under way right now, not the calendar's "today" — [words.today] and
+ * [words.yesterday] (Task 19, Stage 3) are this function's own pair, sentence-initial; the
+ * overload below takes the pair as plain strings so `stats/StatsText.kt`'s `lastCalledText`
+ * can pass the mid-sentence pair its own [me.strlnkv.mafia.app.stats.StatsWords] resolves,
+ * defined here first (CLAUDE.md: a word lives where it was first written) and borrowed back
+ * without either screen lower-casing the other's word.
  */
-fun eveningTitle(date: LocalDate, today: LocalDate): String = when (date) {
-    today -> "Сегодня"
-    today.minusDays(1) -> "Вчера"
+fun eveningTitle(date: LocalDate, today: LocalDate, words: ArchiveWords): String =
+    eveningTitle(date, today, words.today, words.yesterday)
+
+/**
+ * [eveningTitle]'s calendar-date fallback and its caller-supplied "today"/"yesterday" pair —
+ * shared so a lower-case mid-sentence use does not have to derive its words from the
+ * sentence-initial ones by calling `.lowercase()`, which is a Russian-only assumption: Russian
+ * capitalises the sentence-initial word and not the mid-sentence one, a distinction English does
+ * not need to make the same way, so each caller resolves its own pair of words and passes both
+ * here.
+ */
+fun eveningTitle(date: LocalDate, today: LocalDate, todayWord: String, yesterdayWord: String): String = when (date) {
+    today -> todayWord
+    today.minusDays(1) -> yesterdayWord
     else -> if (date.year == today.year) DAY.format(date) else DAY_WITH_YEAR.format(date)
 }
 
@@ -222,7 +233,7 @@ private fun phasePhrase(phase: Phase, words: ArchiveWords): String = when (phase
 private fun nightOrdinal(n: Int, words: ArchiveWords): String =
     words.nightOrdinals.getOrElse(n - 1) { words.nightOrdinalOverflowTemplate.format(n) }
 
-/** The preposition ("в"/"во") lives in [ArchiveWords.dayOrdinals] itself — see its KDoc. */
+/** The Russian preposition lives in [ArchiveWords.dayOrdinals] itself — see its KDoc. */
 private fun dayOrdinal(n: Int, words: ArchiveWords): String =
     words.dayOrdinals.getOrElse(n - 1) { words.dayOrdinalOverflowTemplate.format(n) }
 
