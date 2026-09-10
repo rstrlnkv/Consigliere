@@ -1004,15 +1004,13 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // so any refusal that ever returns here is words on screen, not a crash.
                             onFinishRound = { move { vm.finishRound(roundBeingClosed) } },
                             onAnswerRaiseAll = { raiseAll -> move { vm.answerRaiseAll(raiseAll) } },
-                            // `move`'s block runs to completion before it returns — nothing here
-                            // suspends — so the sheet's confirm button still reads whether the
-                            // skip carried synchronously, through the captured `carried` rather
-                            // than a value `move` itself does not hand back.
-                            onPutSkipToCity = { voters ->
-                                var carried = false
-                                move { carried = vm.putSkipToTheCity(voters) }
-                                carried
-                            },
+                            // `move` only launches its block — `scope` is `AndroidUiDispatcher`,
+                            // which always posts rather than running an undispatched block
+                            // before `launch` returns — so a value read from this handler right
+                            // after `move` would read it before the model has written anything
+                            // (finding F1). The sheet reads `ui.lastSkipAttempt` instead, once
+                            // the model actually publishes it.
+                            onPutSkipToCity = { voters -> move { vm.putSkipToTheCity(voters) } },
                             onContinue = {
                                 move {
                                     vm.commit()

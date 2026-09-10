@@ -52,6 +52,13 @@ data class VoteUiState(
      * списку кандидатов «спрашивали и ответили» неотличимо от «не спрашивали вовсе».
      */
     val raiseAllAsked: Boolean = false,
+    /**
+     * The city's last attempt to skip the day, or `null` before any attempt — see [SkipAttempt].
+     * The screen reads this to learn whether a skip carried instead of a value handed back by
+     * `move`'s block: `move` runs asynchronously, so that value is read before the model writes
+     * it (finding F1).
+     */
+    val lastSkipAttempt: SkipAttempt? = null,
 ) {
     val finished: Boolean get() = outcome != null
 
@@ -240,6 +247,13 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      * host's chosen input mode with them, for a fact the vote does not use. The comparison
      * below is the table itself, not the whole state: a seat leaving or a role turning over
      * still rebuilds, same as before.
+     *
+     * The rebuild carries the host's input mode over to the fresh controller (finding F2): a
+     * new [VoteController] always starts by name, and nothing else re-applies the setting once
+     * the round it would key on is already the one open — see `MafiaApp.kt`'s effect on
+     * `hostSettings?.voteByCount`. `runCatching` covers the one table that can no longer take
+     * the mode it had — a removal that leaves a mayor where there was none — in which case the
+     * fresh controller just stays by name, same as it starts.
      */
     fun syncToGame(): Boolean {
         if (committed) return false
@@ -247,8 +261,10 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
         if (current == basis) return false
         if ((current.phase as? Phase.Day)?.n != day) return false
         if (current.players == basis.players) return false
+        val wasByCount = controller.byCount
         basis = current
         controller = VoteController(current, session.catalog, words.controller)
+        runCatching { controller.setByCount(wasByCount) }
         ui = snapshot()
         return true
     }
@@ -278,16 +294,19 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      * и `VoteSkipped` у отказа города: отменяется последнее событие партии, а какое оно,
      * решил `commit`, и знать это здесь не нужно.
      *
-     * После отмены модель снова годится в дело: `committed` сброшен, контроллер собран
-     * от того состояния, в которое партия вернулась, — тот же путь, что и в [syncToGame].
+     * After a cancel the model is fit for use again: `committed` is reset, and the controller
+     * is built from whatever state the game returned to — the same path as [syncToGame],
+     * including the input mode carried over the same way (finding F2).
      */
     suspend fun cancel() {
         if (committed) {
             session.undo()
             committed = false
         }
+        val wasByCount = controller.byCount
         basis = session.state.value
         controller = VoteController(basis, session.catalog, words.controller)
+        runCatching { controller.setByCount(wasByCount) }
         ui = snapshot()
     }
 
@@ -308,5 +327,6 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
         byCount = controller.byCount,
         handsRaised = controller.handsRaised,
         raiseAllAsked = controller.awaitingRaiseAll || controller.raiseAllAnswer != null,
+        lastSkipAttempt = controller.lastSkipAttempt,
     )
 }

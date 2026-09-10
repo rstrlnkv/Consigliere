@@ -27,6 +27,22 @@ sealed interface VoteOutcome {
 }
 
 /**
+ * The city's last attempt to put the skip to a vote, published for the screen to read.
+ *
+ * `MafiaApp.move` runs [VoteController.putSkipToTheCity] asynchronously — `rememberCoroutineScope`
+ * is backed by `AndroidUiDispatcher`, which always posts rather than running its block before
+ * `launch` returns — so a caller that reads the call's return value right after `move` reads it
+ * before the model has written anything (finding F1, `MafiaApp.kt`). A carried skip is visible
+ * afterwards through [VoteUiState.outcome]; a missed one leaves nothing else behind, since
+ * nothing about the table changes when it does not carry (`VoteController.putSkipToTheCity`'s
+ * KDoc). No sequence number: a repeated call with the same [votes] answers with the same
+ * [carried] by construction here, same as every other repeated tap in this class, and carrying
+ * one would make `back.ui` differ from `vm.ui` after a genuine repeat with nothing changed —
+ * `VoteViewModelTest`'s restore tests hold both equal on purpose.
+ */
+data class SkipAttempt(val votes: Int, val carried: Boolean)
+
+/**
  * Words [VoteController]'s `check`/`require` refusals need but have no `Context` to resolve —
  * Task 19, Stage 3: a plain class takes the resolved word from whichever caller does have
  * a scope, the same shape [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws.
@@ -198,6 +214,10 @@ class VoteController(
 
     /** Кто поднял руку за пропуск дня, если его ставили городу; иначе `null`. */
     var skipVoters: Set<SeatNo>? = null
+        private set
+
+    /** The most recent [putSkipToTheCity] call, published for the screen — see [SkipAttempt]. */
+    var lastSkipAttempt: SkipAttempt? = null
         private set
 
     /**
@@ -460,15 +480,22 @@ class VoteController(
         check(skipOffered) { words.skipNotOffered }
         // Nothing left to ask: answer what the first tap answered. `false` here means
         // "the skip did not carry" — and it did not, voting ended some other way.
-        if (finished || awaitingRaiseAll) return outcome is VoteOutcome.Skipped
+        if (finished || awaitingRaiseAll) {
+            val carried = outcome is VoteOutcome.Skipped
+            lastSkipAttempt = SkipAttempt(voters.size, carried)
+            return carried
+        }
         val strangers = voters - alive.toSet()
         check(strangers.isEmpty()) {
             String.format(words.skipStrangers, strangers.joinToString { it.value.toString() })
         }
 
-        if (!VoteResolver.skipCarries(state, voters.size)) return false
-        skipVoters = voters
-        outcome = VoteOutcome.Skipped(voters.size)
-        return true
+        val carried = VoteResolver.skipCarries(state, voters.size)
+        if (carried) {
+            skipVoters = voters
+            outcome = VoteOutcome.Skipped(voters.size)
+        }
+        lastSkipAttempt = SkipAttempt(voters.size, carried)
+        return carried
     }
 }

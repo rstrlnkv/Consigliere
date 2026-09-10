@@ -124,8 +124,12 @@ fun VoteScreen(
     onSetVotes: (candidate: SeatNo, votes: Int) -> Unit,
     onFinishRound: () -> Unit,
     onAnswerRaiseAll: (Boolean) -> Unit,
-    /** Ответ города на вопрос о пропуске. `false` значит «не набралось» — круг цел. */
-    onPutSkipToCity: (Set<SeatNo>) -> Boolean,
+    /**
+     * The city's answer to the skip question. Answers nothing straight back: the call runs
+     * through `move` and is only queued, not run, before this returns, so whether it carried
+     * is read from [VoteUiState.lastSkipAttempt], published by the model once it actually runs.
+     */
+    onPutSkipToCity: (Set<SeatNo>) -> Unit,
     onContinue: () -> Unit,
     /** Отменить решённое голосование и пересчитать день заново. */
     onCancel: () -> Unit,
@@ -155,6 +159,16 @@ fun VoteScreen(
     // Сколько голов не хватило в последней попытке — экран говорит это словами и возвращает
     // ведущего к кругу. Держится до следующей попытки: круг от этого не меняется.
     var skipMissed: Int? by remember { mutableStateOf<Int?>(null) }
+    // `onPutSkipToCity` answers nothing straight back (finding F1): `move` only queues the
+    // call, so this reacts to the model's own publication of the answer instead. A carried
+    // skip needs nothing here — `ui.finished` already switches the screen to `Outcome` — so
+    // only a missed attempt has anything to write, and `SkipAttempt.seq` tells two misses with
+    // the same head count apart, which the effect needs since `LaunchedEffect` would not
+    // relaunch on two equal values otherwise.
+    LaunchedEffect(ui.lastSkipAttempt) {
+        val attempt = ui.lastSkipAttempt
+        if (attempt != null && !attempt.carried) skipMissed = attempt.votes
+    }
     // Кому дают фол. Без ключей по той же причине, что и `picking`: лист живёт ровно
     // столько, сколько открыт.
     var fouling: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
@@ -336,9 +350,10 @@ fun VoteScreen(
                     words = words,
                     onCancel = { asking = false },
                     onConfirm = { voters ->
-                        // Не набралось — вопрос закрывается, круг остаётся ровно таким, каким был,
-                        // а экран объясняет, чего не хватило. Набралось — исход покажет `Outcome`.
-                        if (!onPutSkipToCity(voters)) skipMissed = voters.size
+                        // The sheet closes either way: a carried skip shows through `Outcome`
+                        // once the model publishes it, and a missed one is picked up by the
+                        // `LaunchedEffect` above, not read from this call (finding F1).
+                        onPutSkipToCity(voters)
                         asking = false
                     },
                 )
