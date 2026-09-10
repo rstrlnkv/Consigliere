@@ -799,7 +799,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // и открывать её ради действия, к журналу не относящегося, значит
                             // платить два касания за каждую ночь вечера.
                             onFinishNight = {
-                                scope.launch {
+                                move {
                                     val night = vm.night
                                     val actionsSnapshot = vm.draft.actions()
                                     val outcome = vm.commit()
