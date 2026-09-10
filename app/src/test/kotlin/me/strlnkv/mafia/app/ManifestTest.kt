@@ -39,6 +39,36 @@ class ManifestTest {
     }
 
     /**
+     * Cloud backup is excluded, device transfer is not.
+     *
+     * The attribute was absent from every manifest of the tree, and that is not "off" —
+     * it is "the platform decides", and by default the platform decides "yes": Auto Backup
+     * runs, and `mafia.db`, holding the club's evenings, leaves for the account's cloud. The
+     * app makes no request of its own, so none of this is visible in the code.
+     */
+    @Test
+    fun `cloud backup is excluded, but a transfer to a new phone is allowed`() {
+        val merged = mergedManifest()
+        assertTrue(
+            """android:allowBackup="true"""" in merged,
+            "allowBackup is not declared: the platform decides for us, and by default it decides yes",
+        )
+        assertTrue(
+            """android:dataExtractionRules="@xml/data_extraction_rules"""" in merged,
+            "extraction rules are not declared: cloud backup and device transfer are indistinguishable",
+        )
+        val rules = File("src/main/res/xml/data_extraction_rules.xml").readText()
+        assertTrue(
+            "<cloud-backup>" in rules && "<exclude" in rules,
+            "cloud backup is not excluded — the club's archive will leave for the account",
+        )
+        assertTrue(
+            "<device-transfer>" in rules,
+            "transfer to a new phone is not declared: the one case the copy exists for",
+        )
+    }
+
+    /**
      * Слитый манифест debug-варианта. Путь ищем, а не зашиваем: AGP уже переносил его между
      * версиями (`merged_manifest` появился отдельно от старого `merged_manifests`), и он ещё раз
      * переедет. Пусто или несколько находок — повод упасть громко: тест, который в этом случае

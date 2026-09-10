@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Two different doors, and they are decided differently.
+
+  `cloud-backup` — the copy to the account: it leaves over the network without a
+  single request from the app and without the host's knowledge. The database holds
+  the club's evenings and the real names of the players, while the shop window
+  promises nothing leaves the phone. Excluded entirely.
+
+  `device-transfer` — the move to a new phone: it happens between two devices in
+  the owner's own hands, and that is exactly the case the archive is worth copying
+  for. Allowed entirely.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="file" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="mafia.db" />
+        <include domain="file" />
+        <include domain="sharedpref" />
+    </device-transfer>
+</data-extraction-rules>

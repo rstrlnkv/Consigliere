@@ -13,6 +13,8 @@
         android:label="Консильери"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:theme="@style/Theme.Mafia">
         <activity
             android:name=".MainActivity"

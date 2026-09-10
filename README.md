@@ -50,9 +50,10 @@ That folder is not in the history.
 
 Android 8.0 (API 26) or later — `minSdk = 26`; built against `compileSdk = 37`.
 
-Offline by construction: not one request leaves the device. The manifest declares one
-permission, `android.permission.VIBRATE`, for the gong at the end of a speech; it is
-granted with the install and asks nothing.
+Offline by construction: the app makes no network request of any kind, and the club's
+history is excluded from cloud backup. A transfer to a new phone carries it across;
+nothing else does. The manifest declares one permission, `android.permission.VIBRATE`,
+for the gong at the end of a speech; it is granted with the install and asks nothing.
 
 The interface is Russian. There is no strings.xml and no localisation mechanism in
 the tree — the English words in this file are the engine's own identifiers.

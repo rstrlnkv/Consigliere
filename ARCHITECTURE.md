@@ -202,6 +202,18 @@ switches (`first_night_is_intro`, `first_day_no_vote`, `raise_all_on_tie`,
 `ignore_system_font_scale_in_game`, `do_not_disturb_offered`). The host-facing shape of
 the same settings sits in `data/src/main/kotlin/me/strlnkv/mafia/data/HostSettings.kt`.
 
+`android:allowBackup="true"` is declared together with
+`android:dataExtractionRules="@xml/data_extraction_rules"`
+(`app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/data_extraction_rules.xml`).
+The two channels the platform separates are decided separately: cloud backup is
+excluded entirely, so `mafia.db` and the DataStore preferences never leave for the
+account, while a transfer to a new phone carries `mafia.db` and the preferences across,
+because a phone change is the one case the archive has to survive. One edge follows
+from that same file: a transfer restoring onto an *older* build hands that build a
+schema newer than any of its own migrations, and the absence of
+`fallbackToDestructiveMigration` two paragraphs above means the app then does not
+open, rather than opening with the club's evenings silently gone.
+
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
