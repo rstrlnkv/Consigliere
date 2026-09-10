@@ -56,7 +56,7 @@ It reads source text rather than byte-code, because an unused `import` is droppe
 compiler and an unused import is exactly the first step the ban exists against.
 
 **The dependency graph is not the import graph.** `:app` declares one project
-dependency, `implementation(project(":data"))` at `app/build.gradle.kts:82`, and imports
+dependency, `implementation(project(":data"))` at `app/build.gradle.kts:105`, and imports
 47 distinct engine types:
 
 ```bash
@@ -263,7 +263,7 @@ whole; nothing from it reaches the database.
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
-(`app/build.gradle.kts:35,31,36`).
+(`app/build.gradle.kts:58,54,59`).
 
 There are no icon assets inside the interface. `app/src/main/res/drawable/` holds three
 files and all three are launcher layers; every sign inside the application is either
@@ -523,19 +523,27 @@ device and is recorded here because nothing on the build machine prints it.
 
 ## Release
 
-The version name is a person's decision and the build number is a counter. `val
-appVersion = "0.2.0"` sits at `app/build.gradle.kts:22`; the number of the next build is
-the single integer in `app/build-number.txt`; `app/build.gradle.kts:24` declares the file
-object and `:25-26` reads it, and the write-back is at `app/build.gradle.kts:129`. The
-counter hangs on the `doLast` of the packaging task rather than on a `finalizedBy`, so a
-task recognised as `UP-TO-DATE` does not spend a number and a rebuild without a single
-edit counts nothing; the recorded
-integer is the number of the *next* build, since the current one already reached the
-manifest at configuration time.
+The version name is a person's decision and the build number is derived, not stored.
+`val appVersion = "0.2.0"` sits at `app/build.gradle.kts:7`. The build number is
+`git rev-list --count HEAD`, read through `providers.exec` at configuration time
+(`app/build.gradle.kts:35-38`) rather than `Runtime.exec`, so the read stays visible to
+the configuration cache; a stale cache would otherwise go on answering yesterday's count.
+`:39-50` turns that process's exit value into the number or into a build failure: a
+non-zero exit — no `.git`, a shallow clone, a source tarball — throws a `GradleException`
+naming the reason rather than falling back to `1`, because a `versionCode` of `1` is
+either refused by a phone already holding a higher one or, worse, accepted and mistaken
+for an old build. The scheme is Helm's own, applied here as the first case of the
+owner's rule that where two projects solve one problem differently, Helm's way is the
+default (`Helm/Scripts/package-app.sh:70` — outside this tree). The number is monotonic
+only while the commits under the pushed `main` are never rewritten; nothing in this
+build detects a rebase or a force-push, so that has to hold by discipline. Before this
+scheme, the number lived in a tracked file the packaging task's `doLast` rewrote on every
+build; that rewrite dirtied the tree on ten of the last forty-two commits before the file
+was removed, which is the anti-pattern the commit count replaces.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:152` registers the
-copy task, `:158` names the file, and `:161-162` binds it to `assemble*`. The directory is
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:172` registers the
+copy task, `:178` names the file, and `:181-182` binds it to `assemble*`. The directory is
 ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
 should not carry one.
 
@@ -544,15 +552,15 @@ and no `ANDROID_SERIAL` in the environment, one `installDebug` reaches all of th
 once. The variable is Gradle's own and not a project setting —
 `command grep -c ANDROID_SERIAL app/build.gradle.kts` prints `0`.
 
-The repository carries no git tags at all (`git tag | wc -l` prints `0`), so the version
-name in `app/build.gradle.kts` and the build counter in `app/build-number.txt` are the
-only places a release number is written down. What a tag would look like is not decided
-here: `CLAUDE.md:91` orders that the scheme be agreed with the owner before the first
-release, and that order — not a scheme invented in this document — is where the answer
-belongs once it exists.
+The repository carries no git tags at all (`git tag | wc -l` prints `0`), so `val
+appVersion` in `app/build.gradle.kts` is the only release number written down; the build
+number is not written down anywhere, being counted afresh from `HEAD` at every
+configuration. What a tag would look like is not decided here: `CLAUDE.md:94` orders that
+the scheme be agreed with the owner before the first release, and that order — not a
+scheme invented in this document — is where the answer belongs once it exists.
 
 The release variant's `signingConfig` is `signingConfigs.getByName("debug")`
-(`app/build.gradle.kts:72`) — there is no keystore in the tree and none in the history
+(`app/build.gradle.kts:95`) — there is no keystore in the tree and none in the history
 (`find . -iname '*.jks' -o -iname '*.keystore' -o -iname 'keystore*'` excluding
 `build/` and `.claude/`, and `git log --all --name-only` filtered on `.jks`/`.keystore`,
 are both silent), so nothing secret has ever been committed. What the silence does not
