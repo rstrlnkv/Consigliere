@@ -431,8 +431,12 @@ private class ClassModel(
     }
 }
 
-/** Just enough of Kotlin's surface to find calls in code and not in its comments or strings. */
-private object KotlinCode {
+/**
+ * Just enough of Kotlin's surface to find calls in code and not in its comments or strings.
+ * Internal rather than private so a neighbouring source check (`FindingsReproTest`'s sheet
+ * half of F1) reads the same masked text instead of a second masker that could drift from it.
+ */
+internal object KotlinCode {
 
     data class Fun(val name: String, val start: Int, val params: IntRange, val body: IntRange, val suspend: Boolean, val private: Boolean)
 
