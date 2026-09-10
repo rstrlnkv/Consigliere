@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.night.actionVerbPlural
 import me.strlnkv.mafia.app.night.actionVerbSingular
 import me.strlnkv.mafia.app.common.factionVerdict
@@ -23,6 +24,7 @@ import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
+import me.strlnkv.mafia.engine.RoleName
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
@@ -39,13 +41,19 @@ import me.strlnkv.mafia.engine.TableConfig
  * 3. **Связь с чужими словарями**: второе лицо здесь своё, но корни слов общие с ночью
  *    и со списком ролей. Переименование там обязано уронить сборку тут, а не всплыть
  *    за столом.
+ *
+ * **Каталог здесь русский, а не встроенный английский сборки.** На телефоне ведущего
+ * `roleBriefing` всегда получает язык интерфейса (Task 19, Stage 2 repair) — тест смотрит
+ * на карточку тем же каталогом, каким её увидит игрок, а не каталогом, которого никто
+ * не покажет. Имена читаются из `values-ru/strings.xml` напрямую, как уже делает
+ * `AppIdentityTest`: у голого JVM-теста нет `Resources`, которых просит `roleNamePack`.
  */
 class AbilityTextTest {
 
-    private val catalog = RoleCatalog.builtIn()
+    private val catalog = RoleCatalog.builtIn(russianRoleNames())
     private val roles = catalog.all
 
-    private fun briefing(id: RoleId) = roleBriefing(catalog.role(id))
+    private fun briefing(id: RoleId) = roleBriefing(catalog.role(id), catalog)
 
     @Test
     fun `тест смотрит на настоящий каталог`() {
@@ -63,7 +71,7 @@ class AbilityTextTest {
     @Test
     fun `«Ночью» и «Знай» есть у каждой роли`() {
         val silent = roles.filter { role ->
-            val b = roleBriefing(role)
+            val b = roleBriefing(role, catalog)
             b.tonight.isBlank() || b.know.isBlank()
         }
         assertEquals(emptyList(), silent.map { it.name }, "у этих ролей карточка молчит")
@@ -73,7 +81,7 @@ class AbilityTextTest {
     @Test
     fun `строки карточки — предложения`() {
         val broken = roles.flatMap { role ->
-            val b = roleBriefing(role)
+            val b = roleBriefing(role, catalog)
             listOfNotNull(b.tonight, b.extra, b.know)
                 .filterNot { it.first().isUpperCase() && it.endsWith(".") }
                 .map { "${role.name}: «$it»" }
@@ -91,7 +99,7 @@ class AbilityTextTest {
      */
     @Test
     fun `«И ещё» ровно у двух ролей, и красотки среди них нет`() {
-        val withExtra = roles.filter { roleBriefing(it).extra != null }.map { it.id }.toSet()
+        val withExtra = roles.filter { roleBriefing(it, catalog).extra != null }.map { it.id }.toSet()
 
         assertEquals(setOf(BuiltInRoles.DON, BuiltInRoles.JUDGE), withExtra)
         assertNull(
@@ -123,7 +131,7 @@ class AbilityTextTest {
     @Test
     fun `с фракцией просыпается тот, у кого заявка фракционная`() {
         val expected = roles.filter { role -> role.abilities.firstOrNull()?.actor == Actor.FACTION }
-        val told = roles.filter { "Просыпаешься вместе со своими" in roleBriefing(it).tonight }
+        val told = roles.filter { "Просыпаешься вместе со своими" in roleBriefing(it, catalog).tonight }
 
         assertEquals(expected.map { it.name }, told.map { it.name })
         assertEquals(
@@ -138,8 +146,30 @@ class AbilityTextTest {
         assertTrue("Узнаёшь, мафия ли он." in briefing(BuiltInRoles.SHERIFF).tonight)
         assertTrue("Узнаёшь его роль." in briefing(BuiltInRoles.SEER).tonight)
         assertTrue(
-            "Узнаёшь, sheriff ли он." in briefing(BuiltInRoles.DON).extra.orEmpty(),
-            "дон снова узнаёт точную роль вместо ответа про шерифа",
+            "Узнаёшь, шериф ли он." in briefing(BuiltInRoles.DON).extra.orEmpty(),
+            "дон спрашивает не про шерифа или спрашивает не по-русски",
+        )
+    }
+
+    /**
+     * **Регрессия Task 19, Stage 2**: имя искомой роли в вопросе дона бралось из умолчания
+     * `roleBriefing`, а умолчанием был английский каталог сборки — на русском телефоне
+     * дон спрашивал «Узнаёшь, sheriff ли он.». Умолчание убрано, и этот тест — не столько
+     * про `RoleName`, сколько про сам довод: **одна и та же роль дона**, прогнанная через
+     * два разных каталога, обязана назвать шерифа на языке того каталога, который ей дали,
+     * а не одного зашитого.
+     */
+    @Test
+    fun `дон называет шерифа языком каталога, который ему дали, а не языком по умолчанию`() {
+        val don = catalog.role(BuiltInRoles.DON)
+
+        assertTrue(
+            "Узнаёшь, sheriff ли он." in roleBriefing(don, RoleCatalog.builtIn()).extra.orEmpty(),
+            "английский каталог обязан назвать шерифа по-английски",
+        )
+        assertTrue(
+            "Узнаёшь, шериф ли он." in roleBriefing(don, catalog).extra.orEmpty(),
+            "русский каталог обязан назвать шерифа по-русски",
         )
     }
 
@@ -156,7 +186,7 @@ class AbilityTextTest {
         assertEquals(2, Cadence.entries.size, "значений частоты стало ${Cadence.entries.size}")
 
         val invented = roles.flatMap { role ->
-            val whole = listOfNotNull(roleBriefing(role).tonight, roleBriefing(role).extra, roleBriefing(role).know)
+            val whole = listOfNotNull(roleBriefing(role, catalog).tonight, roleBriefing(role, catalog).extra, roleBriefing(role, catalog).know)
                 .joinToString(" ")
             Regex("""[Оо]дин[а]? [^.]*(ночь|партию)""").findAll(whole)
                 .map { "${role.name}: «${it.value}»" }
@@ -174,12 +204,12 @@ class AbilityTextTest {
     fun `частота печатается только когда она новость`() {
         val once = roles.filter { role -> role.abilities.any { it.cadence == Cadence.ONCE_PER_GAME } }
         val said = roles.filter { role ->
-            cadenceLabel(Cadence.ONCE_PER_GAME) in roleBriefing(role).let { it.tonight + " " + it.extra }.lowercase()
+            cadenceLabel(Cadence.ONCE_PER_GAME) in roleBriefing(role, catalog).let { it.tonight + " " + it.extra }.lowercase()
         }
         assertEquals(once.map { it.name }, said.map { it.name })
 
         val everyNight = roles.filter { role ->
-            roleBriefing(role)
+            roleBriefing(role, catalog)
                 .let { it.tonight + " " + it.extra + " " + it.know }
                 .contains(cadenceLabel(Cadence.EVERY_NIGHT), ignoreCase = true)
         }
@@ -229,7 +259,7 @@ class AbilityTextTest {
     fun `«Знай» обещает то же, что ответит движку настоящая проверка`() {
         val mismatched = roles.map { role ->
             val verdict = factionVerdict(sheriffSees(role))
-            role.name to Triple(verdict, "Проверка покажет «$verdict».", roleBriefing(role).know)
+            role.name to Triple(verdict, "Проверка покажет «$verdict».", roleBriefing(role, catalog).know)
         }.filterNot { (_, it) -> it.third.startsWith(it.second) }
 
         assertEquals(emptyList(), mismatched, "карточка обещает не то, что покажет проверка")
@@ -306,7 +336,7 @@ class AbilityTextTest {
     fun `карточка не заводит своего слова о фракции`() {
         val verdicts = Faction.entries.map { factionVerdict(it) }
         val spoken = roles.flatMap { role ->
-            val whole = roleBriefing(role).let { listOfNotNull(it.tonight, it.extra, it.know) }.joinToString(" ")
+            val whole = roleBriefing(role, catalog).let { listOfNotNull(it.tonight, it.extra, it.know) }.joinToString(" ")
             Faction.entries.map { factionLabel(it) }
                 .filter { whole.contains(it, ignoreCase = true) }
                 .map { "${role.name}: «$it»" }
@@ -320,4 +350,27 @@ class AbilityTextTest {
 
     private fun commonPrefix(a: String, b: String): Int =
         a.commonPrefixWith(b, ignoreCase = true).length
+}
+
+/**
+ * Русский пакет имён, прочитанный прямо из `values-ru/strings.xml`, а не через
+ * `me.strlnkv.mafia.app.common.roleNamePack` — той функции нужны Android `Resources`,
+ * которых у голого JVM-теста нет (`AppIdentityTest` уже читает файлы ресурсов тем же
+ * способом, `AppSourceTree.file`).
+ *
+ * Ключ строится из `RoleId`, а не переписан вторым списком: `sheriff-shooter` даёт
+ * `role_sheriff_shooter_name` заменой дефиса на подчёркивание — так же, как эти два
+ * файла уже согласованы в `RoleNamePack.kt`. Роль, для которой в `values-ru` нет строки,
+ * роняет тест на `error`, а не молча остаётся безымянной.
+ */
+private fun russianRoleNames(): Map<RoleId, RoleName> {
+    val xml = AppSourceTree.file("app/src/main/res/values-ru/strings.xml").readText()
+    fun string(key: String): String =
+        Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
+            ?: error("values-ru/strings.xml has no $key")
+
+    return RoleCatalog.builtIn().all.associate { role ->
+        val stem = role.id.value.replace('-', '_')
+        role.id to RoleName(string("role_${stem}_name"), string("role_${stem}_feminine").ifBlank { null })
+    }
 }

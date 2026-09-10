@@ -53,6 +53,7 @@ class RolesActivity : ComponentActivity() {
                     RoleListScreen(
                         onBack = ::finish,
                         state = viewModel.state,
+                        catalog = builtIn,
                         onCreate = { open(null) },
                         onEdit = { role -> open(role.id.value) },
                         onDelete = { role -> scope.launch { viewModel.delete(role) } },

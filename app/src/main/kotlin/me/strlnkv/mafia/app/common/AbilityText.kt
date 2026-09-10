@@ -72,8 +72,14 @@ val BRIEFING_LABELS = listOf(BRIEFING_TONIGHT, BRIEFING_EXTRA, BRIEFING_KNOW)
  *
  * Первая заявка — «Ночью», остальные — «И ещё». Порядок берётся из `abilities` как есть:
  * у всех встроенных ролей первой стоит та способность, с которой роль встречает ночь.
+ *
+ * [catalog] обязателен и умолчания не имеет: `RoleCatalog.builtIn()` без довода — английский
+ * каталог сборки (Task 19, Stage 2), а карточку читает игрок на телефоне ведущего, чей язык
+ * решает экран, а не эта функция. Умолчание однажды уже подставило английское имя шерифа
+ * в русскую карточку дона молча — здесь тому, кто забыл каталог, вместо этого не даёт
+ * собраться компилятор.
  */
-fun roleBriefing(role: Role, catalog: RoleCatalog = RoleCatalog.builtIn()): RoleBriefing {
+fun roleBriefing(role: Role, catalog: RoleCatalog): RoleBriefing {
     val claims = role.abilities.groupClaims()
     return RoleBriefing(
         tonight = claims.firstOrNull()?.let { tonightLine(it, catalog) } ?: "Спишь. Тебя не будят.",

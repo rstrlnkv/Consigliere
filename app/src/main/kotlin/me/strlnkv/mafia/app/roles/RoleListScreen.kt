@@ -54,6 +54,7 @@ import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -88,6 +89,13 @@ import androidx.compose.foundation.layout.tappableElement
 fun RoleListScreen(
     onBack: () -> Unit,
     state: RolesUiState,
+    /**
+     * Каталог, которым говорит стол — тот же снимок, что `RolesActivity` уже строит для
+     * `viewModel.refresh` (Task 19, Stage 2 repair). Справке он нужен отдельно от `state`:
+     * `roleBriefing` называет искомую роль проверки (у дона — шерифа) словом каталога,
+     * а не текстом, зашитым в `Role`.
+     */
+    catalog: RoleCatalog,
     onCreate: () -> Unit,
     onEdit: (Role) -> Unit,
     onDelete: (Role) -> Unit,
@@ -302,7 +310,7 @@ fun RoleListScreen(
 
         explaining?.let { role ->
             RisingSheet(visible = true, onDismiss = { explaining = null }, hugContent = true) {
-                RoleBrief(role)
+                RoleBrief(role, catalog)
             }
         }
 
@@ -579,11 +587,14 @@ private fun HiddenNote() {
  * Обращение поэтому на «ты» и во втором лице: это текст **для игрока**, и ведущий читает
  * его тем же, кем прочтёт игрок. Строка «Знай» набрана приглушённо — она про то, что о тебе
  * узнают другие, а не про то, что делаешь ты.
+ *
+ * `catalog` называет и того, кого ищет чужая проверка (у дона — шерифа): без него дон читался
+ * бы «Узнаёшь, sheriff ли он.» на русском телефоне (Task 19, Stage 2 repair).
  */
 @Composable
-private fun RoleBrief(role: Role) {
+private fun RoleBrief(role: Role, catalog: RoleCatalog) {
     val colors = LocalMafiaColors.current
-    val briefing = roleBriefing(role)
+    val briefing = roleBriefing(role, catalog)
 
     Column(
         modifier = Modifier

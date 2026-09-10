@@ -390,7 +390,7 @@ private fun AppDeal(
         ) {
             when {
                 revealing && role != null ->
-                    RoleCard(role = catalog.role(role), modifier = Modifier.padding(24.dp))
+                    RoleCard(role = catalog.role(role), catalog = catalog, modifier = Modifier.padding(24.dp))
                 alreadyShown ->
                     Text(text = "передай дальше", style = MafiaType.question, color = LocalMafiaColors.current.textDim)
                 else ->
@@ -456,10 +456,13 @@ private val CARD_RADIUS = 28.dp
  * **Своих слов у карточки нет ни одного.** Имя роли и её фракция берутся у каталога, три
  * строки инструкции — у `roleBriefing`, вывод проверки внутри «Знай» — у того же словаря,
  * которым ведущий ответит на проверку ночью. Второй словарь тут разошёлся бы с первым молча.
+ *
+ * `catalog` — тот же экземпляр, что и у `DealScreen`: имя проверяемой роли в «Знай» должно
+ * стоять на языке этого стола, а не на языке сборки (Task 19, Stage 2 repair).
  */
-private fun RoleCard(role: Role, modifier: Modifier = Modifier) {
+private fun RoleCard(role: Role, catalog: RoleCatalog, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
-    val briefing = roleBriefing(role)
+    val briefing = roleBriefing(role, catalog)
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         RoleGlyph(role = role, size = 64.dp)
