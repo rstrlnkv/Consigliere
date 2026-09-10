@@ -48,6 +48,7 @@ import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.app.main.MainMenu
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
@@ -87,6 +88,10 @@ fun StatsScreen(
     // его в `LaunchedEffect` при входе на статистику, — а лист экрана не покидает.
     var opened: PlayerStats? by remember { mutableStateOf<PlayerStats?>(null) }
 
+    // Task 19, Stage 3: resolved once here — the composable scope `StatsText.kt`'s plain
+    // functions do not have — and passed down to them and to the rows below.
+    val words = statsWords()
+
     val bottom = bottomInsets()
     Box(modifier = modifier.fillMaxSize()) {
     // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
@@ -99,14 +104,14 @@ fun StatsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
-            Text(text = "Статистика", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            Text(text = stringResource(R.string.stats_title), style = MafiaType.cue, color = LocalMafiaColors.current.text)
         }
 
         // Счётчик появляется, только когда есть что считать: «в счёт: 0 партий из 0»
         // над словами «партий пока нет» — это одно и то же, сказанное дважды.
         if (state.total > 0) {
             Text(
-                text = statsScope(state.counted, state.total, state.unfinished, state.unreadable, state.guestOnly),
+                text = statsScope(state.counted, state.total, state.unfinished, state.unreadable, state.guestOnly, words = words),
                 style = MafiaType.label,
                 color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 4.dp),
@@ -120,21 +125,16 @@ fun StatsScreen(
             !state.loaded -> Unit
 
             state.table.isEmpty() -> EmptyNote(
-                title = "В клубе пока нет игроков",
+                title = stringResource(R.string.stats_empty_club_title),
                 // Подсказка называет **дверь**, а не комнату: ведущий ищет глазами кнопку
                 // на главном экране, и она подписана «Игроки клуба». Имя комнаты («Игроки»)
                 // он увидит, только когда уже дойдёт.
-                // `MainMenu.clubRes` — Stage 3 turned the constant this line borrows from a
-                // literal into a resource id (Task 19), so the word is resolved here instead
-                // of interpolated directly; the sentence around it is this screen's own and
-                // stays untouched until stats itself is migrated.
-                hint = "Статистика считается по игрокам клуба. Заведи их на экране «${stringResource(MainMenu.clubRes)}».",
+                hint = stringResource(R.string.stats_empty_club_hint, stringResource(MainMenu.clubRes)),
             )
 
             state.counted == 0 -> EmptyNote(
-                title = "Считать пока нечего",
-                hint = "В счёт идут только доигранные партии: у незакрытой нет победителя, " +
-                    "и записать её кому-то в победу или в поражение было бы выдумкой.",
+                title = stringResource(R.string.stats_empty_counted_title),
+                hint = stringResource(R.string.stats_empty_counted_hint),
             )
 
             else -> BoxWithConstraints(modifier = Modifier.padding(top = 8.dp)) {
@@ -150,16 +150,18 @@ fun StatsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp + bottom.underBar),
                 ) {
                     if (state.notCalled.isNotEmpty()) {
-                        item(key = "заголовок давно не звали") {
-                            SectionTitle(text = "Давно не звали", top = 16.dp)
+                        // The two keys below are internal Compose item identity, never shown —
+                        // Task 19, Stage 3 moves visible text, and these were never that.
+                        item(key = "not-called-header") {
+                            SectionTitle(text = stringResource(R.string.stats_not_called_title), top = 16.dp)
                         }
 
-                        items(state.notCalled, key = { "звать ${it.playerId}" }) { player ->
-                            NotCalledRow(player, state.zone, state.today)
+                        items(state.notCalled, key = { "call-${it.playerId}" }) { player ->
+                            NotCalledRow(player, state.zone, state.today, words)
                         }
                     }
 
-                    item(key = "шапка таблицы") { TableHeader(columns, tableWidth, sideways) }
+                    item(key = "table-header") { TableHeader(columns, tableWidth, sideways) }
 
                     itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player ->
                         PlayerRow(player, columns, tableWidth, sideways, onOpen = { opened = player })
@@ -177,7 +179,7 @@ fun StatsScreen(
         opened?.let { player ->
             val fresh = state.table.firstOrNull { it.playerId == player.playerId } ?: player
             RisingSheet(visible = true, onDismiss = { opened = null }) {
-                PlayerCard(player = fresh, state = state)
+                PlayerCard(player = fresh, state = state, words = words)
             }
         }
     }
@@ -200,7 +202,7 @@ private fun EmptyNote(title: String, hint: String) {
  * рядом с именем сразу перетянули бы взгляд на второй вопрос.
  */
 @Composable
-private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate) {
+private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate, words: StatsWords) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -212,7 +214,7 @@ private fun NotCalledRow(player: PlayerStats, zone: ZoneId, today: LocalDate) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = lastCalledLine(player.lastPlayedAt, zone, today),
+            text = lastCalledLine(player.lastPlayedAt, zone, today, words),
             style = MafiaType.micro,
             color = LocalMafiaColors.current.textDim,
         )
@@ -233,15 +235,15 @@ private fun TableHeader(columns: StatsColumnWidths, tableWidth: Dp, sideways: Sc
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "игрок",
+            text = stringResource(R.string.stats_column_player),
             style = MafiaType.label,
             color = LocalMafiaColors.current.textInert,
             modifier = Modifier.weight(1f),
         )
-        COUNT_HEADERS.forEach { title ->
-            HeaderCell(text = title, width = columns.count, color = LocalMafiaColors.current.textInert)
+        COUNT_HEADER_RES.forEach { res ->
+            HeaderCell(text = stringResource(res), width = columns.count, color = LocalMafiaColors.current.textInert)
         }
-        HeaderCell(text = SHARE_HEADER, width = columns.rate, color = LocalMafiaColors.current.textInert)
+        HeaderCell(text = stringResource(SHARE_HEADER_RES), width = columns.rate, color = LocalMafiaColors.current.textInert)
     }
 }
 
@@ -280,7 +282,7 @@ private fun PlayerRow(
             // раз, перестаёт называть — поэтому кнопки «Подробнее» нет, а есть тап по строке,
             // как в клубе.
             .heightIn(min = ListRow.FLOOR)
-            .clickable(onClick = onOpen, onClickLabel = "Как играет: ${player.name}")
+            .clickable(onClick = onOpen, onClickLabel = stringResource(R.string.stats_row_a11y, player.name))
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -392,7 +394,7 @@ private val FIGURE = MafiaType.micro.copy(fontFamily = FontFamily.Monospace)
  * сумма — это будет видно глазом, и ради этого разбивка стоит столбиком.
  */
 @Composable
-private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
+private fun PlayerCard(player: PlayerStats, state: StatsUiState, words: StatsWords) {
     val colors = LocalMafiaColors.current
 
     Column(
@@ -414,13 +416,13 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
             // нет», это «мы посчитали, и вышло ничего»; ведущий прочтёт их как результат.
             // Разбивка здесь именно отсутствующая, а не пустая.
             Text(
-                text = "партий пока нет",
+                text = stringResource(R.string.stats_card_no_games),
                 style = MafiaType.label,
                 color = colors.textDim,
                 modifier = Modifier.padding(top = 4.dp),
             )
             Text(
-                text = "Разбивка появится после первой доигранной партии.",
+                text = stringResource(R.string.stats_card_breakdown_hint),
                 style = MafiaType.micro,
                 color = colors.textInert,
                 modifier = Modifier.padding(top = 12.dp),
@@ -430,8 +432,8 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
             // приложение ничего такого не знает.
             if (state.unfinished > 0 || state.unreadable > 0) {
                 Text(
-                    text = "В счёт идут только доигранные: " +
-                        statsScope(state.counted, state.total, state.unfinished, state.unreadable, state.guestOnly),
+                    text = stringResource(R.string.stats_card_partial_prefix) +
+                        statsScope(state.counted, state.total, state.unfinished, state.unreadable, state.guestOnly, words = words),
                     style = MafiaType.micro,
                     color = colors.textInert,
                     modifier = Modifier.padding(top = 8.dp),
@@ -444,14 +446,14 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
         // сравнивается поперёк столбца без чтения, а точное число нужно там, где по нему
         // считают, — и считают по нему тут.
         Text(
-            text = "партий ${player.games} · побед ${player.wins} · ${percentText(player.winRate)}",
+            text = stringResource(R.string.stats_card_summary, player.games, player.wins, percentText(player.winRate)),
             style = MafiaType.label,
             color = colors.textDim,
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
-            text = lastCalledLine(player.lastPlayedAt, state.zone, state.today) +
-                if (player.active) "" else " · в отставке",
+            text = lastCalledLine(player.lastPlayedAt, state.zone, state.today, words) +
+                if (player.active) "" else stringResource(R.string.stats_card_retired_suffix),
             style = MafiaType.micro,
             color = colors.textInert,
             modifier = Modifier.padding(top = 4.dp),
@@ -459,7 +461,7 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState) {
 
         FactionTable(player, Modifier.padding(top = 24.dp))
 
-        SectionTitle(text = "Роли", top = 24.dp, bottom = 8.dp)
+        SectionTitle(text = stringResource(R.string.stats_section_roles), top = 24.dp, bottom = 8.dp)
         // Список идёт целиком, без предела: строка таблицы отвечает «кем его обычно ставят»,
         // карточка — «кем его ставили». Одной строкой список не собирается: перенесённая
         // строка перестаёт быть колонкой.
@@ -501,21 +503,21 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "партий",
+                text = stringResource(R.string.stats_column_games),
                 style = MafiaType.micro,
                 color = colors.textInert,
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(FIGURE_COL),
             )
             Text(
-                text = "побед",
+                text = stringResource(R.string.stats_column_wins),
                 style = MafiaType.micro,
                 color = colors.textInert,
                 textAlign = TextAlign.End,
                 modifier = Modifier.padding(start = 8.dp).width(FIGURE_COL),
             )
             Text(
-                text = SHARE_HEADER,
+                text = stringResource(SHARE_HEADER_RES),
                 style = MafiaType.micro,
                 color = colors.textInert,
                 textAlign = TextAlign.End,

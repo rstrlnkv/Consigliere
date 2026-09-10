@@ -76,16 +76,20 @@ class StatsViewModel(
     // Свёртка идёт не на главном потоке (`background`), а чтение обоих источников
     // остаётся под разбором ошибок: сломанный архив показывается строкой, а не падением.
     suspend fun refresh() = withContext(background) {
+        // Task 19, Stage 3: this field is set and never read by any screen — `StatsScreen.kt`
+        // has no `state.error` display, unlike `ClubScreen.kt`'s. Translated in place rather
+        // than moved to a resource: with no consumer, it is not visible text (noted, not fixed —
+        // out of this task's scope).
         val club = try {
             players.observeAll().first()
         } catch (broken: Exception) {
-            _state.value = StatsUiState(loaded = true, error = "Клуб не удалось прочитать: ${broken.message}")
+            _state.value = StatsUiState(loaded = true, error = "Could not read the club: ${broken.message}")
             return@withContext
         }
         val archived = try {
             archive.observeAll().first()
         } catch (broken: Exception) {
-            _state.value = StatsUiState(loaded = true, error = "Архив не удалось прочитать: ${broken.message}")
+            _state.value = StatsUiState(loaded = true, error = "Could not read the archive: ${broken.message}")
             return@withContext
         }
 
@@ -170,13 +174,16 @@ class StatsViewModel(
  * `GameFinished`, и `GameArchive.loadEvents` заведён ровно под этот проход.
  */
 internal fun countedGame(events: List<GameEvent>, playedAt: Long): CountedGame? {
+    // Task 19, Stage 3: these three messages are never shown — `read()` above catches
+    // `IllegalArgumentException` and discards the text, keeping only `Read.Unreadable`. Not
+    // visible text, so translated in place rather than moved to a resource.
     val table = events.filterIsInstance<GameEvent.TableSet>().firstOrNull()
-        ?: throw IllegalArgumentException("Партия без события TableSet")
+        ?: throw IllegalArgumentException("Game has no TableSet event")
 
     val finished = events.filterIsInstance<GameEvent.GameFinished>().lastOrNull() ?: return null
 
     val assigned = events.filterIsInstance<GameEvent.RolesAssigned>().lastOrNull()
-        ?: throw IllegalArgumentException("Закрытая партия без раздачи ролей")
+        ?: throw IllegalArgumentException("Closed game has no role assignment")
 
     // Каталог — из этой же записи: роли могли с тех пор поменяться, а архив читается
     // как записан. `RoleCatalog.role` бросает на неизвестной роли, и это верно: партия,
@@ -187,7 +194,7 @@ internal fun countedGame(events: List<GameEvent>, playedAt: Long): CountedGame? 
         // Гость. У него нет клубного идентификатора, и приписать партию некому.
         val playerId = seat.playerId ?: return@mapNotNull null
         val roleId = assigned.bySeat[seat.no]
-            ?: throw IllegalArgumentException("Закрытая партия без роли на месте ${seat.no.value}")
+            ?: throw IllegalArgumentException("Closed game has no role at seat ${seat.no.value}")
         val role = catalog.role(roleId)
         CountedSeat(playerId = playerId, roleId = role.id, roleName = role.name, faction = role.faction)
     }

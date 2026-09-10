@@ -199,4 +199,45 @@
     <string name="deal_role_full">"%1$s" takes %2$d. Take the mark off if you named the wrong seat</string>
     <string name="deal_incomplete_manual">The roster is not fully dealt</string>
     <string name="deal_incomplete_app">Not every seat has seen its role</string>
+
+    <!-- The statistics screen (Task 19, Stage 3): app/src/main/kotlin/.../app/stats/. -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_empty_club_title">No players in the club yet</string>
+    <!-- Task 19, Stage 3: was `"…«${stringResource(MainMenu.clubRes)}»."` — one template now,
+         %1$s taking the word main_club_short already resolves. -->
+    <string name="stats_empty_club_hint">Statistics are counted by club players. Add them on the "%1$s" screen.</string>
+    <string name="stats_empty_counted_title">Nothing to count yet</string>
+    <!-- Task 19, Stage 3: was two literals glued by `+` across a line break — one string now. -->
+    <string name="stats_empty_counted_hint">Only completed games count: an open one has no winner, and crediting anyone with a win or a loss would be invention.</string>
+    <string name="stats_not_called_title">Long since called</string>
+    <string name="stats_column_player">player</string>
+    <string name="stats_column_games">games</string>
+    <string name="stats_column_wins">wins</string>
+    <string name="stats_column_share">share</string>
+    <string name="stats_row_a11y">How %1$s plays</string>
+    <string name="stats_card_no_games">no games yet</string>
+    <string name="stats_card_breakdown_hint">The breakdown appears after the first completed game.</string>
+    <string name="stats_card_partial_prefix">Only completed games count: </string>
+    <!-- Task 19, Stage 3: was `"партий $games · побед $wins · $percent"` — word order kept
+         verbatim (the label before the number, as today), one template with three placeholders. -->
+    <string name="stats_card_summary">games %1$d · wins %2$d · %3$s</string>
+    <string name="stats_card_retired_suffix"> · retired</string>
+    <string name="stats_section_roles">Roles</string>
+    <!-- StatsText.kt: statsScope/count/lastCalledText take these as a StatsWords parameter —
+         a plain function with no Context, resolved once by the composable caller, the same
+         shape MainViewModel.unreadable already draws. Plural.kt itself is untouched: only the
+         literals it picks between move, per Task 19, Stage 3's boundary with Stage 4. -->
+    <string name="stats_counted_template">in count: %1$d %2$s of %3$d</string>
+    <string name="stats_game_one">game</string>
+    <string name="stats_game_few">games</string>
+    <string name="stats_game_many">games</string>
+    <string name="stats_one">one</string>
+    <string name="stats_guest_only_one">guest-only</string>
+    <string name="stats_guest_only_many">guest-only</string>
+    <string name="stats_unfinished_one">not closed</string>
+    <string name="stats_unfinished_many">not closed</string>
+    <string name="stats_unreadable_one">unreadable</string>
+    <string name="stats_unreadable_many">unreadable</string>
+    <string name="stats_never">never</string>
+    <string name="stats_last_called_prefix">last — </string>
 </resources>

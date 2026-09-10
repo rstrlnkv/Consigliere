@@ -4,10 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.measuredTextWidth
 
 /**
@@ -98,6 +100,10 @@ fun rememberStatsColumns(
 ): StatsColumnWidths {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    // Task 19, Stage 3: COUNT_HEADER_RES/SHARE_HEADER_RES are resource ids now, resolved here —
+    // the one place in this function with a composable scope — and passed into `remember` below.
+    val countHeaders = COUNT_HEADER_RES.map { stringResource(it) }
+    val shareHeader = stringResource(SHARE_HEADER_RES)
 
     // Самое широкое в колонке — либо заголовок, либо самое длинное число под ним.
     // Моноширинными числа набраны затем, чтобы столбец не плясал от строки к строке,
@@ -109,7 +115,7 @@ fun rememberStatsColumns(
     // занимают разную ширину, и клуб, где длиннее всех «Илья Ш.», получил бы колонку по нему.
     val names = remember(table) { table.map { it.name } }
 
-    return remember(measurer, density, headerStyle, figureStyle, nameStyle, names, widestCount) {
+    return remember(measurer, density, headerStyle, figureStyle, nameStyle, names, widestCount, countHeaders, shareHeader) {
         fun header(text: String) = measuredTextWidth(measurer, density, headerStyle, text)
         fun figure(text: String) =
             if (text.isEmpty()) 0.dp else measuredTextWidth(measurer, density, figureStyle, text)
@@ -121,24 +127,29 @@ fun rememberStatsColumns(
             ),
             count = StatsColumns.column(
                 StatsColumns.COUNT_DRAWN,
-                maxOf(header(COUNT_HEADERS[0]), header(COUNT_HEADERS[1]), figure(widestCount)),
+                maxOf(header(countHeaders[0]), header(countHeaders[1]), figure(widestCount)),
             ),
             // Колонка доли: заголовок «доля» и дорожка полоски под ним. Числа в ней
             // больше нет — мерить нечего, кроме заголовка и самой дорожки.
-            rate = StatsColumns.column(StatsColumns.RATE_DRAWN, header(SHARE_HEADER)),
+            rate = StatsColumns.column(StatsColumns.RATE_DRAWN, header(shareHeader)),
         )
     }
 }
 
-/** Заголовки счётных колонок. Список — затем, что по нему же меряется их ширина. */
-internal val COUNT_HEADERS = listOf("партий", "побед")
+/**
+ * Resource ids of the count headers, not the words themselves (Task 19, Stage 3) — the list
+ * still names what is measured and what is drawn as one and the same, `StatsColumnsTest`
+ * checks that structurally now, and `TableHeader`/`FactionTable` resolve each id with
+ * `stringResource` where they draw it.
+ */
+internal val COUNT_HEADER_RES: List<Int> = listOf(R.string.stats_column_games, R.string.stats_column_wins)
 
 /**
- * Заголовок колонки доли.
+ * Resource id of the share column's header (Task 19, Stage 3).
  *
  * **Три фракционных знака ушли отсюда вместе со своими колонками.** Проценты по фракциям —
  * независимые данные: из «партий» и «побед» они не выводятся, и по ним считают, а не
  * сравнивают. Таблица нужна, чтобы окинуть взглядом весь клуб, и три колонки, требующие
  * чтения, ей мешали. Разбивка переехала в карточку игрока, куда идут за подробностями.
  */
-internal const val SHARE_HEADER = "доля"
+internal val SHARE_HEADER_RES: Int = R.string.stats_column_share

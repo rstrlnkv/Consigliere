@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -31,6 +32,15 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class StatsColumnsTest {
 
+    // Task 19, Stage 3: read from values-ru/strings.xml by key — the same word the column
+    // measures in production once `stats_column_games`/etc. are resolved there, never a
+    // second, hand-typed copy (AppSourceTree.russianString). Without this, an English literal
+    // in the Kotlin source would have kept this suite green while measuring the wrong
+    // language — the exact failure the plan calls out for this file.
+    private val GAMES = AppSourceTree.russianString("stats_column_games")
+    private val WINS = AppSourceTree.russianString("stats_column_wins")
+    private val PLAYER = AppSourceTree.russianString("stats_column_player")
+
     /** Что остаётся тексту в нарисованной колонке: 44 минус поле 4. */
     private val drawnTextWidth = StatsColumns.COUNT_DRAWN - StatsColumns.GAP
 
@@ -43,11 +53,19 @@ class StatsColumnsTest {
      */
     @Test
     fun `заголовки колонок меряются, а не прикидываются`() {
-        assertDp(39.16f, TypeMetrics.width("партий", MafiaType.micro), "«партий» 11 sp")
-        assertDp(33.44f, TypeMetrics.width("побед", MafiaType.micro), "«побед» 11 sp")
-        assertDp(32.09f, TypeMetrics.width("игрок", MafiaType.micro), "«игрок» 11 sp")
+        assertDp(39.16f, TypeMetrics.width(GAMES, MafiaType.micro), "«партий» 11 sp")
+        assertDp(33.44f, TypeMetrics.width(WINS, MafiaType.micro), "«побед» 11 sp")
+        assertDp(32.09f, TypeMetrics.width(PLAYER, MafiaType.micro), "«игрок» 11 sp")
 
-        assertEquals(listOf("партий", "побед"), COUNT_HEADERS, "меряется то же, что рисуется")
+        // Task 19, Stage 3: COUNT_HEADERS held the words themselves; COUNT_HEADER_RES holds
+        // their resource ids instead, and `TableHeader`/`rememberStatsColumns` both resolve
+        // the same list — so "меряется то же, что рисуется" is now a structural fact about
+        // which ids they share, not a value pinned here a second time.
+        assertEquals(
+            listOf(R.string.stats_column_games, R.string.stats_column_wins),
+            COUNT_HEADER_RES,
+            "меряется то же, что рисуется",
+        )
     }
 
     /**
@@ -57,14 +75,14 @@ class StatsColumnsTest {
      */
     @Test
     fun `в назначенные 32 dp заголовок не влезает, а в нарисованные 44 влезает до 1,02`() {
-        val header = TypeMetrics.width("партий", MafiaType.micro)
+        val header = TypeMetrics.width(GAMES, MafiaType.micro)
 
         assertTrue(header > 32.dp - StatsColumns.GAP, "в колонку 32 dp заголовок не помещается и при 1.0")
         assertTrue(header <= drawnTextWidth, "в колонку 44 dp — помещается")
         assertDp(0.84f, drawnTextWidth - header, "весь запас нарисованной колонки")
 
-        assertTrue(TypeMetrics.width("партий", MafiaType.micro, fontScale = 1.02f) <= drawnTextWidth)
-        assertTrue(TypeMetrics.width("партий", MafiaType.micro, fontScale = 1.03f) > drawnTextWidth)
+        assertTrue(TypeMetrics.width(GAMES, MafiaType.micro, fontScale = 1.02f) <= drawnTextWidth)
+        assertTrue(TypeMetrics.width(GAMES, MafiaType.micro, fontScale = 1.03f) > drawnTextWidth)
     }
 
     // ── Правило ──────────────────────────────────────────────────────────────────
@@ -74,14 +92,14 @@ class StatsColumnsTest {
     fun `нарисованная ширина остаётся полом`() {
         assertEquals(
             StatsColumns.COUNT_DRAWN,
-            StatsColumns.column(StatsColumns.COUNT_DRAWN, TypeMetrics.width("партий", MafiaType.micro)),
+            StatsColumns.column(StatsColumns.COUNT_DRAWN, TypeMetrics.width(GAMES, MafiaType.micro)),
         )
     }
 
     /** Выше 1.02 колонка растёт за заголовком — и растёт ровно на замер, а не ступенькой. */
     @Test
     fun `выше порога колонка растёт за содержимым`() {
-        val header = TypeMetrics.width("партий", MafiaType.micro, fontScale = 1.15f)
+        val header = TypeMetrics.width(GAMES, MafiaType.micro, fontScale = 1.15f)
         val column = StatsColumns.column(StatsColumns.COUNT_DRAWN, header)
 
         assertDp(45.03f, header, "«партий» при масштабе 1.15")
@@ -96,7 +114,7 @@ class StatsColumnsTest {
      */
     @Test
     fun `самое широкое в колонке решает, даже если это число`() {
-        val header = TypeMetrics.width("партий", MafiaType.micro)
+        val header = TypeMetrics.width(GAMES, MafiaType.micro)
         val longFigure = header + 12.dp
 
         assertDp(
@@ -116,7 +134,7 @@ class StatsColumnsTest {
         val available = 427.6.dp - 24.dp * 2
         val count = StatsColumns.column(
             StatsColumns.COUNT_DRAWN,
-            TypeMetrics.width("партий", MafiaType.micro, fontScale = 0.9f),
+            TypeMetrics.width(GAMES, MafiaType.micro, fontScale = 0.9f),
         )
 
         assertEquals(StatsColumns.COUNT_DRAWN, count, "при 0.9 держится пол")
@@ -134,7 +152,7 @@ class StatsColumnsTest {
         val available = 320.dp - 24.dp * 2
         val count = StatsColumns.column(
             StatsColumns.COUNT_DRAWN,
-            TypeMetrics.width("партий", MafiaType.micro, fontScale = 2f),
+            TypeMetrics.width(GAMES, MafiaType.micro, fontScale = 2f),
         )
         val table = StatsColumns.tableWidth(available, StatsColumns.NAME_MIN, count, StatsColumns.RATE_DRAWN)
 
@@ -309,7 +327,7 @@ class StatsColumnsTest {
         while (scale <= 2.0f) {
             val column = StatsColumns.column(
                 StatsColumns.COUNT_DRAWN,
-                TypeMetrics.width("партий", MafiaType.micro, scale),
+                TypeMetrics.width(GAMES, MafiaType.micro, scale),
             )
             assertTrue(column >= previous, "масштаб $scale дал колонку уже предыдущего")
             previous = column
@@ -356,7 +374,7 @@ class StatsColumnsTest {
         val table = source.substringAfter("private fun FactionTable(")
 
         assertFalse(
-            """Text(text = "партий", style = MafiaType.micro, color = colors.textInert, modifier = Modifier.weight(1f))"""
+            """Text(text = stringResource(R.string.stats_column_games), style = MafiaType.micro, color = colors.textInert, modifier = Modifier.weight(1f))"""
                 in table,
             "заголовок «партий» снова тянется весом и встаёт над колонкой фракций",
         )
