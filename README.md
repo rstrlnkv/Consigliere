@@ -75,8 +75,10 @@ own. The manifest declares one permission, `android.permission.VIBRATE`, for the
 vibration half of the gong at the end of a speech; it is granted with the install and
 asks nothing.
 
-The interface is Russian. There is no strings.xml and no localisation mechanism in
-the tree — the English words in this file are the engine's own identifiers.
+The interface speaks Russian. English is the project's primary language and the
+shipped default: `app/src/main/res/values/strings.xml` holds the English strings and
+`app/src/main/res/values-ru/strings.xml` the Russian ones, and the migration of the
+remaining screens onto that mechanism is under way.
 
 ## Build from source
 
@@ -96,4 +98,5 @@ The project has no licence file, so no licence is granted; all rights are reserv
 until the owner chooses one.
 
 The bundled fonts, Golos Text and IBM Plex Mono, are under the SIL Open Font License
-and keep their own terms.
+and keep their own terms; the licence text for each sits in
+`app/src/main/assets/licenses/`.

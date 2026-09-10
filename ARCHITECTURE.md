@@ -524,10 +524,11 @@ device and is recorded here because nothing on the build machine prints it.
 
 The version name is a person's decision and the build number is a counter. `val
 appVersion = "0.2.0"` sits at `app/build.gradle.kts:22`; the number of the next build is
-the single integer in `app/build-number.txt`, read at `app/build.gradle.kts:24` and
-written back at `app/build.gradle.kts:129`. The counter hangs on the `doLast` of the
-packaging task rather than on a `finalizedBy`, so a task recognised as `UP-TO-DATE` does
-not spend a number and a rebuild without a single edit counts nothing; the recorded
+the single integer in `app/build-number.txt`; `app/build.gradle.kts:24` declares the file
+object and `:25-26` reads it, and the write-back is at `app/build.gradle.kts:129`. The
+counter hangs on the `doLast` of the packaging task rather than on a `finalizedBy`, so a
+task recognised as `UP-TO-DATE` does not spend a number and a rebuild without a single
+edit counts nothing; the recorded
 integer is the number of the *next* build, since the current one already reached the
 manifest at configuration time.
 
@@ -547,8 +548,21 @@ name in `app/build.gradle.kts` and the build counter in `app/build-number.txt` a
 only places a release number is written down. What a tag would look like is not decided
 here: `CLAUDE.md:91` orders that the scheme be agreed with the owner before the first
 release, and that order — not a scheme invented in this document — is where the answer
-belongs once it exists. There is no `LICENSE` file in the tree. The two font families are
-under the SIL Open Font Licence.
+belongs once it exists.
+
+The release variant's `signingConfig` is `signingConfigs.getByName("debug")`
+(`app/build.gradle.kts:72`) — there is no keystore in the tree and none in the history
+(`find . -iname '*.jks' -o -iname '*.keystore' -o -iname 'keystore*'` excluding
+`build/` and `.claude/`, and `git log --all --name-only` filtered on `.jks`/`.keystore`,
+are both silent), so nothing secret has ever been committed. What the silence does not
+establish is that no secret exists under another name. The app's identity is today the
+machine's own `~/.android/debug.keystore`, a file that lives outside the repository and
+outside its history, so any future update depends on it. Whether to make a release key
+or keep the debug identity is the owner's decision.
+
+There is no `LICENSE` file in the tree. The two font families are
+under the SIL Open Font Licence, and its text for each sits in
+`app/src/main/assets/licenses/` (`OFL-GolosText.txt`, `OFL-IBMPlexMono.txt`).
 
 ## What else to read
 
