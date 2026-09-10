@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.em
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
 import me.strlnkv.mafia.app.common.BRIEFING_KNOW
 import me.strlnkv.mafia.app.common.BRIEFING_LABELS
@@ -113,7 +115,11 @@ fun DealScreen(
 
     Column(modifier = modifier.fillMaxSize().padding(IntroRhythm.SCREEN_PAD)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val title = if (state.mode == DealMode.MANUAL) "Ночь знакомства" else "Раздача ролей"
+            val title = if (state.mode == DealMode.MANUAL) {
+                stringResource(R.string.deal_title_manual)
+            } else {
+                stringResource(R.string.deal_title_app)
+            }
             Text(text = title, style = MafiaType.label, color = LocalMafiaColors.current.textDim, modifier = Modifier.weight(1f))
         }
 
@@ -168,7 +174,7 @@ private fun DoNotDisturbOffer(onOpen: () -> Unit, onSkip: () -> Unit) {
     val colors = LocalMafiaColors.current
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
         Text(
-            text = "Уведомление ляжет поверх карточки роли. Включить «Не беспокоить»?",
+            text = stringResource(R.string.deal_dnd_message),
             style = MafiaType.note,
             color = colors.textDim,
         )
@@ -176,8 +182,8 @@ private fun DoNotDisturbOffer(onOpen: () -> Unit, onSkip: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            MafiaOutlinedButton(text = "Открыть настройки", onClick = onOpen, size = MafiaButtonSize.XS)
-            MafiaOutlinedButton(text = "Не сейчас", onClick = onSkip, size = MafiaButtonSize.XS)
+            MafiaOutlinedButton(text = stringResource(R.string.deal_dnd_open_settings), onClick = onOpen, size = MafiaButtonSize.XS)
+            MafiaOutlinedButton(text = stringResource(R.string.deal_dnd_not_now), onClick = onSkip, size = MafiaButtonSize.XS)
         }
     }
 }
@@ -203,7 +209,7 @@ private fun IntroNight(
     val question = state.currentQuestion
     if (question == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Спрашивать не о ком", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
+            Text(stringResource(R.string.deal_no_questions), style = MafiaType.body, color = LocalMafiaColors.current.textDim)
         }
         return
     }
@@ -216,6 +222,11 @@ private fun IntroNight(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
+        // Шаблон реплики резолвится тут, а не внутри `cue`/`cueSlot`: обе функции — плоские,
+        // без `Context`, и вызываются также из `remember`, чей расчёт не композируем
+        // (Task 19, Stage 3, тот же приём, каким `MainViewModel.unreadable` получает слово
+        // от вызывающего с областью видимости).
+        val cueTemplate = stringResource(R.string.deal_cue_wakes)
         // Слот реплики закреплён по высоте — по той же причине, по какой всегда занято место
         // под строку отказа ниже: появившийся ряд сдвигает сетку под пальцем ведущего, и
         // следующий тап попадает не в то место. «Просыпается Мафия» на 360 dp встаёт в два ряда,
@@ -226,8 +237,9 @@ private fun IntroNight(
         //
         // Меряется вся ночь знакомства разом, а не текущий шаг: список вопросов заморожен вместе
         // с составом на рассадке и за ночь не меняется, поэтому слот один и тот же на всех шагах.
-        val cueSlot = remember(measurer, density, role.name, state.questions, question, maxWidth) {
+        val cueSlot = remember(measurer, density, role.name, state.questions, question, maxWidth, cueTemplate) {
             IntroRhythm.cueSlot(
+                cueTemplate = cueTemplate,
                 roleName = role.name,
                 otherRoles = state.questions.filter { it != question }.map { catalog.role(it.roleId).name },
             ) { text -> measuredTextHeight(measurer, density, MafiaType.cue, text, maxWidth) }
@@ -244,13 +256,17 @@ private fun IntroNight(
                     .heightIn(min = cueSlot),
             ) {
                 Text(
-                    text = IntroRhythm.cue(role.name),
+                    text = IntroRhythm.cue(cueTemplate, role.name),
                     style = MafiaType.cue,
                     color = LocalMafiaColors.current.text,
                 )
             }
             Text(
-                text = if (question.count == 1) "Кто это?" else "Кто это? Отмечено ${state.markedNow.size} из ${question.count}",
+                text = if (question.count == 1) {
+                    stringResource(R.string.deal_who_is_it)
+                } else {
+                    stringResource(R.string.deal_who_is_it_marked, state.markedNow.size, question.count)
+                },
                 style = MafiaType.question,
                 color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = IntroRhythm.QUESTION_TOP),
@@ -292,12 +308,16 @@ private fun IntroNight(
             // ведущего это одно действие: шаг назад. Вслух она поэтому и зовётся по адресу.
             BottomRow(
                 onBack = if (state.questionIndex > 0) onPreviousRole else onBack,
-                backLabel = if (state.questionIndex > 0) "Предыдущая роль" else "Состав стола",
+                backLabel = if (state.questionIndex > 0) {
+                    stringResource(R.string.deal_previous_role)
+                } else {
+                    stringResource(R.string.deal_table_setup)
+                },
                 modifier = Modifier
                     .padding(top = IntroRhythm.GAP_UNDER_GRID, bottom = IntroRhythm.BOTTOM_PAD),
             ) {
                 MafiaButton(
-                    text = if (state.isLastQuestion) "Готово" else "Дальше",
+                    text = if (state.isLastQuestion) stringResource(R.string.deal_done) else stringResource(R.string.deal_next),
                     onClick = { if (state.isLastQuestion) onFinish() else onNextRole() },
                     enabled = if (state.isLastQuestion) state.manualCanFinish else state.currentRoleIsFull,
                     modifier = Modifier.weight(1f),
@@ -319,7 +339,7 @@ private fun AppDeal(
     val seat = state.currentSeat
     if (seat == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Раздать роли не для кого", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
+            Text(stringResource(R.string.deal_no_seats), style = MafiaType.body, color = LocalMafiaColors.current.textDim)
         }
         return
     }
@@ -392,18 +412,25 @@ private fun AppDeal(
                 revealing && role != null ->
                     RoleCard(role = catalog.role(role), catalog = catalog, modifier = Modifier.padding(24.dp))
                 alreadyShown ->
-                    Text(text = "передай дальше", style = MafiaType.question, color = LocalMafiaColors.current.textDim)
+                    Text(
+                        text = stringResource(R.string.deal_pass_it_on),
+                        style = MafiaType.question,
+                        color = LocalMafiaColors.current.textDim,
+                    )
                 else ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                         Text(
                             // К человеку обращаются по имени, и номер места тут не второе имя,
                             // а замена ему: «Игрок 3» остаётся только пустому стулу (§9г).
-                            text = seat.name.ifBlank { "Игрок ${seat.no.value}" } + ", возьми телефон",
+                            text = stringResource(
+                                R.string.deal_take_the_phone,
+                                seat.name.ifBlank { stringResource(R.string.deal_player_number, seat.no.value) },
+                            ),
                             style = MafiaType.question,
                             color = LocalMafiaColors.current.text,
                         )
                         Text(
-                            text = "Зажми, чтобы увидеть роль",
+                            text = stringResource(R.string.deal_hold_to_reveal),
                             style = MafiaType.body,
                             color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.padding(top = 8.dp),
@@ -414,11 +441,11 @@ private fun AppDeal(
 
         BottomRow(
             onBack = onBack,
-            backLabel = "Состав стола",
+            backLabel = stringResource(R.string.deal_table_setup),
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
         ) {
             MafiaButton(
-                text = if (state.isLastSeat) "Закончить раздачу" else "Передал",
+                text = if (state.isLastSeat) stringResource(R.string.deal_finish_dealing) else stringResource(R.string.deal_passed),
                 onClick = { if (state.isLastSeat) onFinish() else onAdvance() },
                 enabled = alreadyShown,
                 modifier = Modifier.weight(1f),

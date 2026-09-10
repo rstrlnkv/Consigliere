@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.app.common.seatGridForm
 
@@ -23,11 +24,14 @@ class IntroRhythmTest {
     /** Состав ночи знакомства: одна короткая реплика, одна длинная. Замороженный список. */
     private val roles = listOf("Мафия", "Дон", "Шериф", "Доктор")
 
+    /** Task 19, Stage 3: the template `cue`/`cueSlot` now take from the caller, read by key. */
+    private val cueTemplate = AppSourceTree.russianString("deal_cue_wakes")
+
     /** Ширина реплики на нарисованных 360 dp: поля экрана 24 с каждой стороны. */
     private val drawn = FakeTextLayout(width = 312.dp)
 
     private fun slotOn(role: String, layout: FakeTextLayout = drawn) =
-        IntroRhythm.cueSlot(role, roles - role, layout::height)
+        IntroRhythm.cueSlot(cueTemplate, role, roles - role, layout::height)
 
     /**
      * Шаги ночи различаются именно тем, чего боятся: короткая реплика против длинной.
@@ -35,8 +39,8 @@ class IntroRhythmTest {
      */
     @Test
     fun `реплики шагов правда разной высоты`() {
-        assertEquals(1, drawn.rows(IntroRhythm.cue("Дон")), "«Просыпается Дон» обязано вставать в один ряд")
-        assertEquals(2, drawn.rows(IntroRhythm.cue("Мафия")), "«Просыпается Мафия» обязано вставать в два ряда")
+        assertEquals(1, drawn.rows(IntroRhythm.cue(cueTemplate, "Дон")), "«Просыпается Дон» обязано вставать в один ряд")
+        assertEquals(2, drawn.rows(IntroRhythm.cue(cueTemplate, "Мафия")), "«Просыпается Мафия» обязано вставать в два ряда")
     }
 
     @Test
@@ -46,7 +50,7 @@ class IntroRhythmTest {
 
         assertEquals(longest, shortest, "слот реплики поехал между шагами — сетка под ним уедет тоже")
         assertEquals(
-            drawn.height(IntroRhythm.cue("Мафия")),
+            drawn.height(IntroRhythm.cue(cueTemplate, "Мафия")),
             shortest,
             "слот обязан держать самую высокую реплику ночи, а не ту, что стоит сейчас",
         )
@@ -59,8 +63,8 @@ class IntroRhythmTest {
     @Test
     fun `слот держит и текущий шаг, а не только остальные`() {
         assertEquals(
-            drawn.height(IntroRhythm.cue("Мафия")),
-            IntroRhythm.cueSlot("Мафия", listOf("Дон"), drawn::height),
+            drawn.height(IntroRhythm.cue(cueTemplate, "Мафия")),
+            IntroRhythm.cueSlot(cueTemplate, "Мафия", listOf("Дон"), drawn::height),
         )
     }
 
@@ -96,8 +100,8 @@ class IntroRhythmTest {
         // 320 dp минус поля 24 × 2. Расхождение шагов на узком было больше — там его и мерили.
         val narrow = FakeTextLayout(width = 272.dp)
 
-        assertEquals(2, narrow.rows(IntroRhythm.cue("Дон")), "на узком экране в два ряда встаёт и «Дон»")
-        assertEquals(narrow.height(IntroRhythm.cue("Мафия")), slotOn("Дон", narrow))
+        assertEquals(2, narrow.rows(IntroRhythm.cue(cueTemplate, "Дон")), "на узком экране в два ряда встаёт и «Дон»")
+        assertEquals(narrow.height(IntroRhythm.cue(cueTemplate, "Мафия")), slotOn("Дон", narrow))
     }
 
     /**
@@ -121,7 +125,7 @@ class IntroRhythmTest {
     /** Ночь с единственным вопросом: слот — высота этой единственной реплики. */
     @Test
     fun `ночь с одним вопросом меряется по нему одному`() {
-        assertEquals(drawn.height(IntroRhythm.cue("Мафия")), IntroRhythm.cueSlot("Мафия", emptyList(), drawn::height))
+        assertEquals(drawn.height(IntroRhythm.cue(cueTemplate, "Мафия")), IntroRhythm.cueSlot(cueTemplate, "Мафия", emptyList(), drawn::height))
     }
 
     // ── Сама сетка, а не слот над ней ────────────────────────────────────────────
@@ -143,7 +147,7 @@ class IntroRhythmTest {
         role: String,
         layout: FakeTextLayout = drawn,
     ): Dp {
-        val cueSlot = IntroRhythm.cueSlot(role, roles - role, layout::height)
+        val cueSlot = IntroRhythm.cueSlot(cueTemplate, role, roles - role, layout::height)
         val above = IntroRhythm.aboveGrid(
             headerRow = layout.height("Ночь знакомства"),
             cueSlot = cueSlot,
@@ -189,7 +193,7 @@ class IntroRhythmTest {
         val available = 997.dp
         val seats = 4
         val top = gridTop(available, 400.dp, seats, "Мафия")
-        val cueSlot = IntroRhythm.cueSlot("Мафия", roles - "Мафия", drawn::height)
+        val cueSlot = IntroRhythm.cueSlot(cueTemplate, "Мафия", roles - "Мафия", drawn::height)
         val above = IntroRhythm.aboveGrid(
             headerRow = drawn.height("Ночь знакомства"),
             cueSlot = cueSlot,

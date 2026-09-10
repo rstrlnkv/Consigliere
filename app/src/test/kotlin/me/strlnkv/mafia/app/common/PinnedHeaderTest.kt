@@ -56,9 +56,12 @@ class PinnedHeaderTest {
      */
     private val sampleRow = "Ару"
 
+    /** Task 19, Stage 3: `IntroRhythm.cue`/`cueSlot` take their template from the caller now — read by key, not retyped. */
+    private val cueTemplate = AppSourceTree.russianString("deal_cue_wakes")
+
     private val registry = listOf(
         Slot(ScaledGameScreen.DEALING, "реплика ночи знакомства", roles) { step, others, measure ->
-            IntroRhythm.cueSlot(step, others, measure)
+            IntroRhythm.cueSlot(cueTemplate, step, others, measure)
         },
         // Мастер ночи меряет свои слоты **настоящим текстом на настоящей ширине**, а не
         // образцом ряда: образец отвечает «во сколько dp встанет одна строка», а сколько их

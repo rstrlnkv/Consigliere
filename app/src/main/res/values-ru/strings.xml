@@ -108,4 +108,33 @@
     <string name="over_col_player">игрок</string>
     <string name="over_col_role">роль</string>
     <string name="over_col_fate">судьба</string>
+
+    <!-- The dealing screen (Task 19, Stage 3). Verbatim, character for character, from the
+         DealScreen.kt/DealViewModel.kt/IntroRhythm.kt Kotlin literals this file replaces —
+         today's wording, unchanged. -->
+    <string name="deal_title_manual">Ночь знакомства</string>
+    <string name="deal_title_app">Раздача ролей</string>
+    <string name="deal_dnd_message">Уведомление ляжет поверх карточки роли. Включить «Не беспокоить»?</string>
+    <string name="deal_dnd_open_settings">Открыть настройки</string>
+    <string name="deal_dnd_not_now">Не сейчас</string>
+    <string name="deal_no_questions">Спрашивать не о ком</string>
+    <string name="deal_who_is_it">Кто это?</string>
+    <string name="deal_who_is_it_marked">Кто это? Отмечено %1$d из %2$d</string>
+    <string name="deal_previous_role">Предыдущая роль</string>
+    <string name="deal_table_setup">Состав стола</string>
+    <string name="deal_done">Готово</string>
+    <string name="deal_next">Дальше</string>
+    <string name="deal_no_seats">Раздать роли не для кого</string>
+    <string name="deal_pass_it_on">передай дальше</string>
+    <string name="deal_player_number">Игрок %1$d</string>
+    <string name="deal_take_the_phone">%1$s, возьми телефон</string>
+    <string name="deal_hold_to_reveal">Зажми, чтобы увидеть роль</string>
+    <string name="deal_finish_dealing">Закончить раздачу</string>
+    <string name="deal_passed">Передал</string>
+    <string name="deal_cue_wakes">Просыпается %1$s</string>
+    <string name="deal_seat_taken_with">%1$s уже назвали: %2$s</string>
+    <string name="deal_seat_taken">Уже назвали: %1$s — %2$s</string>
+    <string name="deal_role_full">«%1$s» в составе %2$d. Сними отметку, если ошибся местом</string>
+    <string name="deal_incomplete_manual">Состав роздан не весь</string>
+    <string name="deal_incomplete_app">Не все места видели свою роль</string>
 </resources>

@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app
 
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.deal.DealViewModel
+import me.strlnkv.mafia.app.deal.DealWords
 import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.night.NightPrompt
 import me.strlnkv.mafia.app.night.NightViewModel
@@ -89,6 +90,13 @@ class FullGameTest {
             config = setup.tableConfig(),
             catalog = catalog,
             mode = DealMode.APP_DEALS,
+            words = DealWords(
+                seatTakenWith = AppSourceTree.russianString("deal_seat_taken_with"),
+                seatTaken = AppSourceTree.russianString("deal_seat_taken"),
+                roleFull = AppSourceTree.russianString("deal_role_full"),
+                incompleteManual = AppSourceTree.russianString("deal_incomplete_manual"),
+                incompleteApp = AppSourceTree.russianString("deal_incomplete_app"),
+            ),
             random = Random(dealSeed),
         )
         // Раздача приложением закрывается не выдачей роли, а тем, что каждое место её видело.

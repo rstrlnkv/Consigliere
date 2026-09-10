@@ -81,8 +81,14 @@ object IntroRhythm {
     /**
      * Реплика шага. Функция, а не строка на экране: слот меряется по тому же тексту, каким
      * потом рисуется, — иначе это два разных текста, и мерена была бы не та высота.
+     *
+     * [cueTemplate] приходит от вызывающего (Task 19, Stage 3): у этого объекта нет `Context`,
+     * а вызывают его и изнутри `remember`, чей расчёт не композируем, — `stringResource` тут
+     * невозможен ни разу. Экран резолвит шаблон один раз в композиции и передаёт его сюда
+     * и в [cueSlot] тем же значением, каким рисует реплику: тот же приём, каким
+     * `MainViewModel.unreadable` получает слово от вызывающего с областью видимости.
      */
-    fun cue(roleName: String): String = "Просыпается $roleName"
+    fun cue(cueTemplate: String, roleName: String): String = cueTemplate.format(roleName)
 
     /**
      * Высота слота реплики на шаге роли [roleName] в ночи, где спрашивают ещё и [otherRoles].
@@ -101,6 +107,6 @@ object IntroRhythm {
      * Потолка нет по той же причине, по какой на игровых экранах запрещены `clipToBounds`
      * и жёсткая `height`: слот, переставший расти за текстом, — это молчаливая обрезка.
      */
-    fun cueSlot(roleName: String, otherRoles: List<String>, measure: (String) -> Dp): Dp =
-        pinnedHeaderSlot(cue(roleName), otherRoles.map(::cue), measure)
+    fun cueSlot(cueTemplate: String, roleName: String, otherRoles: List<String>, measure: (String) -> Dp): Dp =
+        pinnedHeaderSlot(cue(cueTemplate, roleName), otherRoles.map { cue(cueTemplate, it) }, measure)
 }

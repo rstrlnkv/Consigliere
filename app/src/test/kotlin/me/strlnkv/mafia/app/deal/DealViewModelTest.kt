@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.Game
@@ -36,15 +37,29 @@ class DealViewModelTest {
     private val seats = (1..3).map { Seat(SeatNo(it), "И$it") }
     private val tenSeats = (1..10).map { Seat(SeatNo(it), "И$it") }
 
+    /**
+     * Task 19, Stage 3: `DealViewModel` has no `Context` of its own, so the words `markSeat`/
+     * `finish` write into `state.error` come from the caller — read here from
+     * `values-ru/strings.xml` by key, the way the rest of this migration's tests do, and
+     * never as a second, hand-typed copy.
+     */
+    private val words = DealWords(
+        seatTakenWith = AppSourceTree.russianString("deal_seat_taken_with"),
+        seatTaken = AppSourceTree.russianString("deal_seat_taken"),
+        roleFull = AppSourceTree.russianString("deal_role_full"),
+        incompleteManual = AppSourceTree.russianString("deal_incomplete_manual"),
+        incompleteApp = AppSourceTree.russianString("deal_incomplete_app"),
+    )
+
     private fun manualVm(
         roster: Map<RoleId, Int> = smallRoster,
         onSeats: List<Seat> = seats,
-    ) = DealViewModel(onSeats, TableConfig(roster, DealMode.MANUAL), catalog, DealMode.MANUAL)
+    ) = DealViewModel(onSeats, TableConfig(roster, DealMode.MANUAL), catalog, DealMode.MANUAL, words)
 
     private fun sportVm() = manualVm(sportRoster, tenSeats)
 
     private fun appVm(random: Random = Random(1)) =
-        DealViewModel(seats, TableConfig(smallRoster, DealMode.APP_DEALS), catalog, DealMode.APP_DEALS, random)
+        DealViewModel(seats, TableConfig(smallRoster, DealMode.APP_DEALS), catalog, DealMode.APP_DEALS, words, random)
 
     /** Отметить места за роль, о которой спрашивают сейчас, и перейти к следующему вопросу. */
     private fun DealViewModel.answer(vararg seatNumbers: Int) {
@@ -284,8 +299,8 @@ class DealViewModelTest {
         val bigSeats = (1..10).map { Seat(SeatNo(it), "И$it") }
         val config = TableConfig(bigRoster, DealMode.APP_DEALS)
 
-        val a = DealViewModel(bigSeats, config, catalog, DealMode.APP_DEALS, Random(1))
-        val b = DealViewModel(bigSeats, config, catalog, DealMode.APP_DEALS, Random(2))
+        val a = DealViewModel(bigSeats, config, catalog, DealMode.APP_DEALS, words, Random(1))
+        val b = DealViewModel(bigSeats, config, catalog, DealMode.APP_DEALS, words, Random(2))
 
         assertFalse(a.state.appAssignments == b.state.appAssignments)
     }

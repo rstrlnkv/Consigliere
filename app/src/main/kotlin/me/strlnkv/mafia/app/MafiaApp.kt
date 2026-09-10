@@ -64,6 +64,7 @@ import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.deal.DealScreen
 import me.strlnkv.mafia.app.deal.DealViewModel
+import me.strlnkv.mafia.app.deal.DealWords
 import me.strlnkv.mafia.app.main.MainScreen
 import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.night.NightBoard
@@ -155,6 +156,15 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // exists (Task 19, Stage 3): a view model has no Context of its own.
     val unreadableGame = stringResource(R.string.main_unreadable)
     val mainViewModel = remember(unreadableGame) { MainViewModel(data.archive, unreadableGame) }
+    // DealViewModel's words, resolved the same way and for the same reason (Task 19, Stage 3):
+    // the view model has no Context, and three construction sites below all need the same set.
+    val dealWords = DealWords(
+        seatTakenWith = stringResource(R.string.deal_seat_taken_with),
+        seatTaken = stringResource(R.string.deal_seat_taken),
+        roleFull = stringResource(R.string.deal_role_full),
+        incompleteManual = stringResource(R.string.deal_incomplete_manual),
+        incompleteApp = stringResource(R.string.deal_incomplete_app),
+    )
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
@@ -393,6 +403,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 config = table.tableConfig(),
                 catalog = table.catalog,
                 mode = table.state.dealMode,
+                words = dealWords,
             ).also { it.restore(saved.questionIndex, saved.currentSeatIndex, saved.manual, saved.app, saved.shown) }
         }
         if (deal == null) {
@@ -444,6 +455,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     config = table.tableConfig(),
                     catalog = table.catalog,
                     mode = table.state.dealMode,
+                    words = dealWords,
                 )
                 appState = AppState(Screen.Dealing, listOf(Screen.Main, Screen.Seating, Screen.TableSetup))
             }
@@ -671,6 +683,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 config = setupVm.tableConfig(),
                                 catalog = setupVm.catalog,
                                 mode = setupVm.state.dealMode,
+                                words = dealWords,
                             )
                             appState = appState.go(Screen.Dealing)
                         },

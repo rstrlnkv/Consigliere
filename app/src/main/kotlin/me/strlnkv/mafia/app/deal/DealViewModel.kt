@@ -89,18 +89,39 @@ data class DealUiState(
  * пробуждения, и он не свой, а тот же, по которому потом пойдёт мастер ночи
  * (`NightPlanner.introOrder`; второй копии этой сортировки в приложении нет).
  *
- * Показ роли (режим приложения) экран **не хранит** здесь как "сейчас видна или нет" —
+ * Показ роли (режим приложения) экран **не хранит** здесь как «сейчас видна или нет» —
  * это преднамеренно: живой тумблер press/release живёт локальным состоянием композиции
  * в `DealScreen`, чтобы скрытие роли происходило в том же кадре, что и отпускание пальца,
  * без крюка через пересборку по `StateFlow`/`mutableStateOf` этой модели. `markShown`
  * фиксирует только необратимый факт «место это видело» — то, что нужно, чтобы решить,
  * можно ли закончить раздачу.
  */
+
+/**
+ * Words [DealViewModel] needs but has no `Context` to resolve — Task 19, Stage 3: a plain
+ * class takes the resolved word from whichever caller does have a scope, the same shape
+ * `MainViewModel.unreadable` already draws. Every field keeps its `%1$s`/`%2$s`/`%2$d`
+ * placeholder unresolved, since the seat name and the role name are not known until the host
+ * acts; a plain `String.format` fills it where [DealViewModel] uses it, the same text
+ * `stringResource(id, ...)` would have produced.
+ */
+data class DealWords(
+    /** "%1$s already named: %2$s" — [it] is a case-inflected name, never translated. */
+    val seatTakenWith: String,
+    /** "Already named: %1$s — %2$s" — the nominative form, for a name with no inflection. */
+    val seatTaken: String,
+    /** "«%1$s» takes %2$d. Take the mark off if you named the wrong seat." */
+    val roleFull: String,
+    val incompleteManual: String,
+    val incompleteApp: String,
+)
+
 class DealViewModel(
     private val seats: List<Seat>,
     private val config: TableConfig,
     private val catalog: RoleCatalog,
     mode: DealMode,
+    private val words: DealWords,
     /**
      * Источник случайности раздачи. По умолчанию — `Random.Default`: это не зерно от
      * времени, а общий генератор, продвигающий своё состояние с каждым вызовом, поэтому
@@ -215,14 +236,13 @@ class DealViewModel(
             held != null ->
                 state = state.copy(
                     error = names.accusative(seat)
-                        ?.let { "$it уже назвали: ${catalog.role(held).name}" }
-                        ?: "Уже назвали: ${names.nominative(seat)} — ${catalog.role(held).name}",
+                        ?.let { words.seatTakenWith.format(it, catalog.role(held).name) }
+                        ?: words.seatTaken.format(names.nominative(seat), catalog.role(held).name),
                 )
 
             state.markedNow.size >= question.count ->
                 state = state.copy(
-                    error = "«${catalog.role(question.roleId).name}» в составе ${question.count}. " +
-                        "Сними отметку, если ошибся местом",
+                    error = words.roleFull.format(catalog.role(question.roleId).name, question.count),
                 )
 
             else ->
@@ -267,11 +287,11 @@ class DealViewModel(
 
     fun finish(): Map<SeatNo, RoleId> = when (state.mode) {
         DealMode.MANUAL -> {
-            check(state.manualCanFinish) { "Состав роздан не весь" }
+            check(state.manualCanFinish) { words.incompleteManual }
             state.manualDeal
         }
         DealMode.APP_DEALS -> {
-            check(state.appDealCanFinish) { "Не все места видели свою роль" }
+            check(state.appDealCanFinish) { words.incompleteApp }
             state.appAssignments
         }
     }
