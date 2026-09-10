@@ -69,7 +69,6 @@ import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.SpeechTimer
 import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.UndoWords
-import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.foulScoreLine
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -169,6 +168,9 @@ fun VoteScreen(
     // места открывалась там же, где карточка первого. Найдено на виртуалке.
     var acting: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
     var actingAt: Rect by remember { mutableStateOf(Rect.Zero) }
+    // Task 19, Stage 3: every word this screen and VoteRhythm need, resolved once here —
+    // the screen has a composable scope, and the plain functions below take it as a parameter.
+    val words = voteWords()
 
     // Ширина и высота нужны раньше раскладки: по ним считается и шкала §7а, и лестница
     // уступок. Меряется **весь экран**, а не остаток внутри полей, — той же величиной
@@ -186,7 +188,7 @@ fun VoteScreen(
                 Column(modifier = Modifier.fillMaxSize().padding(VoteRhythm.SCREEN_PAD)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = VoteRhythm.dayLine(day),
+                            text = VoteRhythm.dayLine(day, words),
                             style = MafiaType.label,
                             color = LocalMafiaColors.current.textDim,
                             modifier = Modifier.weight(1f),
@@ -203,6 +205,7 @@ fun VoteScreen(
                         runoff = ui.runoff,
                         raiseAllReached = ui.raiseAllAsked,
                         finished = ui.finished,
+                        words = words,
                     )
                     val ribbon = ribbonSlot(
                         rememberTextMeasurer(),
@@ -216,13 +219,14 @@ fun VoteScreen(
                             Outcome(
                                 ui = ui,
                                 names = names,
+                                words = words,
                                 onCancel = onCancel,
                                 onContinue = onContinue,
                             )
                         }
                         ui.awaitingRaiseAll -> {
                             VoteRibbon(columns = circles, height = ribbon)
-                            RaiseAllQuestion(ui = ui, names = names, onAnswer = onAnswerRaiseAll)
+                            RaiseAllQuestion(ui = ui, names = names, words = words, onAnswer = onAnswerRaiseAll)
                         }
                         // Круг ленту рисует сам: только у него есть сетка, у которой лента
                         // забирает высоту, и только он умеет её отдать (`showRibbon`).
@@ -233,6 +237,7 @@ fun VoteScreen(
                             circles = circles,
                             available = available,
                             screenWidth = screenWidth,
+                            words = words,
                             onPick = { picking = it },
                             onSetVoters = onSetVoters,
                             onFinishRound = onFinishRound,
@@ -261,6 +266,7 @@ fun VoteScreen(
                     candidate = candidate,
                     ui = ui,
                     name = names.nominative(candidate),
+                    words = words,
                     onCancel = { picking = null },
                     onSet = { votes ->
                         onSetVotes(candidate, votes)
@@ -275,6 +281,7 @@ fun VoteScreen(
                     names = names,
                     available = available,
                     screenWidth = screenWidth,
+                    words = words,
                     onCancel = { picking = null },
                     onConfirm = { voters ->
                         onSetVoters(candidate, voters)
@@ -295,6 +302,7 @@ fun VoteScreen(
                     role = players.firstOrNull { it.seat == seat }?.roleId?.let(catalog::role),
                     fouls = fouls[seat] ?: 0,
                     limit = foulLimit,
+                    words = words,
                     onFoul = {
                         acting = null
                         fouling = seat
@@ -325,6 +333,7 @@ fun VoteScreen(
                     players = players,
                     available = available,
                     screenWidth = screenWidth,
+                    words = words,
                     onCancel = { asking = false },
                     onConfirm = { voters ->
                         // Не набралось — вопрос закрывается, круг остаётся ровно таким, каким был,
@@ -348,6 +357,7 @@ private fun ColumnScope.Round(
     /** Высота **всего экрана**, а не остатка: ею же живёт лестница мастера ночи (§7а). */
     available: Dp,
     screenWidth: Dp,
+    words: VoteWords,
     onPick: (SeatNo) -> Unit,
     onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
     onFinishRound: () -> Unit,
@@ -364,16 +374,17 @@ private fun ColumnScope.Round(
     // Сколько рядов займёт строка, зависит от неё, а слоты обязаны быть посчитаны до того,
     // как сетка встанет на своё место.
     val width = screenWidth - VoteRhythm.SCREEN_PAD * 2
-    val title = VoteRhythm.title(ui.runoff, ui.standing.size)
+    val title = VoteRhythm.title(ui.runoff, ui.standing.size, words)
     // В режиме счёта молчащих не считают: имён у голосов там нет, и список пуст не потому,
     // что все высказались (`VoteController.remainingVoters`).
     val score = VoteRhythm.scoreLine(
         cast = ui.votesCast,
         alive = ui.alive.size,
         notVoted = if (ui.byCount) null else ui.remainingVoters.size,
+        words = words,
     )
 
-    val slots = roundSlots(measurer, density, day, title, score, seats, width, ui.skipOffered, ui.byCount)
+    val slots = roundSlots(measurer, density, day, title, score, seats, width, ui.skipOffered, ui.byCount, words)
     // Плитка голосования держит счёт, имя и подпись под ним — и просит 62.3 dp
     // на компактной шкале при масштабе 1.0 против 48, которыми её ограничивал общий пол.
     // Подпись резервируется всегда, а не когда она есть: номера голосующих появляются
@@ -396,7 +407,7 @@ private fun ColumnScope.Round(
     // прокручиваемую сетку, а не отказ.
     if (layout.strained) {
         val plain = Density(density.density, fontScale = 1f)
-        val plainSlots = roundSlots(measurer, plain, day, title, score, seats, width, ui.skipOffered, ui.byCount)
+        val plainSlots = roundSlots(measurer, plain, day, title, score, seats, width, ui.skipOffered, ui.byCount, words)
         val plainTile = rememberSeatTileContent(voting = true, note = true, density = plain)
         val plainStrained = VoteRhythm.layout(
             available = available,
@@ -407,15 +418,15 @@ private fun ColumnScope.Round(
         ).strained
         if (!plainStrained) {
             GameFontScaleRefusal(
-                title = "Голосование не помещается",
+                title = words.scaleRefusalTitle,
                 reason = gameSlotRefusal(
                     listOf(
-                        PinnedSlot("заголовок", fit.titleSlot, slots.title),
-                        PinnedSlot("плитка места", SeatGridMetrics.FLOOR, tile.height),
+                        PinnedSlot(words.scaleRefusalTitleSlotName, fit.titleSlot, slots.title),
+                        PinnedSlot(words.scaleRefusalSeatTileName, SeatGridMetrics.FLOOR, tile.height),
                     ),
                     stringResource(R.string.common_game_slot_template),
                     stringResource(R.string.common_game_slot_refusal),
-                ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
+                ) ?: words.scaleRefusalFallback,
                 onIgnoreScale = onIgnoreScale,
                 modifier = Modifier.weight(1f),
             )
@@ -458,7 +469,7 @@ private fun ColumnScope.Round(
                     .heightIn(min = slots.question),
             ) {
                 Text(
-                    text = VoteRhythm.QUESTION,
+                    text = words.question,
                     style = LocalGameTypeScale.current.question,
                     color = LocalMafiaColors.current.textDim,
                 )
@@ -484,7 +495,7 @@ private fun ColumnScope.Round(
                 // Короткая форма на случай, когда мест в списке больше, чем влезает
                 // в плитку: седьмая рука уже не помещается, а обрезанный список врёт
                 // не про длину, а про состав (`SeatNoteLine`).
-                noteShort = voters.takeIf { it.isNotEmpty() }?.let(VoteRhythm::handsNote),
+                noteShort = voters.takeIf { it.isNotEmpty() }?.let { VoteRhythm.handsNote(it, words) },
                 fouls = fouls[player.seat] ?: 0,
             )
         },
@@ -520,14 +531,14 @@ private fun ColumnScope.Round(
                 .padding(top = VoteRhythm.GAP_ABOVE_BUTTON)
                 .heightIn(min = slots.missedSkip),
         ) {
-            MissedSkip(skipMissed = skipMissed, ui = ui)
+            MissedSkip(skipMissed = skipMissed, ui = ui, words = words)
         }
     } else if (ui.skipOffered && skipMissed != null) {
         // Резерв отдан — значит и зазор над строкой берётся только вместе со строкой:
         // пустой отступ стоил бы 8 dp круглые сутки ради строки, которой сейчас нет,
         // и на 320 × 480 ровно этих восьми не хватало нижнему ряду сетки.
         Box(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON)) {
-            MissedSkip(skipMissed = skipMissed, ui = ui)
+            MissedSkip(skipMissed = skipMissed, ui = ui, words = words)
         }
     }
 
@@ -535,12 +546,13 @@ private fun ColumnScope.Round(
         // **В режиме счёта ряда нет вовсе.** «Отдано N из M» считает поимённые голоса,
         // которых там не бывает: строка показывала «Отдано 0 из 4» рядом с «подано 2»,
         // а кнопка снятия не имела чего снимать. Сетку это не двигает — слот тоже нулевой.
-        if (!ui.byCount) UndoRow(ui = ui, height = slots.undoRow, onSetVoters = onSetVoters)
+        if (!ui.byCount) UndoRow(ui = ui, height = slots.undoRow, words = words, onSetVoters = onSetVoters)
     }
 
     RoundButtons(
         inRow = fit.buttonsInRow,
         skipOffered = ui.skipOffered,
+        words = words,
         onFinishRound = onFinishRound,
         onAskSkip = onAskSkip,
     )
@@ -592,6 +604,7 @@ private fun VoteRibbon(columns: List<PhaseColumn>, height: Dp) {
 private fun ColumnScope.UndoRow(
     ui: VoteUiState,
     height: Dp,
+    words: VoteWords,
     onSetVoters: (candidate: SeatNo, voters: Set<SeatNo>) -> Unit,
 ) {
     val last = ui.lastBallot
@@ -604,7 +617,7 @@ private fun ColumnScope.UndoRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = VoteRhythm.castLine(ui.ballots.size, ui.alive.size),
+            text = VoteRhythm.castLine(ui.ballots.size, ui.alive.size, words),
             style = VoteRhythm.castStyle,
             color = LocalMafiaColors.current.textDim,
         )
@@ -620,10 +633,10 @@ private fun ColumnScope.UndoRow(
 
 /** Чего не хватило городу в последней попытке отказаться. Пусто, пока попытки не было. */
 @Composable
-private fun MissedSkip(skipMissed: Int?, ui: VoteUiState) {
+private fun MissedSkip(skipMissed: Int?, ui: VoteUiState, words: VoteWords) {
     if (skipMissed == null) return
     Text(
-        text = VoteRhythm.missedSkipLine(skipMissed, ui.alive.size, ui.skipNeeded),
+        text = VoteRhythm.missedSkipLine(skipMissed, ui.alive.size, ui.skipNeeded, words),
         style = MafiaType.body,
         color = LocalMafiaColors.current.warn,
     )
@@ -640,22 +653,23 @@ private fun MissedSkip(skipMissed: Int?, ui: VoteUiState) {
 private fun RoundButtons(
     inRow: Boolean,
     skipOffered: Boolean,
+    words: VoteWords,
     onFinishRound: () -> Unit,
     onAskSkip: () -> Unit,
 ) {
     if (skipOffered && inRow) {
-        RoundButtonsInRow(onFinishRound = onFinishRound, onAskSkip = onAskSkip)
+        RoundButtonsInRow(words = words, onFinishRound = onFinishRound, onAskSkip = onAskSkip)
         return
     }
     MafiaButton(
-        text = "Подвести круг",
+        text = words.finishRound,
         onClick = onFinishRound,
         modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON),
     )
     // Кнопки отказа нет вовсе, если стол правила не включал: ведущему нечего предлагать городу.
     if (skipOffered) {
         MafiaOutlinedButton(
-            text = "Не голосовать",
+            text = words.declineToVote,
             onClick = onAskSkip,
             modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON),
         )
@@ -671,21 +685,21 @@ private fun RoundButtons(
  * друг друга.
  */
 @Composable
-private fun RoundButtonsInRow(onFinishRound: () -> Unit, onAskSkip: () -> Unit) {
+private fun RoundButtonsInRow(words: VoteWords, onFinishRound: () -> Unit, onAskSkip: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON)) {
         // Три строки, а не одна: на половине ширины «Не голосовать» в строку не встаёт,
         // и при `maxLines = 1` от подписи оставалось «Не» — обрезок молча, ровно тот,
         // против которого написан §7. Кнопка держит рост минимумом и растёт с подписью;
         // выросшую высоту берёт и расчёт ([VoteRhythm.buttonHeight]).
         MafiaOutlinedButton(
-            text = "Не голосовать",
+            text = words.declineToVote,
             onClick = onAskSkip,
             maxLines = 3,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(VoteRhythm.BUTTON_GAP))
         MafiaButton(
-            text = "Подвести круг",
+            text = words.finishRound,
             onClick = onFinishRound,
             maxLines = 3,
             modifier = Modifier.weight(1f),
@@ -702,9 +716,9 @@ private fun RoundButtonsInRow(onFinishRound: () -> Unit, onAskSkip: () -> Unit) 
  * поля: подпись живёт в них, а не во всей кнопке.
  */
 @Composable
-private fun buttonLabel(measurer: TextMeasurer, density: Density, width: Dp): Dp {
+private fun buttonLabel(measurer: TextMeasurer, density: Density, width: Dp, words: VoteWords): Dp {
     val room = (width - MafiaButtonSize.M.padding * 2).coerceAtLeast(0.dp)
-    return listOf("Подвести круг", "Не голосовать").maxOf { label ->
+    return listOf(words.finishRound, words.declineToVote).maxOf { label ->
         measuredTextHeight(measurer, density, mafiaButtonTextStyle(MafiaButtonSize.M, filled = true), label, room)
     }
 }
@@ -737,6 +751,7 @@ private fun roundSlots(
     width: Dp,
     skipOffered: Boolean,
     byCount: Boolean,
+    words: VoteWords,
 ): VoteRhythm.RoundSlots {
     val scale = LocalGameTypeScale.current
     // Ширмы больше нет, и вычитать из строки дня нечего: она получает всю ширину.
@@ -758,41 +773,41 @@ private fun roundSlots(
                 measurer,
                 density,
                 MafiaType.label,
-                VoteRhythm.dayLine(day),
+                VoteRhythm.dayLine(day, words),
                 width,
             ),
         ),
         ribbon = ribbonSlot(measurer, density, width),
-        title = VoteRhythm.titleSlot(title, seats) { text ->
+        title = VoteRhythm.titleSlot(title, seats, words) { text ->
             measuredTextHeight(measurer, density, scale.cue, text, width)
         },
         // Пол в два ряда — из макета: заголовок стоит в слоте на две строки независимо
         // от того, занял он одну или две. Лестница отдаёт этот пол, а закрепление
         // по замеру остаётся: между кругами сетка не ездит и после уступки.
         titleFloor = measuredRowsHeight(measurer, density, scale.cue, rows = 2),
-        score = VoteRhythm.scoreSlot(score, seats) { text ->
+        score = VoteRhythm.scoreSlot(score, seats, words) { text ->
             measuredTextHeight(measurer, density, VoteRhythm.scoreStyle(scale), text, width)
         },
-        question = measuredTextHeight(measurer, density, scale.question, VoteRhythm.QUESTION, width),
+        question = measuredTextHeight(measurer, density, scale.question, words.question, width),
         undoRow = if (byCount) {
             0.dp
         } else {
             VoteRhythm.undoRowHeight(
-                VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats) { text ->
+                VoteRhythm.castSlot(VoteRhythm.castLine(0, seats, words), seats, words) { text ->
                     measuredTextHeight(measurer, density, VoteRhythm.castStyle, text, castRoom)
                 },
             )
         },
         missedSkip = if (skipOffered) {
-            VoteRhythm.missedSkipSlot(seats) { text ->
+            VoteRhythm.missedSkipSlot(seats, words) { text ->
                 measuredTextHeight(measurer, density, MafiaType.body, text, width)
             }
         } else {
             0.dp
         },
-        button = VoteRhythm.buttonHeight(buttonLabel(measurer, density, width)),
+        button = VoteRhythm.buttonHeight(buttonLabel(measurer, density, width, words)),
         buttonInRow = VoteRhythm.buttonHeight(
-            buttonLabel(measurer, density, (width - VoteRhythm.BUTTON_GAP) / 2),
+            buttonLabel(measurer, density, (width - VoteRhythm.BUTTON_GAP) / 2, words),
         ),
         skipOffered = skipOffered,
     )
@@ -812,6 +827,7 @@ private fun SkipPicker(
     players: List<PlayerState>,
     available: Dp,
     screenWidth: Dp,
+    words: VoteWords,
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
@@ -826,20 +842,21 @@ private fun SkipPicker(
         // надо так же: §7а стоит везде, где стоит сетка мест, а не только на мастере ночи.
         tileHasNote = false,
         initialChosen = emptySet(),
+        words = words,
         onCancel = onCancel,
         onConfirm = onConfirm,
-        confirmLabel = { chosen -> "Подвести · ${chosen.size}" },
+        confirmLabel = { chosen -> String.format(words.finishRoundCountTemplate, chosen.size) },
         header = { measure, chosen ->
-            val title = "Кто за то, чтобы не голосовать"
+            val title = words.skipQuestionTitle
             // Счёт поднятых рук меняется под пальцем ведущего — от «за пропуск 0» до «за
             // пропуск 10», — и вместе с числом знаков меняется число рядов. Слот снят
             // с самой широкой строки счёта, какую этот стол может показать.
-            val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded)
+            val score = VoteRhythm.skipScoreLine(chosen.size, ui.alive.size, ui.skipNeeded, words)
             val titleSlot = measure.text(measure.scale.cue, title)
-            val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size) { text ->
+            val scoreSlot = VoteRhythm.skipScoreSlot(score, players.size, words) { text ->
                 measure.text(VoteRhythm.scoreStyle(measure.scale), text)
             }
-            val ruleSlot = measure.text(MafiaType.micro, VoteRhythm.SKIP_RULE)
+            val ruleSlot = measure.text(MafiaType.micro, words.skipRule)
             SheetHeader(
                 height = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + scoreSlot +
                     VoteRhythm.SKIP_RULE_GAP + ruleSlot,
@@ -869,7 +886,7 @@ private fun SkipPicker(
                         .heightIn(min = ruleSlot),
                 ) {
                     Text(
-                        text = VoteRhythm.SKIP_RULE,
+                        text = words.skipRule,
                         style = MafiaType.micro,
                         color = LocalMafiaColors.current.textDim,
                     )
@@ -901,6 +918,7 @@ private fun VoterPicker(
     names: SeatNames,
     available: Dp,
     screenWidth: Dp,
+    words: VoteWords,
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
 ) {
@@ -914,20 +932,21 @@ private fun VoterPicker(
         // Плитка листа держит имя и подпись «→ 5» под ним — пол считается по ним, а не по 48.
         tileHasNote = true,
         initialChosen = ui.votersFor(candidate).toSet(),
+        words = words,
         onCancel = onCancel,
         onConfirm = onConfirm,
-        confirmLabel = { chosen -> "Готово · ${chosen.sumOf { ui.weights[it] ?: 1 }}" },
+        confirmLabel = { chosen -> String.format(words.confirmCountTemplate, chosen.sumOf { ui.weights[it] ?: 1 }) },
         header = { measure, _ ->
             // Лист открывают по нескольким кандидатам за круг, и сетка внутри него обязана
             // стоять на месте между открытиями: «Кто голосует за Александру» и «Кто голосует
             // за Яна» — разной высоты. Набор известен заранее: это выставленные места круга.
             // Имя в винительном, без номера (§9г): номер сетка уже сообщает позицией.
-            val title = pickerTitle(candidate, names)
+            val title = pickerTitle(candidate, names, words)
             val titleSlot = VoteRhythm.voterPickerTitleSlot(
                 current = title,
-                others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> pickerTitle(seat, names) },
+                others = VoteRhythm.voterPickerTitles(ui.standing) { seat -> pickerTitle(seat, names, words) },
             ) { text -> measure.text(measure.scale.cue, text) }
-            val hint = "отметь все поднятые руки и подтверди разом"
+            val hint = words.markAllHandsHint
             val hintSlot = measure.text(measure.scale.question, hint)
             SheetHeader(height = titleSlot + VoteRhythm.GAP_ABOVE_SCORE + hintSlot) {
                 Box(modifier = Modifier.fillMaxWidth().heightIn(min = titleSlot)) {
@@ -1010,6 +1029,7 @@ private fun PickerSheet(
     screenWidth: Dp,
     tileHasNote: Boolean,
     initialChosen: Set<SeatNo>,
+    words: VoteWords,
     onCancel: () -> Unit,
     onConfirm: (Set<SeatNo>) -> Unit,
     confirmLabel: (Set<SeatNo>) -> String,
@@ -1039,7 +1059,7 @@ private fun PickerSheet(
             // Тот же ряд круга, который лист держит пустым, — считается его же кодом,
             // чтобы два экрана не разошлись на первой правке ритма.
             val undoRow = VoteRhythm.undoRowHeight(
-                VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size), players.size) { text ->
+                VoteRhythm.castSlot(VoteRhythm.castLine(0, players.size, words), players.size, words) { text ->
                     measure.text(VoteRhythm.castStyle, text)
                 },
             )
@@ -1073,7 +1093,7 @@ private fun PickerSheet(
             Spacer(Modifier.height(VoteRhythm.sheetGridReserve(undoRow)))
 
             Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.PICKER_BUTTON_GAP)) {
-                MafiaOutlinedButton(text = "Отмена", onClick = onCancel, modifier = Modifier.weight(1f))
+                MafiaOutlinedButton(text = words.cancel, onClick = onCancel, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 MafiaButton(
                     text = confirmLabel(chosen),
@@ -1089,12 +1109,13 @@ private fun PickerSheet(
 private fun ColumnScope.RaiseAllQuestion(
     ui: VoteUiState,
     names: SeatNames,
+    words: VoteWords,
     onAnswer: (Boolean) -> Unit,
 ) {
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = "Равенство второй раз", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+        Text(text = words.tieAgainTitle, style = MafiaType.cue, color = LocalMafiaColors.current.text)
         Text(
-            text = raiseAllQuestionText(ui.raiseAllCandidates, names),
+            text = raiseAllQuestionText(ui.raiseAllCandidates, names, words),
             style = MafiaType.question,
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 12.dp),
@@ -1106,14 +1127,14 @@ private fun ColumnScope.RaiseAllQuestion(
         // 22 вместо 34: лесенка держит высоту и кегль одной парой, и вынуть из неё
         // половину значило бы завести шкалу, которой никто не следует (§4).
         MafiaButton(
-            text = "Да",
+            text = words.yes,
             onClick = { onAnswer(true) },
             size = MafiaButtonSize.L,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
         MafiaOutlinedButton(
-            text = "Нет",
+            text = words.no,
             onClick = { onAnswer(false) },
             size = MafiaButtonSize.L,
             modifier = Modifier.weight(1f),
@@ -1133,13 +1154,14 @@ private fun ColumnScope.RaiseAllQuestion(
 private fun ColumnScope.Outcome(
     ui: VoteUiState,
     names: SeatNames,
+    words: VoteWords,
     onCancel: () -> Unit,
     onContinue: () -> Unit,
 ) {
     val outcome = checkNotNull(ui.outcome)
     Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Text(text = outcomeTitle(outcome, ui.leaders, names), style = MafiaType.result, color = LocalMafiaColors.current.text)
-        outcomeAside(outcome, ui.alive.size)?.let { aside ->
+        Text(text = outcomeTitle(outcome, ui.leaders, names, words), style = MafiaType.result, color = LocalMafiaColors.current.text)
+        outcomeAside(outcome, ui.alive.size, words)?.let { aside ->
             Text(text = aside, style = MafiaType.body, color = LocalMafiaColors.current.textDim, modifier = Modifier.padding(top = 12.dp))
         }
     }
@@ -1155,7 +1177,7 @@ private fun ColumnScope.Outcome(
     // на «Дальше», как и на всех прочих экранах партии. Ряд при этом остался одной строкой
     // и той же геометрии, что нижний ряд ночи (`BottomRow`).
     BottomRow(onBack = onCancel, backLabel = UndoWords.DAY) {
-        MafiaButton(text = "Дальше", onClick = onContinue, modifier = Modifier.weight(1f))
+        MafiaButton(text = words.next, onClick = onContinue, modifier = Modifier.weight(1f))
     }
 }
 
@@ -1167,10 +1189,10 @@ private fun ColumnScope.Outcome(
  * заголовка закреплён на весь круг, иначе сетка листа ездит между открытиями. Две записи
  * одного выбора конструкции разошлись бы молча, и разошлись бы ровно на прозвище.
  */
-internal fun pickerTitle(seat: SeatNo, names: SeatNames): String =
+internal fun pickerTitle(seat: SeatNo, names: SeatNames, words: VoteWords): String =
     names.accusative(seat)
-        ?.let(VoteRhythm::voterPickerTitle)
-        ?: VoteRhythm.voterPickerTitleNominal(names.nominative(seat))
+        ?.let { VoteRhythm.voterPickerTitle(it, words) }
+        ?: VoteRhythm.voterPickerTitleNominal(names.nominative(seat), words)
 
 /**
  * Вопрос про поднятие всех — перечисление, и потому оно всё в одном падеже.
@@ -1180,12 +1202,12 @@ internal fun pickerTitle(seat: SeatNo, names: SeatNames): String =
  * так она читается привычнее; хватает одного прозвища, чтобы весь список перешёл
  * в именительный, потому что список в двух падежах читают вслух со спотыканием.
  */
-internal fun raiseAllQuestionText(candidates: List<SeatNo>, names: SeatNames): String {
+internal fun raiseAllQuestionText(candidates: List<SeatNo>, names: SeatNames, words: VoteWords): String {
     val declinable = candidates.all { names.declinable(it) }
-    val listed = candidates.joinToString(" и ") { seat ->
+    val listed = candidates.joinToString(" ${words.andConjunction} ") { seat ->
         if (declinable) checkNotNull(names.accusative(seat)) else names.nominative(seat)
     }
-    return "Город поднимает всех: $listed?"
+    return String.format(words.raiseAllQuestionTemplate, listed)
 }
 
 /**
@@ -1195,33 +1217,37 @@ internal fun raiseAllQuestionText(candidates: List<SeatNo>, names: SeatNames): S
  * список изгнанных, и без лидеров круга сказать было бы нечего, кроме общего
  * «никто не уходит», — а это уже другая фраза, чужая.
  */
-internal fun outcomeTitle(outcome: VoteOutcome, leaders: List<SeatNo>, names: SeatNames): String =
+internal fun outcomeTitle(outcome: VoteOutcome, leaders: List<SeatNo>, names: SeatNames, words: VoteWords): String =
     when (outcome) {
-        is VoteOutcome.Skipped -> "Город отказался голосовать"
-        is VoteOutcome.Decided -> decidedTitle(outcome.step, leaders, names)
+        is VoteOutcome.Skipped -> words.skippedTitle
+        is VoteOutcome.Decided -> decidedTitle(outcome.step, leaders, names, words)
     }
 
-private fun decidedTitle(result: VoteStep.Decided, leaders: List<SeatNo>, names: SeatNames): String =
+private fun decidedTitle(result: VoteStep.Decided, leaders: List<SeatNo>, names: SeatNames, words: VoteWords): String =
     when (result.reason) {
         VoteEnd.ELIMINATED -> {
-            val who = result.eliminated.joinToString(" и ") { names.nominative(it) }
-            if (result.eliminated.size == 1) "Уходит $who" else "Уходят $who"
+            val who = result.eliminated.joinToString(" ${words.andConjunction} ") { names.nominative(it) }
+            val template = if (result.eliminated.size == 1) words.leavesSingularTemplate else words.leavesPluralTemplate
+            String.format(template, who)
         }
-        VoteEnd.NOBODY_VOTED -> "Рук не поднял никто"
-        VoteEnd.TIE_UNRESOLVED -> "Равенство второй раз, город не поднимает"
+        VoteEnd.NOBODY_VOTED -> words.nobodyRaisedHands
+        VoteEnd.TIE_UNRESOLVED -> words.tieUnresolvedTitle
         // «Под защитой», а не «$who прикрыт»: с именем вместо номера род стал виден,
         // и «Лена прикрыт» читалось бы ошибкой. Оборот без рода и без числа заодно
         // избавил строку от второй ветки на двоих прикрытых.
-        VoteEnd.PROTECTED -> "Под защитой: " + leaders.joinToString(" и ") { names.nominative(it) }
+        VoteEnd.PROTECTED -> String.format(
+            words.protectedTemplate,
+            leaders.joinToString(" ${words.andConjunction} ") { names.nominative(it) },
+        )
     }
 
 /** Правда экрана и правда вслух расходятся только у защиты — и экран об этом предупреждает. */
-internal fun outcomeAside(outcome: VoteOutcome, alive: Int): String? = when (outcome) {
-    is VoteOutcome.Skipped -> "за пропуск ${outcome.votesFor} из $alive · день закрыт, никто не уходит"
+internal fun outcomeAside(outcome: VoteOutcome, alive: Int, words: VoteWords): String? = when (outcome) {
+    is VoteOutcome.Skipped -> String.format(words.skippedAsideTemplate, outcome.votesFor, alive)
     is VoteOutcome.Decided -> when (outcome.step.reason) {
-        VoteEnd.PROTECTED -> "вслух: никто не уходит"
-        VoteEnd.NOBODY_VOTED -> "никто не уходит, день закончен"
-        VoteEnd.TIE_UNRESOLVED -> "никто не уходит"
+        VoteEnd.PROTECTED -> words.asideProtected
+        VoteEnd.NOBODY_VOTED -> words.asideNobodyVoted
+        VoteEnd.TIE_UNRESOLVED -> words.asideTieUnresolved
         VoteEnd.ELIMINATED -> null
     }
 }
@@ -1252,6 +1278,7 @@ private fun BoxScope.SeatActionLayer(
     role: Role?,
     fouls: Int,
     limit: Int,
+    words: VoteWords,
     onFoul: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1274,7 +1301,7 @@ private fun BoxScope.SeatActionLayer(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onDismiss,
-                onClickLabel = "Закрыть карточку места",
+                onClickLabel = words.closeSeatCard,
             ),
     )
 
@@ -1313,7 +1340,7 @@ private fun BoxScope.SeatActionLayer(
         // Фракция и роль одной строкой и цветом фракции: два слова про одно, и разводить
         // их по строкам значило бы обещать, что это разные сведения.
         Text(
-            text = if (role == null) "роль не назначена" else "${factionLabel(role.faction).lowercase()} · ${role.name}",
+            text = if (role == null) words.roleNotAssigned else "${voteFactionWord(role.faction, words)} · ${role.name}",
             style = MafiaType.micro,
             color = if (role == null) colors.textInert else markColor(role.faction, colors),
             modifier = Modifier.padding(top = 4.dp),
@@ -1330,7 +1357,7 @@ private fun BoxScope.SeatActionLayer(
             modifier = Modifier.padding(top = 12.dp),
         )
         MafiaButton(
-            text = "Дать фол",
+            text = words.giveFoul,
             onClick = onFoul,
             size = MafiaButtonSize.S,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -1362,6 +1389,7 @@ private fun BoxScope.CountPicker(
     candidate: SeatNo,
     ui: VoteUiState,
     name: String,
+    words: VoteWords,
     onCancel: () -> Unit,
     onSet: (Int) -> Unit,
 ) {
@@ -1384,7 +1412,7 @@ private fun BoxScope.CountPicker(
                 modifier = Modifier.padding(top = 8.dp),
             )
             Text(
-                text = "сколько рук поднялось",
+                text = words.handsRaisedHint,
                 style = MafiaType.micro,
                 color = colors.textDim,
                 modifier = Modifier.padding(top = 4.dp),
@@ -1404,7 +1432,7 @@ private fun BoxScope.CountPicker(
             }
 
             MafiaButton(
-                text = "Готово",
+                text = words.done,
                 onClick = { onSet(votes) },
                 size = MafiaButtonSize.M,
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp),

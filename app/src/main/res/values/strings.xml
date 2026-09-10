@@ -431,4 +431,92 @@
          pre-existing mislabel on the other five, left as found (Open). -->
     <string name="common_rising_sheet_close">Close the board</string>
     <string name="common_rising_sheet_drag_hint">Drag the sheet down to close the board</string>
+
+    <!-- vote/VoteController.kt: refusals reached only on a programmer error — a caller
+         ignoring the controller's own state — so a host never reads them in practice, but
+         they are Cyrillic literals in `:app` all the same. -->
+    <string name="vote_error_closed">voting is already closed</string>
+    <string name="vote_error_input_locked">the round has already started: the input method is not changed partway through it</string>
+    <string name="vote_error_not_countable">at this table a vote is worth more than one: it cannot be collected by count</string>
+    <string name="vote_error_voter_not_alive">seat %1$d does not vote: it is not among the living</string>
+    <string name="vote_error_voter_already_cast">seat %1$d has already voted in this round</string>
+    <string name="vote_error_not_standing">seat %1$d is not standing in this round</string>
+    <string name="vote_error_round_by_name">the round is being collected by name: votes are not entered into it by count</string>
+    <string name="vote_error_negative_hands">hands cannot be fewer than zero</string>
+    <string name="vote_error_hands_exceed_alive">%1$d hands raised against %2$d alive</string>
+    <string name="vote_error_already_finished">voting is already finished</string>
+    <string name="vote_error_awaiting_raise_all">the city has not yet answered “raise everyone”</string>
+    <string name="vote_error_raise_all_not_asked">the city is not asked unless the tie repeated</string>
+    <string name="vote_error_skip_not_offered">this table did not include declining to vote</string>
+    <string name="vote_error_skip_strangers">the living vote to skip, and %1$s do not</string>
+
+    <!-- vote/VoteViewModel.kt: same shape, same reason. -->
+    <string name="vote_view_model_day_only">voting opens only in the daytime; it is now %1$s</string>
+    <string name="vote_view_model_already_committed">voting is already recorded</string>
+    <string name="vote_view_model_not_decided">voting is not yet decided</string>
+
+    <!-- vote/VoteRhythm.kt and vote/VoteScreen.kt: the day's voting circles, resolved once
+         in VoteScreen and threaded through both (VoteWords). -->
+    <string name="vote_round_one">Round 1</string>
+    <string name="vote_runoff">Runoff</string>
+    <string name="vote_raise_all">Raise everyone</string>
+    <string name="vote_voting">Voting</string>
+    <string name="vote_runoff_title_template">Runoff · %1$d standing</string>
+    <string name="vote_score_cast_template">cast %1$s</string>
+    <string name="vote_score_alive_template">alive %1$s</string>
+    <string name="vote_score_not_voted_template">silent %1$s</string>
+    <string name="vote_question">Whose hands went up?</string>
+    <string name="vote_cast_line_template">Cast %1$s of %2$s</string>
+    <string name="vote_hands_one">hand</string>
+    <string name="vote_hands_few">hands</string>
+    <string name="vote_hands_many">hands</string>
+    <string name="vote_missed_skip_template">The city did not decline to vote: %1$s of %2$s to skip, %3$s needed</string>
+    <string name="vote_voter_picker_title_template">Who votes for %1$s</string>
+    <string name="vote_voter_picker_title_nominal_template">Who votes — candidate %1$s</string>
+    <string name="vote_mark_all_hands_hint">mark every raised hand and confirm at once</string>
+    <string name="vote_confirm_count_template">Done · %1$d</string>
+    <string name="vote_skip_score_template">to skip %1$s · alive %2$s · needed %3$s</string>
+    <string name="vote_skip_rule">strictly more than half the living is needed · the mayor is worth one</string>
+    <string name="vote_skip_question_title">Who is for declining to vote</string>
+    <string name="vote_finish_round_count_template">Finish · %1$d</string>
+    <string name="vote_day_line_template">Day %1$s · voting</string>
+    <string name="vote_finish_round">Finish the round</string>
+    <string name="vote_decline_to_vote">Decline to vote</string>
+    <string name="vote_cancel">Cancel</string>
+    <string name="vote_done">Done</string>
+    <string name="vote_scale_refusal_title">Voting does not fit</string>
+    <string name="vote_scale_refusal_fallback">The system font grew so much that the seat grid has no height left.</string>
+    <string name="vote_scale_refusal_title_slot_name">title</string>
+    <string name="vote_scale_refusal_seat_tile_name">seat tile</string>
+    <string name="vote_tie_again_title">A tie again</string>
+    <string name="vote_yes">Yes</string>
+    <string name="vote_no">No</string>
+    <string name="vote_next">Next</string>
+    <!-- Bare word, not a padded separator: aapt2 trims unquoted leading/trailing whitespace
+         from a plain string resource, which is exactly the defect already sitting in
+         common/AbilityText.kt's ability_and_conjunction and ability_target_one_player
+         (Open — a neighbour, not this commit's to fix). The surrounding spaces are formatting
+         rather than language, and are added at the join in vote/VoteScreen.kt instead. -->
+    <string name="vote_and_conjunction">and</string>
+    <string name="vote_raise_all_question_template">The city raises everyone: %1$s?</string>
+    <string name="vote_skipped_title">The city declined to vote</string>
+    <string name="vote_leaves_singular_template">%1$s leaves</string>
+    <string name="vote_leaves_plural_template">%1$s leave</string>
+    <string name="vote_nobody_raised_hands">Nobody raised a hand</string>
+    <string name="vote_tie_unresolved_title">A tie again, the city does not raise</string>
+    <string name="vote_protected_template">Protected: %1$s</string>
+    <string name="vote_skipped_aside_template">to skip %1$d of %2$d · the day is closed, nobody leaves</string>
+    <string name="vote_aside_protected">aloud: nobody leaves</string>
+    <string name="vote_aside_nobody_voted">nobody leaves, the day is over</string>
+    <string name="vote_aside_tie_unresolved">nobody leaves</string>
+    <string name="vote_close_seat_card">Close the seat card</string>
+    <string name="vote_role_not_assigned">no role assigned</string>
+    <string name="vote_give_foul">Give a foul</string>
+    <!-- The faction word in the form this sentence needs — capitalised mid-sentence in
+         English — and not me.strlnkv.mafia.app.common.factionLabel's, which three
+         unmigrated screens (archive, roles, night) still read verbatim (Open). -->
+    <string name="vote_faction_red">Red</string>
+    <string name="vote_faction_black">Black</string>
+    <string name="vote_faction_neutral">Neutral</string>
+    <string name="vote_hands_raised_hint">how many hands went up</string>
 </resources>

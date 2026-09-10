@@ -51,25 +51,16 @@ object VoteRhythm {
     // ── Лента кругов (11) ────────────────────────────────────────────────────────
 
     /**
-     * Три круга дня словами — то же, чем лента подписана в разборе макета 11.
+     * Лента кругов для [PhaseRibbon] — тот же компонент, что держит шаги ночи.
      *
-     * Больше трёх не бывает и меньше трёх не бывает: протокол знает круг, перестрелку
-     * и вопрос о поднятии всех, и на этом кончается (`VoteResolver.next` падает на третьем
-     * круге). Поэтому набор — константа, а не список, собранный по ходу дня: лента, растущая
-     * вместе с партией, снова сделала бы высоту шапки функцией содержимого.
+     * **Три круга дня, ни больше ни меньше.** Протокол знает круг, перестрелку и вопрос
+     * о поднятии всех, и на этом кончается (`VoteResolver.next` падает на третьем круге).
+     * Слова идут из [VoteWords], а не собираются по ходу дня: лента, растущая вместе
+     * с партией, снова сделала бы высоту шапки функцией содержимого.
      *
      * **«Круг 1» с числом, хотя число не меняется.** Перестрелка и есть круг 2, и без
      * единицы первый круг назывался бы «Круг» рядом с двумя безномерными соседями — то есть
      * выглядел бы не первым из трёх, а просто «кругом».
-     */
-    const val ROUND_ONE = "Круг 1"
-    const val RUNOFF = "Перестрелка"
-    const val RAISE_ALL = "Поднимать всех"
-
-    val CIRCLES: List<String> = listOf(ROUND_ONE, RUNOFF, RAISE_ALL)
-
-    /**
-     * Лента кругов для [PhaseRibbon] — тот же компонент, что держит шаги ночи.
      *
      * **Ролей под заголовками нет, и это не упрощение.** Ночью колонка группирует роли
      * десятка `wakeOrder`, и её состояние выводится из них; у круга голосования внутри
@@ -88,13 +79,13 @@ object VoteRhythm {
      * @param raiseAllReached город спрошен «поднимать всех» — сейчас или уже отвечено.
      * @param finished голосование решено, и предстоящих кругов больше не будет.
      */
-    fun circles(runoff: Boolean, raiseAllReached: Boolean, finished: Boolean): List<PhaseColumn> {
+    fun circles(runoff: Boolean, raiseAllReached: Boolean, finished: Boolean, words: VoteWords): List<PhaseColumn> {
         val at = when {
             raiseAllReached -> 2
             runoff -> 1
             else -> 0
         }
-        return CIRCLES.mapIndexed { index, title ->
+        return listOf(words.roundOne, words.runoff, words.raiseAll).mapIndexed { index, title ->
             PhaseColumn(
                 title = title,
                 items = emptyList(),
@@ -122,8 +113,6 @@ object VoteRhythm {
 
     // ── Заголовок круга (11) ─────────────────────────────────────────────────────
 
-    const val VOTING = "Голосуем"
-
     /**
      * Заголовок перестрелки. Называет фазу и **число** выставленных мест, а не сами места.
      *
@@ -133,10 +122,11 @@ object VoteRhythm {
      * склонения числительного: «2 места» и «5 мест» это две формы, а форм у слота быть
      * не должно.
      */
-    fun runoffTitle(standing: Int): String = "Перестрелка · выставлено $standing"
+    fun runoffTitle(standing: Int, words: VoteWords): String =
+        String.format(words.runoffTitleTemplate, standing)
 
-    fun title(runoff: Boolean, standing: Int): String =
-        if (runoff) runoffTitle(standing) else VOTING
+    fun title(runoff: Boolean, standing: Int, words: VoteWords): String =
+        if (runoff) runoffTitle(standing, words) else words.voting
 
     /**
      * Все заголовки, какие стол из [seats] мест может показать за день голосования.
@@ -145,11 +135,11 @@ object VoteRhythm {
      * В перестрелке стоят как минимум двое: круг с одним выставленным местом не перестрелка,
      * а решённое голосование.
      */
-    fun titles(seats: Int): List<String> =
-        listOf(VOTING) + (2..seats).map(::runoffTitle)
+    fun titles(seats: Int, words: VoteWords): List<String> =
+        listOf(words.voting) + (2..seats).map { runoffTitle(it, words) }
 
-    fun titleSlot(current: String, seats: Int, measure: (String) -> Dp): Dp =
-        pinnedHeaderSlot(current, titles(seats), measure)
+    fun titleSlot(current: String, seats: Int, words: VoteWords, measure: (String) -> Dp): Dp =
+        pinnedHeaderSlot(current, titles(seats, words), measure)
 
     // ── Строка счёта круга (11) ──────────────────────────────────────────────────
 
@@ -167,10 +157,10 @@ object VoteRhythm {
      * в этом режиме не задают. Печаталось при этом «молчат 0» — то есть «все высказались»
      * ровно там, где не высказался никто.
      */
-    fun scoreLine(cast: Any, alive: Any, notVoted: Any?): String = buildList {
-        add("подано $cast")
-        add("живых $alive")
-        if (notVoted != null) add("молчат $notVoted")
+    fun scoreLine(cast: Any, alive: Any, notVoted: Any?, words: VoteWords): String = buildList {
+        add(String.format(words.scoreCastTemplate, cast))
+        add(String.format(words.scoreAliveTemplate, alive))
+        if (notVoted != null) add(String.format(words.scoreNotVotedTemplate, notVoted))
     }.joinToString(" · ")
 
     /**
@@ -185,12 +175,12 @@ object VoteRhythm {
      * Потолки: живых и не голосовавших не больше, чем мест за столом; поданных голосов —
      * вдвое больше, потому что голос мэра весит два.
      */
-    fun widestScoreLines(seats: Int): List<String> = (0..9).map { digit ->
-        scoreLine(widest(seats * 2, digit), widest(seats, digit), widest(seats, digit))
+    fun widestScoreLines(seats: Int, words: VoteWords): List<String> = (0..9).map { digit ->
+        scoreLine(widest(seats * 2, digit), widest(seats, digit), widest(seats, digit), words)
     }
 
-    fun scoreSlot(current: String, seats: Int, measure: (String) -> Dp): Dp =
-        pinnedHeaderSlot(current, widestScoreLines(seats), measure)
+    fun scoreSlot(current: String, seats: Int, words: VoteWords, measure: (String) -> Dp): Dp =
+        pinnedHeaderSlot(current, widestScoreLines(seats, words), measure)
 
     /**
      * Стиль строки счёта: цифры **табличные**.
@@ -233,8 +223,6 @@ object VoteRhythm {
      * Строка одна на все круги, поэтому и слот у неё один: расти ей больше не от чего,
      * кроме системного масштаба.
      */
-    const val QUESTION = "Чьи руки поднялись?"
-
     // ── Строка отданных голосов и снятие голоса (11) ─────────────────────────────
 
     /**
@@ -250,16 +238,17 @@ object VoteRhythm {
      * она стоила бы своей высоты и повторяла бы то же, что «живых 8 · молчат 2»
      * уже сказали вычитанием.
      */
-    fun castLine(cast: Any, alive: Any): String = "Отдано $cast из $alive"
+    fun castLine(cast: Any, alive: Any, words: VoteWords): String =
+        String.format(words.castLineTemplate, cast, alive)
 
     /** Та же мера, что у [widestScoreLines]: ни отдавших, ни живых не больше, чем мест. */
-    fun widestCastLines(seats: Int): List<String> = (0..9).map { digit ->
+    fun widestCastLines(seats: Int, words: VoteWords): List<String> = (0..9).map { digit ->
         val widest = widest(seats, digit)
-        castLine(widest, widest)
+        castLine(widest, widest, words)
     }
 
-    fun castSlot(current: String, seats: Int, measure: (String) -> Dp): Dp =
-        pinnedHeaderSlot(current, widestCastLines(seats), measure)
+    fun castSlot(current: String, seats: Int, words: VoteWords, measure: (String) -> Dp): Dp =
+        pinnedHeaderSlot(current, widestCastLines(seats, words), measure)
 
     /**
      * Стиль строки отданных: та же ступень, что у подписи порога на отказе города, и те же
@@ -276,8 +265,8 @@ object VoteRhythm {
      * Отвечает на тот же вопрос, что и список, и **не растёт**: «10 рук» шире «6 рук»
      * ровно на один знак, а перечисление растёт на 11.9 dp за каждое место.
      */
-    fun handsNote(voters: Collection<SeatNo>): String =
-        "${voters.size} ${plural(voters.size, "рука", "руки", "рук")}"
+    fun handsNote(voters: Collection<SeatNo>, words: VoteWords): String =
+        "${voters.size} ${plural(voters.size, words.handsOne, words.handsFew, words.handsMany)}"
 
     /**
      * Рост ряда со снятием: **не ниже цели касания, но и не ниже собственной подписи**.
@@ -290,8 +279,8 @@ object VoteRhythm {
 
     // ── Строка предупреждения круга (11) ─────────────────────────────────────────
 
-    fun missedSkipLine(raised: Any, alive: Any, needed: Any): String =
-        "Город не отказался голосовать: за пропуск $raised из $alive, нужно $needed"
+    fun missedSkipLine(raised: Any, alive: Any, needed: Any, words: VoteWords): String =
+        String.format(words.missedSkipTemplate, raised, alive, needed)
 
     /**
      * Самые высокие строки предупреждения, какие стол из [seats] мест может показать.
@@ -301,17 +290,18 @@ object VoteRhythm {
      * вообще предлагает отказ. Без резерва она не сдвигает сетку — сетка стоит выше, —
      * а выталкивает за нижний край кнопки круга, то есть уносит с экрана «Подвести круг».
      */
-    fun widestMissedSkipLines(seats: Int): List<String> = (0..9).map { digit ->
+    fun widestMissedSkipLines(seats: Int, words: VoteWords): List<String> = (0..9).map { digit ->
         val widest = widest(seats, digit)
-        missedSkipLine(widest, widest, widest)
+        missedSkipLine(widest, widest, widest, words)
     }
 
-    fun missedSkipSlot(seats: Int, measure: (String) -> Dp): Dp =
-        widestMissedSkipLines(seats).maxOf(measure)
+    fun missedSkipSlot(seats: Int, words: VoteWords, measure: (String) -> Dp): Dp =
+        widestMissedSkipLines(seats, words).maxOf(measure)
 
     // ── Лист выбора голосующих (11b) ─────────────────────────────────────────────
 
-    fun voterPickerTitle(candidate: String): String = "Кто голосует за $candidate"
+    fun voterPickerTitle(candidate: String, words: VoteWords): String =
+        String.format(words.voterPickerTitleTemplate, candidate)
 
     /**
      * Тот же заголовок, когда у имени второй формы нет вовсе: место названо прозвищем,
@@ -323,7 +313,8 @@ object VoteRhythm {
      * а не подразумевается: лист читают в темноте и быстро, и «Кто голосует — Шум» прочлось
      * бы как «голосует Шум».
      */
-    fun voterPickerTitleNominal(candidate: String): String = "Кто голосует, кандидат — $candidate"
+    fun voterPickerTitleNominal(candidate: String, words: VoteWords): String =
+        String.format(words.voterPickerTitleNominalTemplate, candidate)
 
     /**
      * Заголовки листа по всем выставленным местам круга: лист открывают по одному кандидату
@@ -346,17 +337,17 @@ object VoteRhythm {
 
     // ── Отказ города голосовать (11c) ────────────────────────────────────────────
 
-    fun skipScoreLine(raised: Any, alive: Any, needed: Any): String =
-        "за пропуск $raised · живых $alive · нужно $needed"
+    fun skipScoreLine(raised: Any, alive: Any, needed: Any, words: VoteWords): String =
+        String.format(words.skipScoreTemplate, raised, alive, needed)
 
     /** Та же мера, что у [widestScoreLines]: поднятых рук и нужных голов не больше, чем мест. */
-    fun widestSkipScoreLines(seats: Int): List<String> = (0..9).map { digit ->
+    fun widestSkipScoreLines(seats: Int, words: VoteWords): List<String> = (0..9).map { digit ->
         val widest = widest(seats, digit)
-        skipScoreLine(widest, widest, widest)
+        skipScoreLine(widest, widest, widest, words)
     }
 
-    fun skipScoreSlot(current: String, seats: Int, measure: (String) -> Dp): Dp =
-        pinnedHeaderSlot(current, widestSkipScoreLines(seats), measure)
+    fun skipScoreSlot(current: String, seats: Int, words: VoteWords, measure: (String) -> Dp): Dp =
+        pinnedHeaderSlot(current, widestSkipScoreLines(seats, words), measure)
 
     /**
      * Порог словами и правило мэра — одной постоянной строкой под счётом.
@@ -371,8 +362,6 @@ object VoteRhythm {
      * Строка одна на все состояния листа, поэтому и слот у неё один: расти ей больше не от
      * чего, кроме системного масштаба.
      */
-    const val SKIP_RULE: String = "нужно строго больше половины живых · мэр весит один"
-
     // ── Лестница §7а на дневных экранах ──────────────────────────────────────────
 
     /**
@@ -394,7 +383,7 @@ object VoteRhythm {
      */
     val DAY_ROW = MafiaButtonSize.TOUCH
 
-    fun dayLine(day: Any): String = "День $day · голосование"
+    fun dayLine(day: Any, words: VoteWords): String = String.format(words.dayLineTemplate, day)
 
     /**
      * Рост строки дня: **не ниже цели касания, но и не ниже самой строки**.

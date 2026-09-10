@@ -91,8 +91,10 @@ import me.strlnkv.mafia.app.stats.StatsScreen
 import me.strlnkv.mafia.app.stats.StatsViewModel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.vote.VoteControllerWords
 import me.strlnkv.mafia.app.vote.VoteScreen
 import me.strlnkv.mafia.app.vote.VoteViewModel
+import me.strlnkv.mafia.app.vote.VoteViewModelWords
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
@@ -169,6 +171,29 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // two messages, resolved here once and handed to every construction and every call site.
     val setupMinPlayersMessage = stringResource(R.string.setup_min_players_below_floor)
     val setupSeatAlreadyTakenMessage = stringResource(R.string.setup_seat_already_taken)
+    // VoteViewModel/VoteController have no Context either (Task 19, Stage 3): one bundle,
+    // resolved here once and handed to every construction below.
+    val voteViewModelWords = VoteViewModelWords(
+        dayOnly = stringResource(R.string.vote_view_model_day_only),
+        alreadyCommitted = stringResource(R.string.vote_view_model_already_committed),
+        notDecided = stringResource(R.string.vote_view_model_not_decided),
+        controller = VoteControllerWords(
+            closed = stringResource(R.string.vote_error_closed),
+            inputLocked = stringResource(R.string.vote_error_input_locked),
+            notCountable = stringResource(R.string.vote_error_not_countable),
+            voterNotAlive = stringResource(R.string.vote_error_voter_not_alive),
+            voterAlreadyCast = stringResource(R.string.vote_error_voter_already_cast),
+            notStanding = stringResource(R.string.vote_error_not_standing),
+            roundByName = stringResource(R.string.vote_error_round_by_name),
+            negativeHands = stringResource(R.string.vote_error_negative_hands),
+            handsExceedAlive = stringResource(R.string.vote_error_hands_exceed_alive),
+            alreadyFinished = stringResource(R.string.vote_error_already_finished),
+            awaitingRaiseAll = stringResource(R.string.vote_error_awaiting_raise_all),
+            raiseAllNotAsked = stringResource(R.string.vote_error_raise_all_not_asked),
+            skipNotOffered = stringResource(R.string.vote_error_skip_not_offered),
+            skipStrangers = stringResource(R.string.vote_error_skip_strangers),
+        ),
+    )
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
@@ -309,7 +334,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         val current = s.state.value
         val day = (current.phase as? Phase.Day)?.n
         if (day != null && !(day == 1 && current.config.firstDayNoVote)) {
-            voteViewModel = VoteViewModel(s).also { vm ->
+            voteViewModel = VoteViewModel(s, voteViewModelWords).also { vm ->
                 val saved = voteDraft?.let(Drafts::decodeVote)
                 if (saved != null && saved.gameId == s.id && saved.day == vm.day) {
                     vm.restore(saved.rounds, saved.current, saved.raiseAllAnswer, saved.skipVoters)

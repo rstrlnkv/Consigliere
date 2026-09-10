@@ -56,6 +56,65 @@ class VoteRhythmTest {
 
     private fun phaseTitle(decade: Int) = phaseTitle(decade, phaseWords)
 
+    // Task 19, Stage 3: every word VoteRhythm's functions need, read from values-ru/strings.xml
+    // by key — the same shape ClubRecordTest already draws, never a second, hand-typed copy.
+    private val words = VoteWords(
+        roundOne = AppSourceTree.russianString("vote_round_one"),
+        runoff = AppSourceTree.russianString("vote_runoff"),
+        raiseAll = AppSourceTree.russianString("vote_raise_all"),
+        voting = AppSourceTree.russianString("vote_voting"),
+        runoffTitleTemplate = AppSourceTree.russianString("vote_runoff_title_template"),
+        scoreCastTemplate = AppSourceTree.russianString("vote_score_cast_template"),
+        scoreAliveTemplate = AppSourceTree.russianString("vote_score_alive_template"),
+        scoreNotVotedTemplate = AppSourceTree.russianString("vote_score_not_voted_template"),
+        question = AppSourceTree.russianString("vote_question"),
+        castLineTemplate = AppSourceTree.russianString("vote_cast_line_template"),
+        handsOne = AppSourceTree.russianString("vote_hands_one"),
+        handsFew = AppSourceTree.russianString("vote_hands_few"),
+        handsMany = AppSourceTree.russianString("vote_hands_many"),
+        missedSkipTemplate = AppSourceTree.russianString("vote_missed_skip_template"),
+        voterPickerTitleTemplate = AppSourceTree.russianString("vote_voter_picker_title_template"),
+        voterPickerTitleNominalTemplate = AppSourceTree.russianString("vote_voter_picker_title_nominal_template"),
+        markAllHandsHint = AppSourceTree.russianString("vote_mark_all_hands_hint"),
+        confirmCountTemplate = AppSourceTree.russianString("vote_confirm_count_template"),
+        skipScoreTemplate = AppSourceTree.russianString("vote_skip_score_template"),
+        skipRule = AppSourceTree.russianString("vote_skip_rule"),
+        skipQuestionTitle = AppSourceTree.russianString("vote_skip_question_title"),
+        finishRoundCountTemplate = AppSourceTree.russianString("vote_finish_round_count_template"),
+        dayLineTemplate = AppSourceTree.russianString("vote_day_line_template"),
+        finishRound = AppSourceTree.russianString("vote_finish_round"),
+        declineToVote = AppSourceTree.russianString("vote_decline_to_vote"),
+        cancel = AppSourceTree.russianString("vote_cancel"),
+        done = AppSourceTree.russianString("vote_done"),
+        scaleRefusalTitle = AppSourceTree.russianString("vote_scale_refusal_title"),
+        scaleRefusalFallback = AppSourceTree.russianString("vote_scale_refusal_fallback"),
+        scaleRefusalTitleSlotName = AppSourceTree.russianString("vote_scale_refusal_title_slot_name"),
+        scaleRefusalSeatTileName = AppSourceTree.russianString("vote_scale_refusal_seat_tile_name"),
+        tieAgainTitle = AppSourceTree.russianString("vote_tie_again_title"),
+        yes = AppSourceTree.russianString("vote_yes"),
+        no = AppSourceTree.russianString("vote_no"),
+        next = AppSourceTree.russianString("vote_next"),
+        andConjunction = AppSourceTree.russianString("vote_and_conjunction"),
+        raiseAllQuestionTemplate = AppSourceTree.russianString("vote_raise_all_question_template"),
+        skippedTitle = AppSourceTree.russianString("vote_skipped_title"),
+        leavesSingularTemplate = AppSourceTree.russianString("vote_leaves_singular_template"),
+        leavesPluralTemplate = AppSourceTree.russianString("vote_leaves_plural_template"),
+        nobodyRaisedHands = AppSourceTree.russianString("vote_nobody_raised_hands"),
+        tieUnresolvedTitle = AppSourceTree.russianString("vote_tie_unresolved_title"),
+        protectedTemplate = AppSourceTree.russianString("vote_protected_template"),
+        skippedAsideTemplate = AppSourceTree.russianString("vote_skipped_aside_template"),
+        asideProtected = AppSourceTree.russianString("vote_aside_protected"),
+        asideNobodyVoted = AppSourceTree.russianString("vote_aside_nobody_voted"),
+        asideTieUnresolved = AppSourceTree.russianString("vote_aside_tie_unresolved"),
+        closeSeatCard = AppSourceTree.russianString("vote_close_seat_card"),
+        roleNotAssigned = AppSourceTree.russianString("vote_role_not_assigned"),
+        giveFoul = AppSourceTree.russianString("vote_give_foul"),
+        factionRed = AppSourceTree.russianString("vote_faction_red"),
+        factionBlack = AppSourceTree.russianString("vote_faction_black"),
+        factionNeutral = AppSourceTree.russianString("vote_faction_neutral"),
+        handsRaisedHint = AppSourceTree.russianString("vote_hands_raised_hint"),
+    )
+
     // ── Заголовок круга ──────────────────────────────────────────────────────────
 
     /**
@@ -65,21 +124,21 @@ class VoteRhythmTest {
      */
     @Test
     fun `заголовок перестрелки не растёт с числом выставленных мест`() {
-        val two = VoteRhythm.title(runoff = true, standing = 2)
-        val five = VoteRhythm.title(runoff = true, standing = 5)
+        val two = VoteRhythm.title(runoff = true, standing = 2, words = words)
+        val five = VoteRhythm.title(runoff = true, standing = 5, words = words)
 
         assertEquals(two.length, five.length, "«$two» и «$five» обязаны быть одной длины")
-        assertEquals("Голосуем", VoteRhythm.title(runoff = false, standing = 10))
+        assertEquals(words.voting, VoteRhythm.title(runoff = false, standing = 10, words = words))
     }
 
     @Test
     fun `набор заголовков покрывает и обычный круг, и любую перестрелку`() {
-        val titles = VoteRhythm.titles(seats = 10)
+        val titles = VoteRhythm.titles(seats = 10, words = words)
 
-        assertTrue(VoteRhythm.title(runoff = false, standing = 10) in titles)
+        assertTrue(VoteRhythm.title(runoff = false, standing = 10, words = words) in titles)
         (2..10).forEach { standing ->
             assertTrue(
-                VoteRhythm.title(runoff = true, standing = standing) in titles,
+                VoteRhythm.title(runoff = true, standing = standing, words = words) in titles,
                 "перестрелка на $standing местах выпала из набора",
             )
         }
@@ -87,8 +146,8 @@ class VoteRhythmTest {
 
     @Test
     fun `слот заголовка один и тот же на всех кругах дня`() {
-        val slots = VoteRhythm.titles(seats = 12)
-            .map { title -> VoteRhythm.titleSlot(title, seats = 12, measure = measure) }
+        val slots = VoteRhythm.titles(seats = 12, words = words)
+            .map { title -> VoteRhythm.titleSlot(title, seats = 12, words = words, measure = measure) }
             .toSet()
 
         assertEquals(1, slots.size, "заголовок поехал между кругами: $slots")
@@ -106,7 +165,7 @@ class VoteRhythmTest {
      */
     @Test
     fun `лента дня не называет ни одной ночной фазы`() {
-        val day = VoteRhythm.circles(runoff = false, raiseAllReached = false, finished = false)
+        val day = VoteRhythm.circles(runoff = false, raiseAllReached = false, finished = false, words = words)
         val nightTitles = (1..9).map(::phaseTitle).toSet()
 
         assertEquals(listOf("Круг 1", "Перестрелка", "Поднимать всех"), day.map { it.title })
@@ -123,7 +182,7 @@ class VoteRhythmTest {
     @Test
     fun `круги горят по одному и тухнут, когда не понадобились`() {
         fun statuses(runoff: Boolean, raiseAll: Boolean, finished: Boolean) =
-            VoteRhythm.circles(runoff, raiseAll, finished).map { it.status }
+            VoteRhythm.circles(runoff, raiseAll, finished, words).map { it.status }
 
         assertEquals(
             listOf(WakeStatus.CURRENT, WakeStatus.FUTURE, WakeStatus.FUTURE),
@@ -149,11 +208,11 @@ class VoteRhythmTest {
     /** Лента показывает, где день стоит: горящая колонка ровно одна и находится по ней. */
     @Test
     fun `лента находит текущий круг сама`() {
-        assertEquals(0, currentPhaseIndex(VoteRhythm.circles(false, false, false)))
-        assertEquals(1, currentPhaseIndex(VoteRhythm.circles(true, false, false)))
-        assertEquals(2, currentPhaseIndex(VoteRhythm.circles(true, true, false)))
+        assertEquals(0, currentPhaseIndex(VoteRhythm.circles(false, false, false, words)))
+        assertEquals(1, currentPhaseIndex(VoteRhythm.circles(true, false, false, words)))
+        assertEquals(2, currentPhaseIndex(VoteRhythm.circles(true, true, false, words)))
 
-        VoteRhythm.circles(true, false, false).let { circles ->
+        VoteRhythm.circles(true, false, false, words).let { circles ->
             assertEquals(1, circles.count { it.status == WakeStatus.CURRENT }, "горящих кругов не один")
         }
     }
@@ -216,13 +275,13 @@ class VoteRhythmTest {
     @Test
     fun `слот отданных держит любую пару чисел этого стола`() {
         val seats = 12
-        val slot = VoteRhythm.castSlot(VoteRhythm.castLine(0, seats), seats, measure)
+        val slot = VoteRhythm.castSlot(VoteRhythm.castLine(0, seats, words), seats, words, measure)
 
         for (cast in 0..seats) {
             for (alive in cast..seats) {
-                val line = VoteRhythm.castLine(cast, alive)
+                val line = VoteRhythm.castLine(cast, alive, words)
                 assertTrue(measure(line) <= slot, "строка «$line» просит ${measure(line)} при слоте $slot")
-                assertEquals(slot, VoteRhythm.castSlot(line, seats, measure), "слот поехал на «$line»")
+                assertEquals(slot, VoteRhythm.castSlot(line, seats, words, measure), "слот поехал на «$line»")
             }
         }
     }
@@ -289,23 +348,23 @@ class VoteRhythmTest {
         val MAX_SEATS = 24
         fun seats(n: Int) = (1..n).map(::SeatNo)
 
-        assertEquals("1 рука", VoteRhythm.handsNote(seats(1)))
-        assertEquals("2 руки", VoteRhythm.handsNote(seats(2)))
-        assertEquals("6 рук", VoteRhythm.handsNote(seats(6)))
-        assertEquals("11 рук", VoteRhythm.handsNote(seats(11)))
+        assertEquals("1 рука", VoteRhythm.handsNote(seats(1), words))
+        assertEquals("2 руки", VoteRhythm.handsNote(seats(2), words))
+        assertEquals("6 рук", VoteRhythm.handsNote(seats(6), words))
+        assertEquals("11 рук", VoteRhythm.handsNote(seats(11), words))
 
         // Перечисление на самом большом столе против короткой формы — в знаках, потому
         // что обе строки идут одним кеглем и одним шрифтом.
         val listed = seats(24).joinToString(" · ") { it.value.toString() }
         assertTrue(
-            VoteRhythm.handsNote(seats(24)).length * 4 < listed.length,
+            VoteRhythm.handsNote(seats(24), words).length * 4 < listed.length,
             "короткая форма перестала быть короче перечисления",
         )
         // **Ограничена сверху, а не постоянна.** «24 руки» на знак длиннее «10 рук» —
         // за счёт склонения, а не за счёт числа мест: за столом любого размера строка
         // остаётся семью знаками, тогда как перечисление на двадцати четырёх местах
         // занимает восемьдесят шесть.
-        val widest = (1..MAX_SEATS).maxOf { VoteRhythm.handsNote(seats(it)).length }
+        val widest = (1..MAX_SEATS).maxOf { VoteRhythm.handsNote(seats(it), words).length }
         assertTrue(widest <= 7, "короткая форма выросла до $widest знаков — она перестала быть короткой")
     }
 
@@ -343,19 +402,19 @@ class VoteRhythmTest {
     @Test
     fun `слот счёта держит любой счёт этого стола`() {
         val seats = 10
-        val slot = VoteRhythm.scoreSlot(VoteRhythm.scoreLine(0, seats, seats), seats, measure)
+        val slot = VoteRhythm.scoreSlot(VoteRhythm.scoreLine(0, seats, seats, words), seats, words, measure)
 
         for (cast in 0..seats * 2) {
             for (alive in 0..seats) {
                 for (notVoted in 0..alive) {
-                    val line = VoteRhythm.scoreLine(cast, alive, notVoted)
+                    val line = VoteRhythm.scoreLine(cast, alive, notVoted, words)
                     assertTrue(
                         measure(line) <= slot,
                         "строка «$line» просит ${measure(line)} при слоте $slot",
                     )
                     assertEquals(
                         slot,
-                        VoteRhythm.scoreSlot(line, seats, measure),
+                        VoteRhythm.scoreSlot(line, seats, words, measure),
                         "слот поехал на строке «$line»",
                     )
                 }
@@ -366,13 +425,13 @@ class VoteRhythmTest {
     @Test
     fun `слот счёта отказа города держит любое число поднятых рук`() {
         val seats = 10
-        val slot = VoteRhythm.skipScoreSlot(VoteRhythm.skipScoreLine(0, 0, 0), seats, measure)
+        val slot = VoteRhythm.skipScoreSlot(VoteRhythm.skipScoreLine(0, 0, 0, words), seats, words, measure)
 
         for (raised in 0..seats) {
             for (alive in 0..seats) {
-                val line = VoteRhythm.skipScoreLine(raised, alive, alive / 2 + 1)
+                val line = VoteRhythm.skipScoreLine(raised, alive, alive / 2 + 1, words)
                 assertTrue(measure(line) <= slot, "строка «$line» просит ${measure(line)} при слоте $slot")
-                assertEquals(slot, VoteRhythm.skipScoreSlot(line, seats, measure), "слот поехал на «$line»")
+                assertEquals(slot, VoteRhythm.skipScoreSlot(line, seats, words, measure), "слот поехал на «$line»")
             }
         }
     }
@@ -395,9 +454,9 @@ class VoteRhythmTest {
      */
     @Test
     fun `подпись порога говорит то же, что считает движок`() {
-        assertTrue("больше половины" in VoteRhythm.SKIP_RULE, "порог не назван словами")
-        assertTrue("строго" in VoteRhythm.SKIP_RULE, "без «строго» ровная половина читается как достаточная")
-        assertTrue("мэр весит один" in VoteRhythm.SKIP_RULE, "правило мэра стоит только в отказе движка")
+        assertTrue("больше половины" in words.skipRule, "порог не назван словами")
+        assertTrue("строго" in words.skipRule, "без «строго» ровная половина читается как достаточная")
+        assertTrue("мэр весит один" in words.skipRule, "правило мэра стоит только в отказе движка")
 
         val four = skipTable(alive = 4)
         assertFalse(VoteResolver.skipCarries(four, 2), "ровно половина порог не берёт — «строго» правдиво")
@@ -794,9 +853,9 @@ class VoteRhythmTest {
     @Test
     fun `корень «голос» стоит в шапке круга один раз`() {
         val шапка = listOf(
-            VoteRhythm.title(runoff = false, standing = 0),
-            VoteRhythm.scoreLine(6, 8, 2),
-            VoteRhythm.QUESTION,
+            VoteRhythm.title(runoff = false, standing = 0, words = words),
+            VoteRhythm.scoreLine(6, 8, 2, words),
+            words.question,
         )
         val сколько = шапка.count { "голос" in it.lowercase() }
 
@@ -889,7 +948,7 @@ class VoteRhythmTest {
             .readText()
 
         assertTrue(
-            "if (!ui.byCount) UndoRow(ui = ui, height = slots.undoRow, onSetVoters = onSetVoters)" in screen,
+            "if (!ui.byCount) UndoRow(ui = ui, height = slots.undoRow, words = words, onSetVoters = onSetVoters)" in screen,
             "ряд снятия снова рисуется в режиме счёта",
         )
         assertTrue(
@@ -906,8 +965,8 @@ class VoteRhythmTest {
      */
     @Test
     fun `в режиме счёта строка не говорит про молчащих`() {
-        assertEquals("подано 0 · живых 4", VoteRhythm.scoreLine(0, 4, null))
-        assertEquals("подано 3 · живых 4 · молчат 1", VoteRhythm.scoreLine(3, 4, 1))
+        assertEquals("подано 0 · живых 4", VoteRhythm.scoreLine(0, 4, null, words))
+        assertEquals("подано 3 · живых 4 · молчат 1", VoteRhythm.scoreLine(3, 4, 1, words))
 
         val screen = AppSourceTree
             .file("app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt")

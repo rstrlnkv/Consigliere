@@ -27,6 +27,35 @@ sealed interface VoteOutcome {
 }
 
 /**
+ * Words [VoteController]'s `check`/`require` refusals need but have no `Context` to resolve —
+ * Task 19, Stage 3: a plain class takes the resolved word from whichever caller does have
+ * a scope, the same shape [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws.
+ * These refusals fire only on a programmer error — a caller ignoring [VoteController]'s own
+ * state — so a host never reads them, but they are Cyrillic literals in `:app` all the same.
+ */
+data class VoteControllerWords(
+    val closed: String,
+    val inputLocked: String,
+    val notCountable: String,
+    /** "Seat %1$d does not vote: it is not among the living." */
+    val voterNotAlive: String,
+    /** "Seat %1$d has already voted in this round." */
+    val voterAlreadyCast: String,
+    /** "Seat %1$d is not standing in this round." */
+    val notStanding: String,
+    val roundByName: String,
+    val negativeHands: String,
+    /** "%1$d hands raised against %2$d alive." */
+    val handsExceedAlive: String,
+    val alreadyFinished: String,
+    val awaitingRaiseAll: String,
+    val raiseAllNotAsked: String,
+    val skipNotOffered: String,
+    /** "The living vote to skip, and %1$s do not." */
+    val skipStrangers: String,
+)
+
+/**
  * Ход одного дневного голосования, круг за кругом.
  *
  * `VoteResolver.next` — пошаговый: ему нужны уже сыгранные круги, и он говорит, что делать
@@ -54,6 +83,7 @@ sealed interface VoteOutcome {
 class VoteController(
     private val state: GameState,
     private val catalog: RoleCatalog,
+    private val words: VoteControllerWords,
 ) {
 
     /** Круги, уже подведённые резолвером. Второй раунд — последний: третьего протокол не знает. */
@@ -198,9 +228,9 @@ class VoteController(
 
     /** Переключить режим ввода. До первого голоса круга — иначе счёт собран двумя способами. */
     fun setByCount(on: Boolean) {
-        check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
-        check(cast.isEmpty() && counted.isEmpty()) { "круг уже начат: способ ввода не меняют посреди него" }
-        check(!on || countableTable) { "за этим столом голос весит больше одного: счётом его не собрать" }
+        check(!finished && !awaitingRaiseAll) { words.closed }
+        check(cast.isEmpty() && counted.isEmpty()) { words.inputLocked }
+        check(!on || countableTable) { words.notCountable }
         byCount = on
     }
 
@@ -234,12 +264,12 @@ class VoteController(
      * об этом сразу, а не увидеть лишнюю единицу в счёте.
      */
     fun castVote(voter: SeatNo, target: SeatNo) {
-        check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
-        check(voter in alive) { "место ${voter.value} не голосует: его нет среди живых" }
-        check(voter !in cast) { "место ${voter.value} уже голосовало в этом круге" }
+        check(!finished && !awaitingRaiseAll) { words.closed }
+        check(voter in alive) { String.format(words.voterNotAlive, voter.value) }
+        check(voter !in cast) { String.format(words.voterAlreadyCast, voter.value) }
         // Голос мимо выставленных `VoteResolver.next` молча отбросит: на экране он выглядел
         // бы поданным и пропал бы при подведении круга. Лучше не принять его вовсе.
-        check(target in standing) { "место ${target.value} не выставлено в этом круге" }
+        check(target in standing) { String.format(words.notStanding, target.value) }
         cast[voter] = target
     }
 
@@ -252,21 +282,21 @@ class VoteController(
      * со стола не того.
      */
     fun setVotes(candidate: SeatNo, votes: Int) {
-        check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
-        check(byCount) { "круг собирается поимённо: счётом в него голоса не кладут" }
-        check(candidate in standing) { "место ${candidate.value} не выставлено в этом круге" }
-        require(votes >= 0) { "рук не бывает меньше нуля" }
+        check(!finished && !awaitingRaiseAll) { words.closed }
+        check(byCount) { words.roundByName }
+        check(candidate in standing) { String.format(words.notStanding, candidate.value) }
+        require(votes >= 0) { words.negativeHands }
 
         val others = counted.filterKeys { it != candidate }.values.sum()
         require(others + votes <= alive.size) {
-            "поднятых рук ${others + votes} при живых ${alive.size}"
+            String.format(words.handsExceedAlive, others + votes, alive.size)
         }
         if (votes == 0) counted.remove(candidate) else counted[candidate] = votes
     }
 
     /** Снять голос: ведущий ошибся списком, и место возвращается к тем, кто ещё не голосовал. */
     fun retractVote(voter: SeatNo) {
-        check(!finished && !awaitingRaiseAll) { "голосование уже закрыто" }
+        check(!finished && !awaitingRaiseAll) { words.closed }
         cast.remove(voter)
     }
 
@@ -284,8 +314,8 @@ class VoteController(
      * получит `IllegalStateException` раньше, чем дойдёт до `VoteResolver.next`.
      */
     fun finishRound(): VoteStep {
-        check(!finished) { "голосование уже завершено" }
-        check(!awaitingRaiseAll) { "город ещё не ответил на «поднимать всех»" }
+        check(!finished) { words.alreadyFinished }
+        check(!awaitingRaiseAll) { words.awaitingRaiseAll }
 
         val round = VoteRound(roundCandidates, tally)
         playedRounds += round
@@ -320,7 +350,7 @@ class VoteController(
      */
     fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided {
         val candidates = checkNotNull(awaitingRaiseAllCandidates) {
-            "город не спрашивают, если равенство не повторилось"
+            words.raiseAllNotAsked
         }
         // Причину исхода считает движок, а не экран: пустой список при «да» — это
         // защита адвоката, при «нет» — неразрешённое равенство, и различить их может
@@ -364,12 +394,12 @@ class VoteController(
      * он не сбрасывает поднятые руки и не сгорает от одной попытки.
      */
     fun putSkipToTheCity(voters: Set<SeatNo>): Boolean {
-        check(skipOffered) { "стол не включал отказ от голосования" }
-        check(!finished) { "голосование уже завершено" }
-        check(!awaitingRaiseAll) { "город ещё не ответил на «поднимать всех»" }
+        check(skipOffered) { words.skipNotOffered }
+        check(!finished) { words.alreadyFinished }
+        check(!awaitingRaiseAll) { words.awaitingRaiseAll }
         val strangers = voters - alive.toSet()
         check(strangers.isEmpty()) {
-            "за пропуск голосуют живые, а ${strangers.joinToString { it.value.toString() }} — нет"
+            String.format(words.skipStrangers, strangers.joinToString { it.value.toString() })
         }
 
         if (!VoteResolver.skipCarries(state, voters.size)) return false

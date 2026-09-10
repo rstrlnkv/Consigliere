@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.vote
 
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -23,6 +24,34 @@ import kotlin.test.assertTrue
 class VoteViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key, and a shadow
+    // `VoteViewModel` keeping every existing one-argument call site unchanged — the same
+    // shape AbilityTextTest's `roleBriefing(role, catalog)` already draws.
+    private val controllerWords = VoteControllerWords(
+        closed = AppSourceTree.russianString("vote_error_closed"),
+        inputLocked = AppSourceTree.russianString("vote_error_input_locked"),
+        notCountable = AppSourceTree.russianString("vote_error_not_countable"),
+        voterNotAlive = AppSourceTree.russianString("vote_error_voter_not_alive"),
+        voterAlreadyCast = AppSourceTree.russianString("vote_error_voter_already_cast"),
+        notStanding = AppSourceTree.russianString("vote_error_not_standing"),
+        roundByName = AppSourceTree.russianString("vote_error_round_by_name"),
+        negativeHands = AppSourceTree.russianString("vote_error_negative_hands"),
+        handsExceedAlive = AppSourceTree.russianString("vote_error_hands_exceed_alive"),
+        alreadyFinished = AppSourceTree.russianString("vote_error_already_finished"),
+        awaitingRaiseAll = AppSourceTree.russianString("vote_error_awaiting_raise_all"),
+        raiseAllNotAsked = AppSourceTree.russianString("vote_error_raise_all_not_asked"),
+        skipNotOffered = AppSourceTree.russianString("vote_error_skip_not_offered"),
+        skipStrangers = AppSourceTree.russianString("vote_error_skip_strangers"),
+    )
+    private val words = VoteViewModelWords(
+        dayOnly = AppSourceTree.russianString("vote_view_model_day_only"),
+        alreadyCommitted = AppSourceTree.russianString("vote_view_model_already_committed"),
+        notDecided = AppSourceTree.russianString("vote_view_model_not_decided"),
+        controller = controllerWords,
+    )
+
+    private fun VoteViewModel(session: GameSession) = VoteViewModel(session, words)
 
     private val roster = mapOf(BuiltInRoles.MAFIA to 2, BuiltInRoles.CIVILIAN to 5)
 

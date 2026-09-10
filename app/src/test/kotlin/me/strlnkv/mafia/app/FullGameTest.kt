@@ -9,7 +9,9 @@ import me.strlnkv.mafia.app.night.NightViewModel
 import me.strlnkv.mafia.app.setup.FakeSettingsRepository
 import me.strlnkv.mafia.app.setup.SeatViewModel
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
+import me.strlnkv.mafia.app.vote.VoteControllerWords
 import me.strlnkv.mafia.app.vote.VoteViewModel
+import me.strlnkv.mafia.app.vote.VoteViewModelWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.Faction
@@ -45,6 +47,30 @@ import kotlin.test.assertTrue
 class FullGameTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape the
+    // `DealWords` above already draws.
+    private val voteViewModelWords = VoteViewModelWords(
+        dayOnly = AppSourceTree.russianString("vote_view_model_day_only"),
+        alreadyCommitted = AppSourceTree.russianString("vote_view_model_already_committed"),
+        notDecided = AppSourceTree.russianString("vote_view_model_not_decided"),
+        controller = VoteControllerWords(
+            closed = AppSourceTree.russianString("vote_error_closed"),
+            inputLocked = AppSourceTree.russianString("vote_error_input_locked"),
+            notCountable = AppSourceTree.russianString("vote_error_not_countable"),
+            voterNotAlive = AppSourceTree.russianString("vote_error_voter_not_alive"),
+            voterAlreadyCast = AppSourceTree.russianString("vote_error_voter_already_cast"),
+            notStanding = AppSourceTree.russianString("vote_error_not_standing"),
+            roundByName = AppSourceTree.russianString("vote_error_round_by_name"),
+            negativeHands = AppSourceTree.russianString("vote_error_negative_hands"),
+            handsExceedAlive = AppSourceTree.russianString("vote_error_hands_exceed_alive"),
+            alreadyFinished = AppSourceTree.russianString("vote_error_already_finished"),
+            awaitingRaiseAll = AppSourceTree.russianString("vote_error_awaiting_raise_all"),
+            raiseAllNotAsked = AppSourceTree.russianString("vote_error_raise_all_not_asked"),
+            skipNotOffered = AppSourceTree.russianString("vote_error_skip_not_offered"),
+            skipStrangers = AppSourceTree.russianString("vote_error_skip_strangers"),
+        ),
+    )
 
     /**
      * Зерно раздачи. Фиксированное — не ради конкретного расклада (тест его не знает),
@@ -160,7 +186,7 @@ class FullGameTest {
 
     /** Голосование единогласно против [out]: все живые, кроме него самого. */
     private suspend fun playVote(session: GameSession, out: SeatNo): VoteStep {
-        val vm = VoteViewModel(session)
+        val vm = VoteViewModel(session, voteViewModelWords)
         val voters = vm.ui.alive.filterNot { it == out }.toSet()
         vm.setVoters(out, voters)
 

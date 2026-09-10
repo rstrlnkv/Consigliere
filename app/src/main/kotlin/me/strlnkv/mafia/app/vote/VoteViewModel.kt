@@ -75,6 +75,21 @@ data class VoteUiState(
 }
 
 /**
+ * Words [VoteViewModel] needs but has no `Context` to resolve — Task 19, Stage 3: a plain
+ * class takes the resolved word from whichever caller does have a scope, the same shape
+ * [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws. [controller] is handed
+ * straight to every [VoteController] this model builds — restoring, syncing to the game or
+ * cancelling all recreate one — so the words travel with it rather than being resolved twice.
+ */
+data class VoteViewModelWords(
+    /** "Voting opens only in the daytime; it is now %1$s." */
+    val dayOnly: String,
+    val alreadyCommitted: String,
+    val notDecided: String,
+    val controller: VoteControllerWords,
+)
+
+/**
  * Дневное голосование на экране: один [VoteController] и одна кнопка фиксации.
  *
  * Модель намеренно тонкая — правила круга живут в контроллере, правила голосования
@@ -87,16 +102,16 @@ data class VoteUiState(
  * а не подсовыванием нового состояния в живой контроллер: круг, посчитанный наполовину
  * по одному столу и наполовину по другому, врал бы тихо.
  */
-class VoteViewModel(private val session: GameSession) {
+class VoteViewModel(private val session: GameSession, private val words: VoteViewModelWords) {
 
     /** Состояние партии, от которого считается текущее голосование. */
     private var basis: GameState = session.state.value
 
     val day: Int = checkNotNull((basis.phase as? Phase.Day)?.n) {
-        "Голосование открывают только днём, сейчас ${basis.phase}"
+        String.format(words.dayOnly, basis.phase)
     }
 
-    var controller: VoteController = VoteController(basis, session.catalog)
+    var controller: VoteController = VoteController(basis, session.catalog, words.controller)
         private set
 
     var ui: VoteUiState by mutableStateOf(snapshot())
@@ -124,7 +139,7 @@ class VoteViewModel(private val session: GameSession) {
         skipVoters: Set<SeatNo>?,
     ) {
         if (committed) return
-        controller = VoteController(basis, session.catalog)
+        controller = VoteController(basis, session.catalog, words.controller)
         for (ballots in rounds) {
             ballots.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
             if (runCatching { controller.finishRound() }.isFailure) break
@@ -197,7 +212,7 @@ class VoteViewModel(private val session: GameSession) {
         if (current == basis) return false
         if ((current.phase as? Phase.Day)?.n != day) return false
         basis = current
-        controller = VoteController(current, session.catalog)
+        controller = VoteController(current, session.catalog, words.controller)
         ui = snapshot()
         return true
     }
@@ -209,9 +224,9 @@ class VoteViewModel(private val session: GameSession) {
      * в `skipVote`, и круги, сыгранные до отказа, едут вместе с ним: они были.
      */
     suspend fun commit() {
-        check(!committed) { "голосование уже записано" }
+        check(!committed) { words.alreadyCommitted }
         when (val outcome = controller.outcome) {
-            null -> error("голосование ещё не решено")
+            null -> error(words.notDecided)
             is VoteOutcome.Decided -> session.commitVote(controller.rounds, controller.raiseAllAnswer)
             is VoteOutcome.Skipped -> session.skipVote(outcome.votesFor, controller.rounds)
         }
@@ -236,7 +251,7 @@ class VoteViewModel(private val session: GameSession) {
             committed = false
         }
         basis = session.state.value
-        controller = VoteController(basis, session.catalog)
+        controller = VoteController(basis, session.catalog, words.controller)
         ui = snapshot()
     }
 

@@ -9,6 +9,7 @@ import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.setup.TableSetupUiState
 import me.strlnkv.mafia.app.setup.TableShape
 import me.strlnkv.mafia.app.vote.VoteController
+import me.strlnkv.mafia.app.vote.VoteControllerWords
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -31,6 +32,26 @@ import kotlin.test.assertNull
 
 /** Черновики переживают круг «в Bundle и обратно» без потерь, а чужой список отбрасывают. */
 class DraftsTest {
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the round trip below
+    // never triggers a refusal, so any value would do, but a hand-typed one would still be
+    // a second copy of a word that already lives in the resource pair.
+    private val voteControllerWords = VoteControllerWords(
+        closed = AppSourceTree.russianString("vote_error_closed"),
+        inputLocked = AppSourceTree.russianString("vote_error_input_locked"),
+        notCountable = AppSourceTree.russianString("vote_error_not_countable"),
+        voterNotAlive = AppSourceTree.russianString("vote_error_voter_not_alive"),
+        voterAlreadyCast = AppSourceTree.russianString("vote_error_voter_already_cast"),
+        notStanding = AppSourceTree.russianString("vote_error_not_standing"),
+        roundByName = AppSourceTree.russianString("vote_error_round_by_name"),
+        negativeHands = AppSourceTree.russianString("vote_error_negative_hands"),
+        handsExceedAlive = AppSourceTree.russianString("vote_error_hands_exceed_alive"),
+        alreadyFinished = AppSourceTree.russianString("vote_error_already_finished"),
+        awaitingRaiseAll = AppSourceTree.russianString("vote_error_awaiting_raise_all"),
+        raiseAllNotAsked = AppSourceTree.russianString("vote_error_raise_all_not_asked"),
+        skipNotOffered = AppSourceTree.russianString("vote_error_skip_not_offered"),
+        skipStrangers = AppSourceTree.russianString("vote_error_skip_strangers"),
+    )
 
     @Test
     fun `seating survives the round trip`() {
@@ -156,7 +177,7 @@ class DraftsTest {
             ),
             catalog,
         )
-        val controller = VoteController(state, catalog)
+        val controller = VoteController(state, catalog, voteControllerWords)
         controller.castVote(SeatNo(1), SeatNo(2))
         controller.castVote(SeatNo(3), SeatNo(4))
         val step = controller.finishRound()

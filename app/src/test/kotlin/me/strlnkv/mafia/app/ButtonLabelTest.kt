@@ -40,6 +40,20 @@ class ButtonLabelTest {
 
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
+    /**
+     * `<string name="…">значение</string>` из `values-ru/strings.xml`, by key — Task 19,
+     * Stage 3: a button whose caption moved to a resource stopped matching [LABEL] the moment
+     * it moved, and this scanner would have quietly shrunk with every migrated screen, exactly
+     * the failure `AppStrings`'s own KDoc names. [labelsOf] reads a resource key the same way
+     * it already reads a literal, and resolves it here.
+     */
+    private val russianStrings: Map<String, String> by lazy {
+        val xml = AppSourceTree.file(RESOURCE_PATH).readText()
+        Regex("""<string\s+name="([^"]+)"[^>]*>([^<]*)</string>""")
+            .findAll(xml)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
     private val labels: List<AppString> by lazy {
         sourceRoot.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
@@ -101,8 +115,13 @@ class ButtonLabelTest {
                 end = balanced(text, after, '{', '}') ?: end
             }
             val line = text.substring(0, open).count { it == '\n' } + 1
-            LABEL.findAll(text.substring(open, end))
+            val body = text.substring(open, end)
+            LABEL.findAll(body)
                 .map { it.groupValues[1] }
+                .filter { CYRILLIC.containsMatchIn(it) }
+                .forEach { found += line to it }
+            LABEL_RESOURCE.findAll(body)
+                .mapNotNull { russianStrings[it.groupValues[1]] }
                 .filter { CYRILLIC.containsMatchIn(it) }
                 .forEach { found += line to it }
         }
@@ -149,8 +168,11 @@ class ButtonLabelTest {
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"
+        const val RESOURCE_PATH = "app/src/main/res/values-ru/strings.xml"
         val BUTTON_CALL = Regex("\\b(?:Mafia)?(?:Outlined|Text|FilledTonal|Elevated)?Button\\s*\\(")
         val LABEL = Regex("(?:Text\\(|text\\s*=\\s*)\"([^\"\\n]*)\"")
+        /** Same call shape as [LABEL], a resource id in place of a literal. */
+        val LABEL_RESOURCE = Regex("""(?:Text\(|text\s*=\s*)stringResource\(\s*R\.string\.(\w+)""")
         val TEMPLATE = Regex("\\$\\{[^}]*}|\\$[A-Za-z_][A-Za-z0-9_]*")
         val NIGHT_OR_DAY = Regex("(ноч|дня|день|дню)[а-яё]*\\s*\\$")
         val CYRILLIC = Regex("[а-яёА-ЯЁ]")

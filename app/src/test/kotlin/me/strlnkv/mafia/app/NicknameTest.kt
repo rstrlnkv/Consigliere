@@ -12,6 +12,7 @@ import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.night.nightAloud
 import me.strlnkv.mafia.app.vote.VoteOutcome
+import me.strlnkv.mafia.app.vote.VoteWords
 import me.strlnkv.mafia.app.vote.outcomeTitle
 import me.strlnkv.mafia.app.vote.pickerTitle
 import me.strlnkv.mafia.app.vote.raiseAllQuestionText
@@ -59,6 +60,65 @@ import me.strlnkv.mafia.engine.VoteStep
 class NicknameTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
+    // VoteRhythmTest already draws.
+    private val voteWords = VoteWords(
+        roundOne = AppSourceTree.russianString("vote_round_one"),
+        runoff = AppSourceTree.russianString("vote_runoff"),
+        raiseAll = AppSourceTree.russianString("vote_raise_all"),
+        voting = AppSourceTree.russianString("vote_voting"),
+        runoffTitleTemplate = AppSourceTree.russianString("vote_runoff_title_template"),
+        scoreCastTemplate = AppSourceTree.russianString("vote_score_cast_template"),
+        scoreAliveTemplate = AppSourceTree.russianString("vote_score_alive_template"),
+        scoreNotVotedTemplate = AppSourceTree.russianString("vote_score_not_voted_template"),
+        question = AppSourceTree.russianString("vote_question"),
+        castLineTemplate = AppSourceTree.russianString("vote_cast_line_template"),
+        handsOne = AppSourceTree.russianString("vote_hands_one"),
+        handsFew = AppSourceTree.russianString("vote_hands_few"),
+        handsMany = AppSourceTree.russianString("vote_hands_many"),
+        missedSkipTemplate = AppSourceTree.russianString("vote_missed_skip_template"),
+        voterPickerTitleTemplate = AppSourceTree.russianString("vote_voter_picker_title_template"),
+        voterPickerTitleNominalTemplate = AppSourceTree.russianString("vote_voter_picker_title_nominal_template"),
+        markAllHandsHint = AppSourceTree.russianString("vote_mark_all_hands_hint"),
+        confirmCountTemplate = AppSourceTree.russianString("vote_confirm_count_template"),
+        skipScoreTemplate = AppSourceTree.russianString("vote_skip_score_template"),
+        skipRule = AppSourceTree.russianString("vote_skip_rule"),
+        skipQuestionTitle = AppSourceTree.russianString("vote_skip_question_title"),
+        finishRoundCountTemplate = AppSourceTree.russianString("vote_finish_round_count_template"),
+        dayLineTemplate = AppSourceTree.russianString("vote_day_line_template"),
+        finishRound = AppSourceTree.russianString("vote_finish_round"),
+        declineToVote = AppSourceTree.russianString("vote_decline_to_vote"),
+        cancel = AppSourceTree.russianString("vote_cancel"),
+        done = AppSourceTree.russianString("vote_done"),
+        scaleRefusalTitle = AppSourceTree.russianString("vote_scale_refusal_title"),
+        scaleRefusalFallback = AppSourceTree.russianString("vote_scale_refusal_fallback"),
+        scaleRefusalTitleSlotName = AppSourceTree.russianString("vote_scale_refusal_title_slot_name"),
+        scaleRefusalSeatTileName = AppSourceTree.russianString("vote_scale_refusal_seat_tile_name"),
+        tieAgainTitle = AppSourceTree.russianString("vote_tie_again_title"),
+        yes = AppSourceTree.russianString("vote_yes"),
+        no = AppSourceTree.russianString("vote_no"),
+        next = AppSourceTree.russianString("vote_next"),
+        andConjunction = AppSourceTree.russianString("vote_and_conjunction"),
+        raiseAllQuestionTemplate = AppSourceTree.russianString("vote_raise_all_question_template"),
+        skippedTitle = AppSourceTree.russianString("vote_skipped_title"),
+        leavesSingularTemplate = AppSourceTree.russianString("vote_leaves_singular_template"),
+        leavesPluralTemplate = AppSourceTree.russianString("vote_leaves_plural_template"),
+        nobodyRaisedHands = AppSourceTree.russianString("vote_nobody_raised_hands"),
+        tieUnresolvedTitle = AppSourceTree.russianString("vote_tie_unresolved_title"),
+        protectedTemplate = AppSourceTree.russianString("vote_protected_template"),
+        skippedAsideTemplate = AppSourceTree.russianString("vote_skipped_aside_template"),
+        asideProtected = AppSourceTree.russianString("vote_aside_protected"),
+        asideNobodyVoted = AppSourceTree.russianString("vote_aside_nobody_voted"),
+        asideTieUnresolved = AppSourceTree.russianString("vote_aside_tie_unresolved"),
+        closeSeatCard = AppSourceTree.russianString("vote_close_seat_card"),
+        roleNotAssigned = AppSourceTree.russianString("vote_role_not_assigned"),
+        giveFoul = AppSourceTree.russianString("vote_give_foul"),
+        factionRed = AppSourceTree.russianString("vote_faction_red"),
+        factionBlack = AppSourceTree.russianString("vote_faction_black"),
+        factionNeutral = AppSourceTree.russianString("vote_faction_neutral"),
+        handsRaisedHint = AppSourceTree.russianString("vote_hands_raised_hint"),
+    )
 
     private val players = listOf(
         PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF),
@@ -122,10 +182,10 @@ class NicknameTest {
         nightAloud(outcome, players, names, genders).let { listOf(it.headline, it.phrase) }
 
     private fun voteLines(names: SeatNames): List<String> = listOf(
-        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names),
-        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(emptyList(), VoteEnd.PROTECTED)), listOf(SeatNo(3)), names),
-        pickerTitle(SeatNo(4), names),
-        raiseAllQuestionText(listOf(SeatNo(3), SeatNo(4)), names),
+        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names, voteWords),
+        outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(emptyList(), VoteEnd.PROTECTED)), listOf(SeatNo(3)), names, voteWords),
+        pickerTitle(SeatNo(4), names, voteWords),
+        raiseAllQuestionText(listOf(SeatNo(3), SeatNo(4)), names, voteWords),
     )
 
     private fun cardLines(names: SeatNames): List<String> {
@@ -305,7 +365,7 @@ class NicknameTest {
         )
         assertEquals(
             "Город поднимает всех: Вова и Шум?",
-            raiseAllQuestionText(listOf(SeatNo(3), SeatNo(4)), mixed),
+            raiseAllQuestionText(listOf(SeatNo(3), SeatNo(4)), mixed, voteWords),
         )
     }
 }
