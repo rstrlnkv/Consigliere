@@ -98,7 +98,7 @@ class FactionWordTest {
             assertEquals(verdict, checkVerdict(revealed, catalog), "словарь ответа разошёлся сам с собой")
             assertEquals(verdict, answerSlot(revealed), "слот ответа завёл свои слова про $faction")
             assertEquals(
-                "Шериф проверил Борю: $verdict",
+                "Sheriff проверил Борю: $verdict",
                 breakdownLine(revealed),
                 "разбор и карточка партии называют $faction не тем же словом, что мастер ночи",
             )
@@ -117,7 +117,7 @@ class FactionWordTest {
 
         assertEquals(role.name, checkVerdict(revealed, catalog))
         assertEquals(role.name, answerSlot(revealed))
-        assertEquals("Шериф проверил Борю: ${role.name}", breakdownLine(revealed))
+        assertEquals("Sheriff проверил Борю: ${role.name}", breakdownLine(revealed))
     }
 
     /**

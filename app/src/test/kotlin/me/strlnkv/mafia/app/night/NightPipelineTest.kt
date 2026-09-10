@@ -114,7 +114,7 @@ class NightPipelineTest {
         assertTrue(protect.claims.isEmpty())
         assertEquals("Защищать некому", protect.emptyReason)
         // Род игрока доске неизвестен, и «мёртв» тут соврал бы на первом женском имени.
-        assertEquals(listOf("4 · Доктор · вне игры"), protect.emptyDetails)
+        assertEquals(listOf("4 · Doctor · вне игры"), protect.emptyDetails)
     }
 
     /** Потраченная разовая способность — не «некому», а «нечем», и это разные строки. */
@@ -138,7 +138,7 @@ class NightPipelineTest {
         val alone = stagesOf(onlySeer).single { it.action == ActionKind.CHECK }
 
         assertEquals("Проверять некому", alone.emptyReason)
-        assertEquals(listOf("1 · Ясновидящий · способность потрачена"), alone.emptyDetails)
+        assertEquals(listOf("1 · Seer · способность потрачена"), alone.emptyDetails)
     }
 
     /**
@@ -199,11 +199,11 @@ class NightPipelineTest {
         }
 
         assertEquals(
-            listOf("Красотка блокирует Глеба"),
+            listOf("Beauty блокирует Глеба"),
             stages.single { it.action == ActionKind.BLOCK }.claims.map { it.text },
         )
         assertEquals(
-            listOf("Красотка защищает Глеба"),
+            listOf("Beauty защищает Глеба"),
             stages.single { it.action == ActionKind.PROTECT_NIGHT }.claims.map { it.text },
         )
     }
@@ -220,7 +220,7 @@ class NightPipelineTest {
         val index = beauty.abilities.indexOfFirst { it.action == ActionKind.BLOCK }
 
         assertEquals(
-            "Красотка блокирует и защищает Глеба",
+            "Beauty блокирует и защищает Глеба",
             claimText(BuiltInRoles.BEAUTY, index, SeatNo(3), catalog, names),
         )
     }
@@ -247,7 +247,7 @@ class NightPipelineTest {
             "стадия вне конвейера обязана стоять после него, а не среди его ступеней",
         )
         assertEquals(
-            listOf("Адвокат прикрывает Кирилла"),
+            listOf("Lawyer прикрывает Кирилла"),
             stages.last().claims.map { it.text },
         )
     }

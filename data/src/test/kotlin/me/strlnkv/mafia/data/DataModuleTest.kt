@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.engine.RoleCatalog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
@@ -27,7 +28,7 @@ class DataModuleTest {
         // Утверждение «ровно один игрок» держалось бы только на порядке методов JUnit,
         // то есть на хеше имени — переименуй тест, и он начнёт падать.
         assertTrue(data.players.observeAll().first().any { it.name == "Аня" })
-        assertEquals(21, data.customRoles.catalog().all.size)
+        assertEquals(21, data.customRoles.catalog(RoleCatalog.builtIn()).all.size)
         assertEquals(10, data.settings.observe().first().lastPlayerCount)
     }
 

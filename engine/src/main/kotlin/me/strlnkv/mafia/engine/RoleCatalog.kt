@@ -37,6 +37,13 @@ object BuiltInRoles {
 }
 
 /**
+ * A display name for a built-in role: the plain form and, where a language has one, the
+ * feminine. `feminine == null` means "there is nothing to fill", exactly as in
+ * [Role.nameFeminine] — in English that is every role.
+ */
+data class RoleName(val name: String, val feminine: String? = null)
+
+/**
  * `overridden` — встроенные роли, которых ведущий поправил. Каталог отдаёт их как
  * встроенные (они ими и остались: идентификатор, место в очереди, право не быть
  * удалёнными), но с полями ведущего. Множество нужно списку ролей: он обязан сказать,
@@ -167,9 +174,18 @@ class RoleCatalog private constructor(
             nameFeminine: String? = null,
         ) = Role(id, name, nameFeminine, faction, abilities, passive, wakeOrder, builtIn = true)
 
-        fun builtIn(): RoleCatalog = RoleCatalog(
+        /**
+         * The built-in roles. [names] replaces the shipped English names id by id and is how
+         * a second language reaches a module that may not see `android.*`. The default
+         * argument keeps every existing call site compiling on the English catalogue.
+         *
+         * A localised name is **not** an override: `overridden` stays empty below, because
+         * the host has edited nothing and the role list must not offer to restore an
+         * original he never touched.
+         */
+        fun builtIn(names: Map<RoleId, RoleName> = emptyMap()): RoleCatalog = RoleCatalog(
             listOf(
-                role(BuiltInRoles.COURTESAN, "Путана", Faction.BLACK, wakeOrder = 10, abilities = listOf(block())),
+                role(BuiltInRoles.COURTESAN, "Courtesan", Faction.BLACK, wakeOrder = 10, abilities = listOf(block())),
                 // Одна заявка красотки — два действия: выбранный этой ночью не ходит
                 // и не умирает. Способностей в модели по-прежнему две, потому что стадии
                 // разные (блок 10, защита 30), но цель у них общая: защита её не выбирает,
@@ -180,15 +196,15 @@ class RoleCatalog private constructor(
                 // решение о себе принято раньше и здесь не пересматривается. Правила
                 // выбора у общей цели обязаны совпадать — места предлагает ведущая.
                 role(
-                    BuiltInRoles.BEAUTY, "Красотка", Faction.RED, wakeOrder = 11,
+                    BuiltInRoles.BEAUTY, "Beauty", Faction.RED, wakeOrder = 11,
                     abilities = listOf(block(), protectNight(TargetRule.NOT_SELF, sharesTargetWith = 0)),
                 ),
                 // Механика вора — путанина, но роль мафии и зовётся иначе. Законный
                 // дубликат: разные игры называют одно и то же по-разному.
-                role(BuiltInRoles.THIEF, "Вор", Faction.BLACK, wakeOrder = 12, abilities = listOf(block()), nameFeminine = "Воровка"),
-                role(BuiltInRoles.MAFIA, "Мафия", Faction.BLACK, wakeOrder = 20, abilities = listOf(attack(Actor.FACTION))),
+                role(BuiltInRoles.THIEF, "Thief", Faction.BLACK, wakeOrder = 12, abilities = listOf(block())),
+                role(BuiltInRoles.MAFIA, "Mafia", Faction.BLACK, wakeOrder = 20, abilities = listOf(attack(Actor.FACTION))),
                 role(
-                    BuiltInRoles.DON, "Дон", Faction.BLACK, wakeOrder = 21,
+                    BuiltInRoles.DON, "Don", Faction.BLACK, wakeOrder = 21,
                     // **Дон ищет шерифа, а не узнаёт роль.** Точная роль давала ему заодно
                     // доктора, красотку и всех прочих — сильнее любого свода правил, и
                     // ведущему такое не объявишь одним словом. Теперь ответ ровно тот,
@@ -198,34 +214,34 @@ class RoleCatalog private constructor(
                         check(Reveals.ROLE_MATCH, seeks = BuiltInRoles.SHERIFF),
                     ),
                 ),
-                role(BuiltInRoles.GODFATHER, "Крёстный", Faction.BLACK, wakeOrder = 22, abilities = listOf(attack(Actor.FACTION)), passive = Passive.SHOWS_AS_RED, nameFeminine = "Крёстная"),
-                role(BuiltInRoles.SILENT, "Тихушник", Faction.BLACK, wakeOrder = 23, abilities = listOf(attack(Actor.FACTION)), passive = Passive.IMMUNE_TO_BLOCK, nameFeminine = "Тихушница"),
-                role(BuiltInRoles.LAWYER, "Адвокат", Faction.BLACK, wakeOrder = 24, abilities = listOf(protectVote())),
-                role(BuiltInRoles.LAWYER_CHECKER, "Адвокат (проверяет)", Faction.BLACK, wakeOrder = 25, abilities = listOf(check(Reveals.EXACT_ROLE))),
+                role(BuiltInRoles.GODFATHER, "Godfather", Faction.BLACK, wakeOrder = 22, abilities = listOf(attack(Actor.FACTION)), passive = Passive.SHOWS_AS_RED),
+                role(BuiltInRoles.SILENT, "Silent", Faction.BLACK, wakeOrder = 23, abilities = listOf(attack(Actor.FACTION)), passive = Passive.IMMUNE_TO_BLOCK),
+                role(BuiltInRoles.LAWYER, "Lawyer", Faction.BLACK, wakeOrder = 24, abilities = listOf(protectVote())),
+                role(BuiltInRoles.LAWYER_CHECKER, "Lawyer (checks)", Faction.BLACK, wakeOrder = 25, abilities = listOf(check(Reveals.EXACT_ROLE))),
 
-                role(BuiltInRoles.MANIAC, "Маньяк", Faction.NEUTRAL, wakeOrder = 30, abilities = listOf(attack(Actor.SOLO))),
+                role(BuiltInRoles.MANIAC, "Maniac", Faction.NEUTRAL, wakeOrder = 30, abilities = listOf(attack(Actor.SOLO))),
 
-                role(BuiltInRoles.SHERIFF, "Шериф", Faction.RED, wakeOrder = 40, abilities = listOf(check(Reveals.FACTION))),
-                role(BuiltInRoles.SEER, "Ясновидящий", Faction.RED, wakeOrder = 41, abilities = listOf(check(Reveals.EXACT_ROLE, Cadence.ONCE_PER_GAME)), nameFeminine = "Ясновидящая"),
+                role(BuiltInRoles.SHERIFF, "Sheriff", Faction.RED, wakeOrder = 40, abilities = listOf(check(Reveals.FACTION))),
+                role(BuiltInRoles.SEER, "Seer", Faction.RED, wakeOrder = 41, abilities = listOf(check(Reveals.EXACT_ROLE, Cadence.ONCE_PER_GAME))),
                 // Судья смотрит роль ночью и снимает одного с суда назавтра. Себя в том
                 // числе: коробка прямо пишет, что иммунитет он может обеспечить и себе, —
                 // поэтому здесь ANY_ALIVE, а не NOT_SELF, как у адвоката с заступником.
                 role(
-                    BuiltInRoles.JUDGE, "Судья", Faction.RED, wakeOrder = 42,
+                    BuiltInRoles.JUDGE, "Judge", Faction.RED, wakeOrder = 42,
                     abilities = listOf(check(Reveals.EXACT_ROLE), protectVote(TargetRule.ANY_ALIVE)),
                 ),
-                role(BuiltInRoles.DOCTOR, "Доктор", Faction.RED, wakeOrder = 50, abilities = listOf(protectNight(TargetRule.NOT_SAME_AS_LAST_NIGHT))),
-                role(BuiltInRoles.BODYGUARD, "Телохранитель", Faction.RED, wakeOrder = 51, abilities = listOf(protectNight(TargetRule.NOT_SELF))),
-                role(BuiltInRoles.DEFENDER, "Заступник", Faction.RED, wakeOrder = 52, abilities = listOf(protectVote()), nameFeminine = "Заступница"),
-                role(BuiltInRoles.GUNMAN, "Стрелок", Faction.RED, wakeOrder = 60, abilities = listOf(attack(Actor.SOLO, Cadence.ONCE_PER_GAME))),
+                role(BuiltInRoles.DOCTOR, "Doctor", Faction.RED, wakeOrder = 50, abilities = listOf(protectNight(TargetRule.NOT_SAME_AS_LAST_NIGHT))),
+                role(BuiltInRoles.BODYGUARD, "Bodyguard", Faction.RED, wakeOrder = 51, abilities = listOf(protectNight(TargetRule.NOT_SELF))),
+                role(BuiltInRoles.DEFENDER, "Defender", Faction.RED, wakeOrder = 52, abilities = listOf(protectVote())),
+                role(BuiltInRoles.GUNMAN, "Gunman", Faction.RED, wakeOrder = 60, abilities = listOf(attack(Actor.SOLO, Cadence.ONCE_PER_GAME))),
                 // Красный, стреляющий каждую ночь. Наш стрелок стреляет раз за партию,
                 // и разница здесь единственная — `cadence`.
-                role(BuiltInRoles.SHERIFF_SHOOTER, "Шериф (стреляет)", Faction.RED, wakeOrder = 61, abilities = listOf(attack(Actor.SOLO))),
+                role(BuiltInRoles.SHERIFF_SHOOTER, "Sheriff (shoots)", Faction.RED, wakeOrder = 61, abilities = listOf(attack(Actor.SOLO))),
 
-                role(BuiltInRoles.IMMORTAL, "Бессмертный", Faction.RED, wakeOrder = 90, passive = Passive.SURVIVES_FIRST_ATTACK, nameFeminine = "Бессмертная"),
-                role(BuiltInRoles.MAYOR, "Мэр", Faction.RED, wakeOrder = 91, passive = Passive.DOUBLE_VOTE),
-                role(BuiltInRoles.CIVILIAN, "Мирный", Faction.RED, wakeOrder = 99, nameFeminine = "Мирная"),
-            )
+                role(BuiltInRoles.IMMORTAL, "Immortal", Faction.RED, wakeOrder = 90, passive = Passive.SURVIVES_FIRST_ATTACK),
+                role(BuiltInRoles.MAYOR, "Mayor", Faction.RED, wakeOrder = 91, passive = Passive.DOUBLE_VOTE),
+                role(BuiltInRoles.CIVILIAN, "Civilian", Faction.RED, wakeOrder = 99),
+            ).map { role -> names[role.id]?.let { role.copy(name = it.name, nameFeminine = it.feminine) } ?: role }
         )
     }
 }

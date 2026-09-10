@@ -127,7 +127,7 @@ class RoleCatalogTest {
         // живёт записью в базе, и снимается оно удалением записи.
         val back = RoleCatalog.builtIn()
         assertEquals("Комиссар", patched.role(BuiltInRoles.SHERIFF).name)
-        assertEquals("Шериф", back.role(BuiltInRoles.SHERIFF).name)
+        assertEquals("Sheriff", back.role(BuiltInRoles.SHERIFF).name)
         assertEquals(emptySet(), back.overridden)
     }
 
@@ -200,7 +200,7 @@ class RoleCatalogTest {
         val stored = listOf(catalog.role(BuiltInRoles.MAFIA), catalog.role(BuiltInRoles.CIVILIAN))
         val rebuilt = RoleCatalog.of(stored)
         assertEquals(2, rebuilt.all.size)
-        assertEquals("Мафия", rebuilt.role(BuiltInRoles.MAFIA).name)
+        assertEquals("Mafia", rebuilt.role(BuiltInRoles.MAFIA).name)
     }
 
     private fun Role.signature(): String =
@@ -210,55 +210,62 @@ class RoleCatalogTest {
     @Test
     fun `every built-in role matches the reference table`() {
         val expected = listOf(
-            "courtesan|Путана|BLACK|10|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "beauty|Красотка|RED|11|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null;PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "thief|Вор|BLACK|12|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "mafia|Мафия|BLACK|20|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
-            "don|Дон|BLACK|21|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null;CHECK,SOLO,EVERY_NIGHT,NOT_SELF,ROLE_MATCH",
-            "godfather|Крёстный|BLACK|22|SHOWS_AS_RED|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
-            "silent|Тихушник|BLACK|23|IMMUNE_TO_BLOCK|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
-            "lawyer|Адвокат|BLACK|24|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "lawyer-checker|Адвокат (проверяет)|BLACK|25|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE",
-            "maniac|Маньяк|NEUTRAL|30|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "sheriff|Шериф|RED|40|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,FACTION",
-            "seer|Ясновидящий|RED|41|NONE|CHECK,SOLO,ONCE_PER_GAME,NOT_SELF,EXACT_ROLE",
-            "judge|Судья|RED|42|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE;PROTECT_VOTE,SOLO,EVERY_NIGHT,ANY_ALIVE,null",
-            "doctor|Доктор|RED|50|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SAME_AS_LAST_NIGHT,null",
-            "bodyguard|Телохранитель|RED|51|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "defender|Заступник|RED|52|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "gunman|Стрелок|RED|60|NONE|ATTACK,SOLO,ONCE_PER_GAME,NOT_SELF,null",
-            "sheriff-shooter|Шериф (стреляет)|RED|61|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
-            "immortal|Бессмертный|RED|90|SURVIVES_FIRST_ATTACK|",
-            "mayor|Мэр|RED|91|DOUBLE_VOTE|",
-            "civilian|Мирный|RED|99|NONE|",
+            "courtesan|Courtesan|BLACK|10|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "beauty|Beauty|RED|11|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null;PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "thief|Thief|BLACK|12|NONE|BLOCK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "mafia|Mafia|BLACK|20|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
+            "don|Don|BLACK|21|NONE|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null;CHECK,SOLO,EVERY_NIGHT,NOT_SELF,ROLE_MATCH",
+            "godfather|Godfather|BLACK|22|SHOWS_AS_RED|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
+            "silent|Silent|BLACK|23|IMMUNE_TO_BLOCK|ATTACK,FACTION,EVERY_NIGHT,NOT_SELF,null",
+            "lawyer|Lawyer|BLACK|24|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "lawyer-checker|Lawyer (checks)|BLACK|25|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE",
+            "maniac|Maniac|NEUTRAL|30|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "sheriff|Sheriff|RED|40|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,FACTION",
+            "seer|Seer|RED|41|NONE|CHECK,SOLO,ONCE_PER_GAME,NOT_SELF,EXACT_ROLE",
+            "judge|Judge|RED|42|NONE|CHECK,SOLO,EVERY_NIGHT,NOT_SELF,EXACT_ROLE;PROTECT_VOTE,SOLO,EVERY_NIGHT,ANY_ALIVE,null",
+            "doctor|Doctor|RED|50|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SAME_AS_LAST_NIGHT,null",
+            "bodyguard|Bodyguard|RED|51|NONE|PROTECT_NIGHT,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "defender|Defender|RED|52|NONE|PROTECT_VOTE,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "gunman|Gunman|RED|60|NONE|ATTACK,SOLO,ONCE_PER_GAME,NOT_SELF,null",
+            "sheriff-shooter|Sheriff (shoots)|RED|61|NONE|ATTACK,SOLO,EVERY_NIGHT,NOT_SELF,null",
+            "immortal|Immortal|RED|90|SURVIVES_FIRST_ATTACK|",
+            "mayor|Mayor|RED|91|DOUBLE_VOTE|",
+            "civilian|Civilian|RED|99|NONE|",
         )
         assertEquals(expected, catalog.all.sortedBy { it.wakeOrder }.map { it.signature() })
     }
 
+    /**
+     * The shipped catalogue is English, and English marks no agreement with a woman: every
+     * built-in role's `nameFeminine` is `null`, meaning "nothing to fill" rather than
+     * "forgot to fill in" (`Role.nameFeminine`). A language that does mark it — Russian's,
+     * built in `:app` from resources — supplies the form through [RoleCatalog.builtIn]'s
+     * `names`, tested below.
+     */
     @Test
-    fun `a role-adjective carries the form that agrees with a woman`() {
-        assertEquals("Мирная", catalog.role(BuiltInRoles.CIVILIAN).nameFeminine)
-        assertNull(catalog.role(BuiltInRoles.SHERIFF).nameFeminine, "«шериф» женского рода не имеет")
+    fun `the shipped English catalogue has no feminine form on any role`() {
+        assertNull(catalog.role(BuiltInRoles.CIVILIAN).nameFeminine)
+        assertNull(catalog.role(BuiltInRoles.SHERIFF).nameFeminine)
     }
 
+    /**
+     * A name pack replaces names **and** feminine forms id by id, and doing so is not an
+     * override: `overridden` stays empty, because the host has edited nothing, and the role
+     * list must not offer to restore an original he never touched (see the doc comment on
+     * [RoleCatalog.builtIn]).
+     */
     @Test
-    fun `only the roles that really decline carry a second name`() {
-        // Список закрытый и живёт здесь: у четырнадцати ролей из двадцати одной второй
-        // формы нет навсегда, и «забыли заполнить» обязано отличаться от «заполнять нечего».
-        // «Красотка» и «Судья» — как раз второй случай с разных сторон: первое имя уже
-        // женское, второе одинаково для обоих родов.
-        assertEquals(
+    fun `a name pack fills a feminine form the shipped default leaves empty, and is not an override`() {
+        val localised = RoleCatalog.builtIn(
             mapOf(
-                "godfather" to "Крёстная",
-                "silent" to "Тихушница",
-                "thief" to "Воровка",
-                "seer" to "Ясновидящая",
-                "defender" to "Заступница",
-                "immortal" to "Бессмертная",
-                "civilian" to "Мирная",
+                BuiltInRoles.CIVILIAN to RoleName("Мирный", "Мирная"),
+                BuiltInRoles.SHERIFF to RoleName("Шериф"),
             ),
-            catalog.all.filter { it.nameFeminine != null }.associate { it.id.value to it.nameFeminine },
         )
+
+        assertEquals("Мирная", localised.role(BuiltInRoles.CIVILIAN).nameFeminine)
+        assertNull(localised.role(BuiltInRoles.SHERIFF).nameFeminine, "пакет не выдумывает форму, которой сам не дал")
+        assertEquals(emptySet(), localised.overridden, "локализация имени — не правка ведущего")
     }
 
     // ── Пять ролей из коробочной «Мафии» ─────────────────────────────────────────

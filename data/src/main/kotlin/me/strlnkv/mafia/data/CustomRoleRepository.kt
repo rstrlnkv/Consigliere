@@ -32,8 +32,16 @@ interface CustomRoleRepository {
      */
     suspend fun roleById(id: RoleId): Role?
 
-    /** Встроенные роли плюс самодельные. Это и есть каталог, которым играют. */
-    suspend fun catalog(): RoleCatalog
+    /**
+     * Встроенные роли плюс самодельные. Это и есть каталог, которым играют.
+     *
+     * [builtIn] comes from the caller rather than being built here: `:data` cannot see
+     * `android.*` and has no business choosing which language the catalogue speaks — that is
+     * `:app`'s decision, made by reading resources (`me.strlnkv.mafia.app.common.RoleNamePack`).
+     * A localised name is not an override: [RoleCatalog.withOverrides] below applies on top of
+     * [builtIn] as given, and does not confuse the role's language with the host's edit.
+     */
+    suspend fun catalog(builtIn: RoleCatalog): RoleCatalog
 }
 
 internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : CustomRoleRepository {
@@ -86,8 +94,7 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
      * **не удаляется**: ведущий увидит её в списке ролей и переименует. Молча потерять
      * роль ведущего так же неправильно, как уронить экран.
      */
-    override suspend fun catalog(): RoleCatalog {
-        val builtIn = RoleCatalog.builtIn()
+    override suspend fun catalog(builtIn: RoleCatalog): RoleCatalog {
         val stored = dao.all().mapNotNull(::decodeOrNull)
         val (overrides, custom) = stored.partition { it.builtIn }
         return builtIn

@@ -96,7 +96,7 @@ class NightSummaryTest {
         val death = Death(SeatNo(2), DeathCause.NIGHT_ATTACK, by = SeatNo(1))
         val line = deathLine(quietOutcome(listOf(death)), actions, players)
 
-        assertTrue(line.contains("Маньяк"), "одиночного убийцу разбор называет ролью: $line")
+        assertTrue(line.contains("Maniac"), "одиночного убийцу разбор называет ролью: $line")
         assertTrue(line.startsWith("Боря"), "погибшего называют именем: $line")
         assertEquals(emptyList(), numbersIn(line), "номера места в строке разбора не бывает: $line")
     }
@@ -119,7 +119,7 @@ class NightSummaryTest {
             players,
         )
 
-        assertTrue(line.contains("Шериф (стреляет)"), "стрелявшего надо назвать ролью: $line")
+        assertTrue(line.contains("Sheriff (shoots)"), "стрелявшего надо назвать ролью: $line")
         assertTrue(line.startsWith("Боря"), "погибшего называют именем: $line")
         assertEquals(emptyList(), numbersIn(line), "номера места в строке разбора не бывает: $line")
     }

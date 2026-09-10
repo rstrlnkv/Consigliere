@@ -71,7 +71,7 @@ class GameOverScreenTest {
 
         assertEquals(listOf(1, 2, 3), fates.map { it.seat.value })
         assertEquals(listOf("Игрок 1", "Игрок 2", "Игрок 3"), fates.map { it.name })
-        assertEquals(listOf("Мафия", "Шериф", "Мирный"), fates.map { it.roleName })
+        assertEquals(listOf("Mafia", "Sheriff", "Civilian"), fates.map { it.roleName })
         assertEquals(listOf(Faction.BLACK, Faction.RED, Faction.RED), fates.map { it.faction })
         assertEquals(listOf("в игре", "в игре", "в игре"), fates.map { it.fate })
     }
@@ -180,7 +180,7 @@ class GameOverScreenTest {
 
         val roles = fatesOf(game, genders).map { it.roleName }
 
-        assertEquals(listOf("Мирная", "Шериф", "Мирный"), roles)
+        assertEquals(listOf("Civilian", "Sheriff", "Civilian"), roles)
     }
 
     @Test
@@ -225,7 +225,7 @@ class GameOverScreenTest {
             fates.map { it.fate },
         )
         assertEquals(
-            listOf("Мафия", "Маньяк", "Мирный", "Мирный", "Мирный"),
+            listOf("Mafia", "Maniac", "Civilian", "Civilian", "Civilian"),
             fates.map { it.roleName },
         )
     }

@@ -135,7 +135,7 @@ class MaskedCheckTest {
         }
 
         assertEquals(
-            listOf("Крёстный"),
+            listOf("Godfather"),
             lying,
             "во встроенном каталоге маскируется ровно одна роль; если список изменился — " +
                 "изменился каталог, и это надо прочитать глазами",
@@ -234,15 +234,15 @@ class MaskedCheckTest {
         val name = namesOf(state).nominative(target)
 
         assertEquals(
-            "$name — Крёстный. Проверка показала не то, что есть.",
+            "$name — Godfather. Проверка показала не то, что есть.",
             asides(state, outcome).single(),
         )
         assertEquals(
-            "$name — Крёстная. Проверка показала не то, что есть.",
+            "$name — Godfather. Проверка показала не то, что есть.",
             asides(state, outcome, genders = mapOf(target to Gender.FEMALE)).single(),
         )
         assertEquals(
-            "$name — Крёстный. Проверка показала не то, что есть.",
+            "$name — Godfather. Проверка показала не то, что есть.",
             asides(state, outcome, genders = mapOf(target to Gender.MALE)).single(),
         )
     }

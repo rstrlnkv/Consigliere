@@ -63,7 +63,7 @@ class NightBoardTest {
 
         assertEquals(1, checkClaims.size, "личная проверка дона обязана быть видна на доске")
         assertTrue(
-            checkClaims.single().text.contains("Дон") && checkClaims.single().text.contains("Мирный2"),
+            checkClaims.single().text.contains("Don") && checkClaims.single().text.contains("Мирный2"),
             "проверка дона потеряла роль или цель: $checkClaims",
         )
         // Цель названа именем, а не номером (§9г): «Мирный2» на месте 4, «Мирный1» на месте 3.

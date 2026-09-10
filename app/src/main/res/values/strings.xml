@@ -9,4 +9,59 @@
          does not — "Consigliere" could just as well name an online game, a rulebook, or a
          timer. -->
     <string name="app_tagline">The Mafia host’s right hand</string>
+
+    <!-- The built-in catalogue's shipped names (Task 19, Stage 2): read by
+         `me.strlnkv.mafia.app.roles.roleNamePack` and handed to `RoleCatalog.builtIn`, never
+         read anywhere else — a recorded game keeps the names it was played with
+         (`GameEvent.TableSet`), and these are only ever the shipped default's.
+         The feminine key is empty throughout: English marks no such agreement, and
+         `ifBlank { null }` reads that as "nothing to fill", exactly as an unedited
+         `Role.nameFeminine` already means. -->
+    <string name="role_civilian_name">Civilian</string>
+    <string name="role_civilian_feminine"></string>
+    <string name="role_sheriff_name">Sheriff</string>
+    <string name="role_sheriff_feminine"></string>
+    <string name="role_doctor_name">Doctor</string>
+    <string name="role_doctor_feminine"></string>
+    <string name="role_bodyguard_name">Bodyguard</string>
+    <string name="role_bodyguard_feminine"></string>
+    <string name="role_defender_name">Defender</string>
+    <string name="role_defender_feminine"></string>
+    <string name="role_immortal_name">Immortal</string>
+    <string name="role_immortal_feminine"></string>
+    <string name="role_seer_name">Seer</string>
+    <string name="role_seer_feminine"></string>
+    <string name="role_gunman_name">Gunman</string>
+    <string name="role_gunman_feminine"></string>
+    <string name="role_mayor_name">Mayor</string>
+    <string name="role_mayor_feminine"></string>
+    <string name="role_judge_name">Judge</string>
+    <string name="role_judge_feminine"></string>
+    <string name="role_beauty_name">Beauty</string>
+    <string name="role_beauty_feminine"></string>
+    <!-- The box game's shooting sheriff — same word as ours, opposite deed (CLAUDE.md,
+         RoleCatalog.kt: BuiltInRoles.SHERIFF_SHOOTER). Named by what it does, same as at
+         the table. -->
+    <string name="role_sheriff_shooter_name">Sheriff (shoots)</string>
+    <string name="role_sheriff_shooter_feminine"></string>
+    <string name="role_mafia_name">Mafia</string>
+    <string name="role_mafia_feminine"></string>
+    <string name="role_don_name">Don</string>
+    <string name="role_don_feminine"></string>
+    <string name="role_courtesan_name">Courtesan</string>
+    <string name="role_courtesan_feminine"></string>
+    <string name="role_lawyer_name">Lawyer</string>
+    <string name="role_lawyer_feminine"></string>
+    <string name="role_godfather_name">Godfather</string>
+    <string name="role_godfather_feminine"></string>
+    <string name="role_silent_name">Silent</string>
+    <string name="role_silent_feminine"></string>
+    <string name="role_thief_name">Thief</string>
+    <string name="role_thief_feminine"></string>
+    <!-- The box game's checking lawyer — same word as ours, opposite deed
+         (BuiltInRoles.LAWYER_CHECKER). -->
+    <string name="role_lawyer_checker_name">Lawyer (checks)</string>
+    <string name="role_lawyer_checker_feminine"></string>
+    <string name="role_maniac_name">Maniac</string>
+    <string name="role_maniac_feminine"></string>
 </resources>

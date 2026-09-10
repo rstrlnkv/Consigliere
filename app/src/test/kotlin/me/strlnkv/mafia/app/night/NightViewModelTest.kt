@@ -129,7 +129,7 @@ class NightViewModelTest {
 
         val first = vm.prompt
         assertIs<NightPrompt.Individual>(first)
-        assertEquals("Доктор", first.roleName)
+        assertEquals("Doctor", first.roleName)
         assertEquals(SeatNo(4), first.actorSeat)
         assertEquals(1, first.position)
         assertEquals(2, first.total)
@@ -164,7 +164,7 @@ class NightViewModelTest {
         vm.previous() // назад к шерифу — единственному носителю своего шага
         val prompt = vm.prompt
         assertIs<NightPrompt.Individual>(prompt)
-        assertEquals("Шериф", prompt.roleName)
+        assertEquals("Sheriff", prompt.roleName)
         assertEquals(1, prompt.position)
         assertEquals(1, prompt.total)
     }
@@ -433,7 +433,7 @@ class NightViewModelTest {
         val stack = NightViewModel(session()).wakeStack
 
         assertEquals(
-            listOf(20 to "Мафия", 40 to "Шериф", 50 to "Доктор"),
+            listOf(20 to "Мафия", 40 to "Sheriff", 50 to "Doctor"),
             stack.map { it.wakeOrder to it.label },
         )
         assertEquals(
@@ -475,7 +475,7 @@ class NightViewModelTest {
 
         val first = NightViewModel(s)
         assertEquals(
-            listOf("Мафия", "Ясновидящий"),
+            listOf("Мафия", "Seer"),
             first.wakeStack.map { it.label },
             "в первую ночь ясновидящий ещё в плане",
         )
@@ -488,7 +488,7 @@ class NightViewModelTest {
 
         val second = NightViewModel(s).wakeStack
 
-        assertEquals(listOf("Мафия", "Ясновидящий"), second.map { it.label })
+        assertEquals(listOf("Мафия", "Seer"), second.map { it.label })
         assertEquals(
             listOf(WakeStatus.CURRENT, WakeStatus.SPENT),
             second.map { it.status },

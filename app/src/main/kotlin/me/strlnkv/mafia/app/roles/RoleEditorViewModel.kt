@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.data.CustomRoleRepository
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 
 /**
@@ -50,12 +51,26 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
         private set
 
     /**
+     * Язык встроенного каталога — снимок, взятый на первый [refresh] и переживающий все
+     * последующие. Экран передаёт его один раз, при открытии; ходы вроде [save] или
+     * [delete] зовут [refresh] без довода и получают тот же язык, а не решают его заново.
+     */
+    private var builtIn: RoleCatalog = RoleCatalog.builtIn()
+
+    /**
      * Записи библиотеки делятся по тому же признаку, по какому их различает
      * `CustomRoleRepository`: `builtIn = true` — перекрытие встроенной роли, оно живёт
      * в разделе встроенных и помечается изменённым; `builtIn = false` — своя роль.
+     *
+     * [builtIn] несёт язык каталога: `:app` собирает его из ресурсов
+     * (`me.strlnkv.mafia.app.common.roleNamePack`) и передаёт сюда снимком, потому что решать
+     * это должен экран, а не `CustomRoleRepository` (у него нет `Resources`). Довод обязателен
+     * только на первый вызов; ходы экрана зовут перегрузку без довода, чтобы не решать язык
+     * заново на каждом сохранении.
      */
-    suspend fun refresh() {
-        val catalog = roles.catalog()
+    suspend fun refresh(builtIn: RoleCatalog) {
+        this.builtIn = builtIn
+        val catalog = roles.catalog(builtIn)
         val stored = roles.observeAll().first()
         val custom = stored.filterNot { it.builtIn }
         state = state.copy(
@@ -66,6 +81,9 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
             error = null,
         )
     }
+
+    /** Тот же ход, языком последнего [refresh] — им зовут себя [save], [delete] и [revert]. */
+    private suspend fun refresh() = refresh(builtIn)
 
     /** «Завести роль»: чистая форма, красная, без способностей — как мирный. */
     /** Форма, поднятая из сохранённого состояния после пересоздания активности. */

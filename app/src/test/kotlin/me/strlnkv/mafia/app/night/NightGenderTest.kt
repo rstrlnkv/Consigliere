@@ -86,12 +86,12 @@ class NightGenderTest {
 
     @Test
     fun `у женщины и роль, и глагол в женском роде`() {
-        assertEquals("Ясновидящая проверила Кирилла: Мафия", checkBy(1))
+        assertEquals("Seer проверила Кирилла: Мафия", checkBy(1))
     }
 
     @Test
     fun `у мужчины обе формы мужские`() {
-        assertEquals("Ясновидящий проверил Кирилла: Мафия", checkBy(2))
+        assertEquals("Seer проверил Кирилла: Мафия", checkBy(2))
     }
 
     /**
@@ -104,7 +104,7 @@ class NightGenderTest {
     fun `род не спрошен — фраза становится назывной, а не мужской`() {
         val line = checkBy(3)
 
-        assertEquals("Ясновидящий, проверка — Кирилл: Мафия", line)
+        assertEquals("Seer, проверка — Кирилл: Мафия", line)
         assertFalse("проверил" in line, "мужская форма «на всякий случай» — это и есть запрещённое: $line")
         assertFalse("проверила" in line, "женскую форму гостю тоже не выдумывают: $line")
     }
@@ -134,11 +134,11 @@ class NightGenderTest {
             title = "Защита от изгнания",
         ).single()
 
-        assertEquals("Воровка блокировала Кирилла", block)
-        assertEquals("Телохранитель закрыл Кирилла", absorbed)
+        assertEquals("Thief блокировала Кирилла", block)
+        assertEquals("Bodyguard закрыл Кирилла", absorbed)
         // Хвост «на завтра» у назывной формы стоит при существительном, а не при имени:
         // «прикрытие на завтра — Кирилл», а не «прикрытие — Кирилл на завтра».
-        assertEquals("Адвокат, прикрытие на завтра — Кирилл", protectedFromVote)
+        assertEquals("Lawyer, прикрытие на завтра — Кирилл", protectedFromVote)
     }
 
     /**
@@ -170,7 +170,7 @@ class NightGenderTest {
 
         // Порядок — по номеру места, а не по порядку в исходе.
         assertEquals(
-            listOf("Кирилл · Мирный · выстрел: Мафия", "Аня · Мирная · выстрел: Мафия"),
+            listOf("Кирилл · Civilian · выстрел: Мафия", "Аня · Civilian · выстрел: Мафия"),
             dead,
         )
     }
@@ -183,6 +183,6 @@ class NightGenderTest {
             title = "Погибшие",
         ).single()
 
-        assertEquals("Eve · Ясновидящий", dead)
+        assertEquals("Eve · Seer", dead)
     }
 }

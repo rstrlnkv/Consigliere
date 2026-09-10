@@ -48,8 +48,7 @@ class FakeCustomRoleRepository : CustomRoleRepository {
      * чем настоящий репозиторий: `withCustom` на спорной роли бросает, и «Новая партия»
      * умерла бы навсегда.
      */
-    override suspend fun catalog(): RoleCatalog {
-        val builtIn = RoleCatalog.builtIn()
+    override suspend fun catalog(builtIn: RoleCatalog): RoleCatalog {
         val (overrides, custom) = saved.value.values.partition { it.builtIn }
         return builtIn
             .withOverrides(overrides.filter { builtIn.contains(it.id) })

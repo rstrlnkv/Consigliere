@@ -81,7 +81,7 @@ class GameTest {
         val restored = Game.from(game.events)
         // Каталог собран из события, а не из RoleCatalog.builtIn(): в нём только роли этого стола.
         assertEquals(BuiltInRoles.MAFIA, restored.state.player(seat(1)).roleId)
-        assertEquals("Мафия", restored.state.roleOf(seat(1), RoleCatalog.of((game.events.first() as GameEvent.TableSet).roles)).name)
+        assertEquals("Mafia", restored.state.roleOf(seat(1), RoleCatalog.of((game.events.first() as GameEvent.TableSet).roles)).name)
     }
 
     @Test

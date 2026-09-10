@@ -15,6 +15,7 @@ import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Priority
 import me.strlnkv.mafia.engine.Reveals
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 
 /**
@@ -24,6 +25,8 @@ import me.strlnkv.mafia.engine.RoleId
  * обязан увидеть словами, проверяются здесь же — падать редактору не на чем.
  */
 class RoleEditorViewModelTest {
+
+    private val builtIn = RoleCatalog.builtIn()
 
     private val guard = Role(
         id = RoleId("guard"),
@@ -36,7 +39,7 @@ class RoleEditorViewModelTest {
     )
 
     private suspend fun editor(roles: FakeCustomRoleRepository = FakeCustomRoleRepository()) =
-        RoleEditorViewModel(roles).also { it.refresh() }
+        RoleEditorViewModel(roles).also { it.refresh(builtIn) }
 
     private fun RoleEditorViewModel.draftNow(): RoleDraft = assertNotNull(draft, "форма закрыта")
 
@@ -94,7 +97,7 @@ class RoleEditorViewModelTest {
         val error = assertNotNull(vm.state.error, "отказ обязан быть словами")
         assertTrue("sheriff" in error, "в отказе должно стоять само занятое имя: $error")
         assertNotNull(vm.draft, "форма остаётся открытой")
-        assertEquals("Шериф", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+        assertEquals("Sheriff", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
     }
 
     @Test
@@ -142,7 +145,7 @@ class RoleEditorViewModelTest {
         assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
         assertEquals("Комиссар", vm.state.custom.single().name)
         assertEquals(
-            "Шериф",
+            "Sheriff",
             vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name,
             "оригинал переименовался вслед за копией",
         )
@@ -154,7 +157,7 @@ class RoleEditorViewModelTest {
         val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
 
         vm.duplicate(sheriff)
-        assertEquals("Шериф", vm.draftNow().name)
+        assertEquals("Sheriff", vm.draftNow().name)
         assertTrue(vm.draftNow().id != "sheriff", "копия не может занять идентификатор оригинала")
 
         vm.change(vm.draftNow().withName("Комиссар"))
@@ -191,8 +194,8 @@ class RoleEditorViewModelTest {
         assertEquals("Комиссар", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
         assertTrue(BuiltInRoles.SHERIFF in vm.state.overridden, "список обязан сказать, что роль изменена")
         assertTrue(vm.state.custom.isEmpty(), "перекрытие не переезжает в «Ваши роли»")
-        assertEquals(21, roles.catalog().all.size, "перекрытие не заводит лишнюю роль")
-        assertEquals("Комиссар", roles.catalog().role(BuiltInRoles.SHERIFF).name)
+        assertEquals(21, roles.catalog(builtIn).all.size, "перекрытие не заводит лишнюю роль")
+        assertEquals("Комиссар", roles.catalog(builtIn).role(BuiltInRoles.SHERIFF).name)
     }
 
     @Test
@@ -205,9 +208,9 @@ class RoleEditorViewModelTest {
 
         assertTrue(vm.revert(vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }))
 
-        assertEquals("Шериф", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+        assertEquals("Sheriff", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
         assertTrue(vm.state.overridden.isEmpty())
-        assertEquals("Шериф", roles.catalog().role(BuiltInRoles.SHERIFF).name)
+        assertEquals("Sheriff", roles.catalog(builtIn).role(BuiltInRoles.SHERIFF).name)
     }
 
     @Test
@@ -242,7 +245,7 @@ class RoleEditorViewModelTest {
 
         assertFalse(vm.state.custom.single().builtIn, "копия встроенной роли перекрытием не становится")
         assertTrue(vm.state.overridden.isEmpty())
-        assertEquals("Шериф", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
+        assertEquals("Sheriff", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
     }
 
     @Test
@@ -320,6 +323,6 @@ class RoleEditorViewModelTest {
             vm.state.custom.map { it.id.value },
             "старая запись снята: правка идентификатора — не заведение второй роли",
         )
-        assertTrue(roles.catalog().contains(RoleId("my-sheriff")), "роль доехала до каталога")
+        assertTrue(roles.catalog(builtIn).contains(RoleId("my-sheriff")), "роль доехала до каталога")
     }
 }

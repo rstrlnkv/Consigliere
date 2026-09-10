@@ -59,13 +59,16 @@ class GenderedTest {
 
     // ── Роль ─────────────────────────────────────────────────────────────────────
 
+    /**
+     * Пример на literal-именах, а не на `catalog.role(CIVILIAN)`: в английском каталоге
+     * второй формы нет ни у одной встроенной роли (`RoleCatalogTest`), и это законно —
+     * форму приносит языковой пакет, а не сам движок. Функции всё равно, откуда пара пришла.
+     */
     @Test
     fun `роль согласуется с женщиной, когда вторая форма есть`() {
-        val civilian = catalog.role(BuiltInRoles.CIVILIAN)
-
-        assertEquals("Мирная", roleNameFor(civilian.name, civilian.nameFeminine, Gender.FEMALE))
-        assertEquals("Мирный", roleNameFor(civilian.name, civilian.nameFeminine, Gender.MALE))
-        assertEquals("Мирный", roleNameFor(civilian.name, civilian.nameFeminine, null))
+        assertEquals("Мирная", roleNameFor("Мирный", "Мирная", Gender.FEMALE))
+        assertEquals("Мирный", roleNameFor("Мирный", "Мирная", Gender.MALE))
+        assertEquals("Мирный", roleNameFor("Мирный", "Мирная", null))
     }
 
     /**
@@ -78,7 +81,7 @@ class GenderedTest {
         val sheriff = catalog.role(BuiltInRoles.SHERIFF)
         assertNull(sheriff.nameFeminine, "предпосылка теста: у «шерифа» второй формы нет")
 
-        assertEquals("Шериф", roleNameFor(sheriff.name, sheriff.nameFeminine, Gender.FEMALE))
+        assertEquals("Sheriff", roleNameFor(sheriff.name, sheriff.nameFeminine, Gender.FEMALE))
     }
 
     /** Пустая строка — то же самое, что её отсутствие: самодельная роль хранит её так. */

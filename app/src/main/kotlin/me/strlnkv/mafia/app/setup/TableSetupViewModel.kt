@@ -238,7 +238,8 @@ class TableSetupViewModel(
             customRoles: CustomRoleRepository,
             settings: SettingsRepository,
             playerCount: Int,
+            builtIn: RoleCatalog = RoleCatalog.builtIn(),
         ): TableSetupViewModel =
-            TableSetupViewModel(customRoles.catalog(), settings, playerCount, settings.observe().first())
+            TableSetupViewModel(customRoles.catalog(builtIn), settings, playerCount, settings.observe().first())
     }
 }

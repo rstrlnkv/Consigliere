@@ -231,7 +231,7 @@ class GameSessionTest {
     @Test
     fun `editing a role today does not rewrite yesterday's game`() = runTest {
         val roles = FakeCustomRoleRepository()
-        val yesterday = roles.catalog()
+        val yesterday = roles.catalog(RoleCatalog.builtIn())
         val archive = FakeArchive()
         val roster = mapOf(BuiltInRoles.SHERIFF to 1, BuiltInRoles.MAFIA to 1, BuiltInRoles.CIVILIAN to 1)
         val game = Game(yesterday)
@@ -261,7 +261,7 @@ class GameSessionTest {
                 abilities = yesterday.role(BuiltInRoles.GUNMAN).abilities,
             )
         )
-        assertEquals("Комиссар", roles.catalog().role(BuiltInRoles.SHERIFF).name, "в библиотеке роль правда изменилась")
+        assertEquals("Комиссар", roles.catalog(RoleCatalog.builtIn()).role(BuiltInRoles.SHERIFF).name, "в библиотеке роль правда изменилась")
 
         val restored = assertNotNull(GameSession.restore("g-yesterday", archive))
 

@@ -327,7 +327,7 @@ class NightTilesTest {
         val tiles = tiles(collective())
 
         assertEquals(
-            listOf("Дон", "Мафия", "Шериф", "Маньяк", "Мирный", "Мирный"),
+            listOf("Don", "Mafia", "Sheriff", "Maniac", "Civilian", "Civilian"),
             tiles.map { it.roleName },
         )
     }

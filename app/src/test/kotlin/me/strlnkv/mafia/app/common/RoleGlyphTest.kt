@@ -236,21 +236,21 @@ class RoleGlyphTest {
         val known = mapOf(
             // Одна механика, две игры: чёрная блокировка. Вор блокирует тем же способом,
             // что и путана, — знак честно говорит «это то же самое».
-            setOf("Путана", "Вор") to SameGlyph.SAME_DEED,
+            setOf("Courtesan", "Thief") to SameGlyph.SAME_DEED,
             // Чёрная проверка. Прежде эта пара стояла как «делают одно и то же»: оба
             // узнавали точную роль. Теперь дон ищет **только шерифа** и получает «да или
             // нет», а адвокат по-прежнему видит роль целиком — дела разные, и пара переехала
             // на границу алфавита. Знак различает **вид** действия (проверка), а не то,
             // что именно она показывает: `reveals` в алфавит не входит (§5), и требовать
             // от него этого различия значило бы заводить знак под каждое поле способности.
-            setOf("Дон", "Адвокат (проверяет)") to SameGlyph.ALPHABET_BLIND,
+            setOf("Don", "Lawyer (checks)") to SameGlyph.ALPHABET_BLIND,
             // Красная проверка на точную роль. Роли **разные**: ясновидящий смотрит раз
             // за партию, судья — каждую ночь и вдобавок снимает с суда. Ни `cadence`,
             // ни вторая способность в знак не идут (§5), и это не решение про эту пару,
             // а граница алфавита.
-            setOf("Ясновидящий", "Судья") to SameGlyph.ALPHABET_BLIND,
+            setOf("Seer", "Judge") to SameGlyph.ALPHABET_BLIND,
             // Красный выстрел. Та же слепота к `cadence`: раз за партию против каждой ночи.
-            setOf("Стрелок", "Шериф (стреляет)") to SameGlyph.ALPHABET_BLIND,
+            setOf("Gunman", "Sheriff (shoots)") to SameGlyph.ALPHABET_BLIND,
         )
 
         val collisions = catalog.all
@@ -310,8 +310,8 @@ class RoleGlyphTest {
     @Test
     fun `алфавит не различает — значит слепота названа полем, а не настроением`() {
         val blind = listOf(
-            setOf("Ясновидящий", "Судья"),
-            setOf("Стрелок", "Шериф (стреляет)"),
+            setOf("Seer", "Judge"),
+            setOf("Gunman", "Sheriff (shoots)"),
         )
 
         for (pair in blind) {
@@ -345,7 +345,7 @@ class RoleGlyphTest {
         val twoDeeds = catalog.all.filter { deeds(it).size > 1 }
 
         assertEquals(
-            setOf("Красотка", "Судья"),
+            setOf("Beauty", "Judge"),
             twoDeeds.map { it.name }.toSet(),
             "у алфавита нет союза «и»: третья роль с двумя способностями — повод пересмотреть его",
         )
@@ -425,7 +425,7 @@ class RoleGlyphTest {
     @Test
     fun `залитый примитив достаётся только базовой роли фракции`() {
         val plain = catalog.all.filter { roleMark(it).mark == Mark.NONE }.map { it.name }.toSet()
-        assertEquals(setOf("Мирный", "Мафия", "Маньяк"), plain)
+        assertEquals(setOf("Civilian", "Mafia", "Maniac"), plain)
     }
 
     // ── Правило, а не таблица ────────────────────────────────────────────────────

@@ -4,4 +4,51 @@
          file replaces — today's Russian, unchanged. -->
     <string name="app_name">Консильери</string>
     <string name="app_tagline">Правая рука ведущего Мафии</string>
+
+    <!-- Verbatim, character for character, from the RoleCatalog.builtIn Russian literals this
+         file replaces (Task 19, Stage 2) — today's names, unchanged; on a Russian phone not
+         one pixel moves. Feminine forms exist for exactly the roles that had one before: the
+         rest carry the same empty key as in values/, and ifBlank { null } reads both alike. -->
+    <string name="role_civilian_name">Мирный</string>
+    <string name="role_civilian_feminine">Мирная</string>
+    <string name="role_sheriff_name">Шериф</string>
+    <string name="role_sheriff_feminine"></string>
+    <string name="role_doctor_name">Доктор</string>
+    <string name="role_doctor_feminine"></string>
+    <string name="role_bodyguard_name">Телохранитель</string>
+    <string name="role_bodyguard_feminine"></string>
+    <string name="role_defender_name">Заступник</string>
+    <string name="role_defender_feminine">Заступница</string>
+    <string name="role_immortal_name">Бессмертный</string>
+    <string name="role_immortal_feminine">Бессмертная</string>
+    <string name="role_seer_name">Ясновидящий</string>
+    <string name="role_seer_feminine">Ясновидящая</string>
+    <string name="role_gunman_name">Стрелок</string>
+    <string name="role_gunman_feminine"></string>
+    <string name="role_mayor_name">Мэр</string>
+    <string name="role_mayor_feminine"></string>
+    <string name="role_judge_name">Судья</string>
+    <string name="role_judge_feminine"></string>
+    <string name="role_beauty_name">Красотка</string>
+    <string name="role_beauty_feminine"></string>
+    <string name="role_sheriff_shooter_name">Шериф (стреляет)</string>
+    <string name="role_sheriff_shooter_feminine"></string>
+    <string name="role_mafia_name">Мафия</string>
+    <string name="role_mafia_feminine"></string>
+    <string name="role_don_name">Дон</string>
+    <string name="role_don_feminine"></string>
+    <string name="role_courtesan_name">Путана</string>
+    <string name="role_courtesan_feminine"></string>
+    <string name="role_lawyer_name">Адвокат</string>
+    <string name="role_lawyer_feminine"></string>
+    <string name="role_godfather_name">Крёстный</string>
+    <string name="role_godfather_feminine">Крёстная</string>
+    <string name="role_silent_name">Тихушник</string>
+    <string name="role_silent_feminine">Тихушница</string>
+    <string name="role_thief_name">Вор</string>
+    <string name="role_thief_feminine">Воровка</string>
+    <string name="role_lawyer_checker_name">Адвокат (проверяет)</string>
+    <string name="role_lawyer_checker_feminine"></string>
+    <string name="role_maniac_name">Маньяк</string>
+    <string name="role_maniac_feminine"></string>
 </resources>

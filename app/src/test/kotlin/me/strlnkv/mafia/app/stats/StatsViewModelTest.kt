@@ -247,7 +247,9 @@ class StatsViewModelTest {
         val row = vm.state.value.row(kirill.id)
         assertEquals(FactionRecord(games = 1, wins = 1), row.black)
         assertEquals(FactionRecord(games = 1, wins = 0), row.red)
-        assertEquals(listOf(RoleTally(BuiltInRoles.MAFIA, "Мафия", 1), RoleTally(BuiltInRoles.CIVILIAN, "Мирный", 1)), row.roles)
+        // Обе роли сыграны по разу — порядок решает вторичный ключ, имя, и «Civilian» < «Mafia»
+        // по-английски ровно наоборот тому, как «Мафия» < «Мирный» стояли по-русски.
+        assertEquals(listOf(RoleTally(BuiltInRoles.CIVILIAN, "Civilian", 1), RoleTally(BuiltInRoles.MAFIA, "Mafia", 1)), row.roles)
     }
 
     /** Победа красных приходит из события, а не из догадки по фазе. */

@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import me.strlnkv.mafia.data.CustomRoleRepository
+import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * Единственное, чего экран «О приложении» не знает сам: сколько ролей в каталоге.
@@ -22,7 +23,7 @@ class AboutViewModel(private val customRoles: CustomRoleRepository) {
     private val _roles = MutableStateFlow<Int?>(null)
     val roles: StateFlow<Int?> = _roles
 
-    suspend fun refresh() {
-        _roles.value = customRoles.catalog().all.size
+    suspend fun refresh(builtIn: RoleCatalog) {
+        _roles.value = customRoles.catalog(builtIn).all.size
     }
 }

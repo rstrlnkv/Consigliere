@@ -13,8 +13,10 @@ import me.strlnkv.mafia.app.AppIdentity
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * «О приложении» — отдельная активность по той же причине, что и «Настройки»
@@ -37,9 +39,10 @@ class AboutActivity : ComponentActivity() {
                 MafiaWindowFrame(bottomInset = false) {
                 val viewModel = remember { AboutViewModel(data.customRoles) }
                 val roles by viewModel.roles.collectAsStateWithLifecycle()
+                val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }
                 // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
                 // возвращаются заново — активность создаётся с нуля.
-                LaunchedEffect(Unit) { viewModel.refresh() }
+                LaunchedEffect(Unit) { viewModel.refresh(builtIn) }
 
                 AboutScreen(
                     roles = roles,

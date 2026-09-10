@@ -138,7 +138,7 @@ class AbilityTextTest {
         assertTrue("Узнаёшь, мафия ли он." in briefing(BuiltInRoles.SHERIFF).tonight)
         assertTrue("Узнаёшь его роль." in briefing(BuiltInRoles.SEER).tonight)
         assertTrue(
-            "Узнаёшь, шериф ли он." in briefing(BuiltInRoles.DON).extra.orEmpty(),
+            "Узнаёшь, sheriff ли он." in briefing(BuiltInRoles.DON).extra.orEmpty(),
             "дон снова узнаёт точную роль вместо ответа про шерифа",
         )
     }

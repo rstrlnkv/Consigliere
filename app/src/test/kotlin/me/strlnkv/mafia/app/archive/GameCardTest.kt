@@ -136,13 +136,13 @@ class GameCardTest {
         val night = phase(interrupted(game), "Ночь 1")
 
         assertEquals(
-            listOf("Мафия стреляет в Вову", "Шериф проверяет Аню"),
+            listOf("Мафия стреляет в Вову", "Sheriff проверяет Аню"),
             linesOf(night, "Заявки"),
         )
         // Клуба у этой карточки нет, значит нет и рода: разбор говорит назывной
         // конструкцией, а не мужской формой на всякий случай (см. `NightGenderTest`).
-        assertEquals(listOf("Вова · Мирный · выстрел: Мафия"), linesOf(night, "Погибшие"))
-        assertEquals(listOf("Шериф, проверка — Аня: Мафия"), linesOf(night, "Проверки"))
+        assertEquals(listOf("Вова · Civilian · выстрел: Мафия"), linesOf(night, "Погибшие"))
+        assertEquals(listOf("Sheriff, проверка — Аня: Мафия"), linesOf(night, "Проверки"))
     }
 
     /**
@@ -253,7 +253,7 @@ class GameCardTest {
         val card = ended(tenSeatsThreeNights())
 
         assertEquals((1..10).toList(), card.fates.map { it.seat.value })
-        assertEquals("Мафия", card.fates.first { it.seat == SeatNo(10) }.roleName)
+        assertEquals("Mafia", card.fates.first { it.seat == SeatNo(10) }.roleName)
         // Стол из гостей: рода нет ни у кого, и судьба называется без рода.
         assertEquals("выстрел, ночь 1", card.fates.first { it.seat == SeatNo(1) }.fate)
         assertEquals("голосование, день 1", card.fates.first { it.seat == SeatNo(2) }.fate)

@@ -12,6 +12,7 @@ import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
+import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.engine.NightPlanner
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -57,7 +58,7 @@ object RandomData {
         playerCount: Int = random.nextInt(6, 13),
         startedAt: Long = System.currentTimeMillis() - random.nextLong(0L, 7L * 24 * 3600 * 1000),
     ): String {
-        val catalog = data.customRoles.catalog()
+        val catalog = data.customRoles.catalog(RoleCatalog.builtIn(roleNamePack(context.resources)))
         val club = data.players.observeActive().first().shuffled(random)
         val seats = List(playerCount) { i ->
             val member = club.getOrNull(i)

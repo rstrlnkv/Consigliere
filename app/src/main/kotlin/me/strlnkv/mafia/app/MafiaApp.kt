@@ -73,6 +73,7 @@ import me.strlnkv.mafia.app.roles.RoleEditorScreen
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.roles.roleCardCopyable
+import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.settings.AboutScreen
 import me.strlnkv.mafia.app.settings.SettingsActivity
 import me.strlnkv.mafia.app.settings.AboutViewModel
@@ -95,6 +96,7 @@ import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.WinState
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.club.ClubActivity
@@ -192,6 +194,9 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // экран дорисовывается, а тройка отдельных полей так не держится (AUDIT 2.3).
     var nightDebrief by remember { mutableStateOf<NightDebrief?>(null) }
     val context = LocalContext.current
+    // Язык встроенного каталога решается тут, один раз: `roleNamePack` читает ресурсы,
+    // которых нет ни у `TableSetupViewModel`, ни у `:data` (Task 19, Stage 2).
+    val builtInCatalog = remember { RoleCatalog.builtIn(roleNamePack(context.resources)) }
     // `LocalActivity`, а не каст контекста: при обёрнутом контексте каст возвращал null.
     val activity = LocalActivity.current
     // Один ход за раз. Второе касание «Дальше», пришедшее, пока первое ждёт запись в базу,
@@ -366,7 +371,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         if (upTo == Screen.Seating) return
 
         val table = tableSetupViewModel ?: tableDraft?.let(Drafts::decodeTable)?.let { saved ->
-            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size)
+            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size, builtIn = builtInCatalog)
                 .also { it.restore(saved) }
         }
         if (table == null) {
@@ -409,7 +414,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             return seating
         }
         suspend fun randomTable(seating: SeatViewModel): TableSetupViewModel =
-            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size)
+            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size, builtIn = builtInCatalog)
 
         when (request.screen) {
             Screen.Main -> Unit
@@ -621,6 +626,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                         data.customRoles,
                                         data.settings,
                                         playerCount = seats,
+                                        builtIn = builtInCatalog,
                                     )
                                 }
                                 appState = appState.go(Screen.TableSetup)

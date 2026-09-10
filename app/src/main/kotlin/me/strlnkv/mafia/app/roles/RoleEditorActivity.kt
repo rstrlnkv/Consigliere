@@ -14,8 +14,10 @@ import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.Drafts
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 
 /**
@@ -46,6 +48,9 @@ class RoleEditorActivity : ComponentActivity() {
                 MafiaWindowFrame {
                     val scope = rememberCoroutineScope()
                     val viewModel = remember { RoleEditorViewModel(data.customRoles) }
+                    // Язык встроенного каталога решается здесь, не в модели: `roleNamePack`
+                    // читает ресурсы, которых нет ни у ViewModel, ни у `:data`.
+                    val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }
                     // Черновик хранится тем же представлением, каким его хранило
                     // приложение целиком (`Drafts`), — список строк.
                     var saved: List<String>? by rememberSaveable { mutableStateOf(null) }
@@ -53,7 +58,7 @@ class RoleEditorActivity : ComponentActivity() {
                     // Каталог нужен и форме: соседи по пробуждению считаются по всему,
                     // что уже есть, а правка ищется в нём по номеру.
                     LaunchedEffect(Unit) {
-                        viewModel.refresh()
+                        viewModel.refresh(builtIn)
                         val draft = saved?.let(Drafts::decodeRoleDraft)
                         when {
                             // Пересоздание активности: черновик поднимается таким, каким был.

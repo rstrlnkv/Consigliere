@@ -95,14 +95,17 @@ data class Ability(
 )
 
 /**
- * `nameFeminine` — та же роль, согласованная с женщиной: «Лена была мирной», «Глеб был
- * мирным». Форма живёт у роли, а не у экрана: список склоняемых, заведённый где-нибудь
- * в разборе, стал бы вторым местом правды и всё равно ничего не знал бы о самодельных
- * ролях — ведущий заводит «Провидицу» и получает её как есть.
+ * `nameFeminine` — the same role, agreeing with a woman: "Lena was a civilian", spelled the
+ * way the table's language spells that agreement. The form lives on the role, not on the
+ * screen: a table of declensions kept somewhere in parsing would become a second place of
+ * truth and would still know nothing about a custom role — the host types "Seeress" and
+ * gets it back as typed.
  *
- * `null` — не «забыли заполнить», а «заполнять нечего»: у десяти встроенных ролей из
- * шестнадцати женского рода нет вовсе, шериф остаётся шерифом. Тот, кто пишет фразу,
- * подставляет `name`, когда второй формы нет.
+ * `null` is not "forgot to fill in" but "nothing to fill": the shipped English catalogue
+ * ([RoleCatalog.builtIn] with no name pack) leaves it `null` on every built-in role, because
+ * English marks no such agreement. A name pack for a language that does — Russian's, built in
+ * `:app` from resources — fills it in role by role; whoever writes a sentence falls back to
+ * `name` when the second form is absent.
  */
 @Serializable
 data class Role(

@@ -12,9 +12,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.settings.SettingsViewModel
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * «Роли» — отдельная активность: переход и возврат рисует система
@@ -41,9 +43,10 @@ class RolesActivity : ComponentActivity() {
                     val viewModel = remember { RoleEditorViewModel(data.customRoles) }
                     val settingsViewModel = remember { SettingsViewModel(data.settings) }
                     val settings by settingsViewModel.state.collectAsStateWithLifecycle(initialValue = null)
+                    val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }
 
                     LifecycleResumeEffect(Unit) {
-                        scope.launch { viewModel.refresh() }
+                        scope.launch { viewModel.refresh(builtIn) }
                         onPauseOrDispose {}
                     }
 
