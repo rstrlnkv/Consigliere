@@ -19,6 +19,17 @@ internal data class AppString(val file: String, val line: Int, val text: String)
  * Известное упрощение: в шаблоне `${...}` с вложенным литералом внешняя строка распадётся
  * на два куска по границам вложенного. Для счёта знаков и поиска слов этого хватает, а вложенный
  * литерал в шаблоне в `:app` встречается один раз.
+ *
+ * **Task 19, Stage 3: два источника, а не один, на всё время миграции.** Экран, переехавший
+ * на `values-ru/strings.xml`, перестаёт быть виден Kotlin-литералам — и без второго источника
+ * [all] и [russian] не краснеют, а тихо худеют вместе с ним, что для проверок, само существование
+ * которых спорит с исчезающим предметом (`AddressTest`, `DashBudgetTest`, `FactionWordTest`),
+ * есть тот самый запрещённый исход: «проверка, не нашедшая исходников, зеленеет на всём»
+ * (`CLAUDE.md`). Поэтому здесь читаются оба: Kotlin-литералы `:app`, как и прежде, и строки
+ * `values-ru/strings.xml` — тем же способом, каким уже читает этот файл `AppIdentityTest`, то
+ * есть регулярным выражением по тегу `<string>`, без `Context`, которого у JVM-теста нет.
+ * В день, когда последний литерал переедет, второй источник просто останется единственным
+ * растущим — менять здесь будет нечего.
  */
 internal object AppStrings {
 
@@ -29,19 +40,58 @@ internal object AppStrings {
      */
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
-    val sourcesFound: Boolean get() = sourceRoot.isDirectory
+    /** Русский пакет ресурсов — второй источник (см. KDoc класса). Тот же приём поиска корня. */
+    private val resourceFile: File = AppSourceTree.file(RESOURCE_PATH)
+
+    /**
+     * И Kotlin-литералы, и ресурсы должны быть на месте: канарейка одна на оба источника,
+     * потому что проверки ниже читают оба разом и не умеют сказать, какого из двух не хватило.
+     */
+    val sourcesFound: Boolean get() = sourceRoot.isDirectory && resourceFile.isFile
 
     val fileCount: Int get() = files.size
 
     private val files: List<File> = AppSourceTree.files(SOURCE_PATH)
 
-    /** Всё, что написано в кавычках, в порядке чтения файлов. */
+    /** Всё, что написано в кавычках, в порядке чтения файлов, плюс всё, что лежит в `values-ru/`. */
     val all: List<AppString> by lazy {
-        files.flatMap { file -> literalsOf(file.readText()).map { AppString(file.name, it.first, it.second) } }
+        files.flatMap { file -> literalsOf(file.readText()).map { AppString(file.name, it.first, it.second) } } +
+            resourceStrings()
     }
 
     /** Только то, в чём есть русские буквы: остальное — ключи, теги и имена шрифтов. */
     val russian: List<AppString> by lazy { all.filter { CYRILLIC.containsMatchIn(it.text) } }
+
+    /**
+     * `<string name="…">значение</string>` из `values-ru/strings.xml`, один элемент на тег.
+     *
+     * Разбор ровно на то, что встречается в этом файле: XML-комментарии снимаются заранее той
+     * же логикой, что снимает `//` и `/* */` у Kotlin выше, а `<plurals>` и ссылки `@string/…`
+     * этому счётчику знать не нужно — ссылка не содержит кириллицы сама по себе и не пройдёт
+     * фильтр [russian], а `<plurals>` эта миграция не трогает (Stage 4, отдельно).
+     */
+    private fun resourceStrings(): List<AppString> {
+        if (!resourceFile.isFile) return emptyList()
+        val text = withoutXmlComments(resourceFile.readText())
+        return STRING_TAG.findAll(text).map { match ->
+            val line = text.substring(0, match.range.first).count { it == '\n' } + 1
+            AppString(resourceFile.name, line, match.groupValues[1])
+        }.toList()
+    }
+
+    private fun withoutXmlComments(text: String): String {
+        val out = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            if (text.startsWith("<!--", i)) {
+                i = text.indexOf("-->", i + 4).takeIf { it >= 0 }?.plus(3) ?: text.length
+            } else {
+                out.append(text[i])
+                i++
+            }
+        }
+        return out.toString()
+    }
 
     private fun literalsOf(text: String): List<Pair<Int, String>> {
         val found = mutableListOf<Pair<Int, String>>()
@@ -110,6 +160,8 @@ internal object AppStrings {
     }
 
     private const val SOURCE_PATH = "app/src/main/kotlin"
+    private const val RESOURCE_PATH = "app/src/main/res/values-ru/strings.xml"
     private const val RAW = "\"\"\""
     private val CYRILLIC = Regex("[а-яёА-ЯЁ]")
+    private val STRING_TAG = Regex("""<string\s+name="[^"]+"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
 }
