@@ -69,9 +69,26 @@ internal object AppSourceTree {
      */
     fun russianString(key: String): String {
         val xml = file("app/src/main/res/values-ru/strings.xml").readText()
-        return Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
+        val raw = Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
             ?: error("values-ru/strings.xml has no $key")
+        return unquoted(raw)
     }
+
+    /**
+     * Снимает кавычки Android-XML, как это делает aapt2.
+     *
+     * Значение, у которого краевой пробел значим, пишется в кавычках — `" и "` —
+     * иначе aapt2 срежет пробелы молча, и предложение на телефоне склеится. Кавычки
+     * при этом разметка, а не текст: в собранном ресурсе их нет. Тест, читающий XML
+     * как файл, обязан снять их сам, иначе он сверяет строку с разметкой и краснеет
+     * на верном значении.
+     */
+    private fun unquoted(value: String): String =
+        if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+            value.substring(1, value.length - 1)
+        } else {
+            value
+        }
 
     /**
      * Все файлы Kotlin под [path], **в порядке пути**: отчёт проверки обязан быть одинаков
