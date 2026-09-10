@@ -41,6 +41,33 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
+ * Every word `AboutScreen.kt` needs, resolved once — Task 19, Stage 3: the tagline, the two
+ * buttons, the font licence and the author plate. [AboutFigureWords] stays separate
+ * (`AboutFacts.kt`): it feeds a plain function with no `Context`, while everything here is
+ * read directly by a composable.
+ */
+private data class AboutWords(
+    val tagline: String,
+    val rules: String,
+    val feedback: String,
+    val fontLicense: String,
+    val authorLabel: String,
+    val authorName: String,
+    val buildMark: String,
+)
+
+@Composable
+private fun aboutWords(): AboutWords = AboutWords(
+    tagline = stringResource(R.string.settings_about_tagline),
+    rules = stringResource(R.string.settings_rules_title),
+    feedback = stringResource(R.string.settings_about_feedback_action),
+    fontLicense = stringResource(R.string.settings_about_font_license),
+    authorLabel = stringResource(R.string.settings_about_author_label),
+    authorName = stringResource(R.string.settings_about_author_name),
+    buildMark = stringResource(R.string.settings_about_build_mark),
+)
+
+/**
  * «О приложении»: значок, имя, три числа, автор и мелкий шрифт внизу.
  *
  * Экран заводится вместо строки «Версия» в настройках, и стрелка в него больше не обещает
@@ -74,6 +101,7 @@ fun AboutScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMafiaColors.current
+    val words = aboutWords()
 
     val bottom = bottomInsets()
 
@@ -98,10 +126,10 @@ fun AboutScreen(
 
         AppIcon(modifier = Modifier.padding(top = 16.dp))
 
-        NameRow(modifier = Modifier.padding(top = 20.dp))
+        NameRow(buildMark = words.buildMark, modifier = Modifier.padding(top = 20.dp))
 
         Text(
-            text = "Пульт ведущего: роли, ночь и голосование.",
+            text = words.tagline,
             style = MafiaType.note,
             color = colors.textDim,
             textAlign = TextAlign.Center,
@@ -109,11 +137,15 @@ fun AboutScreen(
         )
 
         FiguresPlate(
-            figures = aboutFigures(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, roles),
+            figures = aboutFigures(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, roles, aboutFigureWords()),
             modifier = Modifier.padding(top = 24.dp),
         )
 
-        AuthorPlate(modifier = Modifier.padding(top = 12.dp))
+        AuthorPlate(
+            authorLabel = words.authorLabel,
+            authorName = words.authorName,
+            modifier = Modifier.padding(top = 12.dp),
+        )
 
         // **Две двери наружу.** До сих пор у экрана не было ни одной, кроме стрелки назад:
         // он рассказывал о себе и на этом кончался. Обе — контурные и в столбец: заливка
@@ -122,12 +154,12 @@ fun AboutScreen(
         // Правила внутри приложения и без сети: играют там, где интернета может не быть,
         // а вопрос «сколько минут на речь» возникает за столом.
         MafiaOutlinedButton(
-            text = "Правила игры",
+            text = words.rules,
             onClick = onRules,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
         )
         MafiaOutlinedButton(
-            text = "Написать автору",
+            text = words.feedback,
             onClick = onFeedback,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
@@ -137,7 +169,7 @@ fun AboutScreen(
         // сочинить. Лицензия шрифтов — другое дело: их текст уезжает в APK вместе с файлами
         // (`assets/licenses`), и до сих пор приложение об этом нигде не говорило.
         Text(
-            text = "Golos Text и IBM Plex Mono под лицензией SIL Open Font License",
+            text = words.fontLicense,
             style = MafiaType.micro,
             // `textDim`, а не `textInert`: §2 отдаёт inert мёртвому, выключенному
             // и отсутствующему. Лицензия шрифтов — живой читаемый текст, и на 2.77:1
@@ -188,7 +220,7 @@ private fun AppIcon(modifier: Modifier = Modifier) {
  * оно занимает 306 dp — метке рядом места уже не остаётся. Тогда она встаёт под именем.
  */
 @Composable
-private fun NameRow(modifier: Modifier = Modifier) {
+private fun NameRow(buildMark: String, modifier: Modifier = Modifier) {
     val name = stringResource(AppIdentity.nameRes)
     val nameStyle = MafiaType.result
 
@@ -205,7 +237,7 @@ private fun NameRow(modifier: Modifier = Modifier) {
             rowFits(
                 parts = listOf(
                     measured(measurer, density, name, nameStyle),
-                    measured(measurer, density, BUILD_MARK, MafiaType.micro) + AboutPlate.PAD,
+                    measured(measurer, density, buildMark, MafiaType.micro) + AboutPlate.PAD,
                 ),
                 gap = AboutPlate.GAP,
                 padding = 0.dp,
@@ -216,12 +248,12 @@ private fun NameRow(modifier: Modifier = Modifier) {
         if (fits) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = name, style = nameStyle, color = LocalMafiaColors.current.text)
-                BuildMark(modifier = Modifier.padding(start = AboutPlate.GAP))
+                BuildMark(text = buildMark, modifier = Modifier.padding(start = AboutPlate.GAP))
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = name, style = nameStyle, color = LocalMafiaColors.current.text)
-                BuildMark(modifier = Modifier.padding(top = 8.dp))
+                BuildMark(text = buildMark, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
@@ -229,10 +261,10 @@ private fun NameRow(modifier: Modifier = Modifier) {
 
 /** Пилюля метки. Не кнопка и ничего не делает: это подпись в рамке. */
 @Composable
-private fun BuildMark(modifier: Modifier = Modifier) {
+private fun BuildMark(text: String, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
     Text(
-        text = BUILD_MARK,
+        text = text,
         style = MafiaType.micro,
         color = colors.textDim,
         modifier = modifier
@@ -322,7 +354,7 @@ private fun Figure(figure: AboutFigure) {
  * решение владельца, а не деталь этого экрана.
  */
 @Composable
-private fun AuthorPlate(modifier: Modifier = Modifier) {
+private fun AuthorPlate(authorLabel: String, authorName: String, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
     Column(
         modifier = modifier
@@ -330,9 +362,9 @@ private fun AuthorPlate(modifier: Modifier = Modifier) {
             .border(1.dp, colors.hairline, RoundedCornerShape(AboutPlate.RADIUS))
             .padding(AboutPlate.PAD),
     ) {
-        Text(text = "автор", style = MafiaType.label, color = colors.textDim)
+        Text(text = authorLabel, style = MafiaType.label, color = colors.textDim)
         Text(
-            text = "Ростислав Стрельников",
+            text = authorName,
             style = MafiaType.body,
             color = colors.text,
             modifier = Modifier.padding(top = 4.dp),
@@ -361,6 +393,3 @@ private object AboutIcon {
     /** Холст adaptive-значка к его видимой середине: 108 к 72. */
     const val CANVAS = 1.5f
 }
-
-/** Метка отладочной сборки. Заглавными, потому что это метка, а не слово в строке. */
-private const val BUILD_MARK = "ОТЛАДКА"

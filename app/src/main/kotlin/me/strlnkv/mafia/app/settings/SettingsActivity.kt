@@ -10,17 +10,62 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugDoor
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+
+/**
+ * Words the export/import result callbacks below need — Task 19, Stage 3.
+ *
+ * Resolved once by the composable, not by `context.getString` inside the callback itself:
+ * `LocalContext.current` read from a launcher callback is not configuration-aware (lint's
+ * `LocalContextGetResourceValueCall`), because the callback can run long after the composition
+ * that captured `context` — the file's picked, the read finishes, and the configuration the
+ * host is holding the phone in by then may not be the one composition saw. `String.format`
+ * fills the two templates' placeholders at the call site, the same split `VoteWords`/`ArchiveWords`
+ * already draw for a value not known until the callback runs.
+ */
+private data class ExportImportWords(
+    val exportWriteFailed: String,
+    val exportSuccessTemplate: String,
+    val exportFailedTemplate: String,
+    val exportGenericFailure: String,
+    val importReadFailed: String,
+    val importFailedTemplate: String,
+    val importCorrupted: String,
+    val importAddedTemplate: String,
+    val importGenericFailure: String,
+    val recordOne: String,
+    val recordFew: String,
+    val recordMany: String,
+)
+
+@Composable
+private fun exportImportWords(): ExportImportWords = ExportImportWords(
+    exportWriteFailed = stringResource(R.string.settings_export_write_failed),
+    exportSuccessTemplate = stringResource(R.string.settings_export_success_template),
+    exportFailedTemplate = stringResource(R.string.settings_export_failed_template),
+    exportGenericFailure = stringResource(R.string.settings_export_generic_failure),
+    importReadFailed = stringResource(R.string.settings_import_read_failed),
+    importFailedTemplate = stringResource(R.string.settings_import_failed_template),
+    importCorrupted = stringResource(R.string.settings_import_corrupted),
+    importAddedTemplate = stringResource(R.string.settings_import_added_template),
+    importGenericFailure = stringResource(R.string.settings_import_generic_failure),
+    recordOne = stringResource(R.string.settings_record_one),
+    recordFew = stringResource(R.string.settings_record_few),
+    recordMany = stringResource(R.string.settings_record_many),
+)
 
 /**
  * **«Настройки» — отдельная активность, и это решение про движение, а не про архитектуру.**
@@ -53,6 +98,7 @@ class SettingsActivity : ComponentActivity() {
                 MafiaWindowFrame(bottomInset = false) {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
+                val words = exportImportWords()
                 val viewModel = remember { SettingsViewModel(data.settings) }
                 val settings by remember { data.settings.observe() }.collectAsStateWithLifecycle(null)
 
@@ -69,12 +115,12 @@ class SettingsActivity : ComponentActivity() {
                             val text = data.export.json(System.currentTimeMillis())
                             context.contentResolver.openOutputStream(target)?.use { out ->
                                 out.write(text.toByteArray())
-                            } ?: error("файл не открылся на запись")
-                            "Выгружено: ${text.length} знаков"
+                            } ?: error(words.exportWriteFailed)
+                            String.format(words.exportSuccessTemplate, text.length)
                         }.getOrElse { failure ->
                             // Отказ называется словами: молчащая выгрузка неотличима
                             // от выгрузки, которой не было.
-                            "Не выгрузилось: ${failure.message ?: "запись не удалась"}"
+                            String.format(words.exportFailedTemplate, failure.message ?: words.exportGenericFailure)
                         }
                     }
                 }
@@ -91,15 +137,22 @@ class SettingsActivity : ComponentActivity() {
                         importNote = runCatching {
                             val text = context.contentResolver.openInputStream(source)
                                 ?.bufferedReader()?.use { it.readText() }
-                                ?: error("файл не открылся на чтение")
+                                ?: error(words.importReadFailed)
                             val report = data.import.fromJson(text)
                             if (report.rejected > 0) {
-                                "Не завелось: ${report.problems.firstOrNull() ?: "файл повреждён"}"
+                                String.format(
+                                    words.importFailedTemplate,
+                                    report.problems.firstOrNull() ?: words.importCorrupted,
+                                )
                             } else {
-                                "Заведено ${report.added} ${plural(report.added, "запись", "записи", "записей")}"
+                                String.format(
+                                    words.importAddedTemplate,
+                                    report.added,
+                                    plural(report.added, words.recordOne, words.recordFew, words.recordMany),
+                                )
                             }
                         }.getOrElse { failure ->
-                            "Не завелось: ${failure.message ?: "чтение не удалось"}"
+                            String.format(words.importFailedTemplate, failure.message ?: words.importGenericFailure)
                         }
                     }
                 }

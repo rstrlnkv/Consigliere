@@ -10,7 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -51,17 +53,17 @@ fun RulesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
-            Text(text = "Правила игры", style = MafiaType.cue, color = colors.text)
+            Text(text = stringResource(R.string.settings_rules_title), style = MafiaType.cue, color = colors.text)
         }
 
-        RULES.forEach { (title, body) ->
+        ruleSections().forEach { section ->
             Text(
-                text = title.uppercase(),
+                text = section.title.uppercase(),
                 style = MafiaType.micro,
                 color = colors.textDim,
                 modifier = Modifier.padding(top = 24.dp),
             )
-            body.forEach { line ->
+            section.paragraphs.forEach { line ->
                 Text(
                     text = line,
                     style = MafiaType.body,
@@ -72,8 +74,7 @@ fun RulesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
 
         Text(
-            text = "Клубы отступают от этой классики по-разному. Приложение спорить не будет: " +
-                "стол собирается переключателями, а роли правятся в библиотеке.",
+            text = stringResource(R.string.settings_rules_footer),
             style = MafiaType.micro,
             color = colors.textDim,
             modifier = Modifier.padding(top = 32.dp, bottom = 24.dp),
@@ -81,45 +82,60 @@ fun RulesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** One heading of the rulebook and the paragraphs under it. */
+private data class RuleSection(val title: String, val paragraphs: List<String>)
+
 /**
  * Свод правил. Списком, а не вёрсткой: разделов немного, все одного устройства, и
  * разводить их по функциям значило бы завести шесть мест, где сегодня одно.
+ *
+ * Task 19, Stage 3: each paragraph was assembled from literal pieces with `+` across lines;
+ * each is one resource now, holding the exact concatenation. Resolved by a composable rather
+ * than a top-level `val`, since `stringResource` needs the composition it stood outside of.
  */
-private val RULES: List<Pair<String, List<String>>> = listOf(
-    "Кто за столом" to listOf(
-        "Десять мест. Семеро мирных, они же красные, и среди них шериф. Трое чёрных: двое " +
-            "мафии и дон. Кто есть кто, знают только чёрные: их будят первыми и показывают " +
-            "друг другу.",
-        "Красные не знают ничего и добывают всё разговором. В этом и игра: чёрные знают " +
-            "и молчат, красные не знают и говорят.",
+@Composable
+private fun ruleSections(): List<RuleSection> = listOf(
+    RuleSection(
+        stringResource(R.string.settings_rules_who_title),
+        listOf(
+            stringResource(R.string.settings_rules_who_p1),
+            stringResource(R.string.settings_rules_who_p2),
+        ),
     ),
-    "Ночь" to listOf(
-        "Город спит. Ведущий будит по очереди тех, у кого есть ход.",
-        "Мафия стреляет: все чёрные вместе, в одного. Дон отдельно ищет шерифа. " +
-            "Шериф проверяет одного игрока и узнаёт, мафия он или нет.",
-        "Все ходы одной ночи считаются разом, а не по очереди: доктор, успевший на того же " +
-            "игрока, поглощает выстрел, а блокировка снимает ход того, на кого наложена.",
+    RuleSection(
+        stringResource(R.string.settings_rules_night_title),
+        listOf(
+            stringResource(R.string.settings_rules_night_p1),
+            stringResource(R.string.settings_rules_night_p2),
+            stringResource(R.string.settings_rules_night_p3),
+        ),
     ),
-    "День" to listOf(
-        "Ведущий объявляет, кто погиб ночью. Погибший говорит последнее слово и уходит.",
-        "Дальше круг речей: каждый живой говорит свою минуту и выставляет на голосование " +
-            "не больше одного игрока.",
+    RuleSection(
+        stringResource(R.string.settings_rules_day_title),
+        listOf(
+            stringResource(R.string.settings_rules_day_p1),
+            stringResource(R.string.settings_rules_day_p2),
+        ),
     ),
-    "Голосование" to listOf(
-        "Голосуют поднятием руки, по одному голосу на живого. Голос отдаётся один раз " +
-            "и за одного.",
-        "Кто набрал больше всех голосов, тот уходит. Поровну — перестрелка: выставленные " +
-            "говорят ещё по полминуты, и город голосует заново. Поровну снова, и город решает, " +
-            "поднимать ли всех сразу; не набралось большинства, значит день кончается без ухода.",
+    RuleSection(
+        stringResource(R.string.settings_rules_voting_title),
+        listOf(
+            stringResource(R.string.settings_rules_voting_p1),
+            stringResource(R.string.settings_rules_voting_p2),
+        ),
     ),
-    "Фолы" to listOf(
-        "Фол даётся за разговор не в свою очередь, за жест, за подсказку, за всё, что " +
-            "передаёт стороне сведения мимо речи.",
-        "Четвёртый фол значит удаление. Удалённый уходит молча, без последнего слова.",
+    RuleSection(
+        stringResource(R.string.settings_rules_fouls_title),
+        listOf(
+            stringResource(R.string.settings_rules_fouls_p1),
+            stringResource(R.string.settings_rules_fouls_p2),
+        ),
     ),
-    "Чем кончается" to listOf(
-        "Чёрные побеждают, когда их становится столько же, сколько красных: голосование " +
-            "с этого момента они решают сами.",
-        "Красные побеждают, когда чёрных не остаётся ни одного.",
+    RuleSection(
+        stringResource(R.string.settings_rules_outcome_title),
+        listOf(
+            stringResource(R.string.settings_rules_outcome_p1),
+            stringResource(R.string.settings_rules_outcome_p2),
+        ),
     ),
 )

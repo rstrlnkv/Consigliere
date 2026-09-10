@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.BuildConfig
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
@@ -44,6 +46,107 @@ import me.strlnkv.mafia.data.MAX_GAME_BRIGHTNESS
 import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
 import me.strlnkv.mafia.data.MIN_GAME_BRIGHTNESS
 import me.strlnkv.mafia.engine.DealMode
+
+/**
+ * The one-hour/one-minute/one-second phrasing [speechSecondsHint] picks between — Task 19,
+ * Stage 3. A plain data holder rather than a `Context` lookup: the function that reads it has
+ * neither a `Context` nor a composable scope of its own, the same reason `ArchiveWords`' fields
+ * exist for `ArchiveText.kt`'s plain functions.
+ */
+internal data class SpeechDurationWords(
+    val noTimer: String,
+    /** "%1$d %2$s for a speech" — %2$s is one of [minuteOne]/[minuteFew]/[minuteMany] or the
+     * (borrowed) `common_speech_timer_seconds_*` set, picked by `plural`. */
+    val durationTemplate: String,
+    val minuteOne: String,
+    val minuteFew: String,
+    val minuteMany: String,
+    val secondOne: String,
+    val secondFew: String,
+    val secondMany: String,
+)
+
+/**
+ * Every word `SettingsScreen.kt` needs, resolved once — Task 19, Stage 3. One object rather
+ * than several: every row reads from the same screen, and threading a dozen separate
+ * `stringResource` parameters through `SwitchRow`/`ValueRow`/`BrightnessRow`/`SpeechRow` would
+ * duplicate what one object already says once.
+ *
+ * [ignoreFontScaleTitle] and [dealModeTitle] are borrowed back rather than declared again:
+ * `common_ignore_game_font_scale` and `setup_toggle_app_deals` already carry this screen's
+ * exact wording (CLAUDE.md: a word lives where it was first written).
+ */
+internal data class SettingsWords(
+    val title: String,
+    val groupInGameScreen: String,
+    val keepScreenOnTitle: String,
+    val keepScreenOnReason: String,
+    val ignoreFontScaleTitle: String,
+    val ignoreFontScaleReason: String,
+    val groupTableDefaults: String,
+    val dealModeTitle: String,
+    val dealModeReason: String,
+    val voteByCountTitle: String,
+    val voteByCountReason: String,
+    val exportTitle: String,
+    val exportReason: String,
+    val importTitle: String,
+    val importReason: String,
+    val groupApp: String,
+    val aboutTitle: String,
+    val aboutReason: String,
+    val debugTitle: String,
+    val debugReason: String,
+    val debugValue: String,
+    val importConfirmBody: String,
+    val importConfirmAction: String,
+    val cancel: String,
+    val brightnessTitle: String,
+    val brightnessReason: String,
+    val speechTimerTitle: String,
+    val speech: SpeechDurationWords,
+)
+
+@Composable
+private fun settingsWords(): SettingsWords = SettingsWords(
+    title = stringResource(R.string.settings_title),
+    groupInGameScreen = stringResource(R.string.settings_group_in_game_screen),
+    keepScreenOnTitle = stringResource(R.string.settings_keep_screen_on_title),
+    keepScreenOnReason = stringResource(R.string.settings_keep_screen_on_reason),
+    ignoreFontScaleTitle = stringResource(R.string.common_ignore_game_font_scale),
+    ignoreFontScaleReason = stringResource(R.string.settings_ignore_font_scale_reason),
+    groupTableDefaults = stringResource(R.string.settings_group_table_defaults),
+    dealModeTitle = stringResource(R.string.setup_toggle_app_deals),
+    dealModeReason = stringResource(R.string.settings_deal_mode_reason),
+    voteByCountTitle = stringResource(R.string.settings_vote_by_count_title),
+    voteByCountReason = stringResource(R.string.settings_vote_by_count_reason),
+    exportTitle = stringResource(R.string.settings_export_title),
+    exportReason = stringResource(R.string.settings_export_reason),
+    importTitle = stringResource(R.string.settings_import_title),
+    importReason = stringResource(R.string.settings_import_reason),
+    groupApp = stringResource(R.string.settings_group_app),
+    aboutTitle = stringResource(R.string.settings_about_title),
+    aboutReason = stringResource(R.string.settings_about_reason),
+    debugTitle = stringResource(R.string.settings_debug_title),
+    debugReason = stringResource(R.string.settings_debug_reason),
+    debugValue = stringResource(R.string.settings_debug_value),
+    importConfirmBody = stringResource(R.string.settings_import_confirm_body),
+    importConfirmAction = stringResource(R.string.settings_import_confirm_action),
+    cancel = stringResource(R.string.settings_cancel),
+    brightnessTitle = stringResource(R.string.settings_brightness_title),
+    brightnessReason = stringResource(R.string.settings_brightness_reason),
+    speechTimerTitle = stringResource(R.string.settings_speech_timer_title),
+    speech = SpeechDurationWords(
+        noTimer = stringResource(R.string.settings_speech_no_timer),
+        durationTemplate = stringResource(R.string.settings_speech_duration_template),
+        minuteOne = stringResource(R.string.settings_speech_minute_one),
+        minuteFew = stringResource(R.string.settings_speech_minute_few),
+        minuteMany = stringResource(R.string.settings_speech_minute_many),
+        secondOne = stringResource(R.string.common_speech_timer_seconds_one),
+        secondFew = stringResource(R.string.common_speech_timer_seconds_few),
+        secondMany = stringResource(R.string.common_speech_timer_seconds_many),
+    ),
+)
 
 /**
  * Экран настроек: кнопка на главном была обещана с самого начала, экрана за ней не было,
@@ -95,6 +198,7 @@ fun SettingsScreen(
     /** Дверь в отладку: есть только в debug-сборке, где `DebugDoor.entry` не пуст. */
     onDebug: (() -> Unit)? = null,
 ) {
+    val words = settingsWords()
     val bottom = bottomInsets()
     // Спрашивается здесь, а не в активности: активность лишь читает файл и заводит его,
     // а вопрос "точно поверх текущего клуба?" — часть этого экрана, как и вопрос
@@ -112,21 +216,22 @@ fun SettingsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
-            Text(text = "Настройки", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            Text(text = words.title, style = MafiaType.cue, color = LocalMafiaColors.current.text)
         }
 
         if (settings == null) return@Column
 
-        GroupTitle("Экран в партии")
+        GroupTitle(words.groupInGameScreen)
 
         SwitchRow(
-            title = "Не гасить экран",
-            reason = "Партия идёт полчаса, и ведущий не трогает телефон между ходами",
+            title = words.keepScreenOnTitle,
+            reason = words.keepScreenOnReason,
             checked = settings.keepScreenOn,
             onChange = onKeepScreenOnChange,
         )
 
         BrightnessRow(
+            words = words,
             value = settings.gameBrightness,
             onChange = onGameBrightnessChange,
         )
@@ -135,21 +240,19 @@ fun SettingsScreen(
         // шрифт системы» включённым **отключал** масштабирование — ведущий щёлкал его
         // ровно наоборот, и узнавал об этом за столом.
         SwitchRow(
-            title = "Не масштабировать игровые экраны",
-            reason = "Слоты игровых экранов закреплены, и крупный системный шрифт в них " +
-                "не влезает. Приложение тогда отказывается вести шаг, а не режет строку. " +
-                "Включи, чтобы игровые экраны не масштабировались вовсе.",
+            title = words.ignoreFontScaleTitle,
+            reason = words.ignoreFontScaleReason,
             checked = settings.ignoreSystemFontScaleInGame,
             onChange = onIgnoreSystemFontScaleChange,
         )
 
-        SpeechRow(seconds = settings.speechSeconds, onChange = onSpeechSecondsChange)
+        SpeechRow(words = words, seconds = settings.speechSeconds, onChange = onSpeechSecondsChange)
 
-        GroupTitle("Умолчания стола")
+        GroupTitle(words.groupTableDefaults)
 
         SwitchRow(
-            title = "Раздаёт приложение",
-            reason = "С чем открывается новая партия. Собранный стол дальше запоминается сам.",
+            title = words.dealModeTitle,
+            reason = words.dealModeReason,
             checked = settings.dealMode == DealMode.APP_DEALS,
             onChange = { on -> onDealModeChange(if (on) DealMode.APP_DEALS else DealMode.MANUAL) },
         )
@@ -158,10 +261,8 @@ fun SettingsScreen(
         // потому что ставится раз на клуб и действует на все партии; в состав стола он
         // не идёт: записанная партия от него не отличается ничем.
         SwitchRow(
-            title = "Голоса счётом",
-            reason = "Поимённо приложение считает вес мэра и не даёт одному человеку " +
-                "отдать два голоса. Счётом быстрее, но обе проверки теряются: за столом " +
-                "с мэром он поэтому недоступен.",
+            title = words.voteByCountTitle,
+            reason = words.voteByCountReason,
             checked = settings.voteByCount,
             onChange = onVoteByCountChange,
         )
@@ -171,10 +272,8 @@ fun SettingsScreen(
         // остальное про клуб.
         if (onExport != null) {
             ValueRow(
-                title = "Экспорт данных",
-                reason = exportNote
-                    ?: "Клуб, архив партий и свои роли одним файлом. Страховки от потери " +
-                        "телефона у клуба нет никакой другой.",
+                title = words.exportTitle,
+                reason = exportNote ?: words.exportReason,
                 value = "",
                 onClick = onExport,
             )
@@ -184,16 +283,14 @@ fun SettingsScreen(
         // ту же вещь, что вопрос перед удалением из клуба: что именно будет потеряно.
         if (onImport != null) {
             ValueRow(
-                title = "Импорт данных",
-                reason = importNote
-                    ?: "Завести файл экспорта обратно. Это заменит собой клуб, архив партий " +
-                        "и свои роли на телефоне.",
+                title = words.importTitle,
+                reason = importNote ?: words.importReason,
                 value = "",
                 onClick = { confirmingImport = true },
             )
         }
 
-        GroupTitle("Приложение")
+        GroupTitle(words.groupApp)
 
         // Экран за этой строкой теперь есть, и версия остаётся видна, не открывая его:
         // её называют, когда рассказывают о поломке, и ради этого не стоит второго касания.
@@ -202,17 +299,17 @@ fun SettingsScreen(
         // по всей строке и без знака в конце. Знака навигации в приложении нет ни одного,
         // и заводить его ради одной строки значило бы завести седьмой алфавит.
         ValueRow(
-            title = "О приложении",
-            reason = "Значок, номер сборки, каталог ролей и автор.",
+            title = words.aboutTitle,
+            reason = words.aboutReason,
             value = BuildConfig.VERSION_NAME,
             onClick = onAbout,
         )
 
         if (onDebug != null) {
             ValueRow(
-                title = "Отладка",
-                reason = "Случайные игроки и партии, переход на любой экран. Только в отладочной сборке; ярлыка на рабочем столе у неё нет.",
-                value = "debug",
+                title = words.debugTitle,
+                reason = words.debugReason,
+                value = words.debugValue,
                 onClick = onDebug,
             )
         }
@@ -220,6 +317,10 @@ fun SettingsScreen(
 
     if (confirmingImport && onImport != null) {
         ImportConfirm(
+            title = words.importTitle,
+            body = words.importConfirmBody,
+            confirmAction = words.importConfirmAction,
+            cancel = words.cancel,
             onConfirm = {
                 confirmingImport = false
                 onImport()
@@ -235,22 +336,28 @@ fun SettingsScreen(
  * этого: ведущий и так знает, что нажал, а не знает — что произойдёт с тем, что уже на телефоне.
  */
 @Composable
-private fun ImportConfirm(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ImportConfirm(
+    title: String,
+    body: String,
+    confirmAction: String,
+    cancel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Импорт данных") },
+        title = { Text(title) },
         text = {
             Text(
-                text = "Файл экспорта заменит собой клуб, архив партий и свои роли на " +
-                    "телефоне. То, что записано сейчас и не попало в файл, будет потеряно.",
+                text = body,
                 style = MafiaType.micro,
                 color = LocalMafiaColors.current.text,
             )
         },
         confirmButton = {
-            MafiaButton(text = "Заменить", onClick = onConfirm, size = MafiaButtonSize.S)
+            MafiaButton(text = confirmAction, onClick = onConfirm, size = MafiaButtonSize.S)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(cancel) } },
     )
 }
 
@@ -281,7 +388,7 @@ private fun GroupTitle(text: String) {
  * затемняется, и живой отклик показал бы ведущему не то, что он получит за столом.
  */
 @Composable
-private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
+private fun BrightnessRow(words: SettingsWords, value: Float, onChange: (Float) -> Unit) {
     var position by remember { mutableFloatStateOf(value) }
     var holding by remember { mutableStateOf(false) }
     if (!holding && position != value) position = value
@@ -290,13 +397,12 @@ private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
                 Text(
-                    text = "Яркость в партии",
+                    text = words.brightnessTitle,
                     style = MafiaType.body,
                     color = LocalMafiaColors.current.text,
                 )
                 Text(
-                    text = "Доля полной яркости, пока идёт партия; вне партии она системная. " +
-                        "Комнаты разные: свечи и потолочная лампа различаются вдвое.",
+                    text = words.brightnessReason,
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                 )
@@ -347,15 +453,15 @@ private fun BrightnessRow(value: Float, onChange: (Float) -> Unit) {
  * и подпись обязана сказать, что случится, а не что отключено.
  */
 @Composable
-private fun SpeechRow(seconds: Int, onChange: (Int) -> Unit) {
+private fun SpeechRow(words: SettingsWords, seconds: Int, onChange: (Int) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(text = "Таймер речи", style = MafiaType.body, color = LocalMafiaColors.current.text)
+            Text(text = words.speechTimerTitle, style = MafiaType.body, color = LocalMafiaColors.current.text)
             Text(
-                text = speechSecondsHint(seconds),
+                text = speechSecondsHint(seconds, words.speech),
                 style = MafiaType.micro,
                 color = LocalMafiaColors.current.textDim,
             )
@@ -374,10 +480,18 @@ private fun SpeechRow(seconds: Int, onChange: (Int) -> Unit) {
 private const val SPEECH_STEP = 10
 
 /** Что случится при этом числе — словами, а не цифрой рядом с цифрой. */
-internal fun speechSecondsHint(seconds: Int): String = when {
-    seconds <= 0 -> "часов на экране дня нет"
-    seconds % 60 == 0 -> "${seconds / 60} ${plural(seconds / 60, "минута", "минуты", "минут")} на речь"
-    else -> "$seconds ${plural(seconds, "секунда", "секунды", "секунд")} на речь"
+internal fun speechSecondsHint(seconds: Int, words: SpeechDurationWords): String = when {
+    seconds <= 0 -> words.noTimer
+    seconds % 60 == 0 -> String.format(
+        words.durationTemplate,
+        seconds / 60,
+        plural(seconds / 60, words.minuteOne, words.minuteFew, words.minuteMany),
+    )
+    else -> String.format(
+        words.durationTemplate,
+        seconds,
+        plural(seconds, words.secondOne, words.secondFew, words.secondMany),
+    )
 }
 
 

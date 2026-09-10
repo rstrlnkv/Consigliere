@@ -483,4 +483,84 @@
     <string name="archive_no_winner_label">Партия</string>
     <string name="archive_all_roles_section">все роли</string>
     <string name="archive_left_off_note">здесь партию оставили: она не доиграна</string>
+
+    <!-- The settings screen (Task 19, Stage 3). Verbatim, character for character, from the
+         Kotlin literals this file replaces — today's Russian, unchanged. -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_group_in_game_screen">Экран в партии</string>
+    <string name="settings_keep_screen_on_title">Не гасить экран</string>
+    <string name="settings_keep_screen_on_reason">Партия идёт полчаса, и ведущий не трогает телефон между ходами</string>
+    <string name="settings_ignore_font_scale_reason">Слоты игровых экранов закреплены, и крупный системный шрифт в них не влезает. Приложение тогда отказывается вести шаг, а не режет строку. Включи, чтобы игровые экраны не масштабировались вовсе.</string>
+    <string name="settings_group_table_defaults">Умолчания стола</string>
+    <string name="settings_deal_mode_reason">С чем открывается новая партия. Собранный стол дальше запоминается сам.</string>
+    <string name="settings_vote_by_count_title">Голоса счётом</string>
+    <string name="settings_vote_by_count_reason">Поимённо приложение считает вес мэра и не даёт одному человеку отдать два голоса. Счётом быстрее, но обе проверки теряются: за столом с мэром он поэтому недоступен.</string>
+    <string name="settings_export_title">Экспорт данных</string>
+    <string name="settings_export_reason">Клуб, архив партий и свои роли одним файлом. Страховки от потери телефона у клуба нет никакой другой.</string>
+    <string name="settings_import_title">Импорт данных</string>
+    <string name="settings_import_reason">Завести файл экспорта обратно. Это заменит собой клуб, архив партий и свои роли на телефоне.</string>
+    <string name="settings_group_app">Приложение</string>
+    <string name="settings_about_title">О приложении</string>
+    <string name="settings_about_reason">Значок, номер сборки, каталог ролей и автор.</string>
+    <string name="settings_debug_title">Отладка</string>
+    <string name="settings_debug_reason">Случайные игроки и партии, переход на любой экран. Только в отладочной сборке; ярлыка на рабочем столе у неё нет.</string>
+    <string name="settings_debug_value">debug</string>
+    <string name="settings_import_confirm_body">Файл экспорта заменит собой клуб, архив партий и свои роли на телефоне. То, что записано сейчас и не попало в файл, будет потеряно.</string>
+    <string name="settings_import_confirm_action">Заменить</string>
+    <string name="settings_cancel">Отмена</string>
+    <string name="settings_brightness_title">Яркость в партии</string>
+    <string name="settings_brightness_reason">Доля полной яркости, пока идёт партия; вне партии она системная. Комнаты разные: свечи и потолочная лампа различаются вдвое.</string>
+    <string name="settings_speech_timer_title">Таймер речи</string>
+    <string name="settings_speech_no_timer">часов на экране дня нет</string>
+    <string name="settings_speech_duration_template">%1$d %2$s на речь</string>
+    <string name="settings_speech_minute_one">минута</string>
+    <string name="settings_speech_minute_few">минуты</string>
+    <string name="settings_speech_minute_many">минут</string>
+
+    <string name="settings_export_success_template">Выгружено: %1$d знаков</string>
+    <string name="settings_export_failed_template">Не выгрузилось: %1$s</string>
+    <string name="settings_export_write_failed">файл не открылся на запись</string>
+    <string name="settings_export_generic_failure">запись не удалась</string>
+    <string name="settings_import_read_failed">файл не открылся на чтение</string>
+    <string name="settings_import_generic_failure">чтение не удалось</string>
+    <string name="settings_import_corrupted">файл повреждён</string>
+    <string name="settings_import_added_template">Заведено %1$d %2$s</string>
+    <string name="settings_import_failed_template">Не завелось: %1$s</string>
+    <string name="settings_record_one">запись</string>
+    <string name="settings_record_few">записи</string>
+    <string name="settings_record_many">записей</string>
+
+    <string name="settings_about_tagline">Пульт ведущего: роли, ночь и голосование.</string>
+    <string name="settings_rules_title">Правила игры</string>
+    <string name="settings_about_feedback_action">Написать автору</string>
+    <string name="settings_about_font_license">Golos Text и IBM Plex Mono под лицензией SIL Open Font License</string>
+    <string name="settings_about_author_label">автор</string>
+    <string name="settings_about_author_name">Ростислав Стрельников</string>
+    <string name="settings_about_build_mark">ОТЛАДКА</string>
+    <string name="settings_about_figure_version">версия</string>
+    <string name="settings_about_figure_build">сборка</string>
+    <string name="settings_about_figure_role_one">роль</string>
+    <string name="settings_about_figure_role_few">роли</string>
+    <string name="settings_about_figure_role_many">ролей</string>
+
+    <string name="settings_rules_who_title">Кто за столом</string>
+    <string name="settings_rules_who_p1">Десять мест. Семеро мирных, они же красные, и среди них шериф. Трое чёрных: двое мафии и дон. Кто есть кто, знают только чёрные: их будят первыми и показывают друг другу.</string>
+    <string name="settings_rules_who_p2">Красные не знают ничего и добывают всё разговором. В этом и игра: чёрные знают и молчат, красные не знают и говорят.</string>
+    <string name="settings_rules_night_title">Ночь</string>
+    <string name="settings_rules_night_p1">Город спит. Ведущий будит по очереди тех, у кого есть ход.</string>
+    <string name="settings_rules_night_p2">Мафия стреляет: все чёрные вместе, в одного. Дон отдельно ищет шерифа. Шериф проверяет одного игрока и узнаёт, мафия он или нет.</string>
+    <string name="settings_rules_night_p3">Все ходы одной ночи считаются разом, а не по очереди: доктор, успевший на того же игрока, поглощает выстрел, а блокировка снимает ход того, на кого наложена.</string>
+    <string name="settings_rules_day_title">День</string>
+    <string name="settings_rules_day_p1">Ведущий объявляет, кто погиб ночью. Погибший говорит последнее слово и уходит.</string>
+    <string name="settings_rules_day_p2">Дальше круг речей: каждый живой говорит свою минуту и выставляет на голосование не больше одного игрока.</string>
+    <string name="settings_rules_voting_title">Голосование</string>
+    <string name="settings_rules_voting_p1">Голосуют поднятием руки, по одному голосу на живого. Голос отдаётся один раз и за одного.</string>
+    <string name="settings_rules_voting_p2">Кто набрал больше всех голосов, тот уходит. Поровну — перестрелка: выставленные говорят ещё по полминуты, и город голосует заново. Поровну снова, и город решает, поднимать ли всех сразу; не набралось большинства, значит день кончается без ухода.</string>
+    <string name="settings_rules_fouls_title">Фолы</string>
+    <string name="settings_rules_fouls_p1">Фол даётся за разговор не в свою очередь, за жест, за подсказку, за всё, что передаёт стороне сведения мимо речи.</string>
+    <string name="settings_rules_fouls_p2">Четвёртый фол значит удаление. Удалённый уходит молча, без последнего слова.</string>
+    <string name="settings_rules_outcome_title">Чем кончается</string>
+    <string name="settings_rules_outcome_p1">Чёрные побеждают, когда их становится столько же, сколько красных: голосование с этого момента они решают сами.</string>
+    <string name="settings_rules_outcome_p2">Красные побеждают, когда чёрных не остаётся ни одного.</string>
+    <string name="settings_rules_footer">Клубы отступают от этой классики по-разному. Приложение спорить не будет: стол собирается переключателями, а роли правятся в библиотеке.</string>
 </resources>

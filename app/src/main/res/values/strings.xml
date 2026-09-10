@@ -637,4 +637,107 @@
     <string name="archive_no_winner_label">Game</string>
     <string name="archive_all_roles_section">all roles</string>
     <string name="archive_left_off_note">the game was left off here: it is not finished</string>
+
+    <!-- The settings screen (Task 19, Stage 3): app/src/main/kotlin/.../app/settings/. One
+         package holds three screens (settings, about, rules) and none of them had a resource
+         key before this commit, so every key here uses the package's own `settings_` prefix
+         rather than `about_`/`rules_` (conventions above: <area> is the package a word is first
+         written in). `setup_toggle_app_deals` and `common_ignore_game_font_scale` are borrowed
+         back rather than duplicated: both already carry this screen's exact wording. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_group_in_game_screen">In-game screen</string>
+    <string name="settings_keep_screen_on_title">Keep the screen on</string>
+    <string name="settings_keep_screen_on_reason">A game runs half an hour, and the host does not touch the phone between moves</string>
+    <!-- Task 19, Stage 3: the toggle above this reason borrows setup_toggle_app_deals's twin,
+         common_ignore_game_font_scale (ButtonLabelTest names both as the one caption repeated
+         word for word) — only the reason line under it is settings' own. -->
+    <string name="settings_ignore_font_scale_reason">Game screens\' slots are pinned, and a large system font does not fit them. The app then refuses to lead the step rather than crop the text. Turn this on so game screens stop scaling at all.</string>
+    <string name="settings_group_table_defaults">Table defaults</string>
+    <!-- The toggle's own title is setup_toggle_app_deals, borrowed back; this reason is
+         settings' own. -->
+    <string name="settings_deal_mode_reason">What a new game opens with. The assembled table then remembers itself.</string>
+    <string name="settings_vote_by_count_title">Votes by count</string>
+    <string name="settings_vote_by_count_reason">By name the app counts the mayor\'s weight and does not let one person cast two votes. By count is faster, but both checks are lost: at a table with a mayor it is therefore unavailable.</string>
+    <string name="settings_export_title">Export data</string>
+    <string name="settings_export_reason">The club, the game archive and your own roles in one file. It is the only insurance the club has against losing the phone.</string>
+    <string name="settings_import_title">Import data</string>
+    <string name="settings_import_reason">Load an export file back in. This will replace the club, the game archive and your own roles on the phone.</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_reason">The icon, the build number, the role catalogue and the author.</string>
+    <string name="settings_debug_title">Debug</string>
+    <string name="settings_debug_reason">Random players and games, jumping to any screen. Debug build only; it has no launcher icon.</string>
+    <string name="settings_debug_value">debug</string>
+    <!-- ImportConfirm: the question asked before an import overwrites the phone's own data. -->
+    <string name="settings_import_confirm_body">The export file will replace the club, the game archive and your own roles on the phone. Whatever is recorded now and did not make it into the file will be lost.</string>
+    <string name="settings_import_confirm_action">Replace</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_brightness_title">Brightness in a game</string>
+    <string name="settings_brightness_reason">The share of full brightness while a game is running; outside a game it is the system\'s. Rooms differ: candles and a ceiling lamp differ twofold.</string>
+    <string name="settings_speech_timer_title">Speech timer</string>
+    <string name="settings_speech_no_timer">no clock on the day screen</string>
+    <!-- speechSecondsHint: "%1$d %2$s for a speech" — %2$s is one of the minute or (borrowed)
+         common_speech_timer_seconds_one/_few/_many forms, picked by plural(). -->
+    <string name="settings_speech_duration_template">%1$d %2$s for a speech</string>
+    <string name="settings_speech_minute_one">minute</string>
+    <string name="settings_speech_minute_few">minutes</string>
+    <string name="settings_speech_minute_many">minutes</string>
+
+    <!-- SettingsActivity.kt: export/import results. Task 19, Stage 3: each interpolated
+         sentence becomes one template, and the fallback words the code names when a message
+         is missing move with it — the fallback is settings' own wording, not the underlying
+         `:data` failure (which reaches the screen verbatim via failure.message and stays
+         untranslated, Stage 5's concern). -->
+    <string name="settings_export_success_template">Exported: %1$d characters</string>
+    <string name="settings_export_failed_template">Not exported: %1$s</string>
+    <string name="settings_export_write_failed">the file did not open for writing</string>
+    <string name="settings_export_generic_failure">the write did not go through</string>
+    <string name="settings_import_read_failed">the file did not open for reading</string>
+    <string name="settings_import_generic_failure">the read did not go through</string>
+    <string name="settings_import_corrupted">the file is corrupted</string>
+    <string name="settings_import_added_template">Added %1$d %2$s</string>
+    <string name="settings_import_failed_template">Not added: %1$s</string>
+    <string name="settings_record_one">record</string>
+    <string name="settings_record_few">records</string>
+    <string name="settings_record_many">records</string>
+
+    <!-- AboutScreen.kt/AboutFacts.kt: "About" (Task 19, Stage 3). settings_rules_title is
+         shared with RulesScreen.kt's own heading below — the same word, the same screen
+         package, one key rather than two. -->
+    <string name="settings_about_tagline">The host\'s remote: roles, night and voting.</string>
+    <string name="settings_rules_title">Game rules</string>
+    <string name="settings_about_feedback_action">Write to the author</string>
+    <string name="settings_about_font_license">Golos Text and IBM Plex Mono under the SIL Open Font License</string>
+    <string name="settings_about_author_label">author</string>
+    <string name="settings_about_author_name">Rostislav Strelnikov</string>
+    <string name="settings_about_build_mark">DEBUG</string>
+    <string name="settings_about_figure_version">version</string>
+    <string name="settings_about_figure_build">build</string>
+    <string name="settings_about_figure_role_one">role</string>
+    <string name="settings_about_figure_role_few">roles</string>
+    <string name="settings_about_figure_role_many">roles</string>
+
+    <!-- RulesScreen.kt: the rulebook (Task 19, Stage 3). Each paragraph was assembled from
+         literal pieces with `+` across lines in Kotlin; each becomes one resource holding the
+         exact concatenation, spaces at the joins included. -->
+    <string name="settings_rules_who_title">Who is at the table</string>
+    <string name="settings_rules_who_p1">Ten seats. Seven civilians, the reds, and the sheriff among them. Three blacks: two mafia and the don. Who is who, only the blacks know: they are woken first and shown to each other.</string>
+    <string name="settings_rules_who_p2">The reds know nothing and get everything by talking. That is the game: the blacks know and stay silent, the reds do not know and talk.</string>
+    <string name="settings_rules_night_title">Night</string>
+    <string name="settings_rules_night_p1">The city sleeps. The host wakes, in turn, whoever has a move.</string>
+    <string name="settings_rules_night_p2">The mafia shoots: all the blacks together, at one target. The don separately looks for the sheriff. The sheriff checks one player and learns whether they are mafia.</string>
+    <string name="settings_rules_night_p3">All of one night\'s moves are counted at once, not in turn: a doctor landing on the same player absorbs the shot, and a block cancels the move of whoever it is placed on.</string>
+    <string name="settings_rules_day_title">Day</string>
+    <string name="settings_rules_day_p1">The host announces who died in the night. The one who died gives a last word and leaves.</string>
+    <string name="settings_rules_day_p2">Then a round of speeches: each living player speaks their minute and puts up no more than one player for a vote.</string>
+    <string name="settings_rules_voting_title">Voting</string>
+    <string name="settings_rules_voting_p1">They vote by raising a hand, one vote per living player. A vote is cast once and for one player.</string>
+    <string name="settings_rules_voting_p2">Whoever got the most votes leaves. A tie — a runoff: those put up speak another half minute each, and the city votes again. A tie again, and the city decides whether to raise everyone at once; no majority, and the day ends with nobody leaving.</string>
+    <string name="settings_rules_fouls_title">Fouls</string>
+    <string name="settings_rules_fouls_p1">A foul is given for speaking out of turn, for a gesture, for a hint, for anything that passes a side information outside of speech.</string>
+    <string name="settings_rules_fouls_p2">A fourth foul means removal. The removed player leaves silently, with no last word.</string>
+    <string name="settings_rules_outcome_title">How it ends</string>
+    <string name="settings_rules_outcome_p1">The blacks win once they become as many as the reds: from that moment they decide the vote themselves.</string>
+    <string name="settings_rules_outcome_p2">The reds win when there are no blacks left at all.</string>
+    <string name="settings_rules_footer">Clubs depart from this classic in their own ways. The app will not argue: the table is assembled with toggles, and roles are edited in the library.</string>
 </resources>

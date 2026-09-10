@@ -21,23 +21,38 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class AboutFactsTest {
 
+    /**
+     * Task 19, Stage 3: `aboutFigures` no longer carries its own Russian literals — it takes
+     * them from the caller ([AboutFigureWords]), the same shape `ArchiveWords`/`StatsWords`
+     * already draw. Expected values come from `values-ru/strings.xml` by key rather than a
+     * second, hand-typed copy of the word, so a resource-only wording change cannot leave
+     * this test green over a discarded expectation.
+     */
+    private val words = AboutFigureWords(
+        version = AppSourceTree.russianString("settings_about_figure_version"),
+        build = AppSourceTree.russianString("settings_about_figure_build"),
+        roleOne = AppSourceTree.russianString("settings_about_figure_role_one"),
+        roleFew = AppSourceTree.russianString("settings_about_figure_role_few"),
+        roleMany = AppSourceTree.russianString("settings_about_figure_role_many"),
+    )
+
     @Test
     fun `плита называет версию, сборку и каталог`() {
-        val figures = aboutFigures(version = "0.2.0", build = 2, roles = 21)
+        val figures = aboutFigures(version = "0.2.0", build = 2, roles = 21, words = words)
 
         assertEquals(listOf("0.2.0", "2", "21"), figures.map { it.value })
-        assertEquals(listOf("версия", "сборка", "роль"), figures.map { it.caption }, "21 роль, а не «21 ролей»")
+        assertEquals(listOf(words.version, words.build, words.roleOne), figures.map { it.caption }, "21 роль, а не «21 ролей»")
 
         // **Подпись согласуется с числом.** Неподвижная метка держалась ровно до того
         // каталога, который у приложения сейчас и есть: двадцать одна роль давала на
         // экране «21 ролей». Ошибка видна с первого взгляда и стоит дешевле правила,
         // которое у приложения уже написано (`plural`).
         val expected = mapOf(
-            0 to "ролей", 1 to "роль", 2 to "роли", 4 to "роли", 5 to "ролей",
-            11 to "ролей", 21 to "роль", 22 to "роли", 101 to "роль", 111 to "ролей",
+            0 to words.roleMany, 1 to words.roleOne, 2 to words.roleFew, 4 to words.roleFew, 5 to words.roleMany,
+            11 to words.roleMany, 21 to words.roleOne, 22 to words.roleFew, 101 to words.roleOne, 111 to words.roleMany,
         )
         for ((n, caption) in expected) {
-            assertEquals(caption, aboutFigures("0.2.0", 2, n).last().caption, "подпись при $n")
+            assertEquals(caption, aboutFigures("0.2.0", 2, n, words).last().caption, "подпись при $n")
         }
     }
 
@@ -47,11 +62,11 @@ class AboutFactsTest {
      */
     @Test
     fun `непрочитанный каталог оставляет место пустым, а подпись на месте`() {
-        val figures = aboutFigures(version = "0.2.0", build = 2, roles = null)
+        val figures = aboutFigures(version = "0.2.0", build = 2, roles = null, words = words)
 
         assertEquals("", figures.last().value)
         // Родительное множественное — та форма, которая ни с чем не спорит, пока числа нет.
-        assertEquals("ролей", figures.last().caption, "подпись остаётся: слот не должен переехать")
+        assertEquals(words.roleMany, figures.last().caption, "подпись остаётся: слот не должен переехать")
     }
 
     @Test
@@ -131,7 +146,7 @@ class AboutFactsTest {
     private val NARROW: Dp = 360.dp - 24.dp * 2
 
     private fun cells(version: String, roles: String, fontScale: Float): List<Dp> =
-        aboutFigures(version, build = 2, roles = roles.toInt()).map { figure ->
+        aboutFigures(version, build = 2, roles = roles.toInt(), words = words).map { figure ->
             maxOf(
                 TypeMetrics.width(figure.value, MafiaType.count, fontScale),
                 TypeMetrics.width(figure.caption, MafiaType.label, fontScale),

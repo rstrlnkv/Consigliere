@@ -1,7 +1,10 @@
 package me.strlnkv.mafia.app.settings
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.plural
 
 /**
@@ -29,6 +32,28 @@ import me.strlnkv.mafia.app.common.plural
 data class AboutFigure(val value: String, val caption: String)
 
 /**
+ * Captions [aboutFigures] needs but has no `Context` of its own to resolve — Task 19, Stage 3:
+ * resolved once by the composable caller ([aboutFigureWords]) and handed down, the same shape
+ * `StatsWords`/`ArchiveWords` already draw for a plain function with no scope of its own.
+ */
+data class AboutFigureWords(
+    val version: String,
+    val build: String,
+    val roleOne: String,
+    val roleFew: String,
+    val roleMany: String,
+)
+
+@Composable
+fun aboutFigureWords(): AboutFigureWords = AboutFigureWords(
+    version = stringResource(R.string.settings_about_figure_version),
+    build = stringResource(R.string.settings_about_figure_build),
+    roleOne = stringResource(R.string.settings_about_figure_role_one),
+    roleFew = stringResource(R.string.settings_about_figure_role_few),
+    roleMany = stringResource(R.string.settings_about_figure_role_many),
+)
+
+/**
  * Три числа плиты.
  *
  * [roles] — `null`, пока каталог не прочитан с диска. Значение тогда пустое, а подпись
@@ -36,9 +61,9 @@ data class AboutFigure(val value: String, val caption: String)
  * количество встроенных ролей «пока считаем» значило бы показать ведущему число, которое
  * через кадр сменится другим.
  */
-fun aboutFigures(version: String, build: Int, roles: Int?): List<AboutFigure> = listOf(
-    AboutFigure(version, "версия"),
-    AboutFigure(build.toString(), "сборка"),
+fun aboutFigures(version: String, build: Int, roles: Int?, words: AboutFigureWords): List<AboutFigure> = listOf(
+    AboutFigure(version, words.version),
+    AboutFigure(build.toString(), words.build),
     // Подпись склоняется по числу над ней. Неподвижная метка «ролей» была компромиссом
     // ради того, чтобы подпись не зависела от значения, — и на каталоге из двадцати одной
     // роли давала «21 ролей»: ошибку, которую видно с первого взгляда. Склонение у
@@ -46,7 +71,10 @@ fun aboutFigures(version: String, build: Int, roles: Int?): List<AboutFigure> = 
     //
     // Пока каталог не прочитан, число пусто, а подпись остаётся родительным множественным:
     // метка держит место под значение и ни с чем не спорит.
-    AboutFigure(roles?.toString().orEmpty(), roles?.let { plural(it, "роль", "роли", "ролей") } ?: "ролей"),
+    AboutFigure(
+        roles?.toString().orEmpty(),
+        roles?.let { plural(it, words.roleOne, words.roleFew, words.roleMany) } ?: words.roleMany,
+    ),
 )
 
 /**
