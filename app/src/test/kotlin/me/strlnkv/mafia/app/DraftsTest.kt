@@ -145,6 +145,38 @@ class DraftsTest {
         assertEquals(counted, Drafts.decodeVote(Drafts.encodeVote(counted)))
     }
 
+    /**
+     * A vote draft written by the build before counted hands were saved has no mode line: its
+     * sixth line is the first ballot, or there is none. It may decode to nothing — `MafiaApp` then
+     * opens the vote empty — or to exactly the vote it held, but never to a vote whose first
+     * ballot was read as the mode flag and lost.
+     */
+    @Test
+    fun `a vote draft from the build before counted hands is dropped or read whole, never misread`() {
+        val held = Drafts.VoteSnapshot(
+            gameId = "g-1",
+            day = 2,
+            rounds = listOf(mapOf(SeatNo(1) to SeatNo(3), SeatNo(2) to SeatNo(4))),
+            roundCounts = listOf(emptyMap()),
+            current = mapOf(SeatNo(5) to SeatNo(3)),
+            currentCounts = emptyMap(),
+            byCount = false,
+            raiseAllAnswer = null,
+            skipVoters = null,
+        )
+        val nothingCast = held.copy(rounds = emptyList(), roundCounts = emptyList(), current = emptyMap())
+        for (snapshot in listOf(held, nothingCast)) {
+            val written = Drafts.encodeVote(snapshot)
+            val modeLine = written.indexOf(snapshot.byCount.toString())
+            check(modeLine > 0) { "the draft carries no mode line — the probe looks at nothing" }
+            val oldShape = written.filterIndexed { index, _ -> index != modeLine }
+
+            val read = Drafts.decodeVote(oldShape)
+
+            kotlin.test.assertTrue(read == null || read == snapshot, "an old vote draft was misread as $read; it held $snapshot")
+        }
+    }
+
     @Test
     fun `role form survives the round trip`() {
         val draft = RoleDraft(

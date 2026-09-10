@@ -648,4 +648,133 @@ class VoteViewModelTest {
 
         assertEquals(before, vm.ui, "a foul that removed nobody changed the counted vote under way")
     }
+
+    // --- The drafts and the fouls the second fix was never fed ---
+
+    /**
+     * A vote counted by hand that reached the city's question comes back asking it, and a second
+     * recreation in a row gives back the same vote again. The runoff test above stops before the
+     * question; at the question both played rounds have to replay from their counts.
+     */
+    @Test
+    fun `a vote counted by hands at the city's question comes back asking it, twice in a row`() = runTest {
+        val s = session(raiseAllOnTie = true)
+        val vm = VoteViewModel(s)
+        vm.setByCount(true)
+        repeat(2) {
+            vm.setVotes(SeatNo(6), 3)
+            vm.setVotes(SeatNo(7), 3)
+            vm.finishRound()
+        }
+        assertTrue(vm.ui.awaitingRaiseAll, "precondition: two counted ties did not reach the city's question — the probe looks at nothing")
+
+        val back = recreated(s, recreated(s, vm))
+
+        assertEquals(vm.ui, back.ui, "the counted vote came back as another vote")
+        assertEquals(vm.controller.rounds, back.controller.rounds, "the counted rounds came back as other rounds")
+        assertEquals(vm.answerRaiseAll(true), back.answerRaiseAll(true), "the same answer decided the restored day differently")
+    }
+
+    /**
+     * A draft whose mode flag disagrees with its hands: the flag says "by hand" and only a named
+     * ballot is there, or the other way round. Nothing in the tree writes one, and the restore
+     * replays every hand through the controller's own doors, so what comes back is what those doors
+     * take: the round opens in the mode the flag names, with only the hands that mode takes.
+     */
+    @Test
+    fun `a draft whose mode flag disagrees with its hands opens the round in the flag's mode`() = runTest {
+        val s = session()
+
+        val countedButNamed = VoteViewModel(s)
+        countedButNamed.restore(emptyList(), emptyList(), mapOf(SeatNo(1) to SeatNo(6)), emptyMap(), true, null, null)
+        assertTrue(countedButNamed.ui.byCount, "the flag said by hand and the round opened by name")
+        assertEquals(emptyMap(), countedButNamed.ui.ballots, "a named ballot came back into a round counted by hand")
+
+        val namedButCounted = VoteViewModel(s)
+        namedButCounted.restore(emptyList(), emptyList(), emptyMap(), mapOf(SeatNo(6) to 3), false, null, null)
+        assertFalse(namedButCounted.ui.byCount, "the flag said by name and the round opened by hand")
+        assertEquals(emptyMap(), namedButCounted.ui.tally, "a raised-hand count came back into a round taken by name")
+    }
+
+    /**
+     * A forged draft: more rounds than the protocol has, a count past the living, a seat that is not
+     * standing, a negative count, a stranger's ballot, an answer to a question nobody asked and a
+     * skip at a table that offers none. Each goes to the door that refuses it, so the restore gives
+     * back exactly the vote a live one driven through the acceptable hands makes, without a crash.
+     */
+    @Test
+    fun `a forged vote draft restores as the vote its acceptable hands make`() = runTest {
+        val s = session(raiseAllOnTie = true)
+        val forged = VoteViewModel(s)
+        forged.restore(
+            rounds = List(4) { emptyMap() },
+            roundCounts = listOf(
+                mapOf(SeatNo(6) to 3, SeatNo(7) to 3, SeatNo(5) to -1),
+                mapOf(SeatNo(6) to 4, SeatNo(1) to 2, SeatNo(7) to 99),
+                mapOf(SeatNo(7) to 5),
+                mapOf(SeatNo(42) to 1),
+            ),
+            current = mapOf(SeatNo(42) to SeatNo(6)),
+            currentCounts = mapOf(SeatNo(6) to 8),
+            byCount = true,
+            raiseAllAnswer = true,
+            skipVoters = setOf(SeatNo(42)),
+        )
+
+        val live = VoteViewModel(s)
+        live.setByCount(true)
+        live.setVotes(SeatNo(6), 3)
+        live.setVotes(SeatNo(7), 3)
+        live.finishRound()
+        live.setVotes(SeatNo(6), 4)
+        live.finishRound()
+        assertTrue(live.ui.finished, "precondition: the live runoff did not decide the day — the probe looks at nothing")
+
+        assertEquals(live.ui, forged.ui, "the forged draft restored a vote no live vote reaches")
+        assertEquals(live.controller.rounds, forged.controller.rounds, "a forged round reached the resolver")
+    }
+
+    /**
+     * The neighbour of the foul that removes nobody: a foul that does remove a seat mid-vote. The
+     * table changed under the vote, so it starts again from the new table, and a ballot from the
+     * seat that left does not survive into the round the host closes.
+     */
+    @Test
+    fun `a foul that removes a voter who already voted starts the vote again without that ballot`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+
+        val removed = s.giveFoul(SeatNo(3), me.strlnkv.mafia.engine.FoulReason.ABUSE)
+        assertTrue(removed, "precondition: the foul did not take the seat off the table — this probe is about one that does")
+
+        assertTrue(vm.syncToGame(), "a foul that removed a voter left the vote as it was")
+        assertFalse(SeatNo(3) in vm.ui.alive, "the seat that left still votes")
+        assertFalse(SeatNo(3) in vm.ui.ballots, "a ballot from the seat that left survived into the round")
+    }
+
+    /**
+     * A foul that removes a candidate standing in the runoff. The vote starts again from the new
+     * table, and what it hands the facade is a vote the facade takes — a round naming a candidate
+     * who has left is refused loudly there (`Game.commitVote`).
+     */
+    @Test
+    fun `a foul that removes a runoff candidate starts the vote again without them`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        vm.finishRound()
+        assertTrue(vm.ui.runoff, "precondition: the tie did not go to a runoff — the probe looks at nothing")
+
+        val removed = s.giveFoul(SeatNo(6), me.strlnkv.mafia.engine.FoulReason.ABUSE)
+        assertTrue(removed, "precondition: the foul did not take the seat off the table — this probe is about one that does")
+
+        assertTrue(vm.syncToGame(), "a foul that removed a runoff candidate left the runoff standing")
+        assertFalse(SeatNo(6) in vm.ui.standing, "a candidate who has left still stands")
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2)))
+        vm.finishRound()
+        vm.commit()
+        assertTrue(vm.committed, "the facade did not take the vote rebuilt after the removal")
+    }
 }

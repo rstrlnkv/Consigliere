@@ -124,6 +124,47 @@ class EveryMoveGoesThroughMoveTest {
         }
     }
 
+    /**
+     * **The finish-round tap names the round the screen drew.**
+     *
+     * Both taps of a double tap are drawn from one frame. The first closes the round; the second
+     * lands before the screen redraws, and `VoteController.finishRound` can tell it from a real,
+     * empty runoff only by the round the tap carries. The model's half is held by
+     * `VoteViewModelTest` (a double tap at a tie leaves the runoff to be voted); this is the
+     * caller's half, which no JVM test composes. The round must be a name bound outside the
+     * handler to `<model>.ui.round` and passed to the call. A round read inside the lambda, the
+     * call's default round or the controller's live round all name whichever round is open when
+     * the second tap lands, and it closes the runoff with no hands — and the whole `:app` suite
+     * stayed green over the first two of those edits before this check existed.
+     */
+    @Test
+    fun `the finish-round tap names the round the screen drew`() {
+        val code = scan.appCode
+        val handler = scan.handlers.singleOrNull { it.name == "onFinishRound" }
+            ?: fail("MafiaApp.kt has no single `onFinishRound = …` handler — the check looks at nothing")
+        val call = Regex("""\b(\w+)\s*\.\s*finishRound\s*\(""").findAll(code).singleOrNull { it.range.first in handler.range }
+            ?: fail("onFinishRound at MafiaApp.kt:${handler.line} makes no single `<model>.finishRound(` call — the check looks at nothing")
+        val receiver = call.groupValues[1]
+        val argument = code.substring(call.range.last + 1, KotlinCode.closing(code, call.range.last)).trim()
+        val name = Regex("""^(?:forRound\s*=\s*)?([a-z]\w*)$""").matchEntire(argument)?.groupValues?.get(1)
+            ?: fail(
+                "onFinishRound at MafiaApp.kt:${handler.line} calls `$receiver.finishRound($argument)`: not a round bound when " +
+                    "the screen was drawn, so the second tap of a double tap closes whichever round is open by then",
+            )
+        val declaration = Regex("""\bval\s+$name\s*=\s*([^\n]*)""").findAll(code).lastOrNull { it.range.first < call.range.first }
+            ?: fail("`$name`, passed at MafiaApp.kt:${handler.line}, has no `val $name =` before it")
+        val line = KotlinCode.lineOf(code, declaration.range.first)
+        assertTrue(
+            declaration.range.first !in handler.range,
+            "`$name` is bound inside onFinishRound (MafiaApp.kt:$line), so it is read at tap time and not when the screen was drawn",
+        )
+        assertEquals(
+            "$receiver.ui.round",
+            declaration.groupValues[1].replace(Regex("""\s+"""), ""),
+            "`$name` (MafiaApp.kt:$line) is not the round the screen drew: bind it to `$receiver.ui.round`, read once per composition",
+        )
+    }
+
     private fun describe(send: Send): String =
         "sends ${send.door}.${send.member} outside `move`" +
             (if (send.chain.isEmpty()) "" else " through ${send.chain.joinToString(" → ")}") +
