@@ -35,6 +35,10 @@ class TableSetupScreenTest {
     /** Счётчик живёт в общем: его зовут два экрана. */
     private val stepperSource: String by lazy { File(root, STEPPER).readText() }
 
+    // Task 19, Stage 3: a font-metric test measures the actual Russian resource, by key —
+    // never a second, hand-typed copy of the word (the same shape SeatingScreenTest draws).
+    private val resetToSuggestionLabel = AppSourceTree.russianString("setup_reset_to_suggestion")
+
     /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
     private fun plate(id: String): String {
         val from = mockups.indexOf("""<div class="plate" id="$id">""")
@@ -99,7 +103,10 @@ class TableSetupScreenTest {
      */
     @Test
     fun `кнопка внизу состава стола называет, куда ведёт`() {
-        assertTrue("""text = "Раздать роли",""" in source, "состав стола перестал называть, куда ведёт")
+        assertTrue(
+            "text = stringResource(R.string.setup_deal_roles)," in source,
+            "состав стола перестал называть, куда ведёт",
+        )
         assertTrue(""""Дальше"""" !in source, "«Дальше» верно на любом экране и потому не говорит ничего")
     }
 
@@ -259,14 +266,14 @@ class TableSetupScreenTest {
      */
     @Test
     fun `подпись «По умолчанию» шире минимума Material и ширины не получает`() {
-        assertDp(126.5f, button("По умолчанию"), "«По умолчанию» ступени XS")
+        assertDp(126.5f, button(resetToSuggestionLabel), "«По умолчанию» ступени XS")
         assertTrue(
-            button("По умолчанию") > MATERIAL_MIN_WIDTH,
+            button(resetToSuggestionLabel) > MATERIAL_MIN_WIDTH,
             "минимум Material перестал быть безразличен этой кнопке",
         )
-        assertDp(229.1f, button("По умолчанию", fontScale = 2f), "она же при системном шрифте вдвое")
+        assertDp(229.1f, button(resetToSuggestionLabel, fontScale = 2f), "она же при системном шрифте вдвое")
 
-        val reset = source.substringAfter("""text = "По умолчанию",""").take(200)
+        val reset = source.substringAfter("text = stringResource(R.string.setup_reset_to_suggestion),").take(200)
         assertTrue(
             "Modifier.width(" !in reset,
             "«По умолчанию» получила жёсткую ширину — при крупном шрифте подпись обрежется",

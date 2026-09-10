@@ -165,6 +165,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         incompleteManual = stringResource(R.string.deal_incomplete_manual),
         incompleteApp = stringResource(R.string.deal_incomplete_app),
     )
+    // SeatViewModel/TableSetupViewModel have no Context either (Task 19, Stage 3): the same
+    // two messages, resolved here once and handed to every construction and every call site.
+    val setupMinPlayersMessage = stringResource(R.string.setup_min_players_below_floor)
+    val setupSeatAlreadyTakenMessage = stringResource(R.string.setup_seat_already_taken)
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
@@ -386,7 +390,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         if (upTo == Screen.Seating) return
 
         val table = tableSetupViewModel ?: tableDraft?.let(Drafts::decodeTable)?.let { saved ->
-            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size, builtIn = builtInCatalog)
+            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size, builtIn = builtInCatalog, minPlayersMessage = setupMinPlayersMessage)
                 .also { it.restore(saved) }
         }
         if (table == null) {
@@ -430,7 +434,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             return seating
         }
         suspend fun randomTable(seating: SeatViewModel): TableSetupViewModel =
-            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size, builtIn = builtInCatalog)
+            TableSetupViewModel.forNewTable(data.customRoles, data.settings, playerCount = seating.state.slots.size, builtIn = builtInCatalog, minPlayersMessage = setupMinPlayersMessage)
 
         when (request.screen) {
             Screen.Main -> Unit
@@ -612,7 +616,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         onBack = { appState = appState.back() },
                         state = seatingVm.state,
                         clubPlayers = activeClubPlayers,
-                        onAssignClubPlayer = seatingVm::assignClubPlayer,
+                        onAssignClubPlayer = { index, player -> seatingVm.assignClubPlayer(index, player, setupSeatAlreadyTakenMessage) },
                         onAssignGuest = seatingVm::assignGuest,
                         onAssignNickname = seatingVm::setNickname,
                         onFillFromClub = { seatingVm.fillFromClub(activeClubPlayers) },
@@ -644,6 +648,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                         data.settings,
                                         playerCount = seats,
                                         builtIn = builtInCatalog,
+                                        minPlayersMessage = setupMinPlayersMessage,
                                     )
                                 }
                                 appState = appState.go(Screen.TableSetup)

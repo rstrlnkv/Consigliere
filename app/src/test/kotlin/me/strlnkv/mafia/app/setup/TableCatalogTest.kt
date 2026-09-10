@@ -21,6 +21,10 @@ import me.strlnkv.mafia.engine.RoleId
  */
 class TableCatalogTest {
 
+    // Task 19, Stage 3: TableSetupViewModel has no Context of its own, so this message is a
+    // required argument — none of this file's assertions read its text.
+    private val minPlayersMessage = AppSourceTree.russianString("setup_min_players_below_floor")
+
     private val guard = Role(
         id = RoleId("guard"),
         name = "Сторож",
@@ -36,7 +40,7 @@ class TableCatalogTest {
         val roles = FakeCustomRoleRepository()
         roles.save(guard)
 
-        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository(), playerCount = 10)
+        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository(), playerCount = 10, minPlayersMessage = minPlayersMessage)
 
         assertTrue(setup.catalog.contains(guard.id), "самодельная роль обязана доехать до стола")
         assertEquals("Сторож", setup.catalog.role(guard.id).name)
@@ -44,7 +48,7 @@ class TableCatalogTest {
 
     @Test
     fun `the built-in roles are still there`() = runTest {
-        val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository(), playerCount = 10)
+        val setup = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), FakeSettingsRepository(), playerCount = 10, minPlayersMessage = minPlayersMessage)
 
         assertEquals(21, setup.catalog.all.size)
     }
@@ -56,7 +60,7 @@ class TableCatalogTest {
         // перестаёт быть самодостаточной (см. KDoc `GameEvent.TableSet`).
         val roles = FakeCustomRoleRepository()
         roles.save(guard)
-        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository(), playerCount = 10)
+        val setup = TableSetupViewModel.forNewTable(roles, FakeSettingsRepository(), playerCount = 10, minPlayersMessage = minPlayersMessage)
 
         roles.save(guard.copy(name = "Ночной сторож"))
 

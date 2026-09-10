@@ -34,6 +34,24 @@ class SeatingScreenTest {
         File(root, "app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt").readText()
     }
 
+    // Task 19, Stage 3: the words a font-metric test measures come from values-ru/strings.xml
+    // by key — a pen-width measurement fed today's English default would stay green while
+    // proving the wrong language's layout, since English is shorter than Russian throughout.
+    private val words = ShapeWords(
+        circle = AppSourceTree.russianString("setup_form_circle"),
+        square = AppSourceTree.russianString("setup_form_square"),
+        oblong = AppSourceTree.russianString("setup_form_oblong"),
+        whole = AppSourceTree.russianString("setup_seating_whole"),
+        facing = AppSourceTree.russianString("setup_seating_facing"),
+        withHeads = AppSourceTree.russianString("setup_shape_with_heads"),
+        facingOnly = AppSourceTree.russianString("setup_shape_facing_only"),
+    )
+    private val seatCountLabel = AppSourceTree.russianString("setup_seat_count_label")
+    private val removeSeatLabel = AppSourceTree.russianString("setup_remove_seat_action")
+    private val addSeatLabel = AppSourceTree.russianString("setup_add_seat_action")
+    private val nameOrGuestPlaceholder = AppSourceTree.russianString("setup_name_or_guest_placeholder")
+    private val nicknamePlaceholder = AppSourceTree.russianString("setup_nickname_placeholder")
+
     /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
     private fun plate(id: String): String {
         val from = mockups.indexOf("""<div class="plate" id="$id">""")
@@ -60,12 +78,18 @@ class SeatingScreenTest {
             "макет 04 перестал называть счётчик — сверьте слово руками",
         )
         // Строка стала условной: на её месте появляется заметка про тёзок, когда имён
-        // за столом не хватает так же, как раньше не хватало мест.
+        // за столом не хватает так же, как раньше не хватало мест. Task 19, Stage 3: слово
+        // само переехало в values-ru/strings.xml, и здесь проверяются оба конца переезда —
+        // вызов правильного ключа в экране и текст ключа в русском ресурсе.
         assertTrue(
-            """text = twins ?: "занято ${'$'}{state.seatedCount} из ${'$'}{state.requiredCount}",""" in source,
+            "twins ?: stringResource(R.string.setup_seated_of_required, state.seatedCount, state.requiredCount)" in source,
             "экран называет счётчик не так, как макет 04",
         )
-        assertTrue("рассажено " !in source, "«рассажено» вернулось в экран")
+        assertEquals(
+            "занято %1\$d из %2\$d",
+            AppSourceTree.russianString("setup_seated_of_required"),
+            "русский текст счётчика разошёлся с макетом 04",
+        )
     }
 
     /**
@@ -84,7 +108,12 @@ class SeatingScreenTest {
      */
     @Test
     fun `кнопка внизу рассадки называет, куда ведёт`() {
-        assertTrue("""text = "Состав стола",""" in source, "кнопка рассадки перестала называть, куда ведёт")
+        // Task 19, Stage 3: слово переехало в ресурс, заимствованный `R.string.deal_table_setup`
+        // (`deal/DealScreen.kt` назвало его первым), а не набрано здесь заново.
+        assertTrue(
+            "text = stringResource(R.string.deal_table_setup)," in source,
+            "кнопка рассадки перестала называть, куда ведёт",
+        )
         assertTrue(""""Дальше"""" !in source, "«Дальше» вернулось на рассадку")
         assertTrue(
             """text = "Раздать роли",""" !in source,
@@ -103,7 +132,7 @@ class SeatingScreenTest {
         val screen = source.substringAfter("fun SeatingScreen(").substringBefore("\nprivate fun ")
         val list = screen.indexOf("SeatView.LIST -> LazyColumn(")
         val counter = screen.indexOf("SeatCounter(")
-        val next = screen.indexOf("""text = "Состав стола",""")
+        val next = screen.indexOf("text = stringResource(R.string.deal_table_setup),")
 
         assertTrue(list in 0 until counter, "счётчик мест поднялся выше списка")
         assertTrue(counter in 0 until next, "счётчик мест оказался ниже главной кнопки")
@@ -116,9 +145,9 @@ class SeatingScreenTest {
      */
     @Test
     fun `знаки счётчика мест названы словами`() {
-        for (label in listOf("Убрать место", "Добавить место")) {
+        for (variable in listOf("removeSeatDescription", "addSeatDescription")) {
             assertTrue(
-                """contentDescription = "$label"""" in source,
+                "contentDescription = $variable" in source,
                 "знак счётчика мест остался без подписи: TalkBack прочитает фигуру",
             )
         }
@@ -133,14 +162,14 @@ class SeatingScreenTest {
      */
     @Test
     fun `подписанные кнопки мест в строку не встают`() {
-        assertDp(126.9f, sButton("Убрать место"))
-        assertDp(144.3f, sButton("Добавить место"))
+        assertDp(126.9f, sButton(removeSeatLabel))
+        assertDp(144.3f, sButton(addSeatLabel))
 
-        val row = sButton("Убрать место") + sButton("Добавить место") + GAP
+        val row = sButton(removeSeatLabel) + sButton(addSeatLabel) + GAP
         assertDp(279.2f, row, "две подписанные кнопки и зазор")
         assertTrue(row < inner(360f), "при масштабе 1.0 они бы ещё поместились")
 
-        val bigger = sButton("Убрать место", fontScale = 1.3f) + sButton("Добавить место", fontScale = 1.3f) + GAP
+        val bigger = sButton(removeSeatLabel, fontScale = 1.3f) + sButton(addSeatLabel, fontScale = 1.3f) + GAP
         assertDp(341.2f, bigger, "они же при первом шаге системного масштаба")
         assertTrue(bigger > inner(360f), "замер обязан показать, что при 1.3 ряд уже не влезает")
     }
@@ -152,7 +181,7 @@ class SeatingScreenTest {
      */
     @Test
     fun `счётчик мест держится даже при шрифте вдвое`() {
-        val row = text("Мест", MafiaType.question, fontScale = 2f) +
+        val row = text(seatCountLabel, MafiaType.question, fontScale = 2f) +
             2 * MOVE_SIGN + 2 * GAP +
             maxOf(28f, text("24", MafiaType.count, fontScale = 2f))
 
@@ -229,14 +258,14 @@ class SeatingScreenTest {
      */
     @Test
     fun `оси меряются, и перенос пилюль всё ещё нужен`() {
-        val плоский = TableShape.OFFERED.sumOf { pill(shapeTitle(it)).toDouble() } + 3 * GAP
+        val плоский = TableShape.OFFERED.sumOf { pill(shapeTitle(it, words)).toDouble() } + 3 * GAP
         assertDp(394.3f, плоский.toFloat(), "четыре пилюли и три зазора")
         assertTrue(плоский > inner(360f), "замер обязан показать, что в 312 dp это не влезало")
 
-        val формы = TableForm.entries.sumOf { pill(formTitle(it)).toDouble() } + 2 * GAP
+        val формы = TableForm.entries.sumOf { pill(formTitle(it, words)).toDouble() } + 2 * GAP
         assertTrue(формы < inner(360f), "ряд форм не помещается в 312 dp: $формы")
 
-        val рассадка = TableSeating.entries.sumOf { pill(seatingTitle(it)).toDouble() } + GAP
+        val рассадка = TableSeating.entries.sumOf { pill(seatingTitle(it, words)).toDouble() } + GAP
         assertTrue(
             рассадка > inner(320f),
             "ряд рассадки стал помещаться на 320 dp — перенос пилюль можно пересматривать",
@@ -269,11 +298,11 @@ class SeatingScreenTest {
      */
     @Test
     fun `кегль пилюли меньше кнопочного, потому что кнопочный не помещается`() {
-        val fourteen = TypeMetrics.width("Только напротив", MafiaType.label.copy(fontSize = 14.sp), 2f).value +
+        val fourteen = TypeMetrics.width(words.facingOnly, MafiaType.label.copy(fontSize = 14.sp), 2f).value +
             2 * PILL_PAD
 
         assertTrue(
-            pill("Только напротив", fontScale = 2f) < inner(320f),
+            pill(words.facingOnly, fontScale = 2f) < inner(320f),
             "13 sp перестал помещаться — тогда экран сломан, а не кегль",
         )
         assertTrue(
@@ -290,9 +319,9 @@ class SeatingScreenTest {
      */
     @Test
     fun `самая длинная подпись помещается в строку одна — даже при шрифте вдвое`() {
-        assertDp(254.8f, pill("Только напротив", fontScale = 2f), "«Только напротив» при масштабе 2")
+        assertDp(254.8f, pill(words.facingOnly, fontScale = 2f), "«Только напротив» при масштабе 2")
         assertTrue(
-            pill("Только напротив", fontScale = 2f) < inner(320f),
+            pill(words.facingOnly, fontScale = 2f) < inner(320f),
             "самая длинная подпись не помещается даже одна — перенос ничего не решает",
         )
     }
@@ -316,9 +345,9 @@ class SeatingScreenTest {
         assertDp(226.4f, fieldSlot(), "что остаётся полю в строке рассадки на 360 dp")
         assertDp(77.2f, sideBySide(), "текстовая часть каждого из двух полей в ряд")
 
-        assertDp(118.6f, text("Имя или гость"), "подсказка поля имени")
+        assertDp(118.6f, text(nameOrGuestPlaceholder), "подсказка поля имени")
         assertTrue(
-            text("Имя или гость") > sideBySide(),
+            text(nameOrGuestPlaceholder) > sideBySide(),
             "замер обязан показать, что подсказка имени в половину строки не влезает",
         )
         // И это не про длинную подсказку: половина строки не держит и обычного имени.
@@ -335,7 +364,7 @@ class SeatingScreenTest {
     fun `второй строкой помещается и имя, и прозвище`() {
         assertDp(194.4f, oneField(), "текстовая часть поля, стоящего в строке одно")
 
-        assertTrue(text("Имя или гость") < oneField(), "подсказка имени осталась на месте")
+        assertTrue(text(nameOrGuestPlaceholder) < oneField(), "подсказка имени осталась на месте")
         assertTrue(text("Александра") < oneField())
         assertTrue(text("Крёстная мать") < oneField(), "прозвище в два слова помещается целиком")
     }
@@ -353,10 +382,10 @@ class SeatingScreenTest {
             "длинная подсказка обрезалась бы на первом же шаге системного масштаба",
         )
 
-        assertDp(172.9f, text("Прозвище", fontScale = 2f))
-        assertTrue(text("Прозвище", fontScale = 2f) < oneField(), "короткая держится и при шрифте вдвое")
+        assertDp(172.9f, text(nicknamePlaceholder, fontScale = 2f))
+        assertTrue(text(nicknamePlaceholder, fontScale = 2f) < oneField(), "короткая держится и при шрифте вдвое")
         assertTrue(
-            """placeholder = { Text("Прозвище") }""" in source,
+            "placeholder = { Text(stringResource(R.string.setup_nickname_placeholder)) }" in source,
             "экран подписывает поле прозвища не тем словом, которое померено",
         )
     }

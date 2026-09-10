@@ -190,11 +190,16 @@ class SeatViewModel(seatCount: Int) {
      * Один и тот же игрок клуба не может сидеть на двух местах одновременно: если он уже
      * где-то сидит, попытка тихо его не двигает — место, откуда его хотели забрать, экран
      * должен освободить сам ([assignGuest] с пустым именем), и тогда пересадка пройдёт.
+     *
+     * **Task 19, Stage 3.** [alreadySeatedMessage] is `R.string.setup_seat_already_taken`'s
+     * `String.format` template — this class has no `Context`, so the caller resolves it once
+     * and hands it in at the point of use, the same shape [me.strlnkv.mafia.app.main.MainViewModel]
+     * already draws for [me.strlnkv.mafia.app.main.MainViewModel.unreadable].
      */
-    fun assignClubPlayer(index: Int, player: ClubPlayer) {
+    fun assignClubPlayer(index: Int, player: ClubPlayer, alreadySeatedMessage: String) {
         val elsewhere = state.slots.withIndex().any { (i, slot) -> i != index && slot.playerId == player.id }
         if (elsewhere) {
-            state = state.copy(error = "«${player.name}» уже сидит за этим столом")
+            state = state.copy(error = String.format(alreadySeatedMessage, player.name))
             return
         }
         // Прозвище переживает выбор из клуба: ведущий сперва пишет «Шум», а потом тапает

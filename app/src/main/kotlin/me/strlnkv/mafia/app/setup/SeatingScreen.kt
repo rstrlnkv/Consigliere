@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -70,6 +71,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
@@ -121,6 +123,13 @@ fun SeatingScreen(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Слова формы и рассадки стола — Task 19, Stage 3: `formTitle`/`seatingTitle` остаются
+    // обычными функциями без `Context` (их меряет `SeatingScreenTest`), а ресурс читается
+    // здесь, один раз на экран.
+    val shapeWords = shapeWords()
+    val twinsQuoted = stringResource(R.string.setup_twins_name_quoted)
+    val twinsTemplate = stringResource(R.string.setup_twins_note)
+
     // Кто из клуба уже за столом. Считается на весь экран, а не на строку: подсказка
     // не должна предлагать человека, которого модель всё равно не посадит вторым местом.
     val seatedIds = state.slots.mapNotNull { it.playerId }.toSet()
@@ -154,7 +163,7 @@ fun SeatingScreen(
             // а поправить нечего, схема таких столов пока не умеет.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Рассадка",
+                    text = stringResource(R.string.setup_seating_title),
                     style = MafiaType.cue,
                     color = LocalMafiaColors.current.text,
                     modifier = Modifier.weight(1f),
@@ -189,7 +198,7 @@ fun SeatingScreen(
                     state.tableShapes.any { it.form == form }
                 }
                 Segmented(
-                    options = TableForm.entries.map { it to formTitle(it) },
+                    options = TableForm.entries.map { it to formTitle(it, shapeWords) },
                     selected = state.shape.form,
                     onSelect = { form -> onShapeChange(tableShapeOf(form, state.shape.seating)) },
                     enabled = { it in forms },
@@ -201,7 +210,7 @@ fun SeatingScreen(
                 // на что нет ответа, — хуже отсутствующего.
                 if (state.shape.form == TableForm.OBLONG) {
                     Segmented(
-                        options = TableSeating.entries.map { it to seatingTitle(it) },
+                        options = TableSeating.entries.map { it to seatingTitle(it, shapeWords) },
                         selected = state.shape.seating ?: TableSeating.WHOLE,
                         onSelect = { how -> onShapeChange(tableShapeOf(TableForm.OBLONG, how)) },
                         enabled = { tableShapeOf(TableForm.OBLONG, it) in state.tableShapes },
@@ -272,7 +281,7 @@ fun SeatingScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Мест",
+                text = stringResource(R.string.setup_seat_count_label),
                 style = MafiaType.question,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
@@ -303,7 +312,7 @@ fun SeatingScreen(
         // которая нажимается и молчит.
         if (!keyboardUp && state.shownView == SeatView.LIST && clubPlayers.isNotEmpty()) {
             MafiaOutlinedButton(
-                text = "Заполнить из клуба",
+                text = stringResource(R.string.setup_fill_from_club),
                 onClick = onFillFromClub,
                 enabled = state.slots.any { !it.isSeated } && clubPlayers.any { it.id !in seatedIds },
                 size = MafiaButtonSize.S,
@@ -320,9 +329,9 @@ fun SeatingScreen(
             // счёт говорит «мест не хватает», заметка про тёзок — «имён не хватает».
             // Показываются они по очереди, потому что второй ответ появляется только когда
             // первый уже «да».
-            val twins = twinsNote(state.slots)
+            val twins = twinsNote(state.slots, twinsQuoted, twinsTemplate)
             Text(
-                text = twins ?: "занято ${state.seatedCount} из ${state.requiredCount}",
+                text = twins ?: stringResource(R.string.setup_seated_of_required, state.seatedCount, state.requiredCount),
                 style = MafiaType.micro,
                 color = if (twins == null) LocalMafiaColors.current.textInert else LocalMafiaColors.current.warn,
                 textAlign = TextAlign.Center,
@@ -335,7 +344,10 @@ fun SeatingScreen(
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         ) {
             MafiaButton(
-                text = "Состав стола",
+                // Borrowed, not declared again: `deal/DealScreen.kt` already names this word
+                // `R.string.deal_table_setup` for its own "back to table setup" label, and this
+                // button leads to the very screen that title names.
+                text = stringResource(R.string.deal_table_setup),
                 onClick = onNext,
                 enabled = state.canProceed,
                 modifier = Modifier.weight(1f),
@@ -383,6 +395,10 @@ private fun SeatCounter(
     onAdd: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    // `semantics { }` строит `SemanticsPropertyReceiver`, а не composable-лямбду: ресурс
+    // читается здесь, до блока, а не внутри него.
+    val removeSeatDescription = stringResource(R.string.setup_remove_seat_action)
+    val addSeatDescription = stringResource(R.string.setup_add_seat_action)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -392,7 +408,7 @@ private fun SeatCounter(
             onClick = onRemove,
             enabled = canRemove,
             size = MafiaButtonSize.XS,
-            modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Убрать место" },
+            modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = removeSeatDescription },
         )
         Text(
             text = value.toString(),
@@ -405,31 +421,60 @@ private fun SeatCounter(
             onClick = onAdd,
             enabled = canAdd,
             size = MafiaButtonSize.XS,
-            modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Добавить место" },
+            modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = addSeatDescription },
         )
     }
 }
 
 /**
+ * Слова [formTitle]/[seatingTitle]/[shapeTitle] нужны, а `Context` у них нет — Task 19,
+ * Stage 3, тот же приём, что и `ClubWords`: снимается один раз вызывающим composable
+ * и передаётся дальше.
+ *
+ * Одно поле на слово, а не на функцию: `TableForm.SQUARE` и `TableShape.SQUARE` называют
+ * один и тот же квадрат, и вторая копия слова разошлась бы с первой молча.
+ */
+data class ShapeWords(
+    val circle: String,
+    val square: String,
+    val oblong: String,
+    val whole: String,
+    val facing: String,
+    val withHeads: String,
+    val facingOnly: String,
+)
+
+@Composable
+fun shapeWords(): ShapeWords = ShapeWords(
+    circle = stringResource(R.string.setup_form_circle),
+    square = stringResource(R.string.setup_form_square),
+    oblong = stringResource(R.string.setup_form_oblong),
+    whole = stringResource(R.string.setup_seating_whole),
+    facing = stringResource(R.string.setup_seating_facing),
+    withHeads = stringResource(R.string.setup_shape_with_heads),
+    facingOnly = stringResource(R.string.setup_shape_facing_only),
+)
+
+/**
  * Подпись формы в переключателе. `when` без `else` намеренно: выпустят квадрат и круг —
  * компилятор потребует их назвать, а не подставит молча пустую строку.
  */
-internal fun formTitle(form: TableForm): String = when (form) {
-    TableForm.CIRCLE -> "Круг"
-    TableForm.SQUARE -> "Квадрат"
-    TableForm.OBLONG -> "Прямоугольный"
+internal fun formTitle(form: TableForm, words: ShapeWords): String = when (form) {
+    TableForm.CIRCLE -> words.circle
+    TableForm.SQUARE -> words.square
+    TableForm.OBLONG -> words.oblong
 }
 
-internal fun seatingTitle(how: TableSeating): String = when (how) {
-    TableSeating.WHOLE -> "На весь стол"
-    TableSeating.FACING -> "Друг напротив друга"
+internal fun seatingTitle(how: TableSeating, words: ShapeWords): String = when (how) {
+    TableSeating.WHOLE -> words.whole
+    TableSeating.FACING -> words.facing
 }
 
-internal fun shapeTitle(shape: TableShape): String = when (shape) {
-    TableShape.WITH_HEADS -> "С торцами"
-    TableShape.FACING_ONLY -> "Только напротив"
-    TableShape.SQUARE -> "Квадрат"
-    TableShape.CIRCLE -> "Круг"
+internal fun shapeTitle(shape: TableShape, words: ShapeWords): String = when (shape) {
+    TableShape.WITH_HEADS -> words.withHeads
+    TableShape.FACING_ONLY -> words.facingOnly
+    TableShape.SQUARE -> words.square
+    TableShape.CIRCLE -> words.circle
 }
 
 /**
@@ -779,6 +824,8 @@ private fun SeatRow(
 
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val moveUpDescription = stringResource(R.string.setup_seat_move_up, seatNo)
+    val moveDownDescription = stringResource(R.string.setup_seat_move_down, seatNo)
 
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
@@ -809,7 +856,7 @@ private fun SeatRow(
                         draft = it
                         onAssignGuest(it)
                     },
-                    placeholder = { Text("Имя или гость") },
+                    placeholder = { Text(stringResource(R.string.setup_name_or_guest_placeholder)) },
                     singleLine = true,
                     keyboardOptions = SEAT_FIELD,
                     keyboardActions = next(focus, keyboard),
@@ -841,7 +888,7 @@ private fun SeatRow(
                     nicknameDraft = it
                     onAssignNickname(it)
                 },
-                placeholder = { Text("Прозвище") },
+                placeholder = { Text(stringResource(R.string.setup_nickname_placeholder)) },
                 singleLine = true,
                 keyboardOptions = SEAT_FIELD,
                 keyboardActions = next(focus, keyboard),
@@ -862,13 +909,13 @@ private fun SeatRow(
                 text = "▲",
                 onClick = onMoveUp,
                 size = MafiaButtonSize.XS,
-                modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Место $seatNo выше" },
+                modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = moveUpDescription },
             )
             MafiaOutlinedButton(
                 text = "▼",
                 onClick = onMoveDown,
                 size = MafiaButtonSize.XS,
-                modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = "Место $seatNo ниже" },
+                modifier = Modifier.width(MOVE_SIGN).semantics { contentDescription = moveDownDescription },
             )
         }
     }

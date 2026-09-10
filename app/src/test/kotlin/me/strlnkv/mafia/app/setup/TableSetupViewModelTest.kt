@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.setup
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.data.HostSettings
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
@@ -29,9 +30,13 @@ class TableSetupViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
 
+    // Task 19, Stage 3: the require() message has no default (a view model has no Context) —
+    // read from values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    private val minPlayersMessage = AppSourceTree.russianString("setup_min_players_below_floor")
+
     /** Число игроков приходит с рассадки — этот экран его получает и больше не меняет. */
     private fun vm(playerCount: Int = 10) =
-        TableSetupViewModel(catalog, FakeSettingsRepository(), playerCount)
+        TableSetupViewModel(catalog, FakeSettingsRepository(), playerCount, minPlayersMessage = minPlayersMessage)
 
     @Test
     fun `the suggested roster arrives filled in`() {
@@ -72,10 +77,9 @@ class TableSetupViewModelTest {
 
         // Именно эта проверка, а не та, что стоит внутри `RosterSuggester`: подсказчик ролей
         // про рассадку ничего не знает и на вопрос «кто пустил сюда стол на троих» не отвечает.
-        assertTrue(
-            "рассадка" in thrown.message.orEmpty(),
-            "упало не на границе стола, а где-то дальше: «${thrown.message}»",
-        )
+        // Task 19, Stage 3: сравнивается с форматированным русским ресурсом целиком, а не
+        // с рукописной подстрокой — второй, набранной вручную копией слова.
+        assertEquals(String.format(minPlayersMessage, 3), thrown.message)
     }
 
     @Test
@@ -169,7 +173,7 @@ class TableSetupViewModelTest {
         val settings = FakeSettingsRepository()
         val roles = FakeCustomRoleRepository()
 
-        val first = TableSetupViewModel.forNewTable(roles, settings, playerCount = 13)
+        val first = TableSetupViewModel.forNewTable(roles, settings, playerCount = 13, minPlayersMessage = minPlayersMessage)
         first.setCount(BuiltInRoles.MANIAC, 0)
         first.setCount(BuiltInRoles.CIVILIAN, 7)
         first.setDealMode(DealMode.APP_DEALS)
@@ -185,7 +189,7 @@ class TableSetupViewModelTest {
         val seating = SeatViewModel.forNewTable(settings)
         assertEquals(13, seating.state.slots.size, "рассадка обязана открыться вчерашним числом мест")
 
-        val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = seating.state.slots.size)
+        val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = seating.state.slots.size, minPlayersMessage = minPlayersMessage)
 
         assertEquals(13, second.state.playerCount)
         assertEquals(first.state.roster, second.state.roster)
@@ -212,6 +216,7 @@ class TableSetupViewModelTest {
             FakeCustomRoleRepository(),
             settings,
             playerCount = seating.state.slots.size,
+            minPlayersMessage = minPlayersMessage,
         )
 
         assertEquals(SeatViewModel.DEFAULT_PLAYER_COUNT, vm.state.playerCount)
@@ -243,7 +248,7 @@ class TableSetupViewModelTest {
             ),
         )
 
-        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings, playerCount = 10)
+        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings, playerCount = 10, minPlayersMessage = minPlayersMessage)
 
         assertFalse(gone in vm.state.roster, "исчезнувшая роль не должна оставаться в составе")
         assertEquals(9, vm.state.roster.values.sum())
@@ -277,12 +282,12 @@ class TableSetupViewModelTest {
         roles.save(ghost)
         val settings = FakeSettingsRepository()
 
-        val first = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
+        val first = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10, minPlayersMessage = minPlayersMessage)
         first.setCount(ghost.id, 1)
         first.setCount(BuiltInRoles.CIVILIAN, 5)
         first.rememberTable()
 
-        val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
+        val second = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10, minPlayersMessage = minPlayersMessage)
 
         assertEquals(1, second.state.roster[ghost.id])
         assertEquals(first.state.roster, second.state.roster)
@@ -304,12 +309,12 @@ class TableSetupViewModelTest {
         val settings = FakeSettingsRepository()
         val roles = FakeCustomRoleRepository()
 
-        val yesterday = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
+        val yesterday = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10, minPlayersMessage = minPlayersMessage)
         yesterday.setCount(BuiltInRoles.DOCTOR, 1)
         yesterday.setCount(BuiltInRoles.CIVILIAN, 5)
         yesterday.rememberTable()
 
-        val today = TableSetupViewModel.forNewTable(roles, settings, playerCount = 11)
+        val today = TableSetupViewModel.forNewTable(roles, settings, playerCount = 11, minPlayersMessage = minPlayersMessage)
 
         assertEquals(yesterday.state.roster, today.state.roster, "вчерашний состав обязан остаться на экране")
         assertTrue(RosterError.CountMismatch in today.state.errors, "недобор называется вслух")
@@ -331,7 +336,7 @@ class TableSetupViewModelTest {
         val settings = FakeSettingsRepository()
         val roles = FakeCustomRoleRepository()
 
-        val yesterday = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10)
+        val yesterday = TableSetupViewModel.forNewTable(roles, settings, playerCount = 10, minPlayersMessage = minPlayersMessage)
         yesterday.setDealMode(DealMode.APP_DEALS)
         yesterday.setFirstNightIsIntro(false)
         yesterday.setFirstDayNoVote(true)
@@ -340,7 +345,7 @@ class TableSetupViewModelTest {
         yesterday.setFactionMayShootItsOwn(true)
         yesterday.rememberTable()
 
-        val today = TableSetupViewModel.forNewTable(roles, settings, playerCount = 11)
+        val today = TableSetupViewModel.forNewTable(roles, settings, playerCount = 11, minPlayersMessage = minPlayersMessage)
 
         assertEquals(DealMode.APP_DEALS, today.state.dealMode)
         assertFalse(today.state.firstNightIsIntro)
@@ -355,7 +360,7 @@ class TableSetupViewModelTest {
     fun `remembering the table leaves the rest of the settings alone`() = runTest {
         val settings = FakeSettingsRepository(HostSettings(keepScreenOn = false))
 
-        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings, playerCount = 12)
+        val vm = TableSetupViewModel.forNewTable(FakeCustomRoleRepository(), settings, playerCount = 12, minPlayersMessage = minPlayersMessage)
         vm.rememberTable()
 
         assertFalse(settings.observe().first().keepScreenOn)

@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.setup.FoulLimitWords
 import me.strlnkv.mafia.app.setup.foulLimitHint
 import me.strlnkv.mafia.engine.FoulReason
 
@@ -15,6 +16,14 @@ import me.strlnkv.mafia.engine.FoulReason
  * показывает роль» живёт в одном параметре и на кадре не видна никак.
  */
 class FoulSheetTest {
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // ClubRecordTest already draws, never a second, hand-typed copy of the words.
+    private val foulLimitWords = FoulLimitWords(
+        zero = AppSourceTree.russianString("setup_foul_limit_zero"),
+        standard = AppSourceTree.russianString("setup_foul_limit_standard"),
+        custom = AppSourceTree.russianString("setup_foul_limit_custom"),
+    )
 
     // ── Счёт словами ────────────────────────────────────────────────────────────
 
@@ -39,11 +48,11 @@ class FoulSheetTest {
 
     @Test
     fun `подпись порога объясняет ноль, а не молчит о нём`() {
-        assertTrue("не считают" in foulLimitHint(0), foulLimitHint(0))
-        assertTrue("удаля" in foulLimitHint(0), "ноль обязан сказать, что грубое всё равно удаляет")
-        assertTrue(foulLimitHint(4).isNotBlank() && foulLimitHint(3).isNotBlank())
+        assertTrue("не считают" in foulLimitHint(0, foulLimitWords), foulLimitHint(0, foulLimitWords))
+        assertTrue("удаля" in foulLimitHint(0, foulLimitWords), "ноль обязан сказать, что грубое всё равно удаляет")
+        assertTrue(foulLimitHint(4, foulLimitWords).isNotBlank() && foulLimitHint(3, foulLimitWords).isNotBlank())
         assertTrue(
-            foulLimitHint(3) != foulLimitHint(4),
+            foulLimitHint(3, foulLimitWords) != foulLimitHint(4, foulLimitWords),
             "клубный порог и регламентный подписаны одинаково — подпись тогда ничего не говорит",
         )
     }

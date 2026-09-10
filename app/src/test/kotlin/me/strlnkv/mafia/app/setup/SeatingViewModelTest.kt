@@ -15,6 +15,12 @@ class SeatViewModelTest {
     private val anna = ClubPlayer(id = "p2", name = "Анна", active = true)
     private val sasha = ClubPlayer(id = "p3", name = "Александра", shortName = "Саша", active = true)
 
+    // Task 19, Stage 3: assignClubPlayer's message has no default (a view model has no
+    // Context) — no test here reads `.error`'s text, so an arbitrary placeholder is enough,
+    // the same shape FullGameTest draws for MainViewModel's `unreadable`.
+    private fun SeatViewModel.assignClubPlayer(index: Int, player: ClubPlayer) =
+        assignClubPlayer(index, player, alreadySeatedMessage = "seat taken")
+
     @Test
     fun `seats number from one with no gaps`() {
         val vm = SeatViewModel(seatCount = 3)

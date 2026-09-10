@@ -100,12 +100,17 @@ private fun distinguishingPrefix(surname: String, others: List<String>): String?
  * Просьба одна на всё сообщение, даже когда пар несколько: «дай прозвище» относится
  * к каждой из них, и повторять её по разу на пару значит удлинять строку ровно там,
  * где ведущий уже понял.
+ *
+ * **Task 19, Stage 3.** [quotedName] and [noteTemplate] are the two `String.format` templates
+ * `R.string.setup_twins_name_quoted`/`R.string.setup_twins_note` resolve to — a plain function
+ * with no `Context`, so the caller ([me.strlnkv.mafia.app.setup.SeatingScreen], itself a
+ * composable) resolves them and hands them in, the same shape `ClubWords` already draws.
  */
-fun twinsNote(slots: List<SeatSlot>): String? {
+fun twinsNote(slots: List<SeatSlot>, quotedName: String, noteTemplate: String): String? {
     val names = tableNames(slots)
     val clashing = unresolvedTwins(slots).map { names[it] }.distinct()
     if (clashing.isEmpty()) return null
 
-    val list = clashing.joinToString(", ") { "«$it»" }
-    return "За столом одинаково зовут: $list. Дай прозвище"
+    val list = clashing.joinToString(", ") { String.format(quotedName, it) }
+    return String.format(noteTemplate, list)
 }

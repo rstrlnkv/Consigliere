@@ -72,7 +72,12 @@ class FullGameTest {
         names.forEachIndexed { index, name -> seating.assignGuest(index, name) }
         assertTrue(seating.state.canProceed, "рассажены все десять")
 
-        val setup = TableSetupViewModel(catalog, settings, playerCount = seating.state.slots.size)
+        val setup = TableSetupViewModel(
+            catalog,
+            settings,
+            playerCount = seating.state.slots.size,
+            minPlayersMessage = "placeholder",
+        )
         // Ночь знакомства выключена: тесту нужны три настоящие ночи, а не две и пролог.
         setup.setFirstNightIsIntro(false)
         setup.setDealMode(DealMode.APP_DEALS)

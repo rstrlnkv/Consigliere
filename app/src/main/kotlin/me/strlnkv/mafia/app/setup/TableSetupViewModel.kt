@@ -48,12 +48,18 @@ data class TableSetupUiState(
  * Отсюда же и то, чего здесь больше нет: степпера «Игроков» и метода, который двигал бы
  * число вместе с составом. Единственное, что подсказчик трогает по своей воле, — состав
  * на **старте** экрана, и только когда запомненному верить нечему ([rememberedState]).
+ *
+ * **Task 19, Stage 3.** [minPlayersMessage] is `R.string.setup_min_players_below_floor`'s
+ * `String.format` template — a view model has no `Context`, so the caller resolves it once,
+ * before construction, the same shape [me.strlnkv.mafia.app.main.MainViewModel.unreadable]
+ * already draws.
  */
 class TableSetupViewModel(
     val catalog: RoleCatalog,
     private val settings: SettingsRepository,
     playerCount: Int = SeatViewModel.DEFAULT_PLAYER_COUNT,
     remembered: HostSettings = HostSettings(),
+    minPlayersMessage: String,
 ) {
 
     init {
@@ -63,7 +69,7 @@ class TableSetupViewModel(
         // и если её переставят снова, упасть должно здесь, с этой строкой, а не в подсказчике
         // ролей, который про рассадку ничего не знает.
         require(playerCount >= SeatViewModel.MIN_PLAYER_COUNT) {
-            "Мест за столом $playerCount, ниже четырёх рассадка пускать не должна"
+            String.format(minPlayersMessage, playerCount)
         }
     }
 
@@ -238,8 +244,15 @@ class TableSetupViewModel(
             customRoles: CustomRoleRepository,
             settings: SettingsRepository,
             playerCount: Int,
+            minPlayersMessage: String,
             builtIn: RoleCatalog = RoleCatalog.builtIn(),
         ): TableSetupViewModel =
-            TableSetupViewModel(customRoles.catalog(builtIn), settings, playerCount, settings.observe().first())
+            TableSetupViewModel(
+                customRoles.catalog(builtIn),
+                settings,
+                playerCount,
+                settings.observe().first(),
+                minPlayersMessage = minPlayersMessage,
+            )
     }
 }

@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.FactionHeadline
@@ -91,7 +93,10 @@ fun TableSetupScreen(
     // что телефон низкий, — и счётчик больше не делает вид, что может.
     LazyColumn(modifier = modifier.fillMaxWidth().padding(24.dp)) {
         item {
-            Text(text = "Состав стола", style = MafiaType.cue, color = LocalMafiaColors.current.text)
+            // Borrowed, not declared again: `SeatingScreen.kt`'s "next" button already names
+            // this word `R.string.deal_table_setup`, itself borrowed from `deal/DealScreen.kt` —
+            // this heading is the screen that button leads to.
+            Text(text = stringResource(R.string.deal_table_setup), style = MafiaType.cue, color = LocalMafiaColors.current.text)
 
             // **Число игроков здесь читается, а не задаётся, и степпера у него нет.**
             // Его назвала рассадка — тем, что ведущий рассадил столько людей, сколько
@@ -102,7 +107,12 @@ fun TableSetupScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = "Игроков", style = MafiaType.question, color = LocalMafiaColors.current.text, modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.setup_players_label),
+                    style = MafiaType.question,
+                    color = LocalMafiaColors.current.text,
+                    modifier = Modifier.weight(1f),
+                )
                 Text(
                     text = state.playerCount.toString(),
                     style = MafiaType.count,
@@ -113,7 +123,7 @@ fun TableSetupScreen(
             // Возврат к предложенному составу — действие в строке, а не главное на экране:
             // главное здесь одно, и это «Дальше» (§4).
             MafiaOutlinedButton(
-                text = "По умолчанию",
+                text = stringResource(R.string.setup_reset_to_suggestion),
                 onClick = onResetToSuggestion,
                 size = MafiaButtonSize.XS,
                 modifier = Modifier.padding(top = 8.dp),
@@ -144,32 +154,32 @@ fun TableSetupScreen(
             HorizontalDivider(color = LocalMafiaColors.current.hairline, modifier = Modifier.padding(vertical = 16.dp))
 
             ToggleRow(
-                title = "Раздаёт приложение",
+                title = stringResource(R.string.setup_toggle_app_deals),
                 checked = state.dealMode == DealMode.APP_DEALS,
                 onChange = { checked -> onDealModeChange(if (checked) DealMode.APP_DEALS else DealMode.MANUAL) },
             )
             ToggleRow(
-                title = "Первая ночь — знакомство",
+                title = stringResource(R.string.setup_toggle_first_night_intro),
                 checked = state.firstNightIsIntro,
                 onChange = onFirstNightIsIntroChange,
             )
             ToggleRow(
-                title = "Первый день без голосования",
+                title = stringResource(R.string.setup_toggle_first_day_no_vote),
                 checked = state.firstDayNoVote,
                 onChange = onFirstDayNoVoteChange,
             )
             ToggleRow(
-                title = "Поднимать город при новом равенстве",
+                title = stringResource(R.string.setup_toggle_raise_on_tie),
                 checked = state.raiseAllOnTie,
                 onChange = onRaiseAllOnTieChange,
             )
             ToggleRow(
-                title = "Город может отказаться голосовать",
+                title = stringResource(R.string.setup_toggle_skip_vote_on_majority),
                 checked = state.skipVoteOnMajority,
                 onChange = onSkipVoteOnMajorityChange,
             )
             ToggleRow(
-                title = "Команда может стрелять в своих",
+                title = stringResource(R.string.setup_toggle_faction_may_shoot_own),
                 checked = state.factionMayShootItsOwn,
                 onChange = onFactionMayShootItsOwnChange,
             )
@@ -182,9 +192,9 @@ fun TableSetupScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Фолов до удаления", style = MafiaType.body, color = LocalMafiaColors.current.text)
+                    Text(text = stringResource(R.string.setup_foul_limit_label), style = MafiaType.body, color = LocalMafiaColors.current.text)
                     Text(
-                        text = foulLimitHint(state.foulLimit),
+                        text = foulLimitHint(state.foulLimit, foulLimitWords()),
                         style = MafiaType.micro,
                         color = LocalMafiaColors.current.textDim,
                     )
@@ -193,15 +203,17 @@ fun TableSetupScreen(
             }
 
             if (state.errors.isNotEmpty()) {
+                val errorWords = rosterErrorWords()
                 Column(modifier = Modifier.padding(top = 20.dp)) {
                     state.errors.forEach { error ->
-                        ReasonLine(text = describeError(error, state))
+                        ReasonLine(text = describeError(error, state, errorWords))
                     }
                 }
             }
 
             if (state.warnings.isNotEmpty()) {
-                WarningBox(state.warnings.map(::describeWarning), Modifier.padding(top = 12.dp))
+                val warningWords = rosterWarningWords()
+                WarningBox(state.warnings.map { describeWarning(it, warningWords) }, Modifier.padding(top = 12.dp))
             }
 
             // Подпись называет, куда ведёт: за составом стола стоит раздача ролей.
@@ -215,7 +227,7 @@ fun TableSetupScreen(
                 modifier = Modifier.padding(top = 24.dp),
             ) {
                 MafiaButton(
-                    text = "Раздать роли",
+                    text = stringResource(R.string.setup_deal_roles),
                     onClick = onNext,
                     enabled = state.canStart,
                     modifier = Modifier.weight(1f),
@@ -241,15 +253,28 @@ internal fun factionCount(roles: List<Role>, roster: Map<RoleId, Int>): Int =
     roles.sumOf { roster[it.id] ?: 0 }
 
 /**
+ * Слова [foulLimitHint] нужны, а `Context` у неё нет — Task 19, Stage 3, тот же приём,
+ * что и `ClubWords`: снимаются один раз вызывающим composable ([foulLimitWords]).
+ */
+data class FoulLimitWords(val zero: String, val standard: String, val custom: String)
+
+@Composable
+fun foulLimitWords(): FoulLimitWords = FoulLimitWords(
+    zero = stringResource(R.string.setup_foul_limit_zero),
+    standard = stringResource(R.string.setup_foul_limit_standard),
+    custom = stringResource(R.string.setup_foul_limit_custom),
+)
+
+/**
  * Что значит выбранный порог — словами под счётчиком.
  *
  * Ноль без подписи читался бы как «сломано» или «не задано». Он не «выключено», а решение
  * клуба: фолы не копят, но за подглядывание и оскорбления место всё равно уходит немедленно.
  */
-internal fun foulLimitHint(limit: Int): String = when (limit) {
-    0 -> "фолы не считают, но за грубое удаляют сразу"
-    4 -> "как в регламенте"
-    else -> "клубное правило; в регламенте четыре"
+internal fun foulLimitHint(limit: Int, words: FoulLimitWords): String = when (limit) {
+    0 -> words.zero
+    4 -> words.standard
+    else -> words.custom
 }
 
 @Composable
@@ -263,15 +288,54 @@ private fun RoleCounterRow(role: Role, count: Int, onChange: (Int) -> Unit) {
     }
 }
 
+/**
+ * Слова [describeError] нужны, а `Context` у неё нет — тот же приём, что и `FoulLimitWords`,
+ * снимаются один раз вызывающим composable ([rosterErrorWords]).
+ */
+data class RosterErrorWords(
+    val countMismatch: String,
+    val noBlack: String,
+    val noRed: String,
+    val unknownRole: String,
+    val unusableRole: String,
+    val emptyRole: String,
+)
+
+@Composable
+private fun rosterErrorWords(): RosterErrorWords = RosterErrorWords(
+    countMismatch = stringResource(R.string.setup_error_count_mismatch),
+    noBlack = stringResource(R.string.setup_error_no_black),
+    noRed = stringResource(R.string.setup_error_no_red),
+    unknownRole = stringResource(R.string.setup_error_unknown_role),
+    unusableRole = stringResource(R.string.setup_error_unusable_role),
+    emptyRole = stringResource(R.string.setup_error_empty_role),
+)
+
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */
-private fun describeError(error: RosterError, state: TableSetupUiState): String = when (error) {
-    RosterError.CountMismatch -> "Ролей ${state.roster.values.sum()}, а игроков ${state.playerCount}"
-    RosterError.NoBlack -> "В составе нет ни одной чёрной роли"
-    RosterError.NoRed -> "В составе нет ни одной красной роли"
-    RosterError.UnknownRole -> "В составе есть роль не из каталога"
-    RosterError.UnusableRole -> "В составе есть роль, которую нельзя разыграть"
-    RosterError.EmptyRole -> "В составе есть роль без единого места"
+private fun describeError(error: RosterError, state: TableSetupUiState, words: RosterErrorWords): String = when (error) {
+    RosterError.CountMismatch -> String.format(words.countMismatch, state.roster.values.sum(), state.playerCount)
+    RosterError.NoBlack -> words.noBlack
+    RosterError.NoRed -> words.noRed
+    RosterError.UnknownRole -> words.unknownRole
+    RosterError.UnusableRole -> words.unusableRole
+    RosterError.EmptyRole -> words.emptyRole
 }
+
+/**
+ * Слова [describeWarning] нужны, а `Context` у неё нет — тот же приём ([rosterWarningWords]).
+ */
+data class RosterWarningWords(
+    val blackTooStrong: String,
+    val blackTooWeak: String,
+    val tooManyNeutrals: String,
+)
+
+@Composable
+private fun rosterWarningWords(): RosterWarningWords = RosterWarningWords(
+    blackTooStrong = stringResource(R.string.setup_warning_black_too_strong),
+    blackTooWeak = stringResource(R.string.setup_warning_black_too_weak),
+    tooManyNeutrals = stringResource(R.string.setup_warning_too_many_neutrals),
+)
 
 /**
  * Предупреждение **разворачивается до причины**.
@@ -280,15 +344,10 @@ private fun describeError(error: RosterError, state: TableSetupUiState): String 
  * ведущему: предупреждение ничего не блокирует. Вторая фраза и есть то, ради чего строка
  * стоит на экране: она называет последствие, по которому решают, менять состав или нет.
  */
-private fun describeWarning(warning: RosterWarning): String = when (warning) {
-    RosterWarning.BlackTooStrong ->
-        "Чёрных больше 40 % стола. Мафия почти не проигрывает при таком составе."
-
-    RosterWarning.BlackTooWeak ->
-        "Чёрных меньше четверти стола. Город вычислит их до второй ночи."
-
-    RosterWarning.TooManyNeutrals ->
-        "Нейтралов больше, чем чёрных. Партию решат они, а не противостояние сторон."
+private fun describeWarning(warning: RosterWarning, words: RosterWarningWords): String = when (warning) {
+    RosterWarning.BlackTooStrong -> words.blackTooStrong
+    RosterWarning.BlackTooWeak -> words.blackTooWeak
+    RosterWarning.TooManyNeutrals -> words.tooManyNeutrals
 }
 
 /**

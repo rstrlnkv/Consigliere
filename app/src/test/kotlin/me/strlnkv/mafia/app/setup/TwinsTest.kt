@@ -3,14 +3,22 @@ package me.strlnkv.mafia.app.setup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * Правило тёзок: фамилия разводит сама, а кого она не разводит — того разводит ведущий.
  */
 class TwinsTest {
 
+    // Task 19, Stage 3: read from values-ru/strings.xml by key, the same shape ClubRecordTest
+    // already draws — never a second, hand-typed copy of the templates.
+    private val quotedName = AppSourceTree.russianString("setup_twins_name_quoted")
+    private val noteTemplate = AppSourceTree.russianString("setup_twins_note")
+
     private fun seat(short: String, surname: String = "", nickname: String = "") =
         SeatSlot(name = short, playerId = "id-$short-$surname", shortName = short, nickname = nickname, surname = surname)
+
+    private fun twinsNote(slots: List<SeatSlot>): String? = twinsNote(slots, quotedName, noteTemplate)
 
     @Test
     fun `разные имена не трогают`() {
