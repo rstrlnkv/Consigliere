@@ -39,12 +39,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 
 /**
@@ -88,6 +90,10 @@ fun BoxScope.RisingSheet(
     val colors = LocalMafiaColors.current
     val density = LocalDensity.current
     val topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    // Task 19, Stage 3: the label names only the night board, and the sheet is shared by six
+    // screens (vote/archive/roles/night/stats) — an open mislabel defect, not this migration's
+    // to fix; the word moves as it was, the meaning is untouched.
+    val dismissLabel = stringResource(R.string.common_rising_sheet_close)
 
     // **Доля пути, а не пиксели**: рост листа знает только раскладка, и держать его вторым
     // числом значило бы мерить дважды. Ноль — лист на месте, единица — за нижним краем.
@@ -178,9 +184,9 @@ fun BoxScope.RisingSheet(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss,
-                    onClickLabel = "Закрыть доску",
+                    onClickLabel = dismissLabel,
                 )
-                .semantics { contentDescription = "Закрыть доску" },
+                .semantics { contentDescription = dismissLabel },
         )
 
         // Потолок берётся из окна, а не из размеров устройства: конфигурация на части
@@ -237,11 +243,14 @@ fun BoxScope.RisingSheet(
  */
 @Composable
 private fun DragHandle() {
+    // `semantics { }` строит `SemanticsPropertyReceiver`, а не composable-лямбду: ресурс
+    // читается здесь, до блока, а не внутри него.
+    val dragHint = stringResource(R.string.common_rising_sheet_drag_hint)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(HANDLE_ROW)
-            .semantics { contentDescription = "Потяни лист вниз, чтобы закрыть доску" },
+            .semantics { contentDescription = dragHint },
         contentAlignment = Alignment.Center,
     ) {
         Box(

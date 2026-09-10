@@ -257,4 +257,66 @@
     <string name="setup_warning_black_too_strong">Чёрных больше 40 % стола. Мафия почти не проигрывает при таком составе.</string>
     <string name="setup_warning_black_too_weak">Чёрных меньше четверти стола. Город вычислит их до второй ночи.</string>
     <string name="setup_warning_too_many_neutrals">Нейтралов больше, чем чёрных. Партию решат они, а не противостояние сторон.</string>
+
+    <string name="ability_cadence_every_night">каждую ночь</string>
+    <string name="ability_cadence_once_per_game">один раз за партию</string>
+    <string name="ability_briefing_tonight">Ночью</string>
+    <string name="ability_briefing_extra">Дополнительно</string>
+    <string name="ability_briefing_know">Знай</string>
+    <string name="ability_sleep_no_wake">Спишь. Тебя не будят.</string>
+    <string name="ability_extra_prefix">Отдельно %1$s</string>
+    <string name="ability_wakes_with_faction">Просыпаешься вместе со своими и %1$s.</string>
+    <string name="ability_target_one_player"> одного игрока</string>
+    <string name="ability_protect_vote_tail"> от изгнания</string>
+    <string name="ability_and_conjunction"> и </string>
+    <string name="ability_verb_attack">стреляешь в</string>
+    <string name="ability_verb_check">проверяешь</string>
+    <string name="ability_verb_block">блокируешь</string>
+    <string name="ability_verb_protect_night">защищаешь</string>
+    <string name="ability_verb_protect_vote">прикрываешь</string>
+    <string name="ability_reveals_exact_role">Узнаёшь его роль.</string>
+    <string name="ability_reveals_whether_template">Узнаёшь, %1$s ли он.</string>
+    <string name="ability_check_shows_template">Проверка покажет «%1$s».</string>
+    <string name="ability_survives_first_attack">Первый выстрел тебя не убьёт.</string>
+    <string name="ability_immune_to_block">Тебя нельзя заблокировать.</string>
+    <string name="ability_double_vote">Твой голос считается за два.</string>
+
+    <string name="common_control_glyph_too_small">рисунок контрола в %1$s: ниже %2$s он не читается</string>
+    <string name="common_menu_glyph_too_small">рисунок навигации в %1$s: ниже %2$s он не читается</string>
+    <string name="common_role_glyph_too_small">знак роли в %1$s: ниже %2$s он не читается</string>
+
+    <string name="common_foul_score_not_counted">фолы за этим столом не считают</string>
+    <string name="common_foul_score_template">фолов %1$d из %2$d</string>
+    <string name="common_foul_disqualifying_header">удаление сразу</string>
+    <string name="common_foul_sheet_close">Закрыть, не давая фола</string>
+
+    <string name="common_speech_timer_stop">Остановить минуту</string>
+    <string name="common_speech_timer_start">Пустить минуту</string>
+    <string name="common_speech_timer_expired">минута вышла</string>
+    <string name="common_speech_timer_seconds_one">секунда</string>
+    <string name="common_speech_timer_seconds_few">секунды</string>
+    <string name="common_speech_timer_seconds_many">секунд</string>
+    <string name="common_speech_timer_remaining_seconds">осталось %1$d %2$s</string>
+    <string name="common_speech_timer_remaining_minutes">осталось %1$d мин %2$d с</string>
+
+    <string name="common_list_mode_done">Готово</string>
+    <string name="common_list_mode_edit">Править</string>
+    <string name="common_view_list">Список</string>
+    <string name="common_view_table">Стол</string>
+    <string name="common_back">Назад</string>
+
+    <string name="common_game_slot_template">%1$s просит %2$d dp при слоте %3$d</string>
+    <string name="common_game_slot_refusal">При этом системном шрифте текст перестаёт помещаться в закреплённые слоты: %1$s. Резать его молча приложение не станет.</string>
+    <string name="common_ignore_game_font_scale">Не масштабировать игровые экраны</string>
+
+    <string name="common_phase_block">Блок</string>
+    <string name="common_phase_black">Чёрные</string>
+    <string name="common_phase_neutrals">Нейтралы</string>
+    <string name="common_phase_checks">Проверки</string>
+    <string name="common_phase_protection">Защита</string>
+    <string name="common_phase_gunman">Стрелок</string>
+    <string name="common_phase_more">Ещё</string>
+
+    <string name="common_rising_sheet_close">Закрыть доску</string>
+    <string name="common_rising_sheet_drag_hint">Потяни лист вниз, чтобы закрыть доску</string>
 </resources>

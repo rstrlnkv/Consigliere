@@ -40,11 +40,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.strlnkv.mafia.app.R
-import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
-import me.strlnkv.mafia.app.common.BRIEFING_KNOW
-import me.strlnkv.mafia.app.common.BRIEFING_LABELS
-import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
 import me.strlnkv.mafia.app.common.BottomRow
+import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -489,7 +486,8 @@ private val CARD_RADIUS = 28.dp
  */
 private fun RoleCard(role: Role, catalog: RoleCatalog, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
-    val briefing = roleBriefing(role, catalog)
+    val words = abilityWords()
+    val briefing = roleBriefing(role, catalog, words)
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         RoleGlyph(role = role, size = 64.dp)
@@ -517,12 +515,12 @@ private fun RoleCard(role: Role, catalog: RoleCatalog, modifier: Modifier = Modi
             modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            BriefingRow(BRIEFING_TONIGHT, briefing.tonight, colors.text)
+            BriefingRow(words.briefingTonight, briefing.tonight, colors.text)
             // Раздел «Дополнительно» отсутствует у роли с одной заявкой, и это отсутствие
             // настоящее. Два других стоят всегда: пропавший узел неотличим от «здесь ничего
             // и не было».
-            briefing.extra?.let { BriefingRow(BRIEFING_EXTRA, it, colors.text) }
-            BriefingRow(BRIEFING_KNOW, briefing.know, colors.textDim)
+            briefing.extra?.let { BriefingRow(words.briefingExtra, it, colors.text) }
+            BriefingRow(words.briefingKnow, briefing.know, colors.textDim)
         }
     }
 }

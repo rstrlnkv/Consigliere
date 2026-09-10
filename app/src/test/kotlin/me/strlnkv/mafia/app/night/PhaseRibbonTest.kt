@@ -4,6 +4,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.PhaseWords
 import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.currentPhaseIndex
@@ -17,6 +19,20 @@ import me.strlnkv.mafia.engine.Faction
  * увидеть на экране: попал ли шаг в свою колонку и в каком порядке колонки стоят.
  */
 class PhaseRibbonTest {
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // ClubRecordTest already draws, never a second, hand-typed copy of the words.
+    private val words = PhaseWords(
+        block = AppSourceTree.russianString("common_phase_block"),
+        black = AppSourceTree.russianString("common_phase_black"),
+        neutrals = AppSourceTree.russianString("common_phase_neutrals"),
+        checks = AppSourceTree.russianString("common_phase_checks"),
+        protection = AppSourceTree.russianString("common_phase_protection"),
+        gunman = AppSourceTree.russianString("common_phase_gunman"),
+        more = AppSourceTree.russianString("common_phase_more"),
+    )
+
+    private fun phaseColumns(stack: List<WakeItem>) = phaseColumns(stack, words)
 
     private fun solo(name: String, order: Int, status: WakeStatus = WakeStatus.FUTURE) =
         WakeItem(faction = null, roleName = name, wakeOrder = order, status = status)

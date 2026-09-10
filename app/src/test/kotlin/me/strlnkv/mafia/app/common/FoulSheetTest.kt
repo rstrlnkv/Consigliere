@@ -24,6 +24,11 @@ class FoulSheetTest {
         standard = AppSourceTree.russianString("setup_foul_limit_standard"),
         custom = AppSourceTree.russianString("setup_foul_limit_custom"),
     )
+    private val foulScoreNotCounted = AppSourceTree.russianString("common_foul_score_not_counted")
+    private val foulScoreTemplate = AppSourceTree.russianString("common_foul_score_template")
+
+    private fun foulScoreLine(fouls: Int, limit: Int): String =
+        foulScoreLine(fouls, limit, foulScoreNotCounted, foulScoreTemplate)
 
     // ── Счёт словами ────────────────────────────────────────────────────────────
 

@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.PhaseWords
 import me.strlnkv.mafia.app.common.phaseTitle
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
@@ -31,6 +32,20 @@ import me.strlnkv.mafia.engine.RoleCatalog
 class WakeOrderTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // ClubRecordTest already draws, never a second, hand-typed copy of the words.
+    private val words = PhaseWords(
+        block = AppSourceTree.russianString("common_phase_block"),
+        black = AppSourceTree.russianString("common_phase_black"),
+        neutrals = AppSourceTree.russianString("common_phase_neutrals"),
+        checks = AppSourceTree.russianString("common_phase_checks"),
+        protection = AppSourceTree.russianString("common_phase_protection"),
+        gunman = AppSourceTree.russianString("common_phase_gunman"),
+        more = AppSourceTree.russianString("common_phase_more"),
+    )
+
+    private fun phaseTitle(decade: Int) = phaseTitle(decade, words)
 
     /**
      * **Порядок пробуждения из действия не выводится.** Шериф, ясновидящий и судья — красные,

@@ -14,21 +14,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 
 /** Вид, в котором показывают места: списком или столом. */
 enum class SeatView { LIST, TABLE }
 
-/** Подпись вида для экранного диктора. Называет **вид**, а не действие над ним. */
-fun viewLabel(view: SeatView): String = when (view) {
-    SeatView.LIST -> "Список"
-    SeatView.TABLE -> "Стол"
+/**
+ * Подпись вида для экранного диктора. Называет **вид**, а не действие над ним.
+ *
+ * **Task 19, Stage 3.** [listLabel]/[tableLabel] are `R.string.common_view_list`/
+ * `R.string.common_view_table` — this file has no `Context`, so [ViewToggle], its one caller,
+ * resolves them and hands them in; both the setup screens and `over/GameOverScreen.kt` call
+ * [ViewToggle] itself and never this function directly.
+ */
+fun viewLabel(view: SeatView, listLabel: String, tableLabel: String): String = when (view) {
+    SeatView.LIST -> listLabel
+    SeatView.TABLE -> tableLabel
 }
 
 /**
@@ -55,6 +64,8 @@ fun ViewToggle(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMafiaColors.current
+    val listLabel = stringResource(R.string.common_view_list)
+    val tableLabel = stringResource(R.string.common_view_table)
     // Доля пути, а не пиксели: ширина сегмента известна раскладке, и держать её вторым
     // числом значило бы мерить дважды.
     val slide = SeatView.entries.indexOf(current).toFloat()
@@ -75,7 +86,7 @@ fun ViewToggle(
 
         Row {
             SeatView.entries.forEach { view ->
-                val label = viewLabel(view)
+                val label = viewLabel(view, listLabel, tableLabel)
                 // Цвет знака идёт за заливкой: под ней он тёмный, вне её — приглушённый.
                 val ink = if (view == current) colors.ground else colors.textDim
                 Box(

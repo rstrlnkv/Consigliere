@@ -5,10 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
-import me.strlnkv.mafia.app.common.BRIEFING_EXTRA
-import me.strlnkv.mafia.app.common.BRIEFING_KNOW
-import me.strlnkv.mafia.app.common.BRIEFING_LABELS
-import me.strlnkv.mafia.app.common.BRIEFING_TONIGHT
 
 /**
  * Карточка показа роли — единственный экран, который видит игрок, и **четыре её свойства
@@ -152,22 +148,30 @@ class DealCardTest {
     @Test
     fun `на карточке три метки, и условна ровно одна`() {
         assertEquals(3, count("BriefingRow(", card), "рядов инструкции стало не три")
-        for (label in BRIEFING_LABELS) {
-            assertTrue(constantOf(label) in card, "метка «$label» на карточку не выведена")
+        for (field in BRIEFING_FIELDS) {
+            assertTrue(field in card, "метка «$field» на карточку не выведена")
         }
 
         val conditional = card.lines().filter { "BriefingRow(" in it && "?.let" in it }
         assertEquals(
-            listOf(constantOf(BRIEFING_EXTRA)),
-            conditional.map { line -> BRIEFING_LABELS.map(::constantOf).first { it in line } },
-            "условной оказалась не та метка: условна ровно «$BRIEFING_EXTRA»",
+            listOf(BRIEFING_EXTRA_FIELD),
+            conditional.map { line -> BRIEFING_FIELDS.first { it in line } },
+            "условной оказалась не та метка: условна ровно «$BRIEFING_EXTRA_FIELD»",
         )
     }
 
-    /** Метки — те самые константы словаря, а не их копии, набранные на экране заново. */
+    /**
+     * Метки — то самое поле `AbilityWords`, а не их копии, набранные на экране заново.
+     * Task 19, Stage 3: словарь читается из значений values-ru/strings.xml, а не из
+     * бывших констант `BRIEFING_TONIGHT`/`BRIEFING_EXTRA`/`BRIEFING_KNOW`.
+     */
     @Test
     fun `метки берутся из словаря, а не написаны на экране`() {
-        val literals = BRIEFING_LABELS.filter { "\"$it\"" in source }
+        val literals = listOf(
+            AppSourceTree.russianString("ability_briefing_tonight"),
+            AppSourceTree.russianString("ability_briefing_extra"),
+            AppSourceTree.russianString("ability_briefing_know"),
+        ).filter { "\"$it\"" in source }
         assertEquals(emptyList(), literals, "метка написана на экране строкой мимо словаря")
     }
 
@@ -207,15 +211,12 @@ class DealCardTest {
     private fun count(needle: String, where: String = source): Int =
         Regex(Regex.escape(needle)).findAll(where).count()
 
-    private fun constantOf(label: String): String = when (label) {
-        BRIEFING_TONIGHT -> "BRIEFING_TONIGHT"
-        BRIEFING_EXTRA -> "BRIEFING_EXTRA"
-        BRIEFING_KNOW -> "BRIEFING_KNOW"
-        else -> error("метка «$label» не из словаря карточки")
-    }
-
     private companion object {
         const val SCREEN = "app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt"
+
+        /** Поля `AbilityWords`, в порядке, в каком DealScreen.kt читает их для трёх меток. */
+        const val BRIEFING_EXTRA_FIELD = "words.briefingExtra"
+        val BRIEFING_FIELDS = listOf("words.briefingTonight", BRIEFING_EXTRA_FIELD, "words.briefingKnow")
     }
 
     /**

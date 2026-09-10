@@ -14,6 +14,21 @@ import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
  */
 class SpeechTimerTest {
 
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // ClubRecordTest already draws, never a second, hand-typed copy of the words.
+    private val words = SpeechTimerWords(
+        stop = AppSourceTree.russianString("common_speech_timer_stop"),
+        start = AppSourceTree.russianString("common_speech_timer_start"),
+        expired = AppSourceTree.russianString("common_speech_timer_expired"),
+        secondsOne = AppSourceTree.russianString("common_speech_timer_seconds_one"),
+        secondsFew = AppSourceTree.russianString("common_speech_timer_seconds_few"),
+        secondsMany = AppSourceTree.russianString("common_speech_timer_seconds_many"),
+        remainingSecondsTemplate = AppSourceTree.russianString("common_speech_timer_remaining_seconds"),
+        remainingMinutesTemplate = AppSourceTree.russianString("common_speech_timer_remaining_minutes"),
+    )
+
+    private fun speechTimerAloud(left: Int): String = speechTimerAloud(left, words)
+
     @Test
     fun `секунды всегда двумя знаками`() {
         assertEquals("1:00", speechTimerLine(60))

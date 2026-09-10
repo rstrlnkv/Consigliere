@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -20,6 +21,7 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaColors
 import me.strlnkv.mafia.engine.Ability
@@ -180,7 +182,7 @@ fun markColor(faction: Faction, colors: MafiaColors): Color = factionColor(facti
  */
 @Composable
 fun RoleGlyph(role: Role, modifier: Modifier = Modifier, size: Dp = 20.dp) {
-    require(size >= ROLE_GLYPH_MIN) { "знак роли в $size: ниже $ROLE_GLYPH_MIN он не читается" }
+    require(size >= ROLE_GLYPH_MIN) { stringResource(R.string.common_role_glyph_too_small, size.toString(), ROLE_GLYPH_MIN.toString()) }
     val colors = LocalMafiaColors.current
     val mark = roleMark(role)
     val ink = markColor(role.faction, colors)

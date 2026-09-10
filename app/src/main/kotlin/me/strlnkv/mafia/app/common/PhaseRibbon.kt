@@ -26,12 +26,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.Faction
@@ -134,24 +136,49 @@ val WakeItem.label: String
  * Личная проверка дона попадает в «Чёрных», а не в «Проверки», и это верно: у роли
  * `wakeOrder = 21`, ведущий спрашивает дона, не закрывая фракцию.
  */
-fun phaseColumns(stack: List<WakeItem>): List<PhaseColumn> = stack
+fun phaseColumns(stack: List<WakeItem>, words: PhaseWords): List<PhaseColumn> = stack
     .groupBy { it.wakeOrder / 10 }
     .toSortedMap()
-    .map { (decade, items) -> PhaseColumn(phaseTitle(decade), items.sortedBy { it.wakeOrder }) }
+    .map { (decade, items) -> PhaseColumn(phaseTitle(decade, words), items.sortedBy { it.wakeOrder }) }
+
+/**
+ * Слова [phaseTitle] нужны, а `Context` у неё нет — Task 19, Stage 3, тот же приём,
+ * что и `ClubWords`: снимаются один раз вызывающим composable ([phaseWords]).
+ */
+data class PhaseWords(
+    val block: String,
+    val black: String,
+    val neutrals: String,
+    val checks: String,
+    val protection: String,
+    val gunman: String,
+    val more: String,
+)
+
+@Composable
+fun phaseWords(): PhaseWords = PhaseWords(
+    block = stringResource(R.string.common_phase_block),
+    black = stringResource(R.string.common_phase_black),
+    neutrals = stringResource(R.string.common_phase_neutrals),
+    checks = stringResource(R.string.common_phase_checks),
+    protection = stringResource(R.string.common_phase_protection),
+    gunman = stringResource(R.string.common_phase_gunman),
+    more = stringResource(R.string.common_phase_more),
+)
 
 /**
  * Те же десятки словами. Десяток без имени всё равно получает колонку: самодельная роль
  * с `wakeOrder = 70` законна, и потерять её из ленты хуже, чем показать под общим словом —
  * ведущий по крайней мере увидит, что кого-то ещё будят.
  */
-fun phaseTitle(decade: Int): String = when (decade) {
-    1 -> "Блок"
-    2 -> "Чёрные"
-    3 -> "Нейтралы"
-    4 -> "Проверки"
-    5 -> "Защита"
-    6 -> "Стрелок"
-    else -> "Ещё"
+fun phaseTitle(decade: Int, words: PhaseWords): String = when (decade) {
+    1 -> words.block
+    2 -> words.black
+    3 -> words.neutrals
+    4 -> words.checks
+    5 -> words.protection
+    6 -> words.gunman
+    else -> words.more
 }
 
 /**

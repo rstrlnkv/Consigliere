@@ -38,6 +38,11 @@ class FactionWordTest {
 
     private val catalog = RoleCatalog.builtIn()
 
+    // Task 19, Stage 3: nightCopy needs AbilityWords, which has no Context — read from
+    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords())
+
     private val players = listOf(
         PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF),
         PlayerState(SeatNo(2), "Боря", roleId = BuiltInRoles.MAFIA),

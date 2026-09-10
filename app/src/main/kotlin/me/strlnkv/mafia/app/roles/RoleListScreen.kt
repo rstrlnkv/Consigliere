@@ -47,6 +47,7 @@ import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.app.common.markColor
+import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.roleBriefing
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -594,7 +595,7 @@ private fun HiddenNote() {
 @Composable
 private fun RoleBrief(role: Role, catalog: RoleCatalog) {
     val colors = LocalMafiaColors.current
-    val briefing = roleBriefing(role, catalog)
+    val briefing = roleBriefing(role, catalog, abilityWords())
 
     Column(
         modifier = Modifier

@@ -23,6 +23,14 @@ import me.strlnkv.mafia.app.AppSourceTree
  */
 class GameScaleTest {
 
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // ClubRecordTest already draws, never a second, hand-typed copy of the templates.
+    private val slotTemplate = AppSourceTree.russianString("common_game_slot_template")
+    private val refusalTemplate = AppSourceTree.russianString("common_game_slot_refusal")
+
+    private fun gameSlotRefusal(slots: List<PinnedSlot>): String? =
+        gameSlotRefusal(slots, slotTemplate, refusalTemplate)
+
     private fun slot(name: String, slot: Float, measured: Float) =
         PinnedSlot(name, slot.dp, measured.dp)
 

@@ -22,7 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.FoulReason
@@ -69,7 +71,12 @@ fun FoulSheet(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = foulScoreLine(fouls, limit),
+            text = foulScoreLine(
+                fouls,
+                limit,
+                stringResource(R.string.common_foul_score_not_counted),
+                stringResource(R.string.common_foul_score_template),
+            ),
             style = MafiaType.micro,
             color = colors.textDim,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
@@ -90,7 +97,7 @@ fun FoulSheet(
                 }
                 item {
                     Text(
-                        text = "удаление сразу",
+                        text = stringResource(R.string.common_foul_disqualifying_header),
                         style = MafiaType.label,
                         color = colors.textDim,
                         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
@@ -108,7 +115,7 @@ fun FoulSheet(
         // «Готово» подтверждала бы то, что уже случилось.
         BottomRow(
             onBack = onCancel,
-            backLabel = "Закрыть, не давая фола",
+            backLabel = stringResource(R.string.common_foul_sheet_close),
             modifier = Modifier.padding(top = 12.dp),
         ) {}
     }
@@ -120,9 +127,9 @@ fun FoulSheet(
  * Порог ноль назван прямо, а не пропуском: пустая строка на его месте читалась бы
  * как «фолов нет», а это другое утверждение — их не считают вовсе.
  */
-internal fun foulScoreLine(fouls: Int, limit: Int): String = when {
-    limit <= 0 -> "фолы за этим столом не считают"
-    else -> "фолов $fouls из $limit"
+internal fun foulScoreLine(fouls: Int, limit: Int, notCounted: String, template: String): String = when {
+    limit <= 0 -> notCounted
+    else -> String.format(template, fouls, limit)
 }
 
 @Composable

@@ -1,5 +1,8 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -9,6 +12,80 @@ import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Reveals
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
+
+/**
+ * Слова, которые собирают [roleBriefing]/[cadenceLabel]/[abilityVerb]/[passiveSelfLabel] —
+ * все четыре плоские функции без `Context`, а сами слова нужны на четырёх экранах в трёх
+ * разных пакетах (карточка раздачи, список ролей, редактор ролей, мастер ночи).
+ *
+ * **Task 19, Stage 3.** Название `ability_`, а не имя одного из четырёх экранов: слово живёт
+ * здесь, в `common`, с тех пор как вообще существует (§10а), и ни один из четырёх — не первый
+ * его автор. `AbilityWords` резолвится один раз вызывающим composable, тем же приёмом,
+ * что и `ClubWords`, и передаётся дальше без умолчания — по той же причине, по которой
+ * [catalog] в [roleBriefing] умолчания не имеет: язык карточки решает экран, а не эта функция,
+ * и однажды уже подставленное по умолчанию английское имя роли в русскую карточку молчало
+ * ровно до тех пор, пока это не заметили (Task 19, Stage 2).
+ */
+data class AbilityWords(
+    val cadenceEveryNight: String,
+    val cadenceOncePerGame: String,
+    val briefingTonight: String,
+    val briefingExtra: String,
+    val briefingKnow: String,
+    /** «Спишь. Тебя не будят.» — у роли совсем без заявок. */
+    val sleepNoWake: String,
+    /** «Отдельно %1$s» — вторая и следующие заявки, добавкой к первой. */
+    val extraPrefix: String,
+    /** «Просыпаешься вместе со своими и %1$s.» — открывающая фраза коллективной заявки. */
+    val wakesWithFaction: String,
+    /** « одного игрока» — общая цель заявки, с ведущим пробелом: глагол склеивается с ней без пробела между ними. */
+    val targetOnePlayer: String,
+    /** « от изгнания» — хвост заявки с `PROTECT_VOTE`, тем же приёмом. */
+    val protectVoteTail: String,
+    /** « и », с пробелами по обе стороны: соединяет глаголы общей заявки, «блокируешь%1$sзащищаешь». */
+    val andConjunction: String,
+    val verbAttack: String,
+    val verbCheck: String,
+    val verbBlock: String,
+    val verbProtectNight: String,
+    val verbProtectVote: String,
+    /** «Узнаёшь его роль.» */
+    val revealsExactRole: String,
+    /** «Узнаёшь, %1$s ли он.» — общий шаблон и для `ROLE_MATCH`, и для `FACTION`. */
+    val revealsWhetherTemplate: String,
+    /** «Проверка покажет «%1$s».» */
+    val checkShowsTemplate: String,
+    val survivesFirstAttack: String,
+    val immuneToBlock: String,
+    val doubleVote: String,
+)
+
+/** Резолвит [AbilityWords] один раз — единственное место в файле с `stringResource` в scope. */
+@Composable
+fun abilityWords(): AbilityWords = AbilityWords(
+    cadenceEveryNight = stringResource(R.string.ability_cadence_every_night),
+    cadenceOncePerGame = stringResource(R.string.ability_cadence_once_per_game),
+    briefingTonight = stringResource(R.string.ability_briefing_tonight),
+    briefingExtra = stringResource(R.string.ability_briefing_extra),
+    briefingKnow = stringResource(R.string.ability_briefing_know),
+    sleepNoWake = stringResource(R.string.ability_sleep_no_wake),
+    extraPrefix = stringResource(R.string.ability_extra_prefix),
+    wakesWithFaction = stringResource(R.string.ability_wakes_with_faction),
+    targetOnePlayer = stringResource(R.string.ability_target_one_player),
+    protectVoteTail = stringResource(R.string.ability_protect_vote_tail),
+    andConjunction = stringResource(R.string.ability_and_conjunction),
+    verbAttack = stringResource(R.string.ability_verb_attack),
+    verbCheck = stringResource(R.string.ability_verb_check),
+    verbBlock = stringResource(R.string.ability_verb_block),
+    verbProtectNight = stringResource(R.string.ability_verb_protect_night),
+    verbProtectVote = stringResource(R.string.ability_verb_protect_vote),
+    revealsExactRole = stringResource(R.string.ability_reveals_exact_role),
+    revealsWhetherTemplate = stringResource(R.string.ability_reveals_whether_template),
+    checkShowsTemplate = stringResource(R.string.ability_check_shows_template),
+    survivesFirstAttack = stringResource(R.string.ability_survives_first_attack),
+    immuneToBlock = stringResource(R.string.ability_immune_to_block),
+    doubleVote = stringResource(R.string.ability_double_vote),
+)
 
 /**
  * Как часто способность можно применить — словами.
@@ -22,9 +99,9 @@ import me.strlnkv.mafia.engine.RoleCatalog
  * Кому нужна заглавная, поднимает первую букву сам — тем же `replaceFirstChar`, что и
  * `actionLabel`.
  */
-fun cadenceLabel(cadence: Cadence): String = when (cadence) {
-    Cadence.EVERY_NIGHT -> "каждую ночь"
-    Cadence.ONCE_PER_GAME -> "один раз за партию"
+fun cadenceLabel(cadence: Cadence, words: AbilityWords): String = when (cadence) {
+    Cadence.EVERY_NIGHT -> words.cadenceEveryNight
+    Cadence.ONCE_PER_GAME -> words.cadenceOncePerGame
 }
 
 // ── Карточка показа роли: три строки инструкции ──────────────────────────────────
@@ -55,12 +132,14 @@ data class RoleBriefing(val tonight: String, val extra: String?, val know: Strin
  * **«Дополнительно», а не «И ещё».** Метка стала заголовком над текстом, а не подписью
  * сбоку, и в этой роли «И ещё» звучит не названием раздела, а продолжением предыдущей
  * фразы — то есть ровно тем, чем заголовок быть не должен.
+ *
+ * **Task 19, Stage 3.** Метки читаются из [AbilityWords] и больше не `const val`: значение
+ * ресурса известно только composable, а объявление константы — на этапе компиляции.
+ * [briefingLabels] заменяет прежние `BRIEFING_TONIGHT`/`BRIEFING_EXTRA`/`BRIEFING_KNOW`
+ * тем же порядком.
  */
-const val BRIEFING_TONIGHT = "Ночью"
-const val BRIEFING_EXTRA = "Дополнительно"
-const val BRIEFING_KNOW = "Знай"
-
-val BRIEFING_LABELS = listOf(BRIEFING_TONIGHT, BRIEFING_EXTRA, BRIEFING_KNOW)
+fun briefingLabels(words: AbilityWords): List<String> =
+    listOf(words.briefingTonight, words.briefingExtra, words.briefingKnow)
 
 /**
  * Три строки карточки для роли [role].
@@ -77,15 +156,18 @@ val BRIEFING_LABELS = listOf(BRIEFING_TONIGHT, BRIEFING_EXTRA, BRIEFING_KNOW)
  * каталог сборки (Task 19, Stage 2), а карточку читает игрок на телефоне ведущего, чей язык
  * решает экран, а не эта функция. Умолчание однажды уже подставило английское имя шерифа
  * в русскую карточку дона молча — здесь тому, кто забыл каталог, вместо этого не даёт
- * собраться компилятор.
+ * собраться компилятор. [words] обязателен по той же причине и тем же способом (Task 19,
+ * Stage 3): язык карточки решает экран, а не эта функция.
  */
-fun roleBriefing(role: Role, catalog: RoleCatalog): RoleBriefing {
+fun roleBriefing(role: Role, catalog: RoleCatalog, words: AbilityWords): RoleBriefing {
     val claims = role.abilities.groupClaims()
     return RoleBriefing(
-        tonight = claims.firstOrNull()?.let { tonightLine(it, catalog) } ?: "Спишь. Тебя не будят.",
+        tonight = claims.firstOrNull()?.let { tonightLine(it, catalog, words) } ?: words.sleepNoWake,
         extra = claims.drop(1).takeIf { it.isNotEmpty() }
-            ?.joinToString(" ") { claim -> "Отдельно ${sentences(claim, catalog).joinToString(" ").replaceFirstChar(Char::lowercase)}" },
-        know = knowLine(role),
+            ?.joinToString(" ") { claim ->
+                String.format(words.extraPrefix, sentences(claim, catalog, words).joinToString(" ").replaceFirstChar(Char::lowercase))
+            },
+        know = knowLine(role, words),
     )
 }
 
@@ -115,20 +197,20 @@ private fun List<Ability>.groupClaims(): List<List<Ability>> {
  * в «Знай». Назвать её тут третий раз пришлось бы новым падежом, то есть шестым словарём
  * фракции, — а именно так разъехались первые три (`FactionLabelTest`).
  */
-private fun tonightLine(claim: List<Ability>, catalog: RoleCatalog): String {
+private fun tonightLine(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords): String {
     val opening = if (claim.first().actor == Actor.FACTION) {
-        "Просыпаешься вместе со своими и ${claimPhrase(claim)}."
+        String.format(words.wakesWithFaction, claimPhrase(claim, words))
     } else {
-        sentences(claim, catalog).first()
+        sentences(claim, catalog, words).first()
     }
-    return (listOf(opening) + sentences(claim, catalog).drop(1)).joinToString(" ")
+    return (listOf(opening) + sentences(claim, catalog, words).drop(1)).joinToString(" ")
 }
 
 /** Заявка предложениями: что делаешь, что узнаёшь, как часто. */
-private fun sentences(claim: List<Ability>, catalog: RoleCatalog): List<String> = listOfNotNull(
-    claimPhrase(claim).replaceFirstChar(Char::uppercase) + ".",
-    revealsSentence(claim, catalog),
-    cadenceSentence(claim.first()),
+private fun sentences(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords): List<String> = listOfNotNull(
+    claimPhrase(claim, words).replaceFirstChar(Char::uppercase) + ".",
+    revealsSentence(claim, catalog, words),
+    cadenceSentence(claim.first(), words),
 )
 
 /**
@@ -138,10 +220,10 @@ private fun sentences(claim: List<Ability>, catalog: RoleCatalog): List<String> 
  * Глагол с предлогом уходит в конец — иначе собирается «стреляешь в и защищаешь». Ровно
  * то же правило и по той же причине держит строку заявки на доске.
  */
-private fun claimPhrase(claim: List<Ability>): String {
-    val verbs = claim.sortedBy { it.action == ActionKind.ATTACK }.map { abilityVerb(it.action) }
-    val tail = if (claim.any { it.action == ActionKind.PROTECT_VOTE }) " от изгнания" else ""
-    return verbs.joinToString(" и ") + " одного игрока" + tail
+private fun claimPhrase(claim: List<Ability>, words: AbilityWords): String {
+    val verbs = claim.sortedBy { it.action == ActionKind.ATTACK }.map { abilityVerb(it.action, words) }
+    val tail = if (claim.any { it.action == ActionKind.PROTECT_VOTE }) words.protectVoteTail else ""
+    return verbs.joinToString(words.andConjunction) + words.targetOnePlayer + tail
 }
 
 /**
@@ -151,12 +233,12 @@ private fun claimPhrase(claim: List<Ability>): String {
  * на доске: «идёт» произносят вслух за столом и цели в себе не несёт, а записанная строка
  * управляет винительным падежом. Карточка — запись, а не реплика.
  */
-fun abilityVerb(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "стреляешь в"
-    ActionKind.CHECK -> "проверяешь"
-    ActionKind.BLOCK -> "блокируешь"
-    ActionKind.PROTECT_NIGHT -> "защищаешь"
-    ActionKind.PROTECT_VOTE -> "прикрываешь"
+fun abilityVerb(action: ActionKind, words: AbilityWords): String = when (action) {
+    ActionKind.ATTACK -> words.verbAttack
+    ActionKind.CHECK -> words.verbCheck
+    ActionKind.BLOCK -> words.verbBlock
+    ActionKind.PROTECT_NIGHT -> words.verbProtectNight
+    ActionKind.PROTECT_VOTE -> words.verbProtectVote
 }
 
 /**
@@ -164,18 +246,18 @@ fun abilityVerb(action: ActionKind): String = when (action) {
  * словаря, которым приложение отвечает на проверку (§8): игрок читает на карточке ровно
  * то слово, которое ведущий назовёт ему ночью.
  */
-private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog): String? {
+private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords): String? {
     val check = claim.firstOrNull { it.action == ActionKind.CHECK } ?: return null
     return when (check.reveals) {
-        Reveals.EXACT_ROLE -> "Узнаёшь его роль."
+        Reveals.EXACT_ROLE -> words.revealsExactRole
         // Вопрос называется **целиком**: «узнаёшь, шериф ли он» — теми же словами,
         // какими ведущий объявит ответ ночью. «Узнаёшь, совпало ли» не сказало бы,
         // о чём вопрос, а у разных ролей он разный. Имя искомой роли берётся из каталога:
         // ведущий вправе переименовать шерифа, и карточка обязана назвать его так же,
         // как назовёт ночь.
         Reveals.ROLE_MATCH -> check.seeks
-            ?.let { "Узнаёшь, ${catalog.role(it).name.lowercase()} ли он." }
-        Reveals.FACTION -> "Узнаёшь, ${factionVerdict(Faction.BLACK).lowercase()} ли он."
+            ?.let { String.format(words.revealsWhetherTemplate, catalog.role(it).name.lowercase()) }
+        Reveals.FACTION -> String.format(words.revealsWhetherTemplate, factionVerdict(Faction.BLACK).lowercase())
         null -> null
     }
 }
@@ -187,9 +269,9 @@ private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog): String?
  * рядом с ней съедало бы одну из двух секунд. **Третьего значения у частоты нет** —
  * «одна проверка за ночь» из макета 05b не собирается из `Cadence` и здесь не появляется.
  */
-private fun cadenceSentence(ability: Ability): String? = when (ability.cadence) {
+private fun cadenceSentence(ability: Ability, words: AbilityWords): String? = when (ability.cadence) {
     Cadence.EVERY_NIGHT -> null
-    Cadence.ONCE_PER_GAME -> cadenceLabel(Cadence.ONCE_PER_GAME).replaceFirstChar(Char::uppercase) + "."
+    Cadence.ONCE_PER_GAME -> cadenceLabel(Cadence.ONCE_PER_GAME, words).replaceFirstChar(Char::uppercase) + "."
 }
 
 /**
@@ -200,9 +282,9 @@ private fun cadenceSentence(ability: Ability): String? = when (ability.cadence) 
  * Пока строка про маскировку стояла добавкой к настоящей фракции, карточка крёстного
  * говорила про него две противоположные вещи подряд.
  */
-private fun knowLine(role: Role): String = listOfNotNull(
-    "Проверка покажет «${factionVerdict(checkShowsFaction(role))}».",
-    passiveSelfLabel(role.passive),
+private fun knowLine(role: Role, words: AbilityWords): String = listOfNotNull(
+    String.format(words.checkShowsTemplate, factionVerdict(checkShowsFaction(role))),
+    passiveSelfLabel(role.passive, words),
 ).joinToString(" ")
 
 /**
@@ -233,9 +315,9 @@ private fun checkShowsFaction(role: Role): Faction = when (role.passive) {
  * Маскировка сюда не попадает: её уже сказал вывод проверки строкой выше, и повторять
  * значило бы напечатать один факт дважды разными словами.
  */
-fun passiveSelfLabel(passive: Passive): String? = when (passive) {
+fun passiveSelfLabel(passive: Passive, words: AbilityWords): String? = when (passive) {
     Passive.NONE, Passive.SHOWS_AS_RED, Passive.SHOWS_AS_BLACK -> null
-    Passive.SURVIVES_FIRST_ATTACK -> "Первый выстрел тебя не убьёт."
-    Passive.IMMUNE_TO_BLOCK -> "Тебя нельзя заблокировать."
-    Passive.DOUBLE_VOTE -> "Твой голос считается за два."
+    Passive.SURVIVES_FIRST_ATTACK -> words.survivesFirstAttack
+    Passive.IMMUNE_TO_BLOCK -> words.immuneToBlock
+    Passive.DOUBLE_VOTE -> words.doubleVote
 }

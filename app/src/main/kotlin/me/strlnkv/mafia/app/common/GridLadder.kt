@@ -68,7 +68,12 @@ object GridLadder {
         chrome: List<Dp>,
         floor: Dp = SeatGridMetrics.FLOOR,
     ): Rung {
-        require(chrome.isNotEmpty()) { "Лестница пуста: раскладку не по чему считать" }
+        // Task 19, Stage 3: left in English, not moved to values-ru/strings.xml. Both callers
+        // (VoteRhythm.layout, NightRhythm.layout) always pass a non-empty chrome — always at
+        // least one step, "nothing to give up" — so this never actually reaches a phone; moving
+        // it to a resource would mean threading AbilityWords-shaped state through vote/ and
+        // night/, screens outside this commit's two packages, for a message nobody reads.
+        require(chrome.isNotEmpty()) { "The step ladder is empty: there is nothing to size the layout by" }
         val columns = SeatGridMetrics.columns(seats)
         val gridRows = SeatGridMetrics.rows(seats, columns)
         val tileWidth = SeatGridMetrics.tileWidthOnScreen(screenWidth, columns)

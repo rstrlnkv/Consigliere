@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import me.strlnkv.mafia.app.R
 
 /**
  * Три рисунка контролов: карандаш, список, стол.
@@ -82,6 +84,6 @@ internal fun controlInk(mark: ControlMark): List<MenuInk> = when (mark) {
  */
 @Composable
 fun ControlGlyph(mark: ControlMark, color: Color, modifier: Modifier = Modifier, size: Dp = MENU_GLYPH) {
-    require(size >= MENU_GLYPH_MIN) { "рисунок контрола в $size: ниже $MENU_GLYPH_MIN он не читается" }
+    require(size >= MENU_GLYPH_MIN) { stringResource(R.string.common_control_glyph_too_small, size.toString(), MENU_GLYPH_MIN.toString()) }
     Canvas(modifier = modifier.size(size)) { drawInk(controlInk(mark), color) }
 }

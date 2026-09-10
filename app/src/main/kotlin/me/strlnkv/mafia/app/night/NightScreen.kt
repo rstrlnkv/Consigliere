@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.AbilityWords
 import me.strlnkv.mafia.app.common.FactionGlyph
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.GameTypeScale
@@ -44,6 +47,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.PhaseColumn
 import me.strlnkv.mafia.app.common.PhaseRibbon
+import me.strlnkv.mafia.app.common.phaseWords
 import me.strlnkv.mafia.app.common.PinnedSlot
 import me.strlnkv.mafia.app.common.RIBBON_SAMPLE
 import me.strlnkv.mafia.app.common.RibbonRoleStyle
@@ -52,6 +56,7 @@ import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.UndoWords
 import me.strlnkv.mafia.app.common.WakeItem
+import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.actingRulerShown
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.factionActorNoun
@@ -138,8 +143,8 @@ fun NightScreen(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = nightCopy(prompt, catalog, gameId, night)
-    val columns = phaseColumns(wakeStack)
+    val copy = nightCopy(prompt, catalog, gameId, night, abilityWords())
+    val columns = phaseColumns(wakeStack, phaseWords())
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас
@@ -194,6 +199,8 @@ fun NightScreen(
                         PinnedSlot("подпись действия", NightRhythm.actionSlot(scale), rows.actionSlot),
                         PinnedSlot("вопрос", NightRhythm.questionSlot(scale), rows.questionSlot),
                     ),
+                    stringResource(R.string.common_game_slot_template),
+                    stringResource(R.string.common_game_slot_refusal),
                 ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
                 onIgnoreScale = onIgnoreScale,
             )
@@ -275,12 +282,13 @@ private fun slotRows(
     night: Int,
 ): NightRhythm.SlotRows {
     val colors = LocalMafiaColors.current
+    val words = abilityWords()
     // Замер не зависит ни от шага, ни от чего-либо ещё, что меняется под пальцем: состав
     // стола заморожен на рассадке, ширина и масштаб — свойства экрана. Пересчитывать сотню
     // строк на каждый тап по плитке незачем.
     // Ночь входит в ключ: со сменой ночи меняются фразы, а с ними и самая длинная из них.
-    val lines = remember(measurer, density, scale, width, catalog, players, colors, gameId, night) {
-        measuredLines(measurer, density, scale, width, catalog, players, colors, gameId, night)
+    val lines = remember(measurer, density, scale, width, catalog, players, colors, gameId, night, words) {
+        measuredLines(measurer, density, scale, width, catalog, players, colors, gameId, night, words)
     }
     return remember(lines, measurer, density, scale, width) {
     NightRhythm.SlotRows(
@@ -329,6 +337,7 @@ private fun measuredLines(
     // какие увидит ведущий: слот меряется по самой длинной из них.
     gameId: String,
     night: Int,
+    words: AbilityWords,
 ): MeasuredLines {
     val room = width - NightRhythm.SIDE_PAD * 2
     val cueStyle = scale.cue.pinnedToSlot()
@@ -341,7 +350,7 @@ private fun measuredLines(
     var question = 0.dp
 
     for (prompt in nightSteps(catalog, players)) {
-        val copy = nightCopy(prompt, catalog, gameId, night)
+        val copy = nightCopy(prompt, catalog, gameId, night, words)
         val who = measuredTextHeight(measurer, density, cueStyle, copy.who, room)
         val verb = copy.wakeVerb?.let { measuredTextHeight(measurer, density, verbStyle, it, room) } ?: 0.dp
         cue = maxOf(cue, verb + who)
@@ -815,6 +824,7 @@ internal fun nightCopy(
     catalog: RoleCatalog,
     gameId: String,
     night: Int,
+    words: AbilityWords,
 ): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
@@ -874,7 +884,7 @@ internal fun nightCopy(
                 // выглядели набранными по разным правилам — «Стреляет» против «Проверяет ·
                 // каждую ночь». Правило не новое: `AbilityText.cadenceSentence` вывел его
                 // для карточки роли раньше и теми же словами.
-                if (ability.cadence != Cadence.EVERY_NIGHT) append(cadenceLabel(ability.cadence))
+                if (ability.cadence != Cadence.EVERY_NIGHT) append(cadenceLabel(ability.cadence, words))
                 if (prompt.total > 1) {
                     if (isNotEmpty()) append(" · ")
                     append(prompt.position)

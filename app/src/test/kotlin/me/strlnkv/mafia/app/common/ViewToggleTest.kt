@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.common
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * Переключатель вида: список или стол.
@@ -12,6 +13,13 @@ import kotlin.test.assertTrue
  * в который переключаются, и именно его объявляет экранный диктор.
  */
 class ViewToggleTest {
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // ClubRecordTest already draws, never a second, hand-typed copy of the words.
+    private val listLabel = AppSourceTree.russianString("common_view_list")
+    private val tableLabel = AppSourceTree.russianString("common_view_table")
+
+    private fun viewLabel(view: SeatView) = viewLabel(view, listLabel, tableLabel)
 
     @Test
     fun `у каждого вида есть подпись`() {

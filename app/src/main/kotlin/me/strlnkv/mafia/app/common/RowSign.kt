@@ -15,11 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -90,8 +92,13 @@ object ListRow {
     /**
      * Подпись переключателя вида в шапке списка. «Готово» — не «Отмена»: правка в списке
      * применяется сразу, и выход из вида ничего не отменяет.
+     *
+     * **Task 19, Stage 3.** [doneLabel]/[editLabel] are `R.string.common_list_mode_done`/
+     * `R.string.common_list_mode_edit` — this object has no `Context`, so [ListModeButton],
+     * its one caller, resolves them and hands them in.
      */
-    fun modeLabel(editing: Boolean): String = if (editing) "Готово" else "Править"
+    fun modeLabel(editing: Boolean, doneLabel: String, editLabel: String): String =
+        if (editing) doneLabel else editLabel
 
     /**
      * Показывает ли переключатель вида рисунок вместо слова.
@@ -171,7 +178,11 @@ fun RowSignButton(
  */
 @Composable
 fun ListModeButton(editing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = ListRow.modeLabel(editing)
+    val label = ListRow.modeLabel(
+        editing,
+        doneLabel = stringResource(R.string.common_list_mode_done),
+        editLabel = stringResource(R.string.common_list_mode_edit),
+    )
     val colors = LocalMafiaColors.current
     Box(
         modifier = modifier

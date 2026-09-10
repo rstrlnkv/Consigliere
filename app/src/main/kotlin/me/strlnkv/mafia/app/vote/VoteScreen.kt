@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BottomRow
 import me.strlnkv.mafia.app.common.FoulSheet
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
@@ -411,6 +413,8 @@ private fun ColumnScope.Round(
                         PinnedSlot("заголовок", fit.titleSlot, slots.title),
                         PinnedSlot("плитка места", SeatGridMetrics.FLOOR, tile.height),
                     ),
+                    stringResource(R.string.common_game_slot_template),
+                    stringResource(R.string.common_game_slot_refusal),
                 ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
                 onIgnoreScale = onIgnoreScale,
                 modifier = Modifier.weight(1f),
@@ -1315,7 +1319,12 @@ private fun BoxScope.SeatActionLayer(
             modifier = Modifier.padding(top = 4.dp),
         )
         Text(
-            text = foulScoreLine(fouls, limit),
+            text = foulScoreLine(
+                fouls,
+                limit,
+                stringResource(R.string.common_foul_score_not_counted),
+                stringResource(R.string.common_foul_score_template),
+            ),
             style = MafiaType.micro,
             color = colors.textDim,
             modifier = Modifier.padding(top = 12.dp),

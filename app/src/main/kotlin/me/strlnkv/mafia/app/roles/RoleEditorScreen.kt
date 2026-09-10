@@ -43,6 +43,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.RoleGlyph
+import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -412,11 +413,12 @@ private fun AbilityForm(
             onSelect = { onChange(ability.copy(target = it)) },
         )
 
+        val abilityWords = abilityWords()
         Choices(
             label = "Как часто",
             options = listOf(
-                Cadence.EVERY_NIGHT to cadenceLabel(Cadence.EVERY_NIGHT).replaceFirstChar { it.uppercase() },
-                Cadence.ONCE_PER_GAME to cadenceLabel(Cadence.ONCE_PER_GAME).replaceFirstChar { it.uppercase() },
+                Cadence.EVERY_NIGHT to cadenceLabel(Cadence.EVERY_NIGHT, abilityWords).replaceFirstChar { it.uppercase() },
+                Cadence.ONCE_PER_GAME to cadenceLabel(Cadence.ONCE_PER_GAME, abilityWords).replaceFirstChar { it.uppercase() },
             ),
             selected = ability.cadence,
             onSelect = { onChange(ability.copy(cadence = it)) },

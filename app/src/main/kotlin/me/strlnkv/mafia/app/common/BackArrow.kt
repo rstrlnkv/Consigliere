@@ -8,10 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -53,13 +55,14 @@ import me.strlnkv.mafia.app.theme.MafiaType
 @Composable
 fun BackArrow(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val glyph = with(LocalDensity.current) { SYSTEM_GLYPH.toSp() }
+    val label = stringResource(R.string.common_back)
     Box(
         modifier = modifier
             // Цель касания — полные 48 dp; **рисунок занимает 24 и стоит у левого края**,
             // поэтому заголовок рядом отодвигается не на 48, а на 32 (24 знака и 8 зазора).
             .size(MafiaButtonSize.TOUCH)
-            .clickable(onClick = onClick, role = Role.Button, onClickLabel = LABEL)
-            .semantics { contentDescription = LABEL },
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = label)
+            .semantics { contentDescription = label },
         // **Знак прижат к левому краю цели, а не отцентрован в ней.** Иначе он встаёт
         // на 15 dp правее поля экрана: 48 dp цели минус 17 dp знака, пополам. Стрелка
         // тогда не совпадает с левым краем ни заголовка, ни строк списка под ним —
@@ -84,8 +87,6 @@ fun BackArrow(onClick: () -> Unit, modifier: Modifier = Modifier) {
         )
     }
 }
-
-private const val LABEL = "Назад"
 
 /** Размер системного значка навигации: вектор 24 dp внутри цели касания 48. */
 private val SYSTEM_GLYPH = 24.dp

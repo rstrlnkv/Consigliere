@@ -11,10 +11,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.hypot
 import kotlin.math.min
+import me.strlnkv.mafia.app.R
 
 /**
  * Семь рисунков главного экрана: шесть на клетках сетки и один в шапке.
@@ -77,7 +79,7 @@ val MENU_GLYPH_MIN: Dp = 16.dp
  */
 @Composable
 fun MenuGlyph(mark: MenuMark, color: Color, modifier: Modifier = Modifier, size: Dp = MENU_GLYPH) {
-    require(size >= MENU_GLYPH_MIN) { "рисунок навигации в $size: ниже $MENU_GLYPH_MIN он не читается" }
+    require(size >= MENU_GLYPH_MIN) { stringResource(R.string.common_menu_glyph_too_small, size.toString(), MENU_GLYPH_MIN.toString()) }
     Canvas(modifier = modifier.size(size)) { drawMenuMark(mark, color) }
 }
 

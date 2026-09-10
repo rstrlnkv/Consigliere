@@ -28,11 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -57,6 +59,7 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
     var running by remember(seconds) { mutableStateOf(false) }
     val gong = rememberGong()
     val haptics = LocalHapticFeedback.current
+    val words = speechTimerWords()
     // Последние десять секунд — цвет цифр уходит в янтарь эффектной пружиной, на десятой
     // короткая отдача (MOTION_SPEC A8). No ring or bar here on purpose: continuous motion
     // in darkness would pull attention away from the digits, the colour and the gong that
@@ -85,10 +88,10 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
             .background(if (running) colors.raised else colors.ground, TIMER_SHAPE)
             .clickable(
                 onClick = { if (left == 0) left = seconds else running = !running },
-                onClickLabel = if (running) "Остановить минуту" else "Пустить минуту",
+                onClickLabel = if (running) words.stop else words.start,
             )
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = speechTimerAloud(left) },
+            .semantics { contentDescription = speechTimerAloud(left, words) },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -105,11 +108,46 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
 /** Часы словами: «1:00», «0:07». Секунды всегда двумя знаками — иначе строка прыгает. */
 internal fun speechTimerLine(left: Int): String = "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
 
+/**
+ * Слова [speechTimerAloud] и подписей касания нужны, а `Context` у неё нет — Task 19,
+ * Stage 3, тот же приём, что и `ClubWords`: снимаются один раз вызывающим composable
+ * ([speechTimerWords]). `plural()` сам не тронут: только литералы, между которыми он
+ * выбирает, переехали в ресурсы (Stage 4 — отдельная работа над `<plurals>`).
+ */
+data class SpeechTimerWords(
+    val stop: String,
+    val start: String,
+    val expired: String,
+    val secondsOne: String,
+    val secondsFew: String,
+    val secondsMany: String,
+    /** «осталось %1$d %2$s» — секунды меньше минуты, второе место — слово [plural] выбрал. */
+    val remainingSecondsTemplate: String,
+    /** «осталось %1$d мин %2$d с» — минута и более. */
+    val remainingMinutesTemplate: String,
+)
+
+@Composable
+fun speechTimerWords(): SpeechTimerWords = SpeechTimerWords(
+    stop = stringResource(R.string.common_speech_timer_stop),
+    start = stringResource(R.string.common_speech_timer_start),
+    expired = stringResource(R.string.common_speech_timer_expired),
+    secondsOne = stringResource(R.string.common_speech_timer_seconds_one),
+    secondsFew = stringResource(R.string.common_speech_timer_seconds_few),
+    secondsMany = stringResource(R.string.common_speech_timer_seconds_many),
+    remainingSecondsTemplate = stringResource(R.string.common_speech_timer_remaining_seconds),
+    remainingMinutesTemplate = stringResource(R.string.common_speech_timer_remaining_minutes),
+)
+
 /** То же вслух: TalkBack прочёл бы «один двоеточие ноль ноль». */
-internal fun speechTimerAloud(left: Int): String = when {
-    left <= 0 -> "минута вышла"
-    left < 60 -> "осталось $left ${plural(left, "секунда", "секунды", "секунд")}"
-    else -> "осталось ${left / 60} мин ${left % 60} с"
+internal fun speechTimerAloud(left: Int, words: SpeechTimerWords): String = when {
+    left <= 0 -> words.expired
+    left < 60 -> String.format(
+        words.remainingSecondsTemplate,
+        left,
+        plural(left, words.secondsOne, words.secondsFew, words.secondsMany),
+    )
+    else -> String.format(words.remainingMinutesTemplate, left / 60, left % 60)
 }
 
 /**

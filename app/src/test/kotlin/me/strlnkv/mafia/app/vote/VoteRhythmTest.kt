@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.app.common.PhaseColumn
+import me.strlnkv.mafia.app.common.PhaseWords
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.UndoWords
 import me.strlnkv.mafia.app.common.WakeItem
@@ -40,6 +41,20 @@ class VoteRhythmTest {
 
     private val layout = FakeTextLayout(width = 312.dp, charWidth = 10.dp, rowHeight = 24.dp)
     private val measure: (String) -> Dp = layout::height
+
+    // Task 19, Stage 3: phaseTitle needs PhaseWords, which has no Context — read from
+    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    private val phaseWords = PhaseWords(
+        block = AppSourceTree.russianString("common_phase_block"),
+        black = AppSourceTree.russianString("common_phase_black"),
+        neutrals = AppSourceTree.russianString("common_phase_neutrals"),
+        checks = AppSourceTree.russianString("common_phase_checks"),
+        protection = AppSourceTree.russianString("common_phase_protection"),
+        gunman = AppSourceTree.russianString("common_phase_gunman"),
+        more = AppSourceTree.russianString("common_phase_more"),
+    )
+
+    private fun phaseTitle(decade: Int) = phaseTitle(decade, phaseWords)
 
     // ── Заголовок круга ──────────────────────────────────────────────────────────
 

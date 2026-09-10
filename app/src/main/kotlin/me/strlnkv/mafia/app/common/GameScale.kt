@@ -22,6 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.PlatformTextStyle
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import kotlin.math.roundToInt
@@ -110,14 +112,13 @@ data class PinnedSlot(val name: String, val slot: Dp, val measured: Dp) {
  * Android он означает разное. Ведущему при этом нужен не замер, а знание, что ничего
  * не срезано, поэтому числа стоят в скобках, а фраза остаётся про поведение.
  */
-fun gameSlotRefusal(slots: List<PinnedSlot>): String? {
+fun gameSlotRefusal(slots: List<PinnedSlot>, slotTemplate: String, refusalTemplate: String): String? {
     val over = slots.filter { it.overflows }
     if (over.isEmpty()) return null
     val listed = over.joinToString("; ") { slot ->
-        "${slot.name} просит ${slot.measured.value.roundToInt()} dp при слоте ${slot.slot.value.roundToInt()}"
+        String.format(slotTemplate, slot.name, slot.measured.value.roundToInt(), slot.slot.value.roundToInt())
     }
-    return "При этом системном шрифте текст перестаёт помещаться в закреплённые слоты: $listed. " +
-        "Резать его молча приложение не станет."
+    return String.format(refusalTemplate, listed)
 }
 
 /**
@@ -362,7 +363,7 @@ fun GameFontScaleRefusal(
             // другая команда, а не сокращённая эта. Кнопка держит рост минимумом и растёт
             // вместе с подписью; экран под ней прокручивается.
             MafiaOutlinedButton(
-                text = "Не масштабировать игровые экраны",
+                text = stringResource(R.string.common_ignore_game_font_scale),
                 onClick = onIgnoreScale,
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 4,

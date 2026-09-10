@@ -348,4 +348,87 @@
     <string name="setup_warning_black_too_strong">Blacks are over 40 percent of the table. Mafia almost never loses with a roster like that.</string>
     <string name="setup_warning_black_too_weak">Blacks are under a quarter of the table. The city will work them out before the second night.</string>
     <string name="setup_warning_too_many_neutrals">There are more neutrals than blacks. They will decide the game, not the standoff of the two sides.</string>
+
+    <!-- common/AbilityText.kt: role briefing on the deal card, second person, shared by three
+         screens (deal, roles, night) that all import this file rather than each writing its
+         own copy (§10a). "ability_" names it as that shared vocabulary, not any one screen's. -->
+    <string name="ability_cadence_every_night">every night</string>
+    <string name="ability_cadence_once_per_game">once per game</string>
+    <string name="ability_briefing_tonight">Tonight</string>
+    <string name="ability_briefing_extra">Additionally</string>
+    <string name="ability_briefing_know">Know</string>
+    <string name="ability_sleep_no_wake">You sleep. Nobody wakes you.</string>
+    <string name="ability_extra_prefix">Separately, %1$s</string>
+    <string name="ability_wakes_with_faction">You wake up together with your own and %1$s.</string>
+    <string name="ability_target_one_player"> one player</string>
+    <string name="ability_protect_vote_tail"> from being voted out</string>
+    <string name="ability_and_conjunction"> and </string>
+    <string name="ability_verb_attack">shoot at</string>
+    <string name="ability_verb_check">check</string>
+    <string name="ability_verb_block">block</string>
+    <string name="ability_verb_protect_night">protect</string>
+    <string name="ability_verb_protect_vote">shield</string>
+    <string name="ability_reveals_exact_role">You learn their exact role.</string>
+    <string name="ability_reveals_whether_template">You learn whether they are %1$s.</string>
+    <string name="ability_check_shows_template">The check will show "%1$s".</string>
+    <string name="ability_survives_first_attack">The first shot will not kill you.</string>
+    <string name="ability_immune_to_block">You cannot be blocked.</string>
+    <string name="ability_double_vote">Your vote counts as two.</string>
+
+    <!-- Sizing guards on the three hand-drawn glyph sets — never actually reached from a real
+         screen (every call site passes a fixed dp constant above the floor), but Cyrillic
+         nonetheless, and each Composable enough to resolve stringResource itself. -->
+    <string name="common_control_glyph_too_small">the control glyph at %1$s: below %2$s it does not read</string>
+    <string name="common_menu_glyph_too_small">the navigation glyph at %1$s: below %2$s it does not read</string>
+    <string name="common_role_glyph_too_small">the role mark at %1$s: below %2$s it does not read</string>
+
+    <!-- common/FoulSheet.kt: the foul sheet and its score line, shared by the vote screen
+         and the shared sheet itself. -->
+    <string name="common_foul_score_not_counted">fouls at this table aren\'t counted</string>
+    <string name="common_foul_score_template">%1$d of %2$d fouls</string>
+    <string name="common_foul_disqualifying_header">removes at once</string>
+    <string name="common_foul_sheet_close">Close without a foul</string>
+
+    <string name="common_speech_timer_stop">Stop the minute</string>
+    <string name="common_speech_timer_start">Start the minute</string>
+    <string name="common_speech_timer_expired">the minute is up</string>
+    <string name="common_speech_timer_seconds_one">second</string>
+    <string name="common_speech_timer_seconds_few">seconds</string>
+    <string name="common_speech_timer_seconds_many">seconds</string>
+    <string name="common_speech_timer_remaining_seconds">%1$d %2$s left</string>
+    <string name="common_speech_timer_remaining_minutes">%1$d min %2$d s left</string>
+
+    <!-- common/RowSign.kt: list edit-mode toggle, shared by club, archive and the role
+         library. -->
+    <string name="common_list_mode_done">Done</string>
+    <string name="common_list_mode_edit">Edit</string>
+    <!-- common/ViewToggle.kt: shared by setup/SeatingScreen.kt and over/GameOverScreen.kt. -->
+    <string name="common_view_list">List</string>
+    <string name="common_view_table">Table</string>
+    <!-- common/BackArrow.kt and common/BottomRow.kt: the one back sign shared by every
+         reference screen's header and every game screen's bottom row (CLAUDE.md). -->
+    <string name="common_back">Back</string>
+
+    <!-- common/GameScale.kt: pinned-slot refusal, shared by vote and night, and the toggle
+         label — word for word the one settings/SettingsScreen.kt has not migrated yet
+         (ButtonLabelTest names both). -->
+    <string name="common_game_slot_template">%1$s asks for %2$d dp in a %3$d dp slot</string>
+    <string name="common_game_slot_refusal">At this system font the text stops fitting the pinned slots: %1$s. The app will not silently crop it.</string>
+    <string name="common_ignore_game_font_scale">Do not scale game screens</string>
+
+    <!-- common/PhaseRibbon.kt: night's wake-order decade headings, shared with the day's
+         voting circles through the same ribbon component. -->
+    <string name="common_phase_block">Block</string>
+    <string name="common_phase_black">Blacks</string>
+    <string name="common_phase_neutrals">Neutrals</string>
+    <string name="common_phase_checks">Checks</string>
+    <string name="common_phase_protection">Protection</string>
+    <string name="common_phase_gunman">Gunman</string>
+    <string name="common_phase_more">More</string>
+
+    <!-- common/RisingSheet.kt: shared by six screens (vote, archive, roles, night, stats, and
+         the reference activities). "the board" names the night board specifically — a
+         pre-existing mislabel on the other five, left as found (Open). -->
+    <string name="common_rising_sheet_close">Close the board</string>
+    <string name="common_rising_sheet_drag_hint">Drag the sheet down to close the board</string>
 </resources>

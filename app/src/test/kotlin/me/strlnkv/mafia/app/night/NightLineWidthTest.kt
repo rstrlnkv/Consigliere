@@ -47,6 +47,11 @@ import me.strlnkv.mafia.engine.TargetRule
  */
 class NightLineWidthTest {
 
+    // Task 19, Stage 3: nightCopy needs AbilityWords, which has no Context — read from
+    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords())
+
     /**
      * Самая длинная подпись ночи приходит от **самодельной роли**: редактор ролей отдан
      * ведущему, и «Прикрывает · один раз за партию» он собирает двумя касаниями из готовых

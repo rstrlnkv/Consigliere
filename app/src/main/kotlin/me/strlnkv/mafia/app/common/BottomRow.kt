@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 
 /**
  * **Нижний ряд экрана — одна строка: возврат знаком слева, действие словом справа.**
@@ -24,7 +26,7 @@ import androidx.compose.ui.unit.dp
  * **Возврат знаком, а не словом.** Слово «Назад» занимает 62 dp той ширины, которая нужна
  * подписи действия («Состав стола», «Раздать роли» — обе длиннее «Дальше»), а стрелка
  * читается без чтения и уже стоит в этом же месте на ночных экранах. Для TalkBack она
- * называется словом: [BACK_LABEL].
+ * называется словом: `R.string.common_back` by default, [backLabel] otherwise.
  *
  * На справочных экранах возврата здесь нет — там он стрелкой в шапке ([BackArrow]).
  * Разводит их не вкус, а решение владельца: во время партии обе руки заняты, и управление
@@ -39,7 +41,7 @@ fun BottomRow(
      * произнёс бы «стрелка влево», а на экране исхода круга эта стрелка не «назад», а
      * «переиграть день» — другое действие с другой ценой.
      */
-    backLabel: String = BACK_LABEL,
+    backLabel: String = stringResource(R.string.common_back),
     gap: Dp = GAP,
     action: @Composable RowScope.() -> Unit,
 ) {
@@ -63,9 +65,6 @@ fun BottomRow(
 
 /** Тот же знак, что у возврата в мастере ночи и в шапке справочных экранов. */
 const val BACK_GLYPH = "←"
-
-/** Как возврат зовётся вслух. */
-const val BACK_LABEL = "Назад"
 
 /** Зазор между возвратом и действием — тот же, что в нижнем ряду ночи. */
 private val GAP = 12.dp
