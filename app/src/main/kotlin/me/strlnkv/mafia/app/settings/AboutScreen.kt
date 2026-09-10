@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -188,7 +189,7 @@ private fun AppIcon(modifier: Modifier = Modifier) {
  */
 @Composable
 private fun NameRow(modifier: Modifier = Modifier) {
-    val name = AppIdentity.NAME
+    val name = stringResource(AppIdentity.nameRes)
     val nameStyle = MafiaType.result
 
     if (!BuildConfig.DEBUG) {

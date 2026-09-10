@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher name, the manifest label, and what the main screen and "About" print
+         under it. Consigliere is the repository's own name and every APK's name already
+         (`consigliere-<version>-<build>-<variant>.apk`, app/build.gradle.kts:148) — not a
+         transliteration invented for this file. -->
+    <string name="app_name">Consigliere</string>
+    <!-- One line, no full stop: a tagline, not a sentence. Answers a question the name alone
+         does not — "Consigliere" could just as well name an online game, a rulebook, or a
+         timer. -->
+    <string name="app_tagline">The Mafia host’s right hand</string>
+</resources>

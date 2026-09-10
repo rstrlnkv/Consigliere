@@ -5,54 +5,72 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Имя приложения живёт в одном месте.
+ * The app's name lives in one place.
  *
- * Проверок здесь две, и вторая важнее первой. Первая: манифест и экраны называют
- * приложение одним и тем же словом. Вторая: слово это **не рассыпано литералами** —
- * иначе следующее переименование сделают дважды и найдут это на витрине магазина.
+ * There are four checks here, and the last two matter most. Third: the manifest and the
+ * screens name the app with the same resource. Fourth: that resource's word is **not
+ * scattered as a literal** — otherwise the next rename happens twice and the miss is found
+ * on the store listing.
  *
- * Отдельная ловушка: «Мафия» — ещё и название фракции (`FactionText`). Замена по всем
- * файлам сломала бы речь ночи, поэтому здесь стоит проверка, что фракция цела.
+ * A separate trap: "Мафия" is also the faction's name (`FactionText`). A blind replacement
+ * across every file would break the night's speech, so a check here confirms the faction
+ * survives.
+ *
+ * `имя и подпись не пусты` and `манифест называет приложение тем же именем` used to read
+ * `AppIdentity.NAME`/`AppIdentity.TAGLINE` as literal strings. Stage 1 of the language
+ * migration turned `AppIdentity` into a pair of resource ids, so both checks are rewritten
+ * to read the resource files directly, the same way this test already reads the manifest —
+ * a plain-JVM unit test has no `Context` to resolve a string resource by id.
  */
 class AppIdentityTest {
 
     @Test
-    fun `имя и подпись не пусты`() {
-        assertTrue(AppIdentity.NAME.isNotBlank(), "у приложения нет имени")
-        assertTrue(AppIdentity.TAGLINE.isNotBlank(), "у приложения нет подписи")
+    fun `name and tagline are not blank, in every locale that ships one`() {
+        for (values in listOf("values", "values-ru")) {
+            val strings = AppSourceTree.file("app/src/main/res/$values/strings.xml").readText()
+            for (key in listOf("app_name", "app_tagline")) {
+                val value = Regex("""name="$key">([^<]*)<""").find(strings)?.groupValues?.get(1)
+                assertTrue(!value.isNullOrBlank(), "$values/strings.xml has no $key, or it is blank")
+            }
+        }
     }
 
     @Test
-    fun `манифест называет приложение тем же именем`() {
+    fun `manifest names the app with the same resource the screens read`() {
         val manifest = AppSourceTree.file("app/src/main/AndroidManifest.xml").readText()
         assertTrue(
-            manifest.contains("android:label=\"${AppIdentity.NAME}\""),
-            "манифест и AppIdentity называют приложение по-разному",
+            manifest.contains("android:label=\"@string/app_name\""),
+            "the manifest does not point at the app_name resource AppIdentity reads",
         )
     }
 
     /**
-     * Имя приложения встречается в исходниках ровно один раз — в самом [AppIdentity].
-     * Всё остальное обязано читать его оттуда.
+     * The app's name never appears as a Kotlin string literal — not even in [AppIdentity]
+     * itself, which now holds resource ids and not the words. Everything reads it from
+     * resources.
      */
     @Test
-    fun `имя не рассыпано литералами`() {
+    fun `name is not scattered as a literal`() {
+        val russianName = Regex("""name="app_name">([^<]*)<""")
+            .find(AppSourceTree.file("app/src/main/res/values-ru/strings.xml").readText())
+            ?.groupValues?.get(1)
+        checkNotNull(russianName) { "could not read app_name out of values-ru/strings.xml" }
+
         val offenders = AppSourceTree.files()
-            .filter { it.name != "AppIdentity.kt" }
-            .filter { it.readText().contains("\"${AppIdentity.NAME}\"") }
+            .filter { it.readText().contains("\"$russianName\"") }
             .map { it.name }
-        assertEquals(emptyList(), offenders, "имя приложения записано литералом мимо AppIdentity")
+        assertEquals(emptyList(), offenders, "the app's name is written as a literal outside its resources")
     }
 
     /**
-     * «Мафия» осталась названием фракции. Проверка стоит затем, что переименование
-     * приложения — самый частый способ случайно переименовать фракцию.
+     * "Мафия" stayed the faction's name. This check exists because renaming the app is the
+     * most common way to accidentally rename the faction too.
      */
     @Test
-    fun `фракция по-прежнему называется Мафией`() {
+    fun `the faction is still called Мафия`() {
         val faction = AppSourceTree
             .file("app/src/main/kotlin/me/strlnkv/mafia/app/common/FactionText.kt")
             .readText()
-        assertTrue(faction.contains("\"Мафия\""), "фракция потеряла имя вместе с приложением")
+        assertTrue(faction.contains("\"Мафия\""), "the faction lost its name along with the app's")
     }
 }

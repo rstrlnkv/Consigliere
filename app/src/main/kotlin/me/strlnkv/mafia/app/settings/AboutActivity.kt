@@ -51,7 +51,10 @@ class AboutActivity : ComponentActivity() {
                     onFeedback = {
                         val letter = Intent(Intent.ACTION_SENDTO)
                             .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
-                            .putExtra(Intent.EXTRA_SUBJECT, "${AppIdentity.NAME} ${BuildConfig.VERSION_NAME}")
+                            .putExtra(
+                                Intent.EXTRA_SUBJECT,
+                                "${getString(AppIdentity.nameRes)} ${BuildConfig.VERSION_NAME}",
+                            )
                         // Почтового клиента может не быть вовсе — тогда экран остаётся
                         // на месте: падать из-за отсутствия почты справка не должна.
                         runCatching { startActivity(letter) }

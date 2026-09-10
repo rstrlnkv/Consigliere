@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -183,13 +184,13 @@ private fun MainTitle() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = AppIdentity.NAME,
+            text = stringResource(AppIdentity.nameRes),
             style = MafiaType.result,
             color = colors.text,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = AppIdentity.TAGLINE,
+            text = stringResource(AppIdentity.taglineRes),
             style = MafiaType.note,
             color = colors.textDim,
             textAlign = TextAlign.Center,

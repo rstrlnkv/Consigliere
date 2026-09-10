@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Verbatim, character for character, from the AppIdentity.NAME/TAGLINE literals this
+         file replaces — today's Russian, unchanged. -->
+    <string name="app_name">Консильери</string>
+    <string name="app_tagline">Правая рука ведущего Мафии</string>
+</resources>
