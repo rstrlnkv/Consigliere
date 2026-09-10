@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.data
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -30,8 +31,25 @@ import me.strlnkv.mafia.engine.RoleId
  * here, because a restore has to put back the id a retired player's old games still
  * name, and a role this build's catalogue no longer agrees with the way it was recorded,
  * not the way today's rules would allow it.
+ *
+ * **The wipe and the writes are one Room transaction.** [MafiaDatabase] is taken directly
+ * rather than behind a `suspend (suspend () -> Unit) -> Unit` runner: [players], [games] and
+ * [roles] are already Room `@Dao` types, so this class is not Room-ignorant today, and every
+ * test that exercises it already builds a real (in-memory) [MafiaDatabase] through
+ * Robolectric — the runner's one selling point, running this class without a database, buys
+ * nothing here. A crash between [clearExisting] and the last insert used to leave the host
+ * with neither his old archive nor the file's; now the same crash rolls the whole write back
+ * and the old archive is exactly as it was.
+ *
+ * **`settings.update` runs last, after the transaction commits, and cannot join it** —
+ * DataStore is a separate store from Room and has no shared transaction with it. Doing it
+ * last means a failure there (or a process death right after the commit) leaves the club and
+ * the archive whole, with only the hidden-role set stale; doing it first, or inside the
+ * transaction, would risk the opposite: hidden roles updated while the archive that they
+ * describe never lands.
  */
 class DataImport internal constructor(
+    private val db: MafiaDatabase,
     private val players: PlayerDao,
     private val games: GameDao,
     private val roles: CustomRoleDao,
@@ -53,10 +71,16 @@ class DataImport internal constructor(
             return Report(added = 0, rejected = problems.size, problems = problems)
         }
 
-        clearExisting()
-        export.players.forEach { player -> players.insert(player.toEntity()) }
-        export.games.forEach { game -> games.upsert(game.toEntity()) }
-        export.customRoles.forEach { role -> roles.upsert(CustomRoleEntity(role.id, role.json)) }
+        // One transaction: a row that fails to insert rolls the wipe back with it, so the
+        // host keeps his old club and archive rather than neither. See the class KDoc.
+        db.withTransaction {
+            clearExisting()
+            export.players.forEach { player -> players.insert(player.toEntity()) }
+            export.games.forEach { game -> games.upsert(game.toEntity()) }
+            export.customRoles.forEach { role -> roles.upsert(CustomRoleEntity(role.id, role.json)) }
+        }
+        // Deliberately after and outside the transaction: DataStore cannot join it, and a
+        // failure here must not undo an archive that already committed successfully.
         settings.update { it.copy(hiddenRoles = export.hiddenRoles.map(::RoleId).toSet()) }
 
         val added = export.players.size + export.games.size + export.customRoles.size

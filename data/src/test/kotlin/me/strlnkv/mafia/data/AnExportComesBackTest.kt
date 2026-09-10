@@ -199,7 +199,7 @@ class AnExportComesBackTest {
             customRoles = RoomCustomRoleRepository(db.customRoles()),
             settings = settings,
             export = DataExporter(players, db.games(), db.customRoles(), settings),
-            import = DataImport(db.players(), db.games(), db.customRoles(), settings),
+            import = DataImport(db, db.players(), db.games(), db.customRoles(), settings),
         )
     }
 }

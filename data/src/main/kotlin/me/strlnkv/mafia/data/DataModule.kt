@@ -63,7 +63,7 @@ class MafiaData private constructor(
                 // Import writes straight to the DAOs, not through `players`/`customRoles`
                 // above — see `DataImport`'s KDoc: a restored player needs the exact `id`
                 // and the exact `active` the file carries, not the ones `add()` would invent.
-                import = DataImport(db.players(), db.games(), db.customRoles(), settings),
+                import = DataImport(db, db.players(), db.games(), db.customRoles(), settings),
             )
         }
     }
