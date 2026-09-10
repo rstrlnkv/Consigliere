@@ -110,12 +110,12 @@ class FactionLabelTest {
      *
      * Шестого быть не должно: именно так и разъехались первые три.
      *
-     * **`GameOverScreen.kt` сюда больше не попадает литералами** (Task 19, Stage 3): `winnerLine`
-     * переводит фракцию через `WinnerWords`, чьи слова резолвит `stringResource`, а не через
-     * строку в самом `when`. Сканер ниже ищет кириллицу в кавычках и об индирекции ничего
-     * не знает — не потому что словарь исчез, а потому что переехал в `values-ru/strings.xml`.
-     * Отдельная проверка ниже (`словарь конца партии называет три разных поля слов`) держит
-     * ровно то же число веток тем же способом, каким это делает остальной проект после
+     * **Ни `GameOverScreen.kt`, ни `ArchiveText.kt` сюда больше не попадают литералами**
+     * (Task 19, Stage 3): `winnerLine` переводит фракцию через `WinnerWords`, `winnerText` —
+     * через `ArchiveWords`, и оба резолвят слова `stringResource`, а не строку в самом `when`.
+     * Сканер ниже ищет кириллицу в кавычках и об индирекции ничего не знает — не потому что
+     * словарь исчез, а потому что переехал в `values-ru/strings.xml`. Отдельные проверки ниже
+     * держат ровно то же число веток тем же способом, каким это делает остальной проект после
      * переезда, — по структуре вызова, а не по литералу.
      */
     @Test
@@ -137,7 +137,6 @@ class FactionLabelTest {
                 // список ролей, разбор способностей и лента фаз, то есть общий код
                 // импортировал экран.
                 "FactionText.kt" to Faction.entries.size * 3,
-                "ArchiveText.kt" to Faction.entries.size,
             ),
             dictionaries,
             "перевод фракции в слово написан не там, где ему положено: $dictionaries",
@@ -158,6 +157,21 @@ class FactionLabelTest {
             .toList()
 
         assertEquals(Faction.entries.size, fields.size, "веток в winnerLine стало не три: $fields")
+        assertEquals(fields.size, fields.toSet().size, "две фракции читают одно и то же поле: $fields")
+    }
+
+    /**
+     * Пятый словарь — `winnerText` в `ArchiveText.kt` — переехал тем же приёмом (Task 19,
+     * Stage 3): та же проверка, что у `winnerLine` выше, потому что литеральный сканер
+     * не видит индирекцию через `ArchiveWords`.
+     */
+    @Test
+    fun `словарь архива называет три разных поля слов, по одному на фракцию`() {
+        val fields = WINNER_DICTIONARY.findAll(source("archive/ArchiveText.kt").readText())
+            .map { it.groupValues[2] }
+            .toList()
+
+        assertEquals(Faction.entries.size, fields.size, "веток в winnerText стало не три: $fields")
         assertEquals(fields.size, fields.toSet().size, "две фракции читают одно и то же поле: $fields")
     }
 

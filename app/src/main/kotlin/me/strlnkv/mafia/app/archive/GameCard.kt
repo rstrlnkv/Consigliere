@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.archive
 
-import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.Section
@@ -68,7 +67,18 @@ data class GameCard(
  * образом, что `Game.from`; ловит это вью-модель, для которой нечитаемая запись
  * не исключение, а состояние строки.
  */
-fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPlayer> = emptyList()): GameCard {
+internal fun gameCard(
+    events: List<GameEvent>,
+    outcome: ArchiveOutcome,
+    club: List<ClubPlayer> = emptyList(),
+    words: ArchiveWords,
+    /**
+     * `seatFates`'s words, borrowed back from `over/Reveal.kt` where they were first written
+     * (CLAUDE.md: a word lives where it was first written) — the game-over screen's own
+     * "alive"/"gone"/"killed on night N" phrases, unchanged.
+     */
+    fateWords: SeatFateWords,
+): GameCard {
     val game = Game.from(events)
     val table = events.filterIsInstance<GameEvent.TableSet>().first()
     val catalog = RoleCatalog.of(table.roles)
@@ -81,38 +91,23 @@ fun gameCard(events: List<GameEvent>, outcome: ArchiveOutcome, club: List<ClubPl
     // две карты рода на одну карточку разошлись бы молча.
     val genders = gendersBySeat(events, club)
 
-    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog, names, genders) }
+    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog, names, genders, words) }
     val ended = outcome as? ArchiveOutcome.Ended
 
     return GameCard(
-        winner = ended?.let { winnerText(it.ending.winner) },
-        outcome = outcomeLine(outcome),
+        winner = ended?.let { winnerText(it.ending.winner, words) },
+        outcome = outcomeLine(outcome, words),
         counters = cardCounters(
             seats = players.size,
             nights = events.count { it is GameEvent.NightResolved },
             events = events.size,
+            words = words,
         ),
         phases = phases,
-        fates = seatFates(players, events, catalog, genders, GAME_CARD_FATE_WORDS),
+        fates = seatFates(players, events, catalog, genders, fateWords),
         finished = ended != null,
     )
 }
-
-/**
- * `seatFates` (Task 19, Stage 3) needs its words resolved by the caller, and this one is a
- * plain function reached from `ArchiveViewModel`, itself reached with no `Context` of its
- * own — threading `stringResource` all the way here is the archive package's own migration,
- * not this one's. Until then, this holds today's words verbatim, unchanged, so the card a
- * host opens a month later still reads exactly as it does today.
- */
-private val GAME_CARD_FATE_WORDS = SeatFateWords(
-    alive = GenderedPhrase("жив", "жива", "в игре"),
-    gone = GenderedPhrase("выбыл", "выбыла", "вне игры"),
-    hostRemoved = GenderedPhrase("снят ведущим", "снята ведущим", "решение ведущего"),
-    leftTable = GenderedPhrase("ушёл со стола", "ушла со стола", "уход со стола"),
-    killedAtTemplate = GenderedPhrase("убит в ночь %1\$d", "убита в ночь %1\$d", "выстрел, ночь %1\$d"),
-    votedOutAtTemplate = GenderedPhrase("изгнан в день %1\$d", "изгнана в день %1\$d", "голосование, день %1\$d"),
-)
 
 /**
  * Событие в фазу. `RolesAssigned` фазы не заводит: роздать роли — не ход партии, а её
@@ -125,11 +120,12 @@ private fun phaseOf(
     catalog: RoleCatalog,
     names: SeatNames,
     genders: Map<SeatNo, Gender>,
+    words: ArchiveWords,
 ): CardPhase? = when (event) {
 
     is GameEvent.TableSet -> CardPhase(
-        title = "Рассадка",
-        lines = event.seats.map { "${it.no.value} — ${it.name}" },
+        title = words.phaseTitleSeating,
+        lines = event.seats.map { words.seatLineTemplate.format(it.no.value, it.name) },
     )
 
     is GameEvent.RolesAssigned -> null
@@ -137,12 +133,16 @@ private fun phaseOf(
     is GameEvent.NightResolved -> CardPhase(
         // Ночь знакомства подписана: заявок в ней не бывает по определению, и пустая
         // ночь без подписи читалась бы как потерянная запись.
-        title = if (event.night == 1 && config.firstNightIsIntro) "Ночь 1 · знакомство" else "Ночь ${event.night}",
+        title = if (event.night == 1 && config.firstNightIsIntro) {
+            words.phaseTitleIntroNight
+        } else {
+            words.phaseTitleNightTemplate.format(event.night)
+        },
         sections = buildList {
             if (event.actions.isNotEmpty()) {
                 add(
                     Section(
-                        "Заявки",
+                        words.sectionClaims,
                         // distinct: коллективный выстрел — одна заявка, сколько бы рук
                         // её ни подало. Три строки «Мафия стреляет в место 5» сказали бы
                         // о трёх выстрелах, которых не было.
@@ -176,15 +176,15 @@ private fun phaseOf(
      * на одно нажатие ведущего ровно одно, и порог лежит в столе этой же партии.
      */
     is GameEvent.FoulGiven -> CardPhase(
-        title = if (event.reason.disqualifying) "Удаление" else "Фол",
+        title = if (event.reason.disqualifying) words.phaseTitleRemoval else words.phaseTitleFoul,
         lines = listOf("${names.nominative(event.seat)} · ${event.reason.label.replaceFirstChar(Char::lowercase)}"),
         gone = if (players.firstOrNull { it.seat == event.seat }?.alive == false) listOf(event.seat) else emptyList(),
     )
 
     is GameEvent.PlayerRemoved -> CardPhase(
         title = when (event.reason) {
-            RemovalReason.HOST_DECISION -> "Снят ведущим"
-            RemovalReason.LEFT_TABLE -> "Ушёл со стола"
+            RemovalReason.HOST_DECISION -> words.phaseTitleHostRemoved
+            RemovalReason.LEFT_TABLE -> words.phaseTitleLeftTable
         },
         lines = listOf(names.nominative(event.seat)),
         gone = listOf(event.seat),
@@ -192,7 +192,7 @@ private fun phaseOf(
 
     // Причину конца карточка не пересказывает: она стоит в шапке теми же словами,
     // что во второй строке архива. Здесь спина просто кончается.
-    is GameEvent.GameFinished -> CardPhase(title = "Конец партии")
+    is GameEvent.GameFinished -> CardPhase(title = words.phaseTitleGameFinished)
 }
 
 /**

@@ -75,6 +75,8 @@ fun ArchiveScreen(
     onDelete: (ArchiveEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val words = archiveWords()
+
     // Вид не переживает уход с экрана — намеренно, как и в клубе: правка кончается вместе
     // с делом, ради которого её открыли.
     var editing by remember { mutableStateOf(false) }
@@ -94,7 +96,7 @@ fun ArchiveScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
-                text = "Архив",
+                text = words.title,
                 style = MafiaType.cue,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
@@ -109,7 +111,7 @@ fun ArchiveScreen(
         // Счётчик появляется, только когда есть что считать: «0 партий» над словами
         // «партий пока нет» — это одно и то же, сказанное дважды.
         if (state.total > 0) {
-            SectionTitle(text = archiveCount(state.total, state.unreadable), top = 4.dp, bottom = 0.dp)
+            SectionTitle(text = archiveCount(state.total, state.unreadable, words), top = 4.dp, bottom = 0.dp)
         }
 
         state.error?.let { message ->
@@ -127,9 +129,9 @@ fun ArchiveScreen(
                 modifier = Modifier.padding(top = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(text = "Партий пока нет", style = MafiaType.body, color = LocalMafiaColors.current.text)
+                Text(text = words.emptyTitle, style = MafiaType.body, color = LocalMafiaColors.current.text)
                 Text(
-                    text = "Сыгранные партии собираются здесь по вечерам. Сыграй первую.",
+                    text = words.emptyHint,
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                 )
@@ -142,8 +144,8 @@ fun ArchiveScreen(
             contentPadding = PaddingValues(bottom = 24.dp + bottom.underBar),
         ) {
             state.evenings.forEach { evening ->
-                item(key = "вечер ${evening.date}") {
-                    SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size))
+                item(key = "evening ${evening.date}") {
+                    SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size, words))
                 }
 
                 itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry ->
@@ -151,6 +153,7 @@ fun ArchiveScreen(
                         entry = entry,
                         zone = state.zone,
                         editing = editing,
+                        words = words,
                         onResume = { onResume(entry.id) },
                         onOpen = { onOpen(entry) },
                         onAskDelete = { asking = entry },
@@ -168,6 +171,7 @@ fun ArchiveScreen(
         DeleteQuestion(
             entry = entry,
             zone = state.zone,
+            words = words,
             onConfirm = {
                 onDelete(entry)
                 asking = null
@@ -191,21 +195,22 @@ fun ArchiveScreen(
 private fun DeleteQuestion(
     entry: ArchiveEntry,
     zone: ZoneId,
+    words: ArchiveWords,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(deleteTitle(entry)) },
+        title = { Text(deleteTitle(entry, words)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                deleteBody(entry, zone).forEach { line ->
+                deleteBody(entry, zone, words).forEach { line ->
                     Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text)
                 }
             }
         },
-        confirmButton = { MafiaButton(text = "Удалить", onClick = onConfirm, size = MafiaButtonSize.S) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        confirmButton = { MafiaButton(text = words.deleteAction, onClick = onConfirm, size = MafiaButtonSize.S) },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(words.cancelAction) } },
     )
 }
 
@@ -225,9 +230,9 @@ private fun DeleteQuestion(
  * то же правило, что у знака в строке списка.
  */
 @Composable
-private fun WinnerMark(outcome: ArchiveOutcome) {
+private fun WinnerMark(outcome: ArchiveOutcome, words: ArchiveWords) {
     val winner = (outcome as? ArchiveOutcome.Ended)?.ending?.winner
-    val label = markLabel(outcome)
+    val label = markLabel(outcome, words)
 
     Box(
         modifier = Modifier.padding(end = 12.dp).width(MARK_SLOT).semantics { contentDescription = label },
@@ -265,6 +270,7 @@ private fun ArchiveGameRow(
     entry: ArchiveEntry,
     zone: ZoneId,
     editing: Boolean,
+    words: ArchiveWords,
     onResume: () -> Unit,
     onOpen: () -> Unit,
     onAskDelete: () -> Unit,
@@ -277,7 +283,7 @@ private fun ArchiveGameRow(
             .heightIn(min = 56.dp)
             .then(
                 if (entry.openable) {
-                    Modifier.clickable(onClick = onOpen, onClickLabel = "Карточка партии")
+                    Modifier.clickable(onClick = onOpen, onClickLabel = words.openCardLabel)
                 } else {
                     Modifier
                 },
@@ -285,21 +291,21 @@ private fun ArchiveGameRow(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WinnerMark(entry.outcome)
+        WinnerMark(entry.outcome, words)
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = gameLine(entry, zone),
+                text = gameLine(entry, zone, words),
                 style = MafiaType.body,
                 color = if (unreadable != null) LocalMafiaColors.current.textDim else LocalMafiaColors.current.text,
             )
             Text(
-                text = outcomeLine(entry.outcome),
+                text = outcomeLine(entry.outcome, words),
                 style = MafiaType.micro,
                 color = if (unreadable != null) LocalMafiaColors.current.warn else LocalMafiaColors.current.textDim,
             )
             unreadable?.let {
-                Text(text = unreadableHint(it), style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
+                Text(text = unreadableHint(it, words), style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
             }
         }
 
@@ -312,10 +318,10 @@ private fun ArchiveGameRow(
         // (§12, `ArchiveEntry.deletable`).
         when {
             editing && entry.deletable ->
-                MafiaOutlinedButton(text = "Удалить", onClick = onAskDelete, size = MafiaButtonSize.S)
+                MafiaOutlinedButton(text = words.deleteAction, onClick = onAskDelete, size = MafiaButtonSize.S)
 
             !editing && entry.resumable ->
-                MafiaOutlinedButton(text = "Продолжить", onClick = onResume, size = MafiaButtonSize.S)
+                MafiaOutlinedButton(text = words.resumeAction, onClick = onResume, size = MafiaButtonSize.S)
         }
     }
 }

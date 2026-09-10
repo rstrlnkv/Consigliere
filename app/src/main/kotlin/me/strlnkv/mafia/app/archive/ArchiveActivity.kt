@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.over.seatFateWords
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
 
@@ -46,7 +47,14 @@ class ArchiveActivity : ComponentActivity() {
                 // Низ отдан экрану: список архива уходит под жестовый индикатор (§7б).
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
-                    val viewModel = remember { ArchiveViewModel(data.archive, data.players) }
+                    // Task 19, Stage 3: resolved here, where there is a Context, and handed
+                    // down to the plain view model and the plain functions it calls — the
+                    // same shape `MainViewModel.unreadable` already draws in `MafiaApp.kt`.
+                    val words = archiveWords()
+                    val fateWords = seatFateWords()
+                    val viewModel = remember(words, fateWords) {
+                        ArchiveViewModel(data.archive, data.players, words = words, fateWords = fateWords)
+                    }
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val clubRoster by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
                     var card by remember { mutableStateOf<GameCard?>(null) }

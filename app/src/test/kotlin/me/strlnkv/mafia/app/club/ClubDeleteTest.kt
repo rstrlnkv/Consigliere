@@ -11,8 +11,10 @@ import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.archive.ArchiveOutcome
+import me.strlnkv.mafia.app.archive.ArchiveWords
 import me.strlnkv.mafia.app.archive.gameCard
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.app.stats.tally
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -60,6 +62,135 @@ class ClubDeleteTest {
     )
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3: gameCard's words, read from values-ru/strings.xml by key, never
+    // a second, hand-typed copy (AppSourceTree.russianString) — the same shape
+    // GameCardTest already draws. Named apart from `words` above (`ClubWords`): this
+    // test needs both dictionaries at once.
+    private val cardWords = ArchiveWords(
+        title = AppSourceTree.russianString("archive_title"),
+        openCardLabel = AppSourceTree.russianString("archive_open_card_label"),
+        emptyTitle = AppSourceTree.russianString("archive_empty_title"),
+        emptyHint = AppSourceTree.russianString("archive_empty_hint"),
+        deleteAction = AppSourceTree.russianString("archive_delete_action"),
+        resumeAction = AppSourceTree.russianString("archive_resume_action"),
+        cancelAction = AppSourceTree.russianString("archive_cancel_action"),
+        interruptedTemplate = AppSourceTree.russianString("archive_interrupted_template"),
+        recordedNewerBuild = AppSourceTree.russianString("archive_recorded_newer_build"),
+        recordUnreadable = AppSourceTree.russianString("archive_record_unreadable"),
+        hintUpdateApp = AppSourceTree.russianString("archive_hint_update_app"),
+        hintDataIntact = AppSourceTree.russianString("archive_hint_data_intact"),
+        causeParityTemplate = AppSourceTree.russianString("archive_cause_parity_template"),
+        causeTableCleared = AppSourceTree.russianString("archive_cause_table_cleared"),
+        causeLastNeutral = AppSourceTree.russianString("archive_cause_last_neutral"),
+        causeNoOneAlive = AppSourceTree.russianString("archive_cause_no_one_alive"),
+        phaseSetup = AppSourceTree.russianString("archive_phase_setup"),
+        phaseRoleAssignment = AppSourceTree.russianString("archive_phase_role_assignment"),
+        atNightTemplate = AppSourceTree.russianString("archive_at_night_template"),
+        nightOrdinals = listOf(
+            AppSourceTree.russianString("archive_night_ordinal_1"),
+            AppSourceTree.russianString("archive_night_ordinal_2"),
+            AppSourceTree.russianString("archive_night_ordinal_3"),
+            AppSourceTree.russianString("archive_night_ordinal_4"),
+            AppSourceTree.russianString("archive_night_ordinal_5"),
+            AppSourceTree.russianString("archive_night_ordinal_6"),
+            AppSourceTree.russianString("archive_night_ordinal_7"),
+            AppSourceTree.russianString("archive_night_ordinal_8"),
+            AppSourceTree.russianString("archive_night_ordinal_9"),
+            AppSourceTree.russianString("archive_night_ordinal_10"),
+        ),
+        nightOrdinalOverflowTemplate = AppSourceTree.russianString("archive_night_ordinal_overflow"),
+        atDayTemplate = AppSourceTree.russianString("archive_at_day_template"),
+        dayOrdinals = listOf(
+            AppSourceTree.russianString("archive_day_ordinal_1"),
+            AppSourceTree.russianString("archive_day_ordinal_2"),
+            AppSourceTree.russianString("archive_day_ordinal_3"),
+            AppSourceTree.russianString("archive_day_ordinal_4"),
+            AppSourceTree.russianString("archive_day_ordinal_5"),
+            AppSourceTree.russianString("archive_day_ordinal_6"),
+            AppSourceTree.russianString("archive_day_ordinal_7"),
+            AppSourceTree.russianString("archive_day_ordinal_8"),
+            AppSourceTree.russianString("archive_day_ordinal_9"),
+            AppSourceTree.russianString("archive_day_ordinal_10"),
+        ),
+        dayOrdinalOverflowTemplate = AppSourceTree.russianString("archive_day_ordinal_overflow"),
+        phaseFinished = AppSourceTree.russianString("archive_phase_finished"),
+        deleteTitleUnfinished = AppSourceTree.russianString("archive_delete_title_unfinished"),
+        deleteTitle = AppSourceTree.russianString("archive_delete_title"),
+        deleteUnfinishedNote = AppSourceTree.russianString("archive_delete_unfinished_note"),
+        deleteFinalNote = AppSourceTree.russianString("archive_delete_final_note"),
+        winnerRed = AppSourceTree.russianString("archive_winner_red"),
+        winnerBlack = AppSourceTree.russianString("archive_winner_black"),
+        winnerNeutral = AppSourceTree.russianString("archive_winner_neutral"),
+        draw = AppSourceTree.russianString("archive_draw"),
+        markUnfinished = AppSourceTree.russianString("archive_mark_unfinished"),
+        markUnreadable = AppSourceTree.russianString("archive_mark_unreadable"),
+        playerOne = AppSourceTree.russianString("archive_player_one"),
+        playerFew = AppSourceTree.russianString("archive_player_few"),
+        playerMany = AppSourceTree.russianString("archive_player_many"),
+        gameOne = AppSourceTree.russianString("archive_game_one"),
+        gameFew = AppSourceTree.russianString("archive_game_few"),
+        gameMany = AppSourceTree.russianString("archive_game_many"),
+        oneUnreadable = AppSourceTree.russianString("archive_one_unreadable"),
+        manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
+        seatOne = AppSourceTree.russianString("archive_seat_one"),
+        seatFew = AppSourceTree.russianString("archive_seat_few"),
+        seatMany = AppSourceTree.russianString("archive_seat_many"),
+        nightCountOne = AppSourceTree.russianString("archive_night_count_one"),
+        nightCountFew = AppSourceTree.russianString("archive_night_count_few"),
+        nightCountMany = AppSourceTree.russianString("archive_night_count_many"),
+        eventOne = AppSourceTree.russianString("archive_event_one"),
+        eventFew = AppSourceTree.russianString("archive_event_few"),
+        eventMany = AppSourceTree.russianString("archive_event_many"),
+        seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
+        phaseTitleSeating = AppSourceTree.russianString("archive_phase_title_seating"),
+        phaseTitleIntroNight = AppSourceTree.russianString("archive_phase_title_intro_night"),
+        phaseTitleNightTemplate = AppSourceTree.russianString("archive_phase_title_night_template"),
+        sectionClaims = AppSourceTree.russianString("archive_section_claims"),
+        phaseTitleRemoval = AppSourceTree.russianString("archive_phase_title_removal"),
+        phaseTitleFoul = AppSourceTree.russianString("archive_phase_title_foul"),
+        phaseTitleHostRemoved = AppSourceTree.russianString("archive_phase_title_host_removed"),
+        phaseTitleLeftTable = AppSourceTree.russianString("archive_phase_title_left_table"),
+        phaseTitleGameFinished = AppSourceTree.russianString("archive_phase_title_game_finished"),
+        readFailedTemplate = AppSourceTree.russianString("archive_read_failed_template"),
+        gameNotFound = AppSourceTree.russianString("archive_game_not_found"),
+        noWinnerLabel = AppSourceTree.russianString("archive_no_winner_label"),
+        allRolesSection = AppSourceTree.russianString("archive_all_roles_section"),
+        leftOffNote = AppSourceTree.russianString("archive_left_off_note"),
+    )
+
+    private val cardFateWords = SeatFateWords(
+        alive = GenderedPhrase(
+            AppSourceTree.russianString("over_alive_m"),
+            AppSourceTree.russianString("over_alive_f"),
+            AppSourceTree.russianString("over_alive_genderless"),
+        ),
+        gone = GenderedPhrase(
+            AppSourceTree.russianString("over_gone_m"),
+            AppSourceTree.russianString("over_gone_f"),
+            AppSourceTree.russianString("over_gone_genderless"),
+        ),
+        hostRemoved = GenderedPhrase(
+            AppSourceTree.russianString("over_host_removed_m"),
+            AppSourceTree.russianString("over_host_removed_f"),
+            AppSourceTree.russianString("over_host_removed_genderless"),
+        ),
+        leftTable = GenderedPhrase(
+            AppSourceTree.russianString("over_left_table_m"),
+            AppSourceTree.russianString("over_left_table_f"),
+            AppSourceTree.russianString("over_left_table_genderless"),
+        ),
+        killedAtTemplate = GenderedPhrase(
+            AppSourceTree.russianString("over_killed_at_m"),
+            AppSourceTree.russianString("over_killed_at_f"),
+            AppSourceTree.russianString("over_killed_at_genderless"),
+        ),
+        votedOutAtTemplate = GenderedPhrase(
+            AppSourceTree.russianString("over_voted_out_at_m"),
+            AppSourceTree.russianString("over_voted_out_at_f"),
+            AppSourceTree.russianString("over_voted_out_at_genderless"),
+        ),
+    )
     private val zone = ZoneId.of("Europe/Moscow")
     private val now = at(day = 31, hour = 1)
 
@@ -250,10 +381,18 @@ class ClubDeleteTest {
 
         repository.delete(glebId)
         val club = repository.observeAll().first()
-        val card = gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club)
+        val card = gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club, cardWords, cardFateWords)
 
-        val seating = card.phases.first { it.title == "Рассадка" }
-        assertEquals(listOf("1 — Глеб", "2 — Аня", "3 — Гость"), seating.lines, "имя в партии подменилось пустотой")
+        val seating = card.phases.first { it.title == cardWords.phaseTitleSeating }
+        assertEquals(
+            listOf(
+                cardWords.seatLineTemplate.format(1, "Глеб"),
+                cardWords.seatLineTemplate.format(2, "Аня"),
+                cardWords.seatLineTemplate.format(3, "Гость"),
+            ),
+            seating.lines,
+            "имя в партии подменилось пустотой",
+        )
         assertTrue(card.fates.isNotEmpty(), "раскрытие партии рассыпалось на удалённом игроке")
     }
 

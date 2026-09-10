@@ -13,170 +13,192 @@ import me.strlnkv.mafia.engine.GameEnding
 import me.strlnkv.mafia.engine.Phase
 
 /**
- * Русские слова к тому, что архив знает структурой. Тот же приём, что в `night/NightText.kt`
- * и в падежах имён: движок про русский язык не знает и знать не должен — `EndingCause`
- * называет сработавшее правило, а фразу к нему подбирает экран.
+ * Words to what the archive knows by structure. Same trick as `night/NightText.kt` and the
+ * name cases: the engine knows nothing of language and should not — `EndingCause` names the
+ * rule that fired, and the screen picks the phrase, resolved once by the caller into
+ * [ArchiveWords] (Task 19, Stage 3) since these are plain functions with no `Context`.
  *
- * Словарь второй строки — ровно пять значений, по одному на каждый исход `WinChecker`
- * плюс «партия не кончилась». Шестого нет и не должно появиться: фраза, которой не
- * соответствует ни одно правило, — это факт, выдуманный приложением.
+ * The second line's dictionary is exactly five values, one per `WinChecker` outcome plus
+ * "the game is not over". There is no sixth, and there should not be one: a phrase with no
+ * matching rule is a fact the app invented.
  */
 
 private val russian: Locale = Locale.Builder().setLanguage("ru").build()
 
-/** Вторая строка партии: почему она кончилась — или почему её строка не открывается. */
-fun outcomeLine(outcome: ArchiveOutcome): String = when (outcome) {
-    is ArchiveOutcome.Ended -> causeLine(outcome.ending)
-    is ArchiveOutcome.Interrupted -> "прервана ${phasePhrase(outcome.at)}"
+/** The game's second line: why it ended — or why its row will not open. */
+fun outcomeLine(outcome: ArchiveOutcome, words: ArchiveWords): String = when (outcome) {
+    is ArchiveOutcome.Ended -> causeLine(outcome.ending, words)
+    is ArchiveOutcome.Interrupted -> words.interruptedTemplate.format(phasePhrase(outcome.at, words))
     is ArchiveOutcome.Unreadable ->
-        if (outcome.recordedByNewerBuild) "записана более новой версией приложения"
-        else "запись не читается"
+        if (outcome.recordedByNewerBuild) words.recordedNewerBuild else words.recordUnreadable
 }
 
 /**
- * Что делать с нечитаемой строкой — и это подсказка, а не кнопка. Удалять здесь нечего:
- * данные целы, испорчено только чтение, и «Удалить» уничтожило бы восстановимое.
+ * What to do about an unreadable row — a hint, not a button. There is nothing to delete here:
+ * the data is intact, only the reading is broken, and "Delete" would destroy what is recoverable.
  */
-fun unreadableHint(outcome: ArchiveOutcome.Unreadable): String =
-    if (outcome.recordedByNewerBuild) "обнови приложение — она откроется, данные целы"
-    else "данные на месте, разобрать их эта сборка не смогла"
+fun unreadableHint(outcome: ArchiveOutcome.Unreadable, words: ArchiveWords): String =
+    if (outcome.recordedByNewerBuild) words.hintUpdateApp else words.hintDataIntact
 
 /**
- * Заголовок вопроса перед удалением.
+ * The question's title before deletion.
  *
- * **Незакрытая партия названа незакрытой, и это не педантизм.** «Продолжить» помечает ровно
- * одну строку на весь архив, и это та самая партия, за которую ведущий сядет обратно после
- * перерыва. Вопрос «удалить партию?» на ней сказал бы правду и умолчал о последствии:
- * согласившийся получил бы не минус строку в списке, а конец идущей игры.
+ * **An unfinished game is named unfinished, and that is not pedantry.** "Continue" marks
+ * exactly one row in the whole archive, and it is the very game the host will sit back down
+ * to after a break. "Delete the game?" on that row would tell the truth and stay silent about
+ * the consequence: whoever agrees gets not a missing row in the list, but the end of a game
+ * still in progress.
  */
-fun deleteTitle(entry: ArchiveEntry): String =
-    if (entry.resumable) "Удалить незакрытую партию?" else "Удалить партию?"
+fun deleteTitle(entry: ArchiveEntry, words: ArchiveWords): String =
+    if (entry.resumable) words.deleteTitleUnfinished else words.deleteTitle
 
 /**
- * Что стоит под заголовком: сперва какая это партия, потом чем за неё заплатят.
+ * What stands under the title: first which game this is, then what it will cost.
  *
- * Первой строкой — те же слова, которыми партия названа в списке. Ведущий позвал вопрос
- * из строки и должен узнать в вопросе её, а не сверять время по памяти.
+ * The first line is the same words the game is named by in the list. The host called the
+ * question from the row and must recognise it there, not check the time from memory.
  *
- * Статистика названа вместе с архивом: партия уходит из неё тоже, а узнать об этом
- * из слова «удалить» неоткуда.
+ * The statistics are named alongside the archive: the game leaves them too, and there is
+ * nowhere else to learn that from the word "delete".
  */
-fun deleteBody(entry: ArchiveEntry, zone: ZoneId): List<String> = buildList {
-    add("${gameLine(entry, zone)} · ${outcomeLine(entry.outcome)}")
+fun deleteBody(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords): List<String> = buildList {
+    add("${gameLine(entry, zone, words)} · ${outcomeLine(entry.outcome, words)}")
     if (entry.resumable) {
-        add("Она не доиграна, и это её предлагает «Продолжить». После удаления доигрывать будет нечего.")
+        add(words.deleteUnfinishedNote)
     }
-    add("Партия исчезнет из архива и из статистики. Отменить это нельзя.")
+    add(words.deleteFinalNote)
 }
 
 /**
- * `TABLE_CLEARED` говорит **«мафии не осталось»**, а не «чёрных».
+ * `TABLE_CLEARED` says **"no mafia left"**, not "the blacks".
  *
- * Строка про конкретную партию, а не про имя группы на игровом экране, и §8 запрещает
- * называть цвет там, где приложение сообщает факт: у одного факта одно имя, и ведущий
- * не должен держать «Мафии нет» в мастере и «чёрные» в архиве. Довод сильнее ещё и
- * арифметикой: цветовой словарь не покрывает область — у нейтрала цвета нет вовсе,
- * и `LAST_NEUTRAL` рядом уже говорит выводом.
+ * This is a line about one particular game, not the name of a group on a game screen, and §8
+ * forbids naming a colour where the app states a fact: one fact has one name, and the host
+ * must not hold "no mafia left" in the main flow and "the blacks" in the archive. The
+ * argument is stronger still by arithmetic: the colour dictionary does not cover the domain —
+ * a neutral has no colour at all, and `LAST_NEUTRAL` right next to it already speaks as an
+ * outcome.
  */
-private fun causeLine(ending: GameEnding): String = when (ending.cause) {
-    EndingCause.PARITY -> "паритет ${phasePhrase(ending.at)}"
-    EndingCause.TABLE_CLEARED -> "мафии не осталось"
-    EndingCause.LAST_NEUTRAL -> "остался последним"
-    EndingCause.NO_ONE_ALIVE -> "живых не осталось"
+private fun causeLine(ending: GameEnding, words: ArchiveWords): String = when (ending.cause) {
+    EndingCause.PARITY -> words.causeParityTemplate.format(phasePhrase(ending.at, words))
+    EndingCause.TABLE_CLEARED -> words.causeTableCleared
+    EndingCause.LAST_NEUTRAL -> words.causeLastNeutral
+    EndingCause.NO_ONE_ALIVE -> words.causeNoOneAlive
 }
 
 /**
- * Первая строка: кто победил, когда началась и сколько играло.
+ * The first line: who won, when it started and how many played.
  *
- * **Победитель назван одним словом, а не фразой** — и прежний довод против слова этим
- * не отменяется, а уточняется. Довод был такой: «победила мафия», повторённое вдоль всего
- * архива, читать приходится, а три ромба подряд видны не читая. Он верен ровно про фразу:
- * длинная, она становится текстурой и съедает начало строки, где стоит время.
+ * **The winner is named in one word, not a phrase** — and the earlier argument against a
+ * phrase is not overturned by this, only sharpened. The argument was: "the mafia won",
+ * repeated down the whole archive, has to be read, while three diamonds in a row are seen
+ * without reading. That is true precisely of a phrase: long, it turns into texture and eats
+ * the start of the line, where the time stands.
  *
- * Одно слово ведёт себя иначе. «Чёрные» стоит первым, выравнивается в столбец и читается
- * тем же беглым взглядом, что и знак, — а знак остаётся на месте и по-прежнему держит
- * опору для взгляда. Слово нужно там, где знака мало: у нечитаемой записи знака нет вовсе,
- * а у ничьей он молчит.
+ * One word behaves differently. "Black" stands first, lines up in a column and reads with
+ * the same glance as the mark — while the mark stays put and still holds the anchor for that
+ * glance. A word is needed where the mark is not enough: an unreadable row has no mark at
+ * all, and a draw's mark is silent.
  */
-fun gameLine(entry: ArchiveEntry, zone: ZoneId): String {
-    // Победитель есть только у доигранной партии: у прерванной его нет вовсе,
-    // у ничьей — нет ни у кого, а нечитаемую разбирать нечем.
+fun gameLine(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords): String {
+    // A winner exists only for a finished game: an interrupted one has none at all, a draw
+    // has none for anyone, and an unreadable one cannot be told apart.
     val winner = (entry.outcome as? ArchiveOutcome.Ended)?.ending?.winner?.let { factionLabel(it) }
-    val tail = "${timeText(entry.startedAt, zone)} · ${playersText(entry.playerCount)}"
+    val tail = "${timeText(entry.startedAt, zone)} · ${playersText(entry.playerCount, words)}"
     return if (winner == null) tail else "$winner · $tail"
 }
 
 /**
- * Кто победил, словами. Подпись фракционного знака в строке архива и строка карточки партии.
+ * Who won, in words. The faction mark's caption in the archive row and the game card's line.
  *
- * Незакрытая партия победителя не имеет вовсе — ради неё архив и затевался; `null` здесь
- * значит ничью: живых не осталось, партия сыграна, победы нет ни у кого.
+ * An unfinished game has no winner at all — the archive was built for it; `null` here means
+ * a draw: no one left alive, the game was played, and no one won.
  */
-fun winnerText(winner: Faction?): String = when (winner) {
-    Faction.RED -> "победил город"
-    Faction.BLACK -> "победила мафия"
-    Faction.NEUTRAL -> "победил нейтрал"
-    null -> "ничья"
+fun winnerText(winner: Faction?, words: ArchiveWords): String = when (winner) {
+    Faction.RED -> words.winnerRed
+    Faction.BLACK -> words.winnerBlack
+    Faction.NEUTRAL -> words.winnerNeutral
+    null -> words.draw
 }
 
 /**
- * Подпись фракционного знака в строке — та самая, которую прочитает TalkBack.
+ * The faction mark's caption in the row — the one TalkBack reads aloud.
  *
- * У партии без победителя знака нет, а подпись есть: строка, у которой слот знака молчит,
- * прочиталась бы вслух так, будто про её исход неизвестно ничего. Слова здесь короткие
- * и про строку целиком — подробности живут во второй строке, и повторять их знаку незачем.
+ * A game with no winner has no mark, but it does have a caption: a row whose mark slot is
+ * silent would read aloud as if nothing were known about its outcome. The words here are
+ * short and about the whole row — the detail lives in the second line, and the mark has no
+ * reason to repeat it.
  */
-fun markLabel(outcome: ArchiveOutcome): String = when (outcome) {
-    is ArchiveOutcome.Ended -> winnerText(outcome.ending.winner)
-    is ArchiveOutcome.Interrupted -> "не доиграна"
-    is ArchiveOutcome.Unreadable -> "не открывается"
+fun markLabel(outcome: ArchiveOutcome, words: ArchiveWords): String = when (outcome) {
+    is ArchiveOutcome.Ended -> winnerText(outcome.ending.winner, words)
+    is ArchiveOutcome.Interrupted -> words.markUnfinished
+    is ArchiveOutcome.Unreadable -> words.markUnreadable
 }
 
-fun playersText(count: Int): String = "$count ${plural(count, "игрок", "игрока", "игроков")}"
+fun playersText(count: Int, words: ArchiveWords): String =
+    "$count ${plural(count, words.playerOne, words.playerFew, words.playerMany)}"
 
 fun timeText(startedAt: Long, zone: ZoneId): String =
     TIME.format(Instant.ofEpochMilli(startedAt).atZone(zone))
 
 /**
- * Счётчик наверху. Нечитаемые названы прямо в нём: если их тихо не считать, счётчик скажет
- * 31, а видно будет 30, и никто не узнает, куда делась партия.
+ * The counter at the top. Unreadable games are named right in it: silently not counting them
+ * would make the counter say 31 while 30 are visible, and no one would learn where a game went.
  */
-fun archiveCount(total: Int, unreadable: Int): String {
-    val games = "$total ${plural(total, "партия", "партии", "партий")}"
+fun archiveCount(total: Int, unreadable: Int, words: ArchiveWords): String {
+    val games = "$total ${plural(total, words.gameOne, words.gameFew, words.gameMany)}"
     return when {
         unreadable == 0 -> games
-        unreadable == 1 -> "$games · одна не читается"
-        else -> "$games · $unreadable не читаются"
+        unreadable == 1 -> "$games · ${words.oneUnreadable}"
+        else -> "$games · ${words.manyUnreadableTemplate.format(unreadable)}"
     }
 }
 
 /**
- * Счётчики карточки партии — отдельной строкой, а не в одной с причиной конца.
+ * The game card's counters — its own line, not sharing one with the end cause.
  *
- * Причина и числа отвечают на разные вопросы, и склеенные в одну строку числа теснят
- * именно причину: дизайн-сессия уже поймала карточку, где «ночь 4» вытеснила «паритет
- * на четвёртой ночи».
+ * The cause and the numbers answer different questions, and glued into one line the numbers
+ * crowd out precisely the cause: a design session already caught a card where "night 4"
+ * pushed out "parity on the fourth night".
  */
-fun cardCounters(seats: Int, nights: Int, events: Int): String = listOf(
-    "$seats ${plural(seats, "место", "места", "мест")}",
-    "$nights ${plural(nights, "ночь", "ночи", "ночей")}",
-    "$events ${plural(events, "событие", "события", "событий")}",
+fun cardCounters(seats: Int, nights: Int, events: Int, words: ArchiveWords): String = listOf(
+    "$seats ${plural(seats, words.seatOne, words.seatFew, words.seatMany)}",
+    "$nights ${plural(nights, words.nightCountOne, words.nightCountFew, words.nightCountMany)}",
+    "$events ${plural(events, words.eventOne, words.eventFew, words.eventMany)}",
 ).joinToString(" · ")
 
-/** «3 голоса» — в круге голосования и в отказе города голосовать. */
+/**
+ * "3 votes" — in a voting round and in the city's refusal to vote.
+ *
+ * **Not migrated in this commit.** Its only caller, [voteDayPhase] in `GameCard.kt`, is
+ * shared with `night/NightBoard.kt` (the night board's "Votes" segment calls it directly,
+ * `night/NightBoard.kt:365`), and both sides depend on its three-parameter signature. Giving
+ * this function words would mean changing `voteDayPhase`'s signature, and so the call in a
+ * screen this commit does not otherwise touch — the "archive reaches into a neighbouring
+ * screen" case the task names as a stopping point (see the report's Open section).
+ */
 fun votesText(count: Int): String = "$count ${plural(count, "голос", "голоса", "голосов")}"
 
 /**
- * Заголовок вечера в списке: когда это было и сколько партий тогда сыграли.
+ * An evening's heading in the list: when it was and how many games were played then.
  *
- * Число стоит здесь, а не в строке партии, потому что вечер — та единица, которой ведущий
- * помнит свою историю: мафию играют вечерами по три-четыре партии, и «31 партия» в шапке
- * на этот вопрос не отвечает.
+ * The count stands here, not on the game's own line, because the evening is the unit the
+ * host remembers his history by: mafia is played in evenings of three or four games, and
+ * "31 games" in a header does not answer that question.
  */
-fun eveningHeading(date: LocalDate, today: LocalDate, games: Int): String =
-    "${eveningTitle(date, today)} · $games ${plural(games, "партия", "партии", "партий")}"
+fun eveningHeading(date: LocalDate, today: LocalDate, games: Int, words: ArchiveWords): String =
+    "${eveningTitle(date, today)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
 
-/** Сам заголовок без счёта. [today] — вечер, идущий прямо сейчас, а не календарное «сегодня». */
+/**
+ * The heading alone, with no count.
+ *
+ * [today] is the evening under way right now, not the calendar's "today" — and the two words
+ * this still uses ("Сегодня"/"Вчера") are borrowed by `stats/StatsText.kt`'s `eveningTitle`
+ * call, defined here first (CLAUDE.md: a word lives where it was first written). Threading
+ * a caller-supplied language into it would mean editing that already-migrated screen's own
+ * call chain to thread the same words further up — reaching into another screen, which this
+ * commit stops short of (see the report's Open section).
+ */
 fun eveningTitle(date: LocalDate, today: LocalDate): String = when (date) {
     today -> "Сегодня"
     today.minusDays(1) -> "Вчера"
@@ -184,39 +206,26 @@ fun eveningTitle(date: LocalDate, today: LocalDate): String = when (date) {
 }
 
 /**
- * Где партия стояла: «на четвёртой ночи», «во второй день».
+ * Where the game stood: "on the fourth night", "on the second day".
  *
- * День и голосование называются одинаково: голосование — часть дня, и отдельная фраза
- * про него в однострочной подписи ничего не уточнила бы.
+ * The day and the vote are named alike: the vote is part of the day, and a separate phrase
+ * for it would add nothing to a one-line caption.
  */
-private fun phasePhrase(phase: Phase): String = when (phase) {
-    Phase.Setup -> "до раздачи"
-    Phase.RoleAssignment -> "на раздаче"
-    is Phase.Night -> "на ${nightOrdinal(phase.n)} ночи"
-    is Phase.Day -> dayPhrase(phase.n)
-    Phase.Finished -> "в конце партии"
+private fun phasePhrase(phase: Phase, words: ArchiveWords): String = when (phase) {
+    Phase.Setup -> words.phaseSetup
+    Phase.RoleAssignment -> words.phaseRoleAssignment
+    is Phase.Night -> words.atNightTemplate.format(nightOrdinal(phase.n, words))
+    is Phase.Day -> words.atDayTemplate.format(dayOrdinal(phase.n, words))
+    Phase.Finished -> words.phaseFinished
 }
 
-/** «во второй день», но «в первый»: «в» перед словом на «в» с согласной становится «во». */
-private fun dayPhrase(n: Int): String = "${if (n == 2) "во" else "в"} ${dayOrdinal(n)} день"
+private fun nightOrdinal(n: Int, words: ArchiveWords): String =
+    words.nightOrdinals.getOrElse(n - 1) { words.nightOrdinalOverflowTemplate.format(n) }
 
-private fun nightOrdinal(n: Int): String = FEMININE.getOrElse(n - 1) { "$n-й" }
-
-private fun dayOrdinal(n: Int): String = MASCULINE.getOrElse(n - 1) { "$n-й" }
-
-/** Порядковые женского рода в предложном: «на четвёртой ночи». */
-private val FEMININE = listOf(
-    "первой", "второй", "третьей", "четвёртой", "пятой",
-    "шестой", "седьмой", "восьмой", "девятой", "десятой",
-)
-
-/** Порядковые мужского рода в винительном: «во второй день». */
-private val MASCULINE = listOf(
-    "первый", "второй", "третий", "четвёртый", "пятый",
-    "шестой", "седьмой", "восьмой", "девятый", "десятый",
-)
+/** The preposition ("в"/"во") lives in [ArchiveWords.dayOrdinals] itself — see its KDoc. */
+private fun dayOrdinal(n: Int, words: ArchiveWords): String =
+    words.dayOrdinals.getOrElse(n - 1) { words.dayOrdinalOverflowTemplate.format(n) }
 
 private val TIME = DateTimeFormatter.ofPattern("HH:mm", russian)
 private val DAY = DateTimeFormatter.ofPattern("d MMMM", russian)
 private val DAY_WITH_YEAR = DateTimeFormatter.ofPattern("d MMMM yyyy", russian)
-

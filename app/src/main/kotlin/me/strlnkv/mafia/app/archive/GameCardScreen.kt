@@ -44,6 +44,8 @@ fun GameCardScreen(
     card: GameCard,
     modifier: Modifier = Modifier,
 ) {
+    val words = archiveWords()
+
     // Столбец номера один на весь список раскрытия и считается по самому широкому номеру
     // стола: список, у которого он взят числом, переезжает между местами 9 и 10.
     val numberColumn = rememberSeatColumn(card.fates.map { it.seat.value })
@@ -65,7 +67,7 @@ fun GameCardScreen(
                     // разошлись бы на первой же правке, и заметить это можно было бы только
                     // положив список и карточку рядом, чего не бывает.
                     Text(
-                        text = (card.winner ?: "Партия").replaceFirstChar(Char::uppercase),
+                        text = (card.winner ?: words.noWinnerLabel).replaceFirstChar(Char::uppercase),
                         style = MafiaType.cue,
                         color = LocalMafiaColors.current.text,
                     )
@@ -88,13 +90,13 @@ fun GameCardScreen(
             }
         }
 
-        phaseSpine(card)
+        phaseSpine(card, words)
 
         // Заголовок раздела остаётся: в карточке партии раскрытие — один блок из многих,
         // и без него таблица начиналась бы прямо под лентой фаз. На экране конца партии
         // раскрытие единственное, и там подпись снята.
         item {
-            SectionTitle(text = "все роли", bottom = 0.dp)
+            SectionTitle(text = words.allRolesSection, bottom = 0.dp)
         }
         item { FateHeader(numberColumn, fateColumns) }
 
@@ -114,9 +116,9 @@ fun GameCardScreen(
  * партии спина просто обрывается там, где партию оставили, и подписывает это словами.
  * Дорисовать ей «Конец партии» значило бы дописать за ведущего конец, которого не было.
  */
-private fun LazyListScope.phaseSpine(card: GameCard) {
+private fun LazyListScope.phaseSpine(card: GameCard, words: ArchiveWords) {
     card.phases.forEachIndexed { index, phase ->
-        item(key = "фаза $index ${phase.title}") {
+        item(key = "phase $index ${phase.title}") {
             SpineItem(
                 filled = phase.gone.isNotEmpty(),
                 first = index == 0,
@@ -172,7 +174,7 @@ private fun LazyListScope.phaseSpine(card: GameCard) {
     if (!card.finished) {
         item {
             Text(
-                text = "здесь партию оставили: она не доиграна",
+                text = words.leftOffNote,
                 style = MafiaType.micro,
                 color = LocalMafiaColors.current.warn,
                 modifier = Modifier.padding(start = 32.dp, bottom = 8.dp),

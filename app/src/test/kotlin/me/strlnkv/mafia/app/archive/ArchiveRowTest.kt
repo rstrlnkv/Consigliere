@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.EndingCause
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEnding
@@ -29,6 +30,102 @@ class ArchiveRowTest {
     private val zone = ZoneId.of("Europe/Moscow")
     private val today = LocalDate.of(2026, 8, 30)
 
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
+    // hand-typed copy (AppSourceTree.russianString) — the same shape GameOverScreenTest
+    // already draws.
+    private val words = ArchiveWords(
+        title = AppSourceTree.russianString("archive_title"),
+        openCardLabel = AppSourceTree.russianString("archive_open_card_label"),
+        emptyTitle = AppSourceTree.russianString("archive_empty_title"),
+        emptyHint = AppSourceTree.russianString("archive_empty_hint"),
+        deleteAction = AppSourceTree.russianString("archive_delete_action"),
+        resumeAction = AppSourceTree.russianString("archive_resume_action"),
+        cancelAction = AppSourceTree.russianString("archive_cancel_action"),
+        interruptedTemplate = AppSourceTree.russianString("archive_interrupted_template"),
+        recordedNewerBuild = AppSourceTree.russianString("archive_recorded_newer_build"),
+        recordUnreadable = AppSourceTree.russianString("archive_record_unreadable"),
+        hintUpdateApp = AppSourceTree.russianString("archive_hint_update_app"),
+        hintDataIntact = AppSourceTree.russianString("archive_hint_data_intact"),
+        causeParityTemplate = AppSourceTree.russianString("archive_cause_parity_template"),
+        causeTableCleared = AppSourceTree.russianString("archive_cause_table_cleared"),
+        causeLastNeutral = AppSourceTree.russianString("archive_cause_last_neutral"),
+        causeNoOneAlive = AppSourceTree.russianString("archive_cause_no_one_alive"),
+        phaseSetup = AppSourceTree.russianString("archive_phase_setup"),
+        phaseRoleAssignment = AppSourceTree.russianString("archive_phase_role_assignment"),
+        atNightTemplate = AppSourceTree.russianString("archive_at_night_template"),
+        nightOrdinals = listOf(
+            AppSourceTree.russianString("archive_night_ordinal_1"),
+            AppSourceTree.russianString("archive_night_ordinal_2"),
+            AppSourceTree.russianString("archive_night_ordinal_3"),
+            AppSourceTree.russianString("archive_night_ordinal_4"),
+            AppSourceTree.russianString("archive_night_ordinal_5"),
+            AppSourceTree.russianString("archive_night_ordinal_6"),
+            AppSourceTree.russianString("archive_night_ordinal_7"),
+            AppSourceTree.russianString("archive_night_ordinal_8"),
+            AppSourceTree.russianString("archive_night_ordinal_9"),
+            AppSourceTree.russianString("archive_night_ordinal_10"),
+        ),
+        nightOrdinalOverflowTemplate = AppSourceTree.russianString("archive_night_ordinal_overflow"),
+        atDayTemplate = AppSourceTree.russianString("archive_at_day_template"),
+        dayOrdinals = listOf(
+            AppSourceTree.russianString("archive_day_ordinal_1"),
+            AppSourceTree.russianString("archive_day_ordinal_2"),
+            AppSourceTree.russianString("archive_day_ordinal_3"),
+            AppSourceTree.russianString("archive_day_ordinal_4"),
+            AppSourceTree.russianString("archive_day_ordinal_5"),
+            AppSourceTree.russianString("archive_day_ordinal_6"),
+            AppSourceTree.russianString("archive_day_ordinal_7"),
+            AppSourceTree.russianString("archive_day_ordinal_8"),
+            AppSourceTree.russianString("archive_day_ordinal_9"),
+            AppSourceTree.russianString("archive_day_ordinal_10"),
+        ),
+        dayOrdinalOverflowTemplate = AppSourceTree.russianString("archive_day_ordinal_overflow"),
+        phaseFinished = AppSourceTree.russianString("archive_phase_finished"),
+        deleteTitleUnfinished = AppSourceTree.russianString("archive_delete_title_unfinished"),
+        deleteTitle = AppSourceTree.russianString("archive_delete_title"),
+        deleteUnfinishedNote = AppSourceTree.russianString("archive_delete_unfinished_note"),
+        deleteFinalNote = AppSourceTree.russianString("archive_delete_final_note"),
+        winnerRed = AppSourceTree.russianString("archive_winner_red"),
+        winnerBlack = AppSourceTree.russianString("archive_winner_black"),
+        winnerNeutral = AppSourceTree.russianString("archive_winner_neutral"),
+        draw = AppSourceTree.russianString("archive_draw"),
+        markUnfinished = AppSourceTree.russianString("archive_mark_unfinished"),
+        markUnreadable = AppSourceTree.russianString("archive_mark_unreadable"),
+        playerOne = AppSourceTree.russianString("archive_player_one"),
+        playerFew = AppSourceTree.russianString("archive_player_few"),
+        playerMany = AppSourceTree.russianString("archive_player_many"),
+        gameOne = AppSourceTree.russianString("archive_game_one"),
+        gameFew = AppSourceTree.russianString("archive_game_few"),
+        gameMany = AppSourceTree.russianString("archive_game_many"),
+        oneUnreadable = AppSourceTree.russianString("archive_one_unreadable"),
+        manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
+        seatOne = AppSourceTree.russianString("archive_seat_one"),
+        seatFew = AppSourceTree.russianString("archive_seat_few"),
+        seatMany = AppSourceTree.russianString("archive_seat_many"),
+        nightCountOne = AppSourceTree.russianString("archive_night_count_one"),
+        nightCountFew = AppSourceTree.russianString("archive_night_count_few"),
+        nightCountMany = AppSourceTree.russianString("archive_night_count_many"),
+        eventOne = AppSourceTree.russianString("archive_event_one"),
+        eventFew = AppSourceTree.russianString("archive_event_few"),
+        eventMany = AppSourceTree.russianString("archive_event_many"),
+        seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
+        phaseTitleSeating = AppSourceTree.russianString("archive_phase_title_seating"),
+        phaseTitleIntroNight = AppSourceTree.russianString("archive_phase_title_intro_night"),
+        phaseTitleNightTemplate = AppSourceTree.russianString("archive_phase_title_night_template"),
+        sectionClaims = AppSourceTree.russianString("archive_section_claims"),
+        phaseTitleRemoval = AppSourceTree.russianString("archive_phase_title_removal"),
+        phaseTitleFoul = AppSourceTree.russianString("archive_phase_title_foul"),
+        phaseTitleHostRemoved = AppSourceTree.russianString("archive_phase_title_host_removed"),
+        phaseTitleLeftTable = AppSourceTree.russianString("archive_phase_title_left_table"),
+        phaseTitleGameFinished = AppSourceTree.russianString("archive_phase_title_game_finished"),
+        readFailedTemplate = AppSourceTree.russianString("archive_read_failed_template"),
+        gameNotFound = AppSourceTree.russianString("archive_game_not_found"),
+        noWinnerLabel = AppSourceTree.russianString("archive_no_winner_label"),
+        allRolesSection = AppSourceTree.russianString("archive_all_roles_section"),
+        leftOffNote = AppSourceTree.russianString("archive_left_off_note"),
+    )
+
+
     private fun entry(outcome: ArchiveOutcome, players: Int = 10) = ArchiveEntry(
         id = "g1",
         // 30 августа 2026, 21:00 по Москве.
@@ -40,21 +137,30 @@ class ArchiveRowTest {
 
     private val ended = ArchiveOutcome.Ended(GameEnding(Faction.BLACK, EndingCause.PARITY, Phase.Night(4)))
 
+    private fun heading(date: LocalDate, games: Int) =
+        "${eveningTitle(date, today)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
+
     // ── Заголовок вечера ─────────────────────────────────────────────────────────
 
     @Test
     fun `заголовок вечера считает партии`() {
-        assertEquals("Сегодня · 3 партии", eveningHeading(today, today, games = 3))
-        assertEquals("Вчера · 1 партия", eveningHeading(today.minusDays(1), today, games = 1))
-        assertEquals("27 августа · 4 партии", eveningHeading(LocalDate.of(2026, 8, 27), today, games = 4))
-        assertEquals("27 августа 2025 · 5 партий", eveningHeading(LocalDate.of(2025, 8, 27), today, games = 5))
+        assertEquals(heading(today, 3), eveningHeading(today, today, games = 3, words = words))
+        assertEquals(heading(today.minusDays(1), 1), eveningHeading(today.minusDays(1), today, games = 1, words = words))
+        assertEquals(
+            heading(LocalDate.of(2026, 8, 27), 4),
+            eveningHeading(LocalDate.of(2026, 8, 27), today, games = 4, words = words),
+        )
+        assertEquals(
+            heading(LocalDate.of(2025, 8, 27), 5),
+            eveningHeading(LocalDate.of(2025, 8, 27), today, games = 5, words = words),
+        )
     }
 
     /** Одиннадцать партий за вечер — «партий», как и везде: правило склонения одно на приложение. */
     @Test
     fun `счёт партий склоняется тем же правилом, что и всюду`() {
-        assertEquals("Сегодня · 11 партий", eveningHeading(today, today, games = 11))
-        assertEquals("Сегодня · 21 партия", eveningHeading(today, today, games = 21))
+        assertEquals(heading(today, 11), eveningHeading(today, today, games = 11, words = words))
+        assertEquals(heading(today, 21), eveningHeading(today, today, games = 21, words = words))
     }
 
     // ── Первая строка партии ─────────────────────────────────────────────────────
@@ -66,8 +172,8 @@ class ArchiveRowTest {
      */
     @Test
     fun `первая строка называет победителя одним словом`() {
-        assertEquals("Красные · 21:00 · 10 игроков", gameLine(entry(ended(Faction.RED)), zone))
-        assertEquals("Чёрные · 21:00 · 10 игроков", gameLine(entry(ended(Faction.BLACK)), zone))
+        assertEquals("Красные · 21:00 · ${playersText(10, words)}", gameLine(entry(ended(Faction.RED)), zone, words))
+        assertEquals("Чёрные · 21:00 · ${playersText(10, words)}", gameLine(entry(ended(Faction.BLACK)), zone, words))
     }
 
     /**
@@ -76,7 +182,10 @@ class ArchiveRowTest {
      */
     @Test
     fun `у прерванной партии слова победителя нет`() {
-        assertEquals("21:00 · 10 игроков", gameLine(entry(ArchiveOutcome.Interrupted(Phase.Night(1))), zone))
+        assertEquals(
+            "21:00 · ${playersText(10, words)}",
+            gameLine(entry(ArchiveOutcome.Interrupted(Phase.Night(1))), zone, words),
+        )
     }
 
 
@@ -111,18 +220,24 @@ class ArchiveRowTest {
      */
     @Test
     fun `подпись знака есть у каждого исхода строки`() {
-        assertEquals("победила мафия", markLabel(ended))
-        assertEquals("победил город", markLabel(ArchiveOutcome.Ended(GameEnding(Faction.RED, EndingCause.TABLE_CLEARED, Phase.Night(2)))))
-        assertEquals("ничья", markLabel(ArchiveOutcome.Ended(GameEnding(null, EndingCause.NO_ONE_ALIVE, Phase.Night(2)))))
-        assertEquals("не доиграна", markLabel(ArchiveOutcome.Interrupted(Phase.Night(2))))
-        assertEquals("не открывается", markLabel(ArchiveOutcome.Unreadable(recordedByNewerBuild = true)))
+        assertEquals(words.winnerBlack, markLabel(ended, words))
+        assertEquals(
+            words.winnerRed,
+            markLabel(ArchiveOutcome.Ended(GameEnding(Faction.RED, EndingCause.TABLE_CLEARED, Phase.Night(2))), words),
+        )
+        assertEquals(
+            words.draw,
+            markLabel(ArchiveOutcome.Ended(GameEnding(null, EndingCause.NO_ONE_ALIVE, Phase.Night(2))), words),
+        )
+        assertEquals(words.markUnfinished, markLabel(ArchiveOutcome.Interrupted(Phase.Night(2)), words))
+        assertEquals(words.markUnreadable, markLabel(ArchiveOutcome.Unreadable(recordedByNewerBuild = true), words))
     }
 
     /** Словарь победителей закрыт фракциями движка плюс ничья, и цвета в нём нет. */
     @Test
     fun `победитель назван выводом, а не цветом`() {
         val colours = Regex("чёрн|черн|красн", RegexOption.IGNORE_CASE)
-        val said = Faction.entries.map { winnerText(it) } + winnerText(null)
+        val said = Faction.entries.map { winnerText(it, words) } + winnerText(null, words)
 
         assertEquals(4, said.toSet().size, "у каждого исхода своё слово")
         for (line in said) {

@@ -525,4 +525,108 @@
     <string name="vote_faction_black">Black</string>
     <string name="vote_faction_neutral">Neutral</string>
     <string name="vote_hands_raised_hint">how many hands went up</string>
+
+    <!-- The archive screen (Task 19, Stage 3): app/src/main/kotlin/.../app/archive/. -->
+    <string name="archive_title">Archive</string>
+    <string name="archive_open_card_label">Game card</string>
+    <string name="archive_empty_title">No games yet</string>
+    <string name="archive_empty_hint">Games played gather here by evening. Play your first one.</string>
+    <string name="archive_delete_action">Delete</string>
+    <string name="archive_resume_action">Continue</string>
+    <string name="archive_cancel_action">Cancel</string>
+    <string name="archive_interrupted_template">interrupted %1$s</string>
+    <string name="archive_recorded_newer_build">recorded by a newer version of the app</string>
+    <string name="archive_record_unreadable">the record cannot be read</string>
+    <string name="archive_hint_update_app">update the app — it will open, the data is intact</string>
+    <string name="archive_hint_data_intact">the data is in place, this build could not parse it</string>
+    <string name="archive_cause_parity_template">parity %1$s</string>
+    <string name="archive_cause_table_cleared">no mafia left</string>
+    <string name="archive_cause_last_neutral">remained the last one</string>
+    <string name="archive_cause_no_one_alive">no one left alive</string>
+    <!-- phasePhrase/nightOrdinal/dayOrdinal: where in the game a game was interrupted or a
+         parity was reached. English needs no case agreement, so both ordinal lists below
+         carry the same plain word; the Russian pair carries a feminine locative ("на
+         четвёртой ночи") and a masculine accusative with its own preposition baked in
+         ("во второй день") — CLAUDE.md's no-branch-on-language rule kept whole by making the
+         choice of preposition a fact of the resource, not of the code. -->
+    <string name="archive_phase_setup">before dealing</string>
+    <string name="archive_phase_role_assignment">while dealing</string>
+    <string name="archive_at_night_template">on the %1$s night</string>
+    <string name="archive_night_ordinal_1">first</string>
+    <string name="archive_night_ordinal_2">second</string>
+    <string name="archive_night_ordinal_3">third</string>
+    <string name="archive_night_ordinal_4">fourth</string>
+    <string name="archive_night_ordinal_5">fifth</string>
+    <string name="archive_night_ordinal_6">sixth</string>
+    <string name="archive_night_ordinal_7">seventh</string>
+    <string name="archive_night_ordinal_8">eighth</string>
+    <string name="archive_night_ordinal_9">ninth</string>
+    <string name="archive_night_ordinal_10">tenth</string>
+    <string name="archive_night_ordinal_overflow">%1$dth</string>
+    <string name="archive_at_day_template">%1$s day</string>
+    <string name="archive_day_ordinal_1">the first</string>
+    <string name="archive_day_ordinal_2">the second</string>
+    <string name="archive_day_ordinal_3">the third</string>
+    <string name="archive_day_ordinal_4">the fourth</string>
+    <string name="archive_day_ordinal_5">the fifth</string>
+    <string name="archive_day_ordinal_6">the sixth</string>
+    <string name="archive_day_ordinal_7">the seventh</string>
+    <string name="archive_day_ordinal_8">the eighth</string>
+    <string name="archive_day_ordinal_9">the ninth</string>
+    <string name="archive_day_ordinal_10">the tenth</string>
+    <string name="archive_day_ordinal_overflow">the %1$dth</string>
+    <string name="archive_phase_finished">at the end of the game</string>
+    <string name="archive_delete_title_unfinished">Delete the unfinished game?</string>
+    <string name="archive_delete_title">Delete the game?</string>
+    <string name="archive_delete_unfinished_note">It is not finished, and this is what "Continue" offers. After deletion there will be nothing left to continue.</string>
+    <string name="archive_delete_final_note">The game will disappear from the archive and from the statistics. This cannot be undone.</string>
+    <string name="archive_winner_red">the city won</string>
+    <string name="archive_winner_black">the mafia won</string>
+    <string name="archive_winner_neutral">the neutral won</string>
+    <string name="archive_draw">draw</string>
+    <string name="archive_mark_unfinished">not finished</string>
+    <string name="archive_mark_unreadable">cannot be opened</string>
+    <string name="archive_player_one">player</string>
+    <string name="archive_player_few">players</string>
+    <string name="archive_player_many">players</string>
+    <!-- Shared by archiveCount and eveningHeading: the same word, the same count. -->
+    <string name="archive_game_one">game</string>
+    <string name="archive_game_few">games</string>
+    <string name="archive_game_many">games</string>
+    <string name="archive_one_unreadable">one cannot be read</string>
+    <string name="archive_many_unreadable_template">%1$d cannot be read</string>
+    <string name="archive_seat_one">seat</string>
+    <string name="archive_seat_few">seats</string>
+    <string name="archive_seat_many">seats</string>
+    <string name="archive_night_count_one">night</string>
+    <string name="archive_night_count_few">nights</string>
+    <string name="archive_night_count_many">nights</string>
+    <string name="archive_event_one">event</string>
+    <string name="archive_event_few">events</string>
+    <string name="archive_event_many">events</string>
+    <!-- GameCard.kt's phases. seat_line_template is the dash join Task 19 named directly
+         (was "${it.no.value} — ${it.name}"): one resource now, identical in both locales
+         since a seat number and a name join the same way regardless of language.
+         The day/vote phase itself (voteDayPhase/roundLines/raiseAllLines) stays out of this
+         commit's reach: `night/NightBoard.kt` calls voteDayPhase directly, and moving its
+         words would mean editing that screen's own call chain (see ArchiveText.kt's votesText
+         KDoc and the report's Open section). -->
+    <string name="archive_seat_line_template">%1$d — %2$s</string>
+    <string name="archive_phase_title_seating">Seating</string>
+    <string name="archive_phase_title_intro_night">Night 1 · getting acquainted</string>
+    <string name="archive_phase_title_night_template">Night %1$d</string>
+    <string name="archive_section_claims">Claims</string>
+    <string name="archive_phase_title_removal">Removal</string>
+    <string name="archive_phase_title_foul">Foul</string>
+    <string name="archive_phase_title_host_removed">Removed by the host</string>
+    <string name="archive_phase_title_left_table">Left the table</string>
+    <string name="archive_phase_title_game_finished">End of the game</string>
+    <!-- ArchiveViewModel: the prefix is archive's own, %1$s is the engine's own refusal message,
+         reaching the screen verbatim — that message becoming English is Stage 5's work, not
+         this commit's (CLAUDE.md: an engine refusal stays engine text). -->
+    <string name="archive_read_failed_template">Could not read the game: %1$s</string>
+    <string name="archive_game_not_found">Game not found in the archive</string>
+    <string name="archive_no_winner_label">Game</string>
+    <string name="archive_all_roles_section">all roles</string>
+    <string name="archive_left_off_note">the game was left off here: it is not finished</string>
 </resources>

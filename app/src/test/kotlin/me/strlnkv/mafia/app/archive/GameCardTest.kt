@@ -1,5 +1,8 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
@@ -33,6 +36,135 @@ import kotlin.test.assertTrue
 class GameCardTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
+    // hand-typed copy (AppSourceTree.russianString) — the same shape GameOverScreenTest
+    // already draws.
+    private val words = ArchiveWords(
+        title = AppSourceTree.russianString("archive_title"),
+        openCardLabel = AppSourceTree.russianString("archive_open_card_label"),
+        emptyTitle = AppSourceTree.russianString("archive_empty_title"),
+        emptyHint = AppSourceTree.russianString("archive_empty_hint"),
+        deleteAction = AppSourceTree.russianString("archive_delete_action"),
+        resumeAction = AppSourceTree.russianString("archive_resume_action"),
+        cancelAction = AppSourceTree.russianString("archive_cancel_action"),
+        interruptedTemplate = AppSourceTree.russianString("archive_interrupted_template"),
+        recordedNewerBuild = AppSourceTree.russianString("archive_recorded_newer_build"),
+        recordUnreadable = AppSourceTree.russianString("archive_record_unreadable"),
+        hintUpdateApp = AppSourceTree.russianString("archive_hint_update_app"),
+        hintDataIntact = AppSourceTree.russianString("archive_hint_data_intact"),
+        causeParityTemplate = AppSourceTree.russianString("archive_cause_parity_template"),
+        causeTableCleared = AppSourceTree.russianString("archive_cause_table_cleared"),
+        causeLastNeutral = AppSourceTree.russianString("archive_cause_last_neutral"),
+        causeNoOneAlive = AppSourceTree.russianString("archive_cause_no_one_alive"),
+        phaseSetup = AppSourceTree.russianString("archive_phase_setup"),
+        phaseRoleAssignment = AppSourceTree.russianString("archive_phase_role_assignment"),
+        atNightTemplate = AppSourceTree.russianString("archive_at_night_template"),
+        nightOrdinals = listOf(
+            AppSourceTree.russianString("archive_night_ordinal_1"),
+            AppSourceTree.russianString("archive_night_ordinal_2"),
+            AppSourceTree.russianString("archive_night_ordinal_3"),
+            AppSourceTree.russianString("archive_night_ordinal_4"),
+            AppSourceTree.russianString("archive_night_ordinal_5"),
+            AppSourceTree.russianString("archive_night_ordinal_6"),
+            AppSourceTree.russianString("archive_night_ordinal_7"),
+            AppSourceTree.russianString("archive_night_ordinal_8"),
+            AppSourceTree.russianString("archive_night_ordinal_9"),
+            AppSourceTree.russianString("archive_night_ordinal_10"),
+        ),
+        nightOrdinalOverflowTemplate = AppSourceTree.russianString("archive_night_ordinal_overflow"),
+        atDayTemplate = AppSourceTree.russianString("archive_at_day_template"),
+        dayOrdinals = listOf(
+            AppSourceTree.russianString("archive_day_ordinal_1"),
+            AppSourceTree.russianString("archive_day_ordinal_2"),
+            AppSourceTree.russianString("archive_day_ordinal_3"),
+            AppSourceTree.russianString("archive_day_ordinal_4"),
+            AppSourceTree.russianString("archive_day_ordinal_5"),
+            AppSourceTree.russianString("archive_day_ordinal_6"),
+            AppSourceTree.russianString("archive_day_ordinal_7"),
+            AppSourceTree.russianString("archive_day_ordinal_8"),
+            AppSourceTree.russianString("archive_day_ordinal_9"),
+            AppSourceTree.russianString("archive_day_ordinal_10"),
+        ),
+        dayOrdinalOverflowTemplate = AppSourceTree.russianString("archive_day_ordinal_overflow"),
+        phaseFinished = AppSourceTree.russianString("archive_phase_finished"),
+        deleteTitleUnfinished = AppSourceTree.russianString("archive_delete_title_unfinished"),
+        deleteTitle = AppSourceTree.russianString("archive_delete_title"),
+        deleteUnfinishedNote = AppSourceTree.russianString("archive_delete_unfinished_note"),
+        deleteFinalNote = AppSourceTree.russianString("archive_delete_final_note"),
+        winnerRed = AppSourceTree.russianString("archive_winner_red"),
+        winnerBlack = AppSourceTree.russianString("archive_winner_black"),
+        winnerNeutral = AppSourceTree.russianString("archive_winner_neutral"),
+        draw = AppSourceTree.russianString("archive_draw"),
+        markUnfinished = AppSourceTree.russianString("archive_mark_unfinished"),
+        markUnreadable = AppSourceTree.russianString("archive_mark_unreadable"),
+        playerOne = AppSourceTree.russianString("archive_player_one"),
+        playerFew = AppSourceTree.russianString("archive_player_few"),
+        playerMany = AppSourceTree.russianString("archive_player_many"),
+        gameOne = AppSourceTree.russianString("archive_game_one"),
+        gameFew = AppSourceTree.russianString("archive_game_few"),
+        gameMany = AppSourceTree.russianString("archive_game_many"),
+        oneUnreadable = AppSourceTree.russianString("archive_one_unreadable"),
+        manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
+        seatOne = AppSourceTree.russianString("archive_seat_one"),
+        seatFew = AppSourceTree.russianString("archive_seat_few"),
+        seatMany = AppSourceTree.russianString("archive_seat_many"),
+        nightCountOne = AppSourceTree.russianString("archive_night_count_one"),
+        nightCountFew = AppSourceTree.russianString("archive_night_count_few"),
+        nightCountMany = AppSourceTree.russianString("archive_night_count_many"),
+        eventOne = AppSourceTree.russianString("archive_event_one"),
+        eventFew = AppSourceTree.russianString("archive_event_few"),
+        eventMany = AppSourceTree.russianString("archive_event_many"),
+        seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
+        phaseTitleSeating = AppSourceTree.russianString("archive_phase_title_seating"),
+        phaseTitleIntroNight = AppSourceTree.russianString("archive_phase_title_intro_night"),
+        phaseTitleNightTemplate = AppSourceTree.russianString("archive_phase_title_night_template"),
+        sectionClaims = AppSourceTree.russianString("archive_section_claims"),
+        phaseTitleRemoval = AppSourceTree.russianString("archive_phase_title_removal"),
+        phaseTitleFoul = AppSourceTree.russianString("archive_phase_title_foul"),
+        phaseTitleHostRemoved = AppSourceTree.russianString("archive_phase_title_host_removed"),
+        phaseTitleLeftTable = AppSourceTree.russianString("archive_phase_title_left_table"),
+        phaseTitleGameFinished = AppSourceTree.russianString("archive_phase_title_game_finished"),
+        readFailedTemplate = AppSourceTree.russianString("archive_read_failed_template"),
+        gameNotFound = AppSourceTree.russianString("archive_game_not_found"),
+        noWinnerLabel = AppSourceTree.russianString("archive_no_winner_label"),
+        allRolesSection = AppSourceTree.russianString("archive_all_roles_section"),
+        leftOffNote = AppSourceTree.russianString("archive_left_off_note"),
+    )
+
+    private val fateWords = SeatFateWords(
+        alive = GenderedPhrase(
+            AppSourceTree.russianString("over_alive_m"),
+            AppSourceTree.russianString("over_alive_f"),
+            AppSourceTree.russianString("over_alive_genderless"),
+        ),
+        gone = GenderedPhrase(
+            AppSourceTree.russianString("over_gone_m"),
+            AppSourceTree.russianString("over_gone_f"),
+            AppSourceTree.russianString("over_gone_genderless"),
+        ),
+        hostRemoved = GenderedPhrase(
+            AppSourceTree.russianString("over_host_removed_m"),
+            AppSourceTree.russianString("over_host_removed_f"),
+            AppSourceTree.russianString("over_host_removed_genderless"),
+        ),
+        leftTable = GenderedPhrase(
+            AppSourceTree.russianString("over_left_table_m"),
+            AppSourceTree.russianString("over_left_table_f"),
+            AppSourceTree.russianString("over_left_table_genderless"),
+        ),
+        killedAtTemplate = GenderedPhrase(
+            AppSourceTree.russianString("over_killed_at_m"),
+            AppSourceTree.russianString("over_killed_at_f"),
+            AppSourceTree.russianString("over_killed_at_genderless"),
+        ),
+        votedOutAtTemplate = GenderedPhrase(
+            AppSourceTree.russianString("over_voted_out_at_m"),
+            AppSourceTree.russianString("over_voted_out_at_f"),
+            AppSourceTree.russianString("over_voted_out_at_genderless"),
+        ),
+    )
+
 
     private fun game(
         roles: List<RoleId>,
@@ -73,10 +205,10 @@ class GameCardTest {
      * Раскрытие внизу карточки говорит о них формами без рода — см. `GameOverScreenTest`.
      */
     private fun ended(game: Game) =
-        gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club = emptyList())
+        gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), emptyList(), words, fateWords)
 
     private fun interrupted(game: Game) =
-        gameCard(game.events, ArchiveOutcome.Interrupted(game.state.phase), club = emptyList())
+        gameCard(game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), words, fateWords)
 
     private fun phase(card: GameCard, title: String): CardPhase =
         card.phases.first { it.title == title }
@@ -105,11 +237,20 @@ class GameCardTest {
         val card = ended(tenSeatsThreeNights())
 
         assertEquals(
-            listOf("Рассадка", "Ночь 1", "День 1", "Ночь 2", "День 2", "Ночь 3", "День 3", "Конец партии"),
+            listOf(
+                words.phaseTitleSeating,
+                words.phaseTitleNightTemplate.format(1),
+                "День 1",
+                words.phaseTitleNightTemplate.format(2),
+                "День 2",
+                words.phaseTitleNightTemplate.format(3),
+                "День 3",
+                words.phaseTitleGameFinished,
+            ),
             card.phases.map { it.title },
         )
         assertTrue(card.finished, "партия доиграна — карточка обязана это знать")
-        assertEquals("10 мест · 3 ночи · 9 событий", card.counters)
+        assertEquals(cardCounters(seats = 10, nights = 3, events = 9, words = words), card.counters)
     }
 
     /** Пустая точка на спине — фаза без выбывших. Заполненная — кто-то ушёл со стола. */
@@ -117,10 +258,10 @@ class GameCardTest {
     fun `a phase knows whether anyone left the table in it`() {
         val card = ended(tenSeatsThreeNights())
 
-        assertEquals(listOf(SeatNo(1)), phase(card, "Ночь 1").gone)
+        assertEquals(listOf(SeatNo(1)), phase(card, words.phaseTitleNightTemplate.format(1)).gone)
         assertEquals(listOf(SeatNo(2)), phase(card, "День 1").gone)
         assertEquals(emptyList(), phase(card, "День 2").gone, "город отказался голосовать — никто не выбыл")
-        assertEquals(emptyList(), phase(card, "Рассадка").gone)
+        assertEquals(emptyList(), phase(card, words.phaseTitleSeating).gone)
     }
 
     /** Ночь без заявок читается как пересказ смертей; заявки — половина того, что вспоминают. */
@@ -133,11 +274,11 @@ class GameCardTest {
                 act(2, BuiltInRoles.SHERIFF, target = 1),
             ),
         )
-        val night = phase(interrupted(game), "Ночь 1")
+        val night = phase(interrupted(game), words.phaseTitleNightTemplate.format(1))
 
         assertEquals(
             listOf("Мафия стреляет в Вову", "Sheriff проверяет Аню"),
-            linesOf(night, "Заявки"),
+            linesOf(night, words.sectionClaims),
         )
         // Клуба у этой карточки нет, значит нет и рода: разбор говорит назывной
         // конструкцией, а не мужской формой на всякий случай (см. `NightGenderTest`).
@@ -163,7 +304,7 @@ class GameCardTest {
 
         assertEquals(
             listOf("Мафия стреляет в Диму"),
-            linesOf(phase(interrupted(game), "Ночь 1"), "Заявки"),
+            linesOf(phase(interrupted(game), words.phaseTitleNightTemplate.format(1)), words.sectionClaims),
         )
     }
 
@@ -240,11 +381,14 @@ class GameCardTest {
         game.finish()
 
         val outcome = ArchiveOutcome.Ended(checkNotNull(game.ending()))
-        val card = gameCard(game.events, outcome, club = emptyList())
+        val card = gameCard(game.events, outcome, emptyList(), words, fateWords)
 
-        assertEquals(outcomeLine(outcome), card.outcome)
-        assertEquals("паритет на четвёртой ночи", card.outcome)
-        assertEquals("победила мафия", card.winner)
+        assertEquals(outcomeLine(outcome, words), card.outcome)
+        assertEquals(
+            words.causeParityTemplate.format(words.atNightTemplate.format(words.nightOrdinals[3])),
+            card.outcome,
+        )
+        assertEquals(words.winnerBlack, card.winner)
     }
 
     /** Роли раскрыты внизу карточки — партия кончилась, скрывать нечего. */
@@ -255,10 +399,10 @@ class GameCardTest {
         assertEquals((1..10).toList(), card.fates.map { it.seat.value })
         assertEquals("Mafia", card.fates.first { it.seat == SeatNo(10) }.roleName)
         // Стол из гостей: рода нет ни у кого, и судьба называется без рода.
-        assertEquals("выстрел, ночь 1", card.fates.first { it.seat == SeatNo(1) }.fate)
-        assertEquals("голосование, день 1", card.fates.first { it.seat == SeatNo(2) }.fate)
-        assertEquals("голосование, день 3", card.fates.first { it.seat == SeatNo(10) }.fate)
-        assertEquals("в игре", card.fates.first { it.seat == SeatNo(9) }.fate)
+        assertEquals(fateWords.killedAtTemplate.genderless.format(1), card.fates.first { it.seat == SeatNo(1) }.fate)
+        assertEquals(fateWords.votedOutAtTemplate.genderless.format(1), card.fates.first { it.seat == SeatNo(2) }.fate)
+        assertEquals(fateWords.votedOutAtTemplate.genderless.format(3), card.fates.first { it.seat == SeatNo(10) }.fate)
+        assertEquals(fateWords.alive.genderless, card.fates.first { it.seat == SeatNo(9) }.fate)
     }
 
     /**
@@ -273,11 +417,17 @@ class GameCardTest {
 
         val card = interrupted(game)
 
-        assertEquals(listOf("Рассадка", "Ночь 1", "День 1"), card.phases.map { it.title })
+        assertEquals(
+            listOf(words.phaseTitleSeating, words.phaseTitleNightTemplate.format(1), "День 1"),
+            card.phases.map { it.title },
+        )
         assertFalse(card.finished, "партия не доиграна — карточка не имеет права это скрывать")
         assertEquals(null, card.winner)
-        assertEquals("прервана на второй ночи", card.outcome)
-        assertEquals(listOf(SeatNo(1)), phase(card, "Ночь 1").gone)
+        assertEquals(
+            words.interruptedTemplate.format(words.atNightTemplate.format(words.nightOrdinals[1])),
+            card.outcome,
+        )
+        assertEquals(listOf(SeatNo(1)), phase(card, words.phaseTitleNightTemplate.format(1)).gone)
     }
 
     /** Рассадка — первая фаза, и она называет, кто где сидел: карточку читают по местам. */
@@ -286,9 +436,9 @@ class GameCardTest {
         val card = ended(tenSeatsThreeNights())
         val seating = card.phases.first()
 
-        assertEquals("Рассадка", seating.title)
+        assertEquals(words.phaseTitleSeating, seating.title)
         // Рассадка — та самая фаза, где место и есть предмет разговора: номер тут остаётся.
-        assertEquals("1 — Аня", seating.lines.first())
+        assertEquals(words.seatLineTemplate.format(1, "Аня"), seating.lines.first())
         assertEquals(10, seating.lines.size)
     }
 

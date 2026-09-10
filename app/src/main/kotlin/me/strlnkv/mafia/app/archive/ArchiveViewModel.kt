@@ -14,6 +14,7 @@ import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.data.PlayerRepository
+import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEnding
 import me.strlnkv.mafia.engine.Phase
@@ -109,7 +110,7 @@ data class ArchiveUiState(
  * список не обязан дёргаться под руками ведущего, а живая партия пишет в архив после
  * каждого хода — подписка перестраивала бы экран весь вечер зря.
  */
-class ArchiveViewModel(
+internal class ArchiveViewModel(
     private val archive: GameArchive,
     /**
      * Клуб нужен карточке партии: род игрока в событиях не записан, а раскрытие ролей
@@ -120,6 +121,16 @@ class ArchiveViewModel(
     private val now: () -> Long = System::currentTimeMillis,
     /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
     private val background: CoroutineDispatcher = Dispatchers.Default,
+    /**
+     * Words this view model has no `Context` to resolve — Task 19, Stage 3: resolved once by
+     * the composable caller ([ArchiveActivity]) and handed down, the same shape
+     * [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws.
+     */
+    private val words: ArchiveWords,
+    /** [gameCard]'s own words, borrowed back from `over/Reveal.kt` where they were first
+     * written (CLAUDE.md: a word lives where it was first written) — the same phrases the
+     * game-over screen already reads for "alive"/"gone"/"killed on night N". */
+    private val fateWords: SeatFateWords,
 ) {
 
     private val _state = MutableStateFlow(ArchiveUiState())
@@ -160,7 +171,7 @@ class ArchiveViewModel(
         try {
         GameSession.restore(id, archive)
     } catch (broken: IllegalArgumentException) {
-        _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
+        _state.value = _state.value.copy(error = words.readFailedTemplate.format(broken.message))
         null
     }
     }
@@ -180,13 +191,13 @@ class ArchiveViewModel(
         try {
         val events = archive.loadEvents(entry.id)
         if (events == null) {
-            _state.value = _state.value.copy(error = "Партия не найдена в архиве")
+            _state.value = _state.value.copy(error = words.gameNotFound)
             null
         } else {
-            gameCard(events, entry.outcome, club)
+            gameCard(events, entry.outcome, club, words, fateWords)
         }
     } catch (broken: IllegalArgumentException) {
-        _state.value = _state.value.copy(error = "Партию не удалось прочитать: ${broken.message}")
+        _state.value = _state.value.copy(error = words.readFailedTemplate.format(broken.message))
         null
     }
     }

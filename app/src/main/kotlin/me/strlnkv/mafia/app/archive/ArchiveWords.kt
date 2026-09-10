@@ -1,0 +1,213 @@
+package me.strlnkv.mafia.app.archive
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import me.strlnkv.mafia.app.R
+
+/**
+ * Every word `ArchiveScreen.kt`, `ArchiveText.kt`, `ArchiveViewModel` and `GameCard.kt` need,
+ * resolved once — Task 19, Stage 3. One object rather than several: the plain functions in
+ * `ArchiveText.kt` and `GameCard.kt` have no `Context` of their own, `ArchiveViewModel` has
+ * none either, and `ArchiveScreen`/`GameCardScreen` read the same words the plain functions
+ * do — splitting them would mean threading several parameters everywhere one already goes.
+ *
+ * A field keeps its `%1$d`/`%1$s` placeholder unresolved where the value is not known until
+ * the archive is read — a count, a night, a name — and `String.format` fills it at the call
+ * site, the same text `stringResource(id, ...)` would have produced.
+ *
+ * The ten-entry ordinal lists ([nightOrdinals], [dayOrdinals]) replace `ArchiveText.kt`'s old
+ * `FEMININE`/`MASCULINE` arrays word for word. [dayOrdinals] carries the "в"/"во" preposition
+ * baked into each entry rather than choosing it in code: the choice is Russian's own (a
+ * consonant clash before "второй"), English never needs it, and baking it into the resource
+ * keeps the arity — one placeholder per locale — that `lint`'s `StringFormatMatches` checks,
+ * rather than branching on language to decide whether to pass it at all.
+ */
+data class ArchiveWords(
+    // ── Screen chrome (ArchiveScreen.kt) ────────────────────────────────────────
+    val title: String,
+    /** Accessibility label for tapping a row open. */
+    val openCardLabel: String,
+    val emptyTitle: String,
+    val emptyHint: String,
+    val deleteAction: String,
+    val resumeAction: String,
+    val cancelAction: String,
+    // ── Second line of a game (outcomeLine/causeLine) ───────────────────────────
+    /** "interrupted %1$s" — %1$s is a [phasePhrase]. */
+    val interruptedTemplate: String,
+    val recordedNewerBuild: String,
+    val recordUnreadable: String,
+    val hintUpdateApp: String,
+    val hintDataIntact: String,
+    /** "parity %1$s" — %1$s is a [phasePhrase]. */
+    val causeParityTemplate: String,
+    val causeTableCleared: String,
+    val causeLastNeutral: String,
+    val causeNoOneAlive: String,
+    // ── Where in the game (phasePhrase/nightOrdinal/dayOrdinal) ─────────────────
+    val phaseSetup: String,
+    val phaseRoleAssignment: String,
+    /** "on the %1$s night" — %1$s is one of [nightOrdinals] or [nightOrdinalOverflowTemplate]. */
+    val atNightTemplate: String,
+    /** Locative feminine in Russian, plain ordinal in English: "на первой".."на десятой". */
+    val nightOrdinals: List<String>,
+    /** "%1$dth" — the rare night past the tenth. */
+    val nightOrdinalOverflowTemplate: String,
+    /** "%1$s day" — %1$s is one of [dayOrdinals] or [dayOrdinalOverflowTemplate], already
+     * carrying its own preposition ("в первый", "the first"). */
+    val atDayTemplate: String,
+    val dayOrdinals: List<String>,
+    /** "the %1$dth" — the rare day past the tenth, preposition included. */
+    val dayOrdinalOverflowTemplate: String,
+    val phaseFinished: String,
+    // ── Delete question (deleteTitle/deleteBody) ────────────────────────────────
+    val deleteTitleUnfinished: String,
+    val deleteTitle: String,
+    val deleteUnfinishedNote: String,
+    val deleteFinalNote: String,
+    // ── Who won (winnerText/markLabel) ───────────────────────────────────────────
+    val winnerRed: String,
+    val winnerBlack: String,
+    val winnerNeutral: String,
+    val draw: String,
+    val markUnfinished: String,
+    val markUnreadable: String,
+    // ── Counting (playersText/archiveCount/cardCounters/votesText) ──────────────
+    val playerOne: String,
+    val playerFew: String,
+    val playerMany: String,
+    /** Shared by [archiveCount] and [eveningHeading] — the same word, the same count. */
+    val gameOne: String,
+    val gameFew: String,
+    val gameMany: String,
+    val oneUnreadable: String,
+    /** "%1$d cannot be read" */
+    val manyUnreadableTemplate: String,
+    val seatOne: String,
+    val seatFew: String,
+    val seatMany: String,
+    val nightCountOne: String,
+    val nightCountFew: String,
+    val nightCountMany: String,
+    val eventOne: String,
+    val eventFew: String,
+    val eventMany: String,
+    // ── The game card's phases (GameCard.kt) ────────────────────────────────────
+    // Note: the day/vote phase (voteDayPhase/roundLines/raiseAllLines) is not here — it is
+    // shared with night/NightBoard.kt and out of this commit's reach (see ArchiveText.kt's
+    // votesText KDoc and the report's Open section).
+    /** "%1$d — %2$s" — the seating phase's dash-joined seat number and name. */
+    val seatLineTemplate: String,
+    val phaseTitleSeating: String,
+    val phaseTitleIntroNight: String,
+    /** "Night %1$d" */
+    val phaseTitleNightTemplate: String,
+    val sectionClaims: String,
+    val phaseTitleRemoval: String,
+    val phaseTitleFoul: String,
+    val phaseTitleHostRemoved: String,
+    val phaseTitleLeftTable: String,
+    val phaseTitleGameFinished: String,
+    // ── ArchiveViewModel's refusals ──────────────────────────────────────────────
+    /** "Could not read the game: %1$s" — %1$s is the engine's own message, untouched (Stage 5). */
+    val readFailedTemplate: String,
+    val gameNotFound: String,
+    // ── GameCardScreen.kt's own words ────────────────────────────────────────────
+    /** The header's fallback when a game has no winner yet. */
+    val noWinnerLabel: String,
+    val allRolesSection: String,
+    val leftOffNote: String,
+)
+
+@Composable
+fun archiveWords(): ArchiveWords = ArchiveWords(
+    title = stringResource(R.string.archive_title),
+    openCardLabel = stringResource(R.string.archive_open_card_label),
+    emptyTitle = stringResource(R.string.archive_empty_title),
+    emptyHint = stringResource(R.string.archive_empty_hint),
+    deleteAction = stringResource(R.string.archive_delete_action),
+    resumeAction = stringResource(R.string.archive_resume_action),
+    cancelAction = stringResource(R.string.archive_cancel_action),
+    interruptedTemplate = stringResource(R.string.archive_interrupted_template),
+    recordedNewerBuild = stringResource(R.string.archive_recorded_newer_build),
+    recordUnreadable = stringResource(R.string.archive_record_unreadable),
+    hintUpdateApp = stringResource(R.string.archive_hint_update_app),
+    hintDataIntact = stringResource(R.string.archive_hint_data_intact),
+    causeParityTemplate = stringResource(R.string.archive_cause_parity_template),
+    causeTableCleared = stringResource(R.string.archive_cause_table_cleared),
+    causeLastNeutral = stringResource(R.string.archive_cause_last_neutral),
+    causeNoOneAlive = stringResource(R.string.archive_cause_no_one_alive),
+    phaseSetup = stringResource(R.string.archive_phase_setup),
+    phaseRoleAssignment = stringResource(R.string.archive_phase_role_assignment),
+    atNightTemplate = stringResource(R.string.archive_at_night_template),
+    nightOrdinals = listOf(
+        stringResource(R.string.archive_night_ordinal_1),
+        stringResource(R.string.archive_night_ordinal_2),
+        stringResource(R.string.archive_night_ordinal_3),
+        stringResource(R.string.archive_night_ordinal_4),
+        stringResource(R.string.archive_night_ordinal_5),
+        stringResource(R.string.archive_night_ordinal_6),
+        stringResource(R.string.archive_night_ordinal_7),
+        stringResource(R.string.archive_night_ordinal_8),
+        stringResource(R.string.archive_night_ordinal_9),
+        stringResource(R.string.archive_night_ordinal_10),
+    ),
+    nightOrdinalOverflowTemplate = stringResource(R.string.archive_night_ordinal_overflow),
+    atDayTemplate = stringResource(R.string.archive_at_day_template),
+    dayOrdinals = listOf(
+        stringResource(R.string.archive_day_ordinal_1),
+        stringResource(R.string.archive_day_ordinal_2),
+        stringResource(R.string.archive_day_ordinal_3),
+        stringResource(R.string.archive_day_ordinal_4),
+        stringResource(R.string.archive_day_ordinal_5),
+        stringResource(R.string.archive_day_ordinal_6),
+        stringResource(R.string.archive_day_ordinal_7),
+        stringResource(R.string.archive_day_ordinal_8),
+        stringResource(R.string.archive_day_ordinal_9),
+        stringResource(R.string.archive_day_ordinal_10),
+    ),
+    dayOrdinalOverflowTemplate = stringResource(R.string.archive_day_ordinal_overflow),
+    phaseFinished = stringResource(R.string.archive_phase_finished),
+    deleteTitleUnfinished = stringResource(R.string.archive_delete_title_unfinished),
+    deleteTitle = stringResource(R.string.archive_delete_title),
+    deleteUnfinishedNote = stringResource(R.string.archive_delete_unfinished_note),
+    deleteFinalNote = stringResource(R.string.archive_delete_final_note),
+    winnerRed = stringResource(R.string.archive_winner_red),
+    winnerBlack = stringResource(R.string.archive_winner_black),
+    winnerNeutral = stringResource(R.string.archive_winner_neutral),
+    draw = stringResource(R.string.archive_draw),
+    markUnfinished = stringResource(R.string.archive_mark_unfinished),
+    markUnreadable = stringResource(R.string.archive_mark_unreadable),
+    playerOne = stringResource(R.string.archive_player_one),
+    playerFew = stringResource(R.string.archive_player_few),
+    playerMany = stringResource(R.string.archive_player_many),
+    gameOne = stringResource(R.string.archive_game_one),
+    gameFew = stringResource(R.string.archive_game_few),
+    gameMany = stringResource(R.string.archive_game_many),
+    oneUnreadable = stringResource(R.string.archive_one_unreadable),
+    manyUnreadableTemplate = stringResource(R.string.archive_many_unreadable_template),
+    seatOne = stringResource(R.string.archive_seat_one),
+    seatFew = stringResource(R.string.archive_seat_few),
+    seatMany = stringResource(R.string.archive_seat_many),
+    nightCountOne = stringResource(R.string.archive_night_count_one),
+    nightCountFew = stringResource(R.string.archive_night_count_few),
+    nightCountMany = stringResource(R.string.archive_night_count_many),
+    eventOne = stringResource(R.string.archive_event_one),
+    eventFew = stringResource(R.string.archive_event_few),
+    eventMany = stringResource(R.string.archive_event_many),
+    seatLineTemplate = stringResource(R.string.archive_seat_line_template),
+    phaseTitleSeating = stringResource(R.string.archive_phase_title_seating),
+    phaseTitleIntroNight = stringResource(R.string.archive_phase_title_intro_night),
+    phaseTitleNightTemplate = stringResource(R.string.archive_phase_title_night_template),
+    sectionClaims = stringResource(R.string.archive_section_claims),
+    phaseTitleRemoval = stringResource(R.string.archive_phase_title_removal),
+    phaseTitleFoul = stringResource(R.string.archive_phase_title_foul),
+    phaseTitleHostRemoved = stringResource(R.string.archive_phase_title_host_removed),
+    phaseTitleLeftTable = stringResource(R.string.archive_phase_title_left_table),
+    phaseTitleGameFinished = stringResource(R.string.archive_phase_title_game_finished),
+    readFailedTemplate = stringResource(R.string.archive_read_failed_template),
+    gameNotFound = stringResource(R.string.archive_game_not_found),
+    noWinnerLabel = stringResource(R.string.archive_no_winner_label),
+    allRolesSection = stringResource(R.string.archive_all_roles_section),
+    leftOffNote = stringResource(R.string.archive_left_off_note),
+)
