@@ -115,7 +115,7 @@ private fun DebugScreen(data: MafiaData) {
         ) {
             Text(text = "Отладка", style = MafiaType.cue, color = colors.text)
             Text(
-                text = "В клубе ${club.size}, в архиве ${games.size}. Только в отладочной сборке.",
+                text = "В клубе ${club.size}, в архиве ${games.size}. Пишет в тот же архив, что и приложение — «Убрать созданное» удаляет ровно то, что создано здесь.",
                 style = MafiaType.note,
                 color = colors.textDim,
                 modifier = Modifier.padding(top = 4.dp),
@@ -127,18 +127,34 @@ private fun DebugScreen(data: MafiaData) {
             Section("Данные")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DoorButton("+10 игроков", onClick = {
-                    scope.launch { RandomData.addPlayers(data, 10); note = "Добавлено десять игроков" }
+                    scope.launch { RandomData.addPlayers(data, context, 10); note = "Добавлено десять игроков" }
                 })
                 DoorButton("+5 партий", onClick = {
                     scope.launch {
-                        repeat(5) { RandomData.addGame(data, RandomData.Until.END) }
+                        repeat(5) { RandomData.addGame(data, context, RandomData.Until.END) }
                         note = "Пять сыгранных партий в архиве"
                     }
                 })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 DoorButton("+1 незакрытая", onClick = {
-                    scope.launch { RandomData.addGame(data, RandomData.Until.NIGHT); note = "Незакрытая партия в архиве" }
+                    scope.launch {
+                        RandomData.addGame(data, context, RandomData.Until.NIGHT)
+                        note = "Незакрытая партия в архиве"
+                    }
+                })
+                DoorButton("Убрать созданное", onClick = {
+                    scope.launch {
+                        val made = RandomData.generated(context)
+                        made.forEach { (kind, id) ->
+                            when (kind) {
+                                "game" -> data.archive.delete(id)
+                                "player" -> data.players.delete(id)
+                            }
+                        }
+                        RandomData.forget(context)
+                        note = "Убрано созданного: ${made.size}"
+                    }
                 })
             }
 
@@ -175,7 +191,7 @@ private fun DebugScreen(data: MafiaData) {
                         launch(door.screen)
                     } else {
                         scope.launch {
-                            val id = RandomData.addGame(data, door.until)
+                            val id = RandomData.addGame(data, context, door.until)
                             launch(door.screen, id)
                         }
                     }

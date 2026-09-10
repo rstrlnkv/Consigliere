@@ -308,6 +308,20 @@ grid instead of cropping it.
 out (`:110`); the reason at
 `app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt:66` is the task snapshot.
 
+**The debug source set writes into the owner's own database, and keeps a receipt.**
+`app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt` and `RandomData.kt`
+hold the "Отладка" screen, reached from Settings through `DebugDoor` — the whole set does
+not exist in a release build, so a release manifest carries no reference to it and
+`DebugDoor.entry` resolves to `null` there. `DebugActivity` opens `MafiaData` the same way
+`MainActivity` does, so the club and archive it shows and writes are the ones on the
+phone, not a sandbox copy — a separate debug database would leave the debug build, the
+one variant installed on the owner's phone (`CLAUDE.md:12`), unable to see his real club.
+Every player and game the screen creates is appended to
+`context.filesDir/debug-generated.txt`, a plain text ledger that lives only in this source
+set; the "Убрать созданное" button reads that file, deletes exactly the ids it names
+through `GameArchive.delete` and `PlayerRepository.delete`, and clears the ledger, so what
+this screen invented can be told apart from what was played and taken back as a whole.
+
 ## Registries instead of a promise
 
 A rule that no type can express is closed here by a registry — a test that lists who is

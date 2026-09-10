@@ -1,5 +1,7 @@
 package me.strlnkv.mafia.app.debug
 
+import android.content.Context
+import java.io.File
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
@@ -34,12 +36,13 @@ object RandomData {
     /** До чего доиграть партию. */
     enum class Until { NIGHT, DEBRIEF, DAY, END }
 
-    suspend fun addPlayers(data: MafiaData, count: Int, random: Random = Random.Default): List<ClubPlayer> =
+    suspend fun addPlayers(data: MafiaData, context: Context, count: Int, random: Random = Random.Default): List<ClubPlayer> =
         List(count) {
             val female = random.nextBoolean()
             val name = (if (female) FEMALE else MALE).random(random)
             val surname = SURNAMES.random(random).let { if (female) it + "а" else it }
             data.players.add(name = name, surname = surname, gender = if (female) Gender.FEMALE else Gender.MALE)
+                .also { remember(context, "player", it.id) }
         }
 
     /**
@@ -48,6 +51,7 @@ object RandomData {
      */
     suspend fun addGame(
         data: MafiaData,
+        context: Context,
         until: Until,
         random: Random = Random.Default,
         playerCount: Int = random.nextInt(6, 13),
@@ -92,7 +96,38 @@ object RandomData {
         val id = UUID.randomUUID().toString()
         data.archive.create(id, startedAt = startedAt, game = game)
         if (finished) data.archive.save(id, game, finishedAt = startedAt + 45L * 60 * 1000)
+        remember(context, "game", id)
         return id
+    }
+
+    private const val LEDGER_FILE_NAME = "debug-generated.txt"
+
+    /**
+     * Что этот экран создал.
+     *
+     * Файл, а не поле в базе: колонка стоила бы миграции той самой базы, ради защиты которой
+     * всё и делается, а отдельная база лишила бы отладочную сборку — единственную, которая
+     * стоит у владельца, — его настоящего клуба. Живёт в отладочном наборе исходников
+     * (`context.filesDir` — приватный каталог приложения, тот же для debug- и release-сборки)
+     * и в релиз не едет вовсе, потому что весь класс `RandomData` — из `app/src/debug`.
+     */
+    private fun ledger(context: Context) = File(context.filesDir, LEDGER_FILE_NAME)
+
+    internal fun remember(context: Context, kind: String, id: String) {
+        ledger(context).appendText("$kind $id\n")
+    }
+
+    internal fun generated(context: Context): List<Pair<String, String>> {
+        val file = ledger(context)
+        if (!file.isFile) return emptyList()
+        return file.readLines().mapNotNull { line ->
+            val parts = line.trim().split(" ", limit = 2)
+            if (parts.size == 2 && parts[0].isNotEmpty()) parts[0] to parts[1] else null
+        }
+    }
+
+    internal fun forget(context: Context) {
+        ledger(context).delete()
     }
 
     private fun randomActions(game: Game, catalog: RoleCatalog, random: Random): List<NightAction> =
