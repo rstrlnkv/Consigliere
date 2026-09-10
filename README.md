@@ -45,6 +45,9 @@ That folder is not in the history.
 - **Remembers** — a club of players, an archive of evenings, statistics, and the
   host's own roles. Twenty-one roles are built in; custom ones are written in the role
   editor, and a built-in one that was edited can be returned to its original.
+- **Exports and reads back its own data** — the club, the archive and the custom
+  roles write out to one JSON file from Settings, and the same screen reads that
+  file back, replacing what is on the phone.
 
 ## Requirements
 

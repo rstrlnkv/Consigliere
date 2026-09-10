@@ -32,6 +32,8 @@ class MafiaData private constructor(
     val settings: SettingsRepository,
     /** Выгрузка клуба и архива одним файлом. Читает все три хранилища сразу. */
     val export: DataExporter,
+    /** The reverse of [export]: rebuilds the club and the archive from a file, replacing what was there. */
+    val import: DataImport,
 ) {
     companion object {
         @Volatile
@@ -58,6 +60,10 @@ class MafiaData private constructor(
                 // отдать **тем самым текстом**, который лежит в базе, а `GameArchive` его
                 // разбирает — то есть отдаёт уже не то, что записано.
                 export = DataExporter(players, db.games(), db.customRoles(), settings),
+                // Import writes straight to the DAOs, not through `players`/`customRoles`
+                // above — see `DataImport`'s KDoc: a restored player needs the exact `id`
+                // and the exact `active` the file carries, not the ones `add()` would invent.
+                import = DataImport(db.players(), db.games(), db.customRoles(), settings),
             )
         }
     }

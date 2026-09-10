@@ -214,6 +214,20 @@ schema newer than any of its own migrations, and the absence of
 `fallbackToDestructiveMigration` two paragraphs above means the app then does not
 open, rather than opening with the club's evenings silently gone.
 
+`DataExporter`/`DataImport`
+(`data/src/main/kotlin/me/strlnkv/mafia/data/DataExport.kt`,
+`data/src/main/kotlin/me/strlnkv/mafia/data/DataImport.kt`) are the pair behind the
+Settings screen's export and import: one file holds the club, the archived games
+(as the exact event text already in `mafia.db`, not reassembled from a decoded
+`Game`), the custom roles and the hidden roles. It is pretty-printed rather than
+minified, because the reason to export at all is to open the file and look at it.
+Reading it back is a restore, not a merge: `DataImport` decodes and validates the
+whole file — the outer format version, every game's event schema, every role's
+JSON, and any id repeated inside the file itself — before writing a single row, and
+replaces the players, the archive and the custom roles with what the file holds
+rather than combining the two. A file that fails any of those checks is rejected
+whole; nothing from it reaches the database.
+
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`

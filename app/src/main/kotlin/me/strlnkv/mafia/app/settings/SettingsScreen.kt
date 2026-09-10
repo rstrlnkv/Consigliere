@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +32,8 @@ import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.GAME_BRIGHTNESS_STEPS
+import me.strlnkv.mafia.app.common.MafiaButton
+import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.brightnessPercent
 import me.strlnkv.mafia.app.common.plural
@@ -80,11 +84,22 @@ fun SettingsScreen(
     onExport: (() -> Unit)?,
     /** Чем кончилась последняя выгрузка. `null` — её ещё не было. */
     exportNote: String?,
+    /**
+     * Завести файл экспорта поверх текущих данных. `null` — импорт на этой сборке
+     * недоступен; строка тогда не рисуется, как и строка экспорта выше.
+     */
+    onImport: (() -> Unit)?,
+    /** Чем кончился последний импорт. `null` — его ещё не было. */
+    importNote: String?,
     modifier: Modifier = Modifier,
     /** Дверь в отладку: есть только в debug-сборке, где `DebugDoor.entry` не пуст. */
     onDebug: (() -> Unit)? = null,
 ) {
     val bottom = bottomInsets()
+    // Спрашивается здесь, а не в активности: активность лишь читает файл и заводит его,
+    // а вопрос "точно поверх текущего клуба?" — часть этого экрана, как и вопрос
+    // об удалении игрока в клубе.
+    var confirmingImport by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -165,6 +180,19 @@ fun SettingsScreen(
             )
         }
 
+        // Импорт стоит сразу под экспортом — это его пара, и вопрос перед ним подтверждает
+        // ту же вещь, что вопрос перед удалением из клуба: что именно будет потеряно.
+        if (onImport != null) {
+            ValueRow(
+                title = "Импорт данных",
+                reason = importNote
+                    ?: "Завести файл экспорта обратно. Это заменит собой клуб, архив партий " +
+                        "и свои роли на телефоне.",
+                value = "",
+                onClick = { confirmingImport = true },
+            )
+        }
+
         GroupTitle("Приложение")
 
         // Экран за этой строкой теперь есть, и версия остаётся видна, не открывая его:
@@ -189,6 +217,41 @@ fun SettingsScreen(
             )
         }
     }
+
+    if (confirmingImport && onImport != null) {
+        ImportConfirm(
+            onConfirm = {
+                confirmingImport = false
+                onImport()
+            },
+            onDismiss = { confirmingImport = false },
+        )
+    }
+}
+
+/**
+ * Вопрос перед импортом, и он называет, что именно заменится, — так же, как вопрос перед
+ * удалением из клуба называет, сколько партий теряется. «Точно импортировать?» не сказал бы
+ * этого: ведущий и так знает, что нажал, а не знает — что произойдёт с тем, что уже на телефоне.
+ */
+@Composable
+private fun ImportConfirm(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Импорт данных") },
+        text = {
+            Text(
+                text = "Файл экспорта заменит собой клуб, архив партий и свои роли на " +
+                    "телефоне. То, что записано сейчас и не попало в файл, будет потеряно.",
+                style = MafiaType.micro,
+                color = LocalMafiaColors.current.text,
+            )
+        },
+        confirmButton = {
+            MafiaButton(text = "Заменить", onClick = onConfirm, size = MafiaButtonSize.S)
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
 }
 
 @Composable

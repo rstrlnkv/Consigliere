@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugDoor
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
 
@@ -78,6 +79,31 @@ class SettingsActivity : ComponentActivity() {
                     }
                 }
 
+                // Читает файл, выбранный системой, до конца перед разбором — той же
+                // дисциплиной, что и выгрузка: там текст целиком собирают до открытия
+                // потока записи, здесь его целиком читают до разбора.
+                var importNote: String? by remember { mutableStateOf<String?>(null) }
+                val readFrom = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { source ->
+                    if (source == null) return@rememberLauncherForActivityResult
+                    scope.launch {
+                        importNote = runCatching {
+                            val text = context.contentResolver.openInputStream(source)
+                                ?.bufferedReader()?.use { it.readText() }
+                                ?: error("файл не открылся на чтение")
+                            val report = data.import.fromJson(text)
+                            if (report.rejected > 0) {
+                                "Не завелось: ${report.problems.firstOrNull() ?: "файл повреждён"}"
+                            } else {
+                                "Заведено ${report.added} ${plural(report.added, "запись", "записи", "записей")}"
+                            }
+                        }.getOrElse { failure ->
+                            "Не завелось: ${failure.message ?: "чтение не удалось"}"
+                        }
+                    }
+                }
+
                 SettingsScreen(
                     onBack = ::finish,
                     settings = settings,
@@ -92,6 +118,8 @@ class SettingsActivity : ComponentActivity() {
                     onVoteByCountChange = { on -> scope.launch { viewModel.setVoteByCount(on) } },
                     onExport = { saveTo.launch(EXPORT_NAME) },
                     exportNote = exportNote,
+                    onImport = { readFrom.launch(arrayOf(EXPORT_MIME)) },
+                    importNote = importNote,
                     onDebug = DebugDoor.entry?.let { entry -> { entry.open(this@SettingsActivity) } },
                     )
                 }
