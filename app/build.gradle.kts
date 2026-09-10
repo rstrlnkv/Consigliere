@@ -87,7 +87,11 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
-    debugImplementation(libs.compose.ui.tooling)
+    // debugImplementation(libs.compose.ui.tooling)   ← removed: it declares an exported
+    // PreviewActivity with no permission and no filter, reachable in the shipped debug APK
+    // by any installed app naming a composable to invoke inside this process. Nothing in
+    // app/src/main uses previews (`command grep -rn '@Preview' app/src/main` finds nothing),
+    // so the tooling was a door with no room behind it.
     implementation(libs.compose.ui.tooling.preview)
 
     testImplementation(libs.kotlin.test)

@@ -105,15 +105,43 @@ class ManifestTest {
     @Test
     fun `у отладочной активности нет ярлыка на рабочем столе`() {
         val debug = File("src/debug/AndroidManifest.xml")
-        if (!debug.isFile) return
+        check(debug.isFile) { "${debug.path} не найден — проверять нечего" }
         val text = debug.readText()
         assertTrue(
             "android.intent.category.LAUNCHER" !in text,
             "отладке вернули ярлык — на рабочем столе снова два значка одного приложения",
         )
-        assertTrue(
-            "android:exported=\"false\"" in text,
-            "отладочная активность снова открыта наружу: её запускает само приложение, и снаружи её звать некому",
+    }
+
+    /**
+     * Only what was decided to be open is open.
+     *
+     * The check reads the **merged** manifest, not the source one: an exported component
+     * can arrive from a dependency, and by how merging works `src/debug` never holds it.
+     * A substring check does not catch that — one occurrence of `exported="false"` in the
+     * file used to make any addition green forever.
+     */
+    @Test
+    fun `only the main activity is exported`() {
+        val exported = Regex(
+            """<(activity|service|receiver|provider)[^>]*?android:name="([^"]+)"[^>]*?android:exported="true"""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+            .findAll(mergedManifest())
+            .map { it.groupValues[2] }
+            .toSet()
+
+        assertEquals(
+            setOf(
+                // The one door open from outside: the launcher opens it.
+                "me.strlnkv.mafia.app.MainActivity",
+                // Arrives with Compose, guarded by a signature-level permission: reachable
+                // only from shell and system, invisible to a user-installed app.
+                "androidx.profileinstaller.ProfileInstallReceiver",
+            ),
+            exported,
+            "a component nobody chose to open is open from outside: " +
+                "exported arrives from a dependency",
         )
     }
 }
