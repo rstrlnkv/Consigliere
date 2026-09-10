@@ -267,7 +267,9 @@ use: `Confirm` twice, `ContextClick` twice, `LongPress`, `Reject`, `SegmentTick`
 **The application writes no animation, and motion exists anyway.** The full account is in
 `MOTION_SPEC.md`; the short of it is that the springs, the `reduceMotion` flag and the
 motion files were removed from the tree rather than switched off, and
-`app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` is the gate back.
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` is the gate back, reading
+both source sets through `AppSourceTree.appFiles()` — `app/src/main/kotlin` and
+`app/src/debug/kotlin`.
 
 **Reference screens are separate activities; game screens are states of one.** That is a
 decision about motion rather than about architecture, and it shapes navigation.
@@ -346,7 +348,7 @@ about intent. Eight of them stand in the tree:
 | registry | what it holds |
 |---|---|
 | `app/src/test/kotlin/me/strlnkv/mafia/app/common/ButtonRegistryTest.kt` | one filled button per screen; the FAB is a list-screen device |
-| `app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` | `:app` contains no call that starts an animation |
+| `app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` | `:app` contains no call that starts an animation, read from `app/src/main/kotlin` and `app/src/debug/kotlin` |
 | `app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` | every touch target answers; the raw gesture is allowed in two places |
 | `app/src/test/kotlin/me/strlnkv/mafia/app/common/BackReachTest.kt` | a back arrow on every reference screen and none on the game ones |
 | `app/src/test/kotlin/me/strlnkv/mafia/app/common/BottomRowTest.kt` | the bottom row is one line of one geometry |

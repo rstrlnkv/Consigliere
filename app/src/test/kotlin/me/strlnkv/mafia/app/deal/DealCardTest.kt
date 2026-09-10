@@ -242,10 +242,7 @@ class DealCardTest {
     }
 
     private fun spec(): String {
-        var dir: java.io.File? = java.io.File(".").absoluteFile
-        val rel = "docs/superpowers/specs/2026-08-30-visual-system.md"
-        while (dir != null && !java.io.File(dir, rel).isFile) dir = dir.parentFile
-        val file = java.io.File(dir ?: java.io.File("."), rel)
+        val file = AppSourceTree.file("docs/superpowers/specs/2026-08-30-visual-system.md")
         assertTrue(file.isFile, "не найдена спека — тест смотрит в пустоту")
         return file.readText()
     }

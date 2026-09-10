@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
@@ -931,13 +932,7 @@ class RoleGlyphTest {
         return name to lines.subList(start, end + 1)
     }
 
-    private val sourceRoot: java.io.File = run {
-        var dir: java.io.File? = java.io.File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null && !java.io.File(dir, SOURCE_PATH).isDirectory) {
-            dir = dir.parentFile
-        }
-        java.io.File(dir ?: java.io.File("."), SOURCE_PATH)
-    }
+    private val sourceRoot: java.io.File = AppSourceTree.root(SOURCE_PATH)
 
     private val sources: List<java.io.File> =
         sourceRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()

@@ -43,7 +43,8 @@ first test lists nineteen Compose calls that start motion — `animateDpAsState(
 `animateContentSize(`, `AnimatedContent(`, `AnimatedVisibility(`, `Crossfade(`,
 `Animatable(`, `updateTransition(`, `rememberTransition(`, `rememberInfiniteTransition(`,
 `SeekableTransitionState(`, `PredictiveBackHandler(`, `animateTo(`, `spring(`, `tween(`,
-`keyframes(`, `snap(` — and fails on the first one it finds in `:app`. Its second test
+`keyframes(`, `snap(` — and fails on the first one it finds in `:app`, read from both
+`app/src/main/kotlin` and `app/src/debug/kotlin` (`AppSourceTree.appFiles()`). Its second test
 asserts that four deleted files stay deleted:
 
 ```

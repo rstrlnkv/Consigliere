@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app
 
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -41,6 +42,19 @@ class ApiLevelTest {
         "Instant", "LocalDate", "LocalDateTime", "LocalTime",
         "Duration", "Period", "ZonedDateTime", "OffsetDateTime",
     )
+
+    /**
+     * Canary: with the working directory pointed away from the repository, [AppSourceTree]
+     * finds no sources and the test below goes green over an empty read. Half of today's
+     * count, not today's count — a pinned number goes red on the next legitimate file.
+     */
+    @Test
+    fun `this class actually reads sources`() {
+        assertTrue(
+            sources.size >= 57,
+            "found only ${sources.size} sources — the root was not found, and everything below is green over nothing",
+        )
+    }
 
     @Test
     fun `java time is used only where API 26 already has it`() {

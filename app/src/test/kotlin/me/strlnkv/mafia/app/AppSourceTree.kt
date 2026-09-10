@@ -36,6 +36,12 @@ internal object AppSourceTree {
     /** Весь исходный каталог модуля, включая то, что лежит вне пакета. */
     const val MODULE = "app/src/main/kotlin"
 
+    /** Debug source set: the debug screen lives here, and motion in it is the same motion. */
+    const val DEBUG_MODULE = "app/src/debug/kotlin"
+
+    /** Both source sets together — for checks that speak of `:app`, not of one of them. */
+    fun appFiles(): List<File> = files(MODULE) + files(DEBUG_MODULE)
+
     /** Корень репозитория: ближайший вверх каталог, под которым лежит [PACKAGE]. */
     fun repoRoot(): File {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

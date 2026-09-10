@@ -16,6 +16,11 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Sources are declared an input, not merely read: `PurityTest` walks `src/main/kotlin`
+    // off disk, and without this line an edit under it does not invalidate the cache — the
+    // task stays UP-TO-DATE and the check green, having never run. The same argument is
+    // recorded at `app/build.gradle.kts:104-115`.
+    inputs.dir("src/main/kotlin").withPropertyName("engineSources")
 }
 
 /**

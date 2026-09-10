@@ -4,8 +4,20 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PurityTest {
+
+    /**
+     * Canary: with the working directory pointed away from the module, `File("src/main/kotlin")`
+     * finds no sources and the checks below go green over an empty read. Half of today's count,
+     * not today's count — a pinned number goes red on the next legitimate file.
+     */
+    @Test
+    fun `this class actually reads engine sources`() {
+        val files = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue(files.size >= 11, "found only ${files.size} engine sources — the check below is looking at nothing")
+    }
 
     @Test
     fun `engine sources never import android`() {

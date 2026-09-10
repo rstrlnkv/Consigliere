@@ -30,6 +30,20 @@ import me.strlnkv.mafia.app.AppSourceTree
  */
 class NoMotionTest {
 
+    /**
+     * Canary: with the working directory pointed away from the repository, [AppSourceTree]
+     * finds no sources and every test below goes green over an empty read. Half of today's
+     * count, not today's count — a pinned number goes red on the next legitimate file.
+     */
+    @Test
+    fun `this class actually reads sources`() {
+        val files = AppSourceTree.appFiles()
+        assertTrue(
+            files.size >= 59,
+            "found only ${files.size} sources — the root was not found, and everything below is green over nothing",
+        )
+    }
+
     /** Вызовы, которыми в Compose заводится движение. Ни одного из них в `:app` быть не должно. */
     @Test
     fun `в приложении не осталось ни одного движения`() {
@@ -55,7 +69,7 @@ class NoMotionTest {
             "snap(",
         )
 
-        val found = AppSourceTree.files(AppSourceTree.MODULE).flatMap { file ->
+        val found = AppSourceTree.appFiles().flatMap { file ->
             val code = codeOf(file)
             moving.filter { it in code }.map { "${file.name}: $it" }
         }
@@ -84,7 +98,7 @@ class NoMotionTest {
             assertTrue(!AppSourceTree.file(gone).exists(), "$gone вернулся — вместе с ним вернётся и движение")
         }
 
-        val code = AppSourceTree.files(AppSourceTree.MODULE).joinToString("\n") { codeOf(it) }
+        val code = AppSourceTree.appFiles().joinToString("\n") { codeOf(it) }
         for (name in listOf("MafiaSpring", "motionSpec", "LocalReduceMotion", "MafiaMotionSteps")) {
             assertTrue(name !in code, "`$name` снова живёт в приложении")
         }
