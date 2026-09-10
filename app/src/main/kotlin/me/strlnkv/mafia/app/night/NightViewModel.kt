@@ -263,11 +263,22 @@ class NightViewModel(private val session: GameSession) {
         }
     }
 
+    /**
+     * Choose [target] for the current step's current actor.
+     *
+     * A target the current step does not allow is **ignored, not refused** — the same answer
+     * [me.strlnkv.mafia.app.setup.SeatViewModel.swap] and
+     * [me.strlnkv.mafia.app.setup.SeatViewModel.move] give an index the table no longer carries.
+     * The seat grid on screen is built from [prompt], and "Next" moves this model to the next
+     * step a frame before the screen redraws the grid for it: a tap that lands in that frame
+     * names a seat the step just left offered, not a seat the host chose wrong. There is no
+     * host mistake to show a message about, only a step the wizard has since walked past.
+     */
     fun choose(target: SeatNo) {
         val step = currentStep ?: return
         val actorSeat = currentActorSeat ?: return
         val allowed = session.allowedTargets(step, actorSeat)
-        require(target in allowed) { "Место ${target.value} недопустимо на этом шаге" }
+        if (target !in allowed) return
         draft = draft.choose(step, actorSeat, target)
     }
 

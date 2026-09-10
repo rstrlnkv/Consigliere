@@ -337,7 +337,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             voteViewModel = VoteViewModel(s, voteViewModelWords).also { vm ->
                 val saved = voteDraft?.let(Drafts::decodeVote)
                 if (saved != null && saved.gameId == s.id && saved.day == vm.day) {
-                    vm.restore(saved.rounds, saved.current, saved.raiseAllAnswer, saved.skipVoters)
+                    vm.restore(
+                        saved.rounds, saved.roundCounts, saved.current, saved.currentCounts,
+                        saved.byCount, saved.raiseAllAnswer, saved.skipVoters,
+                    )
                 }
             }
             appState = if (starting) appState.startGame(Screen.Vote) else appState.go(Screen.Vote)
@@ -391,10 +394,13 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     val openArchive = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val id = result.data?.getStringExtra(ArchiveActivity.EXTRA_RESUME_GAME)
         if (result.resultCode == Activity.RESULT_OK && id != null) {
-            scope.launch {
+            move {
                 // Битую запись архив уже отверг бы на своей стороне; здесь отказ значит,
                 // что партию удалили между закрытием окна и возвратом. Молча ничего
                 // не поднимаем — главный экран остаётся на месте.
+                // `openRestored` beyond this point can still write (`openDay` → `endDay`), so
+                // this runs through `move` rather than a bare `scope.launch` that would let
+                // that write's own failure escape uncaught.
                 runCatching { GameSession.restore(id, data.archive) }.getOrNull()?.let { openRestored(it) }
             }
         }
@@ -515,7 +521,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                     moveError = "Партии больше нет в архиве"
                     returnToMain()
                 } else {
-                    openRestored(restored, atDebrief = appState.screen == Screen.NightSummary)
+                    // `openRestored` can still write beyond this point (`openDay` → `endDay`),
+                    // and `GameSession.record` rethrows on a failed write — routed through
+                    // `move` so that lands as words on screen and not past this `catch`.
+                    move { openRestored(restored, atDebrief = appState.screen == Screen.NightSummary) }
                 }
             } catch (broken: IllegalArgumentException) {
                 // Запись новее сборки или испорчена. `MainViewModel.resume` это ловит, а этот
@@ -527,8 +536,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     }
 
     // Отладка просит открыть экран или партию: только debug-сборка, только при запуске.
+    // `openForDebug` can reach the same writing doors `openRestored` does (Night/Vote/
+    // NightSummary/GameOver requests all restore a session), so it goes through `move` too.
     LaunchedEffect(debugRequest) {
-        if (debugRequest != null) openForDebug(debugRequest)
+        if (debugRequest != null) move { openForDebug(debugRequest) }
     }
 
     // §9б: «системная кнопка „назад" внутри партии закрывает лист или доску, и больше
@@ -590,11 +601,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 
                     MainScreen(
                         state = uiState,
-                        onContinue = {
-                            scope.launch {
-                                mainViewModel.resume()?.let { openRestored(it) }
-                            }
-                        },
+                        // A bare `scope.launch` here reached `openRestored` → `openDay` →
+                        // `GameSession.endDay`, a write `GameSession.record` can reject or fail
+                        // to save — and nothing caught it, so a rejected resume killed the app
+                        // instead of leaving the host on the main screen with a message.
+                        onContinue = { move { mainViewModel.resume()?.let { openRestored(it) } } },
                         // Новая партия начинается с людей: сперва рассадка — кто пришёл, —
                         // и уже с неё состав стола (`Screen.Seating` → `Screen.TableSetup`).
                         // Каталог ролей на этом шаге не нужен и потому не снимается: стол
@@ -947,18 +958,33 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         // Ключ — и настройка, и круг: способ ставится на круг, и новый
                         // круг обязан получить его заново. Модель сама откажет, если
                         // круг уже начат или за столом мэр.
+                        // `setByCount` can refuse — a mayor at the table, a circle already under
+                        // way — and routing it through `move` turns that refusal into words on
+                        // screen instead of a crash from an effect nobody watches for one.
                         LaunchedEffect(hostSettings?.voteByCount, vm.ui.round) {
-                            vm.setByCount(hostSettings?.voteByCount == true)
+                            move { vm.setByCount(hostSettings?.voteByCount == true) }
                         }
                         // Черновик голосования переживает пересоздание активности (AUDIT 2.5).
                         LaunchedEffect(vm) {
                             snapshotFlow { vm.ui }.collect {
                                 val c = vm.controller
                                 voteDraft = Drafts.encodeVote(
-                                    Drafts.VoteSnapshot(s.id, vm.day, c.ballotRounds, c.ballots, c.raiseAllAnswer, c.skipVoters),
+                                    Drafts.VoteSnapshot(
+                                        s.id, vm.day, c.ballotRounds, c.countedRounds,
+                                        c.ballots, c.countedBallots, c.byCount,
+                                        c.raiseAllAnswer, c.skipVoters,
+                                    ),
                                 )
                             }
                         }
+                        // The round a "finish round" tap was drawn for: read here, once per
+                        // recomposition of this screen, and closed over by the handler below —
+                        // not read fresh inside it. A double tap can land a frame after the model
+                        // has already moved to the next round while the grid on screen still shows
+                        // the one that just closed; the handler below has to say which round it
+                        // meant, or the second tap of the pair closes the new round with no votes
+                        // in it (see `VoteController.finishRound`).
+                        val roundBeingClosed = vm.ui.round
 
                         GameScreenScale(ScaledGameScreen.VOTE) {
                         VoteScreen(
@@ -966,15 +992,27 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             ui = vm.ui,
                             players = vm.players,
                             names = seatNames,
-                            onSetVoters = vm::setVoters,
-                            onSetVotes = vm::setVotes,
+                            // `castVote`/`setVotes` can refuse on a host's own mistake — a vote
+                            // past the standing candidates, two votes from one seat — and today's
+                            // sheets already bound the input so it never does; `move` is the
+                            // checkable shape for that refusal all the same, not a live crash fix.
+                            onSetVoters = { candidate, voters -> move { vm.setVoters(candidate, voters) } },
+                            onSetVotes = { candidate, votes -> move { vm.setVotes(candidate, votes) } },
                             // A repeated tap already answers itself inside the controller — see
                             // `VoteController.finishRound`/`answerRaiseAll` — but routing through
                             // `move` still keeps this pair in the one place every mutating tap goes,
                             // so any refusal that ever returns here is words on screen, not a crash.
-                            onFinishRound = { move { vm.finishRound() } },
+                            onFinishRound = { move { vm.finishRound(roundBeingClosed) } },
                             onAnswerRaiseAll = { raiseAll -> move { vm.answerRaiseAll(raiseAll) } },
-                            onPutSkipToCity = { vm.putSkipToTheCity(it) },
+                            // `move`'s block runs to completion before it returns — nothing here
+                            // suspends — so the sheet's confirm button still reads whether the
+                            // skip carried synchronously, through the captured `carried` rather
+                            // than a value `move` itself does not hand back.
+                            onPutSkipToCity = { voters ->
+                                var carried = false
+                                move { carried = vm.putSkipToTheCity(voters) }
+                                carried
+                            },
                             onContinue = {
                                 move {
                                     vm.commit()

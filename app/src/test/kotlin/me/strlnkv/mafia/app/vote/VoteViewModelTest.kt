@@ -492,4 +492,160 @@ class VoteViewModelTest {
         assertTrue(vm.ui.raiseAllAsked, "а то, что его задавали, забывать нельзя")
         assertTrue(vm.ui.finished)
     }
+
+    // --- Inputs the repeat fix was never fed ---
+
+    /**
+     * What `MafiaApp` saves of a vote — `Drafts.VoteSnapshot(s.id, vm.day, c.ballotRounds,
+     * c.countedRounds, c.ballots, c.countedBallots, c.byCount, c.raiseAllAnswer, c.skipVoters)` —
+     * and hands to a fresh model through `restore` when the activity is recreated, through the
+     * same encoder and decoder.
+     */
+    private fun recreated(s: GameSession, vm: VoteViewModel): VoteViewModel {
+        val c = vm.controller
+        val saved = checkNotNull(
+            me.strlnkv.mafia.app.Drafts.decodeVote(
+                me.strlnkv.mafia.app.Drafts.encodeVote(
+                    me.strlnkv.mafia.app.Drafts.VoteSnapshot(
+                        s.id, vm.day, c.ballotRounds, c.countedRounds,
+                        c.ballots, c.countedBallots, c.byCount,
+                        c.raiseAllAnswer, c.skipVoters,
+                    ),
+                ),
+            ),
+        ) { "the vote draft did not decode — the probe looks at nothing" }
+        return VoteViewModel(s).also {
+            it.restore(
+                saved.rounds, saved.roundCounts, saved.current, saved.currentCounts,
+                saved.byCount, saved.raiseAllAnswer, saved.skipVoters,
+            )
+        }
+    }
+
+    /**
+     * A repeated tap after the vote came back from the saved state answers what the restored vote
+     * says. The restored controller is a new object, so an answer kept anywhere but in the replayed
+     * rounds would pass every live test and fail here.
+     */
+    @Test
+    fun `a repeated tap after restore answers what the restored vote says`() = runTest {
+        val s = session(raiseAllOnTie = true)
+        val vm = VoteViewModel(s)
+        repeat(2) {
+            vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+            vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+            vm.finishRound()
+        }
+        vm.answerRaiseAll(false)
+        assertTrue(vm.ui.finished, "precondition: the city's answer did not close the vote — the probe looks at nothing")
+
+        val back = recreated(s, vm)
+        assertEquals(vm.ui, back.ui, "the restored vote is not the vote that was saved")
+        back.finishRound()
+        back.answerRaiseAll(true)
+        back.setVoters(SeatNo(6), setOf(SeatNo(3)))
+
+        assertEquals(vm.ui, back.ui, "a repeated tap after restore changed the restored vote")
+        assertEquals(false, back.controller.raiseAllAnswer, "a repeat after restore became the city's answer")
+    }
+
+    @Test
+    fun `a repeated skip after restore answers that the skip carried`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val vm = VoteViewModel(s)
+        val hands = setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(4))
+        assertTrue(vm.putSkipToTheCity(hands), "precondition: four of seven did not carry the skip — the probe looks at nothing")
+
+        val back = recreated(s, vm)
+        assertEquals(vm.ui, back.ui, "the restored skip is not the skip that was saved")
+        assertTrue(back.putSkipToTheCity(hands), "a repeated skip after restore said the skip did not carry")
+        assertEquals(vm.ui, back.ui, "a repeated skip after restore changed the restored vote")
+    }
+
+    /**
+     * **A double tap on "finish round" at a tie plays the runoff with no hands.** The first tap
+     * closes round one and opens the runoff; the second, from the same double tap, finds an open
+     * round and closes it empty, and the day is decided `NOBODY_VOTED` before the runoff was drawn.
+     * `move`'s busy gate does not stop it: the gated block does not suspend, so the gate is open
+     * again before the second tap arrives. Both taps of one double tap are drawn from the same
+     * frame, so both name the round that was open then — `tappedRound` below stands in for the
+     * button's own captured round (`MafiaApp`'s `roundBeingClosed`), read once, not per tap.
+     */
+    @Test
+    fun `a double tap on finish round at a tie leaves the runoff to be voted`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        val tappedRound = vm.ui.round
+
+        vm.finishRound(tappedRound)
+        assertTrue(vm.ui.runoff, "precondition: the tie did not go to a runoff — the probe looks at nothing")
+        val runoff = vm.ui
+        vm.finishRound(tappedRound)
+
+        assertEquals(runoff, vm.ui, "the second tap of one double tap played the runoff with no hands and decided the day")
+    }
+
+    /**
+     * **A vote counted by hands does not survive the activity being recreated.** The draft carries
+     * named ballots only, and in count mode there are none: a played round comes back as a round
+     * nobody raised a hand in, the replay closes it `NOBODY_VOTED`, and the hands of the round under
+     * way are gone. A tie that went to a runoff reopens as a day nobody voted in.
+     */
+    @Test
+    fun `a vote counted by hands comes back as it was saved`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setByCount(true)
+        vm.setVotes(SeatNo(6), 3)
+        vm.setVotes(SeatNo(7), 3)
+        vm.finishRound()
+        assertTrue(vm.ui.runoff, "precondition: the tie did not go to a runoff — the probe looks at nothing")
+        vm.setVotes(SeatNo(6), 2)
+
+        val back = recreated(s, vm)
+        back.setByCount(true) // what MafiaApp's input-mode effect runs once the restored screen composes
+
+        assertEquals(vm.ui, back.ui, "the vote counted by hands came back as another vote")
+    }
+
+    /**
+     * **A foul given during the vote wipes the round.** `MafiaApp` runs `syncToGame` on every change
+     * of the game state, and a foul is one — `GameState.fouls` — even when nobody leaves the table,
+     * so the model rebuilds its controller and every hand raised so far is gone. The engine's foul
+     * list names faults committed during the vote itself, `PULLED_HAND` among them.
+     */
+    @Test
+    fun `a foul given during the vote keeps the hands already raised`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2)))
+        val before = vm.ui
+
+        val removed = s.giveFoul(SeatNo(3), me.strlnkv.mafia.engine.FoulReason.PULLED_HAND)
+        assertFalse(removed, "precondition: the foul took the seat off the table — this probe is about one that does not")
+        vm.syncToGame()
+
+        assertEquals(before, vm.ui, "a foul that removed nobody changed the vote under way")
+    }
+
+    /**
+     * The same foul in count mode also drops the input mode: the rebuilt controller starts by name,
+     * and the effect that sets the mode is keyed on the host's setting and the round number, neither
+     * of which changed, so nothing sets it back.
+     */
+    @Test
+    fun `a foul given during a vote counted by hands keeps the hands and the mode`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setByCount(true)
+        vm.setVotes(SeatNo(7), 2)
+        val before = vm.ui
+
+        val removed = s.giveFoul(SeatNo(3), me.strlnkv.mafia.engine.FoulReason.PULLED_HAND)
+        assertFalse(removed, "precondition: the foul took the seat off the table — this probe is about one that does not")
+        vm.syncToGame()
+
+        assertEquals(before, vm.ui, "a foul that removed nobody changed the counted vote under way")
+    }
 }

@@ -130,6 +130,19 @@ class VoteController(
      */
     private var lastStep: VoteStep? = null
 
+    /**
+     * What each round decided, keyed by its own number — the answer for a tap that names a
+     * round already closed.
+     *
+     * A double tap on "finish round" is two taps of one gesture: the control's disabled state
+     * lags a frame behind the model, so both taps can reach [finishRound] before the screen
+     * ever shows the round has moved on. The second tap and a genuine empty runoff look
+     * identical to a call that does not say which round it was for — `cast`/`counted` are
+     * already cleared either way — so the call has to carry the round, and this is where an
+     * answer for a round that is not the current one is looked up instead of computed again.
+     */
+    private val closedRounds = mutableMapOf<Int, VoteStep>()
+
     /** Исход голосования, когда он есть: решение резолвера или отказ города голосовать. */
     var outcome: VoteOutcome? = null
         private set
@@ -171,6 +184,18 @@ class VoteController(
 
     val ballotRounds: List<Map<SeatNo, SeatNo>> get() = playedBallots.toList()
 
+    /**
+     * Raised-hand counts of each closed round, candidate to votes — the counted twin of
+     * [ballotRounds]. A round counted by hand leaves [ballotRounds] empty for its index, since
+     * `cast` never receives a name in that mode; here the round's own recorded tally
+     * ([VoteRound.votes]) stands in for the raw count instead, which is the same number in
+     * count mode by construction ([countableTable] bars the one case — a weighted vote — where
+     * it would not be. A round with nobody voting at all is empty on both sides, which is the
+     * correct answer for either mode.
+     */
+    val countedRounds: List<Map<SeatNo, Int>>
+        get() = playedRounds.mapIndexed { i, round -> if (playedBallots[i].isEmpty()) round.votes else emptyMap() }
+
     /** Кто поднял руку за пропуск дня, если его ставили городу; иначе `null`. */
     var skipVoters: Set<SeatNo>? = null
         private set
@@ -201,6 +226,13 @@ class VoteController(
      * ни компилятору, ни экрану; за этим следит `VoteControllerTest`.
      */
     val ballots: Map<SeatNo, SeatNo> get() = cast.toMap()
+
+    /**
+     * Raised-hand counts of the round still open — the counted twin of [ballots], for a draft
+     * that has to survive activity recreation. Always empty unless [byCount], since [counted]
+     * only ever receives an entry through [setVotes], which requires it.
+     */
+    val countedBallots: Map<SeatNo, Int> get() = counted.toMap()
 
     /** Живые, ещё не проголосовавшие в этом круге. Воздержавшиеся так и останутся здесь. */
     /**
@@ -332,12 +364,21 @@ class VoteController(
      * is nothing to finish. The screen does not read the return value — it reads the
      * controller's state — but a caller does need the difference between "here is that
      * same step again" and "there was no step", and it must not be hidden.
+     *
+     * [forRound] is the round the tap was drawn for, defaulting to whichever round is open
+     * now — a caller that is not defending against a double tap can just say "now". A tap
+     * naming a round that has since closed is a repeat by construction, whatever it carries
+     * for hands: it answers what [closedRounds] already holds for that round and never
+     * touches the round actually open, which a bare "were there any votes" check cannot tell
+     * apart from a deliberate empty runoff (see the KDoc on [closedRounds]).
      */
-    fun finishRound(): VoteStep? {
+    fun finishRound(forRound: Int = round): VoteStep? {
         if (finished || awaitingRaiseAll) return lastStep
+        if (forRound != round) return closedRounds[forRound]
 
-        val round = VoteRound(roundCandidates, tally)
-        playedRounds += round
+        val closingRound = round
+        val voteRound = VoteRound(roundCandidates, tally)
+        playedRounds += voteRound
         playedBallots += cast.toMap()
         val step = VoteResolver.next(state, playedRounds)
 
@@ -357,6 +398,7 @@ class VoteController(
             }
         }
         lastStep = step
+        closedRounds[closingRound] = step
         return step
     }
 

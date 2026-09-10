@@ -131,23 +131,40 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      * контроллером заново, бюллетень за бюллетенем: так восстановленный день проходит те же
      * проверки, что и живой, и невозможное состояние не поднимается. Бюллетень, который
      * контроллер отверг (стол успел измениться), пропускается.
+     *
+     * A round counted by hand has nothing in its [rounds] entry — `VoteController.castVote`
+     * never sees a name in that mode — and [roundCounts] carries it instead; the two are never
+     * both non-empty for the same index. The round still open works the same way, between
+     * [current] and [currentCounts], with [byCount] saying which one to trust when neither has
+     * a single vote yet.
      */
     fun restore(
         rounds: List<Map<SeatNo, SeatNo>>,
+        roundCounts: List<Map<SeatNo, Int>>,
         current: Map<SeatNo, SeatNo>,
+        currentCounts: Map<SeatNo, Int>,
+        byCount: Boolean,
         raiseAllAnswer: Boolean?,
         skipVoters: Set<SeatNo>?,
     ) {
         if (committed) return
         controller = VoteController(basis, session.catalog, words.controller)
-        for (ballots in rounds) {
-            ballots.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
-            // `finishRound` no longer throws once closed — a round the controller declines to
-            // finish now answers `null` there instead, which breaks the replay the same way
-            // the old `isFailure` did.
-            if (controller.finishRound() == null) break
+        rounds.indices.forEach { index ->
+            val counts = roundCounts.getOrElse(index) { emptyMap() }
+            runCatching { controller.setByCount(counts.isNotEmpty()) }
+            if (counts.isNotEmpty()) {
+                counts.forEach { (candidate, votes) -> runCatching { controller.setVotes(candidate, votes) } }
+            } else {
+                rounds[index].forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
+            }
+            controller.finishRound()
         }
-        current.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
+        runCatching { controller.setByCount(byCount) }
+        if (byCount) {
+            currentCounts.forEach { (candidate, votes) -> runCatching { controller.setVotes(candidate, votes) } }
+        } else {
+            current.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
+        }
         if (raiseAllAnswer != null && controller.awaitingRaiseAll) controller.answerRaiseAll(raiseAllAnswer)
         if (skipVoters != null) runCatching { controller.putSkipToTheCity(skipVoters) }
         ui = snapshot()
@@ -190,12 +207,16 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
     val countableTable: Boolean get() = controller.countableTable
 
     /**
-     * Finish the round. `null` on a repeated tap — the controller answers the same step
-     * as before, and this screen has nothing new to do with it.
+     * Finish the round named by [forRound], defaulting to whichever round is open now.
+     *
+     * A repeat, or a tap that names a round already closed, answers what that round decided —
+     * see `VoteController.finishRound` — rather than `null`: the screen has the same nothing
+     * new to do with either, but the value itself is the round's real answer, not an absence.
      */
-    fun finishRound(): VoteStep? = controller.finishRound().also { ui = snapshot() }
+    fun finishRound(forRound: Int = controller.round): VoteStep? =
+        controller.finishRound(forRound).also { ui = snapshot() }
 
-    /** The city's answer. `null` on a repeat — the first answer stays the answer. */
+    /** The city's answer. A repeat answers with the outcome the first answer already decided. */
     fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided? =
         controller.answerRaiseAll(raiseAll).also { ui = snapshot() }
 
@@ -213,12 +234,19 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      *
      * После фиксации не делает ничего: состояние там меняется как раз из-за самого
      * голосования, и «обновляться» на собственный результат было бы кругом.
+     *
+     * A foul that removes nobody only moves `GameState.fouls`, which nothing this controller
+     * reads depends on — rebuilding on it would throw away every hand raised so far, and the
+     * host's chosen input mode with them, for a fact the vote does not use. The comparison
+     * below is the table itself, not the whole state: a seat leaving or a role turning over
+     * still rebuilds, same as before.
      */
     fun syncToGame(): Boolean {
         if (committed) return false
         val current = session.state.value
         if (current == basis) return false
         if ((current.phase as? Phase.Day)?.n != day) return false
+        if (current.players == basis.players) return false
         basis = current
         controller = VoteController(current, session.catalog, words.controller)
         ui = snapshot()

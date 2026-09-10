@@ -173,10 +173,26 @@ internal object Drafts {
     data class VoteSnapshot(
         val gameId: String,
         val day: Int,
-        /** Бюллетени сыгранных кругов: кто за кого, по кругам. */
+        /** Named ballots of the rounds already closed, by round: voter to candidate. */
         val rounds: List<Map<SeatNo, SeatNo>>,
-        /** Бюллетени текущего, ещё не подведённого круга. */
+        /**
+         * Raised-hand counts of the rounds already closed, by round: candidate to hands.
+         *
+         * A round's entry here and the same round's entry in [rounds] are never both
+         * non-empty: a round is counted by name or by hand, never both, and a round nobody
+         * voted in at all is empty on both sides — see `VoteController.countedRounds`.
+         */
+        val roundCounts: List<Map<SeatNo, Int>>,
+        /** Named ballots of the round still open. */
         val current: Map<SeatNo, SeatNo>,
+        /** Raised-hand counts of the round still open, when it is counted by hand. */
+        val currentCounts: Map<SeatNo, Int>,
+        /**
+         * The round still open is counted by hand, not by name — the one thing neither
+         * [current] nor [currentCounts] can say on their own when the round has not taken a
+         * single vote yet.
+         */
+        val byCount: Boolean,
         val raiseAllAnswer: Boolean?,
         /** Кто поднял руку за пропуск дня, если ставили; `null` — не ставили. */
         val skipVoters: Set<SeatNo>?,
@@ -188,38 +204,55 @@ internal object Drafts {
         add(snapshot.day.toString())
         add(snapshot.raiseAllAnswer?.toString() ?: "")
         add(snapshot.skipVoters?.joinToString(",") { it.value.toString() } ?: "-")
+        add(snapshot.byCount.toString())
         snapshot.rounds.forEachIndexed { index, ballots ->
             ballots.forEach { (voter, target) -> add("r$SEP$index$SEP${voter.value}$SEP${target.value}") }
             add("end$SEP$index")
         }
+        snapshot.roundCounts.forEachIndexed { index, counts ->
+            counts.forEach { (candidate, votes) -> add("rc$SEP$index$SEP${candidate.value}$SEP$votes") }
+        }
         snapshot.current.forEach { (voter, target) -> add("c$SEP${voter.value}$SEP${target.value}") }
+        snapshot.currentCounts.forEach { (candidate, votes) -> add("cc$SEP${candidate.value}$SEP$votes") }
     }
 
     fun decodeVote(saved: List<String>): VoteSnapshot? = runCatching {
         require(saved.firstOrNull() == "vote")
         val rounds = mutableListOf<MutableMap<SeatNo, SeatNo>>()
+        val roundCounts = mutableListOf<MutableMap<SeatNo, Int>>()
         val current = linkedMapOf<SeatNo, SeatNo>()
-        saved.drop(5).forEach { line ->
+        val currentCounts = linkedMapOf<SeatNo, Int>()
+        fun ensureRound(index: Int) {
+            while (rounds.size <= index) rounds += linkedMapOf()
+            while (roundCounts.size <= index) roundCounts += linkedMapOf()
+        }
+        saved.drop(6).forEach { line ->
             val f = line.split(SEP)
             when (f[0]) {
                 "r" -> {
                     val index = f[1].toInt()
-                    while (rounds.size <= index) rounds += linkedMapOf()
+                    ensureRound(index)
                     rounds[index][SeatNo(f[2].toInt())] = SeatNo(f[3].toInt())
                 }
-                "end" -> {
+                "rc" -> {
                     val index = f[1].toInt()
-                    while (rounds.size <= index) rounds += linkedMapOf()
+                    ensureRound(index)
+                    roundCounts[index][SeatNo(f[2].toInt())] = f[3].toInt()
                 }
+                "end" -> ensureRound(f[1].toInt())
                 "c" -> current[SeatNo(f[1].toInt())] = SeatNo(f[2].toInt())
-                else -> throw IllegalArgumentException("незнакомая строка черновика голосования: ${f[0]}")
+                "cc" -> currentCounts[SeatNo(f[1].toInt())] = f[2].toInt()
+                else -> throw IllegalArgumentException("unknown vote draft line: ${f[0]}")
             }
         }
         VoteSnapshot(
             gameId = saved[1],
             day = saved[2].toInt(),
             rounds = rounds,
+            roundCounts = roundCounts,
             current = current,
+            currentCounts = currentCounts,
+            byCount = saved[5].toBooleanStrict(),
             raiseAllAnswer = saved[3].ifEmpty { null }?.toBooleanStrict(),
             skipVoters = saved[4].takeIf { it != "-" }?.split(",")?.filter { it.isNotEmpty() }?.map { SeatNo(it.toInt()) }?.toSet(),
         )

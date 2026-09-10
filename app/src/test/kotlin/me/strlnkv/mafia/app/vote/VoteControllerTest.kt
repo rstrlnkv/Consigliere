@@ -716,4 +716,69 @@ class VoteControllerTest {
         assertEquals(settled, controller.tally, "a vote past the outcome changed the tally it should not reach")
     }
 
+    // --- Inputs the repeat fix was never fed ---
+
+    /**
+     * A third tap is a repeat of a repeat. The second-tap tests above hold the second one; a door
+     * that kept a flag of "answered once already" would pass them and fail here.
+     */
+    @Test
+    fun `a third tap on each closing door answers what the first one answered`() {
+        val decided = VoteController(state(civilians(5)), catalog)
+        decided.castVote(SeatNo(1), SeatNo(3))
+        decided.castVote(SeatNo(2), SeatNo(3))
+        val step = decided.finishRound()
+        assertTrue(decided.finished, "precondition: the round did not close the vote — the probe looks at nothing")
+        val played = decided.rounds
+        repeat(2) { assertEquals(step, decided.finishRound(), "a repeated finishRound answered something else") }
+        assertEquals(played, decided.rounds, "a repeat reached the resolver as another round")
+
+        val asked = VoteController(state(civilians(5), raiseAllOnTie = true), catalog)
+        repeat(2) {
+            asked.castVote(SeatNo(1), SeatNo(3))
+            asked.castVote(SeatNo(2), SeatNo(4))
+            asked.finishRound()
+        }
+        val answer = asked.answerRaiseAll(false)
+        assertTrue(asked.finished, "precondition: the city's answer did not close the vote — the probe looks at nothing")
+        repeat(2) { assertEquals(answer, asked.answerRaiseAll(true), "a repeated answer to the city rewrote the first") }
+        assertEquals(false, asked.raiseAllAnswer, "a repeat became the city's answer")
+
+        val skipped = VoteController(state(civilians(6), skipVoteOnMajority = true), catalog)
+        val hands = setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(5))
+        assertTrue(skipped.putSkipToTheCity(hands), "precondition: the skip did not carry — the probe looks at nothing")
+        val outcome = skipped.outcome
+        repeat(2) { assertTrue(skipped.putSkipToTheCity(hands), "a repeated skip said the skip did not carry") }
+        assertEquals(outcome, skipped.outcome, "a repeated skip rewrote the outcome")
+    }
+
+    /**
+     * Every other control of the vote screen can still fire into a closed vote — a sheet confirmed
+     * in the frame the outcome replaced it, the undo row, the host's input mode arriving late — and
+     * a repeat of the closing tap can land between them. None of it may reach what the vote records.
+     */
+    @Test
+    fun `a repeat interleaved with the other controls of a closed vote changes nothing`() {
+        val controller = VoteController(state(civilians(6), skipVoteOnMajority = true), catalog)
+        controller.castVote(SeatNo(1), SeatNo(4))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        val step = controller.finishRound()
+        assertTrue(controller.finished, "precondition: the round did not close the vote — the probe looks at nothing")
+        fun recorded() = listOf(
+            controller.rounds, controller.ballots, controller.tally, controller.outcome,
+            controller.raiseAllAnswer, controller.skipVoters, controller.byCount,
+        )
+        val closed = recorded()
+
+        controller.castVote(SeatNo(3), SeatNo(5))
+        assertEquals(step, controller.finishRound(), "a repeat after a stale ballot answered something else")
+        controller.retractVote(SeatNo(1))
+        controller.setByCount(true)
+        controller.setVotes(SeatNo(4), 1)
+        assertEquals(step, controller.finishRound(), "a repeat after a stale count answered something else")
+        assertFalse(controller.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(5))), "a skip after the verdict carried")
+        assertEquals(step, controller.answerRaiseAll(true), "an answer nobody was asked for rewrote the verdict")
+
+        assertEquals(closed, recorded(), "a control fired into the closed vote changed what it records")
+    }
 }

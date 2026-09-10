@@ -127,13 +127,22 @@ class DraftsTest {
                 mapOf(SeatNo(1) to SeatNo(3), SeatNo(2) to SeatNo(4)),
                 emptyMap(),
             ),
+            roundCounts = listOf(emptyMap(), mapOf(SeatNo(3) to 2, SeatNo(4) to 1)),
             current = mapOf(SeatNo(5) to SeatNo(3)),
+            currentCounts = emptyMap(),
+            byCount = false,
             raiseAllAnswer = true,
             skipVoters = setOf(SeatNo(1), SeatNo(2)),
         )
         assertEquals(snapshot, Drafts.decodeVote(Drafts.encodeVote(snapshot)))
-        val bare = snapshot.copy(raiseAllAnswer = null, skipVoters = null, rounds = emptyList(), current = emptyMap())
+        val bare = snapshot.copy(
+            raiseAllAnswer = null, skipVoters = null,
+            rounds = emptyList(), roundCounts = emptyList(),
+            current = emptyMap(), currentCounts = emptyMap(),
+        )
         assertEquals(bare, Drafts.decodeVote(Drafts.encodeVote(bare)))
+        val counted = snapshot.copy(current = emptyMap(), currentCounts = mapOf(SeatNo(3) to 4), byCount = true)
+        assertEquals(counted, Drafts.decodeVote(Drafts.encodeVote(counted)))
     }
 
     @Test

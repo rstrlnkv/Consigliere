@@ -721,4 +721,48 @@ class SeatViewModelTest {
         vm.move(1, 0)
         assertEquals(listOf("Шум", ""), vm.seats().map { it.nickname })
     }
+
+    // --- Inputs the stale-index fix was never fed ---
+
+    /**
+     * The first index past the end — exactly `slots.size` — and the first below zero, at every door
+     * that names a seat by index. The stale-index tests above feed 5 and 9 to tables of 2 and 3;
+     * the boundary is where an off-by-one lives.
+     */
+    @Test
+    fun `an index at exactly the seat count or below zero is ignored at every door`() {
+        val vm = SeatViewModel(seatCount = 4)
+        (0 until 4).forEach { vm.assignGuest(it, "Guest $it") }
+        val before = vm.state.slots
+
+        for (bad in listOf(before.size, -1)) {
+            vm.move(bad, 0)
+            vm.move(0, bad)
+            vm.swap(bad, 0)
+            vm.swap(0, bad)
+            vm.assignGuest(bad, "Latecomer")
+            vm.setNickname(bad, "Nick")
+            vm.assignClubPlayer(bad, gleb)
+        }
+
+        assertEquals(before, vm.state.slots, "an index the table does not carry changed the table")
+    }
+
+    /**
+     * The row of the seat just removed keeps its field focused for a frame, and the next keystroke
+     * names a seat that is gone. It must neither bring the seat back nor land in a neighbour.
+     */
+    @Test
+    fun `a keystroke into the seat just removed changes nothing`() {
+        val vm = SeatViewModel(seatCount = 5)
+        (0 until 5).forEach { vm.assignGuest(it, "Guest $it") }
+        vm.removeSeat()
+        val before = vm.state.slots
+
+        vm.assignGuest(4, "Guest 4x")
+        vm.setNickname(4, "Nick")
+        vm.assignClubPlayer(4, gleb)
+
+        assertEquals(before, vm.state.slots, "a keystroke into a removed seat changed the table")
+    }
 }

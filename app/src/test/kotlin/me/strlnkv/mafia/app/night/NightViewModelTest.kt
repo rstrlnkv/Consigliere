@@ -2,7 +2,6 @@ package me.strlnkv.mafia.app.night
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -100,12 +99,19 @@ class NightViewModelTest {
         assertEquals((3..7).map { SeatNo(it) }, prompt.allowedTargets)
     }
 
-    /** И тапнуть по своему тоже нельзя — модель отказывает тем же списком. */
+    /**
+     * Ignored, not thrown (see [NightViewModel.choose]): an ally is not a legal target on this
+     * step, same as a stale tap for a step the wizard has already left, and the model answers
+     * both the same way — nothing changes.
+     */
     @Test
-    fun `choosing an ally on the collective step is refused`() = runTest {
+    fun `choosing an ally on the collective step is ignored`() = runTest {
         val vm = NightViewModel(session())
+        val before = vm.draft
 
-        assertFailsWith<IllegalArgumentException> { vm.choose(SeatNo(2)) }
+        vm.choose(SeatNo(2))
+
+        assertEquals(before, vm.draft, "an ally is not a legal target, and the tap changed nothing")
     }
 
     @Test
@@ -119,12 +125,16 @@ class NightViewModelTest {
         assertEquals(SeatNo(6), prompt.chosen)
     }
 
+    /** Sheriff on their own seat, NOT_SELF: ignored the same way a stale tap is (see [NightViewModel.choose]). */
     @Test
-    fun `choosing an illegal target is refused`() = runTest {
+    fun `choosing an illegal target is ignored`() = runTest {
         val vm = NightViewModel(session())
         vm.next() // на шаг шерифа — у него NOT_SELF
+        val before = vm.draft
 
-        assertFailsWith<IllegalArgumentException> { vm.choose(SeatNo(3)) }
+        vm.choose(SeatNo(3))
+
+        assertEquals(before, vm.draft, "the sheriff cannot check themself, and the tap changed nothing")
     }
 
     @Test
@@ -620,4 +630,33 @@ class NightViewModelTest {
         assertEquals("один раз за партию · 1 из 2", onceOfTwo.actionTail, "новость и счётчик стоят рядом")
     }
 
+    /**
+     * **A tap on the step just left lands on the next one and kills the night.** A step's seat grid
+     * stays on screen for the frame after "Next", and `choose` answers a seat the new step does not
+     * allow with `require` — straight from `onChoose = vm::choose`, outside `move`. The probe walks
+     * the plan to the first "Next" that narrows the choice and taps the seat the step on screen
+     * still offered.
+     */
+    @Test
+    fun `a tap drawn on the step just left changes nothing on the next`() = runTest {
+        val vm = NightViewModel(session())
+        fun offered(prompt: NightPrompt): List<SeatNo>? = when (prompt) {
+            is NightPrompt.Collective -> prompt.allowedTargets
+            is NightPrompt.Individual -> prompt.allowedTargets
+            else -> null
+        }
+        var stale: SeatNo? = null
+        while (stale == null && !vm.finished) {
+            val drawn = offered(vm.prompt).orEmpty()
+            vm.next()
+            val now = offered(vm.prompt) ?: break
+            stale = drawn.firstOrNull { it !in now }
+        }
+        val seat = checkNotNull(stale) { "no Next on this table narrows the choice — the probe looks at nothing" }
+        val draft = vm.draft
+
+        vm.choose(seat)
+
+        assertEquals(draft, vm.draft, "a tap drawn on the step before changed this step's choice")
+    }
 }

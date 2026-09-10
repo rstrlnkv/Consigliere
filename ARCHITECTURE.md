@@ -380,7 +380,7 @@ than as a prohibition, so a new violator is a diff against a list rather than an
 about intent. The registries in the tree are the ones this command names:
 
 ```bash
-command grep -rln 'реестр' app/src/test --include='*.kt' | sort
+command grep -rlnE 'реестр|registry' app/src/test --include='*.kt' | sort
 ls app/src/test/kotlin/me/strlnkv/mafia/app/common/CaptionRegistryTest.kt
 ```
 

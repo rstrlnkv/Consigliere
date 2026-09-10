@@ -163,6 +163,11 @@ tasks.withType<Test> {
     // files by path — without these two lines, moving an engine test invalidates nothing here.
     inputs.dir(rootProject.layout.projectDirectory.dir("engine/src/test")).withPropertyName("engineTestSources")
     inputs.dir(rootProject.layout.projectDirectory.dir("data/src/test")).withPropertyName("dataTestSources")
+    // `EveryMoveGoesThroughMoveTest` and its neighbours (`AppSourceTree`) read `:app`'s own
+    // sources straight off disk, not through the compiled classpath — the same gap the
+    // manifest and res/ lines above already closed for what those checks read.
+    inputs.dir("src/main/kotlin").withPropertyName("appMainKotlinSources")
+    inputs.dir("src/debug/kotlin").withPropertyName("appDebugKotlinSources")
 }
 
 /**
