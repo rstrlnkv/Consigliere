@@ -380,7 +380,11 @@ where `android.*` is a stub, so a call that does not exist at `minSdk` is invisi
 them by construction. That is how `Activity.getDisplay()`, an API 30 call, reached a
 project at `minSdk 26`; the trace is at
 `app/src/main/kotlin/me/strlnkv/mafia/app/MainActivity.kt:126` and
-`app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt:73`.
+`app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt:73`. Lint is what caught
+that one; `app/src/test/kotlin/me/strlnkv/mafia/app/ApiLevelTest.kt` guards the same
+danger for `java.time` on the JVM side of `test`, against a closed, named list of the
+calls `minSdk 26` actually has — `LocalDate.EPOCH` (Java 9, API 36) reached two screen
+models this way and was found on an emulator, not by either check.
 
 The number of checks is a count rather than a constant:
 
@@ -399,9 +403,9 @@ accidental: cheap and narrow at the top, expensive and broad at the bottom.
 |---|---|---|
 | rules — the `*Test` files in `engine/src/test/kotlin/me/strlnkv/mafia/engine/` | is one rule right | changes together with the rule |
 | legal fuzzing — `engine/src/test/kotlin/me/strlnkv/mafia/engine/GameFuzzTest.kt` | does every game end, does the archive survive | 2000 games per seed (`GameFuzzTest.kt:15`); malformed input is invisible to it by construction |
-| invariants — `engine/src/test/kotlin/me/strlnkv/mafia/engine/InvariantFuzzTest.kt` | do the properties hold at every step rather than at the end | 1000 games (`InvariantFuzzTest.kt:289`), seven properties |
-| hostile fuzzing — `engine/src/test/kotlin/me/strlnkv/mafia/engine/FacadeFuzzTest.kt` | does the facade refuse rather than fall over | 500 deliberately spoiled requests (`FacadeFuzzTest.kt:148`) |
-| fuzz coverage — `engine/src/test/kotlin/me/strlnkv/mafia/engine/FuzzCoverageTest.kt` | does the fuzzing reach every role, action and day outcome | 800 games (`FuzzCoverageTest.kt:178`) |
+| invariants — `engine/src/test/kotlin/me/strlnkv/mafia/engine/InvariantFuzzTest.kt` | do the properties hold at every step rather than at the end | 1000 games (`InvariantFuzzTest.kt:289`); the properties are the numbered comments in `checkStep`, not a count written here: `awk 'NR>=54&&NR<=122' engine/src/test/kotlin/me/strlnkv/mafia/engine/InvariantFuzzTest.kt \| command grep -cE '^\s+// [0-9]+\.'` |
+| hostile fuzzing — `engine/src/test/kotlin/me/strlnkv/mafia/engine/FacadeFuzzTest.kt` | does the facade refuse rather than fall over | five hundred seeds (`FacadeFuzzTest.kt:148`), of which the ones that produce a genuinely illegal request must be refused — the floor is `FacadeFuzzTest.kt:61`; the loop leaves early on a seed that is not night, has nothing to spoil, or spoils into something legal |
+| fuzz coverage — `engine/src/test/kotlin/me/strlnkv/mafia/engine/FuzzCoverageTest.kt` | does its own run reach every role, action and day outcome | 800 games (`FuzzCoverageTest.kt:178`), counted inside its own loop — a neighbour that narrows its roster does not turn this layer red |
 | corpus — `engine/src/test/kotlin/me/strlnkv/mafia/engine/ArchiveCorpusTest.kt` | does a recorded game fold into the same thing | filled by hand through the `:engine:record` task; `ls engine/src/test/resources/corpus \| wc -l` |
 | a live game — `engine/src/test/kotlin/me/strlnkv/mafia/engine/play/` | how does it actually play | expensive; finds what nobody thought to assert |
 
@@ -414,8 +418,10 @@ changes with the rule, while an invariant — "the dead stay dead" — holds und
 and checking invariants at the end of a game is pointless, since a game where a corpse
 rose on the third night and died again on the fifth looks flawless at the end.
 
-Fuzz coverage is an assertion rather than a report: it checks the fuzzing, not the
-engine. `RosterSuggester` reaches eight roles of twenty-one, so while the whole of the
+Fuzz coverage is an assertion about its own run rather than a report on its neighbours:
+it fills its counters inside its own `repeat(GAMES)` (`FuzzCoverageTest.kt:41-135`), so
+narrowing a neighbour's roster leaves this layer green. `RosterSuggester` reaches eight
+roles of twenty-one, so while the whole of the
 fuzzing drew its tables through it, thirteen mechanics went unexercised — every one-shot
 ability, every passive, the lawyer, the judge, the beauty with a shared goal. The same
 measurement found the day going one way only: nominate one, hang them. Two of the four

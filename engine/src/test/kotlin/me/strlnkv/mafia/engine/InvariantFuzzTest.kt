@@ -24,13 +24,13 @@ import kotlin.test.fail
 class InvariantFuzzTest {
 
     /**
-     * Семь свойств, проверяемых **после каждой фазы** тысячи партий.
+     * The properties checked **after every phase** of a thousand games are the numbered comments in `checkStep` — count them, do not read a number here.
      *
      * Проверять их в конце бессмысленно: партия, в которой мертвец ожил на третьей ночи
      * и снова умер на пятой, в конце выглядит безупречно.
      */
     @Test
-    fun `в любой партии на любом шаге держатся семь свойств`() {
+    fun `invariants hold at every step of every game`() {
         repeat(GAMES) { seed ->
             val random = Random(seed)
             val game = startedGame(random)

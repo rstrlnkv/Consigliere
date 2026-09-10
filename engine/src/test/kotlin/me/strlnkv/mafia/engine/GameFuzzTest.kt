@@ -15,9 +15,17 @@ class GameFuzzTest {
         repeat(2000) { iteration ->
             val random = Random(iteration)
             val playerCount = random.nextInt(4, 19)
-            val roster = RosterSuggester.suggest(playerCount)
-
-            val roles = roster.flatMap { (id, n) -> List(n) { id } }.shuffled(random)
+            // Half the games draw a suggested table, as played at a real table; half draw
+            // from the whole catalogue, the way InvariantFuzzTest, FacadeFuzzTest and
+            // FuzzCoverageTest already do — the suggester alone knows eight roles of
+            // twenty-one, and without the random half thirteen mechanics never end a game
+            // in this layer.
+            val (roster, roles) = if (random.nextBoolean()) {
+                val suggested = RosterSuggester.suggest(playerCount)
+                suggested to suggested.flatMap { (id, n) -> List(n) { id } }.shuffled(random)
+            } else {
+                RandomRoster.seats(playerCount, random)
+            }
             val game = Game(catalog)
             game.apply(
                 tableSet(
@@ -67,8 +75,8 @@ class GameFuzzTest {
     @Test
     fun `undo always returns to the previous state`() {
         val random = Random(42)
-        val roster = RosterSuggester.suggest(10)
-        val roles = roster.flatMap { (id, n) -> List(n) { id } }.shuffled(random)
+        // Full catalogue, not the suggester — the same widening as the other test above.
+        val (roster, roles) = RandomRoster.seats(10, random)
         val game = Game(catalog)
         game.apply(tableSet(roster, roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), "И${i + 1}") }, TableConfig(roster)))
         game.apply(GameEvent.RolesAssigned(roles.mapIndexed { i, r -> SeatNo(i + 1) to r }.toMap()))
