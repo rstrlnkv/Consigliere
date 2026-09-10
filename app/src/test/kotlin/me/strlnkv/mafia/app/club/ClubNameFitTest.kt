@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -28,6 +29,10 @@ import me.strlnkv.mafia.data.ClubPlayer
  *    то, что различает людей.
  */
 class ClubNameFitTest {
+
+    // Task 19, Stage 3: read from values-ru/strings.xml by key, never a second, hand-typed
+    // copy of the word (AppSourceTree.russianString).
+    private val RETIRED = AppSourceTree.russianString("club_retired_note")
 
     /**
      * Что остаётся тексту в строке клуба: экран минус поля 24 с каждой стороны, минус слот
@@ -99,7 +104,7 @@ class ClubNameFitTest {
             active = true,
         )
 
-        val line = playerLine(player, Color.Unspecified).text
+        val line = playerLine(player, Color.Unspecified, RETIRED).text
 
         assertTrue(line.startsWith("Александра Петрова"), "строка начинается не с полного имени: «$line»")
         assertEquals("Александра Петрова · Саша", line)
@@ -120,7 +125,7 @@ class ClubNameFitTest {
             active = true,
         )
 
-        assertEquals("Александра Петрова", playerLine(player, Color.Unspecified).text)
+        assertEquals("Александра Петрова", playerLine(player, Color.Unspecified, RETIRED).text)
     }
 
     /** Без фамилии строка ровно та, что была: лишнего пробела в ней не появилось. */
@@ -128,7 +133,7 @@ class ClubNameFitTest {
     fun `без фамилии строка не изменилась`() {
         val player = ClubPlayer(id = "1", name = "Глеб", shortName = "Глеб", active = false)
 
-        assertEquals("Глеб · в отставке", playerLine(player, Color.Unspecified).text)
+        assertEquals("Глеб · в отставке", playerLine(player, Color.Unspecified, RETIRED).text)
     }
 
     private fun assertDp(expected: Float, actual: Dp, hint: String) {

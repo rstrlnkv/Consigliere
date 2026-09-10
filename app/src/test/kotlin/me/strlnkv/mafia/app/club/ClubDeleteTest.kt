@@ -8,9 +8,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.archive.ArchiveOutcome
 import me.strlnkv.mafia.app.archive.gameCard
+import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.stats.tally
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -36,6 +38,26 @@ import me.strlnkv.mafia.engine.TableConfig
  * 3. **Отставка на месте.** Два действия, а не одно с разной силой.
  */
 class ClubDeleteTest {
+
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
+    // hand-typed copy (AppSourceTree.russianString) — same shape as ClubRecordTest's.
+    private val words = ClubWords(
+        personOne = AppSourceTree.russianString("club_person_one"),
+        personFew = AppSourceTree.russianString("club_person_few"),
+        personMany = AppSourceTree.russianString("club_person_many"),
+        gameOne = AppSourceTree.russianString("club_game_one"),
+        gameFew = AppSourceTree.russianString("club_game_few"),
+        gameMany = AppSourceTree.russianString("club_game_many"),
+        noGames = AppSourceTree.russianString("club_delete_no_games"),
+        playedOne = AppSourceTree.russianString("club_played_one"),
+        playedFew = AppSourceTree.russianString("club_played_few"),
+        playedMany = AppSourceTree.russianString("club_played_many"),
+        statsWillGo = GenderedPhrase(
+            AppSourceTree.russianString("club_stats_will_go_m"),
+            AppSourceTree.russianString("club_stats_will_go_f"),
+            AppSourceTree.russianString("club_stats_will_go_genderless"),
+        ),
+    )
 
     private val catalog = RoleCatalog.builtIn()
     private val zone = ZoneId.of("Europe/Moscow")
@@ -85,15 +107,15 @@ class ClubDeleteTest {
     fun `диалог называет число партий и что с ними станет`() {
         assertEquals(
             "Сыграно 18 партий, статистика по нему пропадёт",
-            clubDeleteWarning(18, Gender.MALE),
+            clubDeleteWarning(18, Gender.MALE, words),
         )
         assertEquals(
             "Сыграно 22 партии, статистика по ней пропадёт",
-            clubDeleteWarning(22, Gender.FEMALE),
+            clubDeleteWarning(22, Gender.FEMALE, words),
         )
         assertEquals(
             "Сыграна 1 партия, статистика по нему пропадёт",
-            clubDeleteWarning(1, Gender.MALE),
+            clubDeleteWarning(1, Gender.MALE, words),
             "с числительным согласуется и глагол",
         )
     }
@@ -105,7 +127,7 @@ class ClubDeleteTest {
      */
     @Test
     fun `при нуле партий диалог не пугает потерей, которой нет`() {
-        val line = clubDeleteWarning(0, Gender.FEMALE)
+        val line = clubDeleteWarning(0, Gender.FEMALE, words)
 
         assertEquals("Сыгранных партий нет: терять нечего", line)
         assertTrue("пропадёт" !in line.orEmpty(), "диалог обещает потерю там, где терять нечего: «$line»")
@@ -118,7 +140,7 @@ class ClubDeleteTest {
      */
     @Test
     fun `у игрока без спрошенного рода фраза рода не называет`() {
-        val line = clubDeleteWarning(18, gender = null).orEmpty()
+        val line = clubDeleteWarning(18, gender = null, words = words).orEmpty()
 
         assertEquals("Сыграно 18 партий, статистика этих партий пропадёт", line)
         assertTrue("по нему" !in line && "по ней" !in line, "род выдуман: «$line»")
@@ -130,7 +152,7 @@ class ClubDeleteTest {
      */
     @Test
     fun `без свода диалог числа не выдумывает`() {
-        assertNull(clubDeleteWarning(null, Gender.MALE))
+        assertNull(clubDeleteWarning(null, Gender.MALE, words))
     }
 
     /**
@@ -150,10 +172,10 @@ class ClubDeleteTest {
         vm.refresh()
 
         val record = vm.state.value.records.getValue(glebId)
-        assertEquals("2 партии · 100 %", clubRecord(record))
+        assertEquals("2 партии · 100 %", clubRecord(record, words))
         assertEquals(
             "Сыграно 2 партии, статистика по нему пропадёт",
-            clubDeleteWarning(record.games, Gender.MALE),
+            clubDeleteWarning(record.games, Gender.MALE, words),
             "диалог назвал не то число, которое стоит в строке клуба",
         )
     }

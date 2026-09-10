@@ -43,8 +43,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.ChoicePill
@@ -119,6 +121,10 @@ fun ClubScreen(
     // с делом, ради которого её открыли.
     var editing by remember { mutableStateOf(false) }
 
+    // Task 19, Stage 3: resolved once here — the composable scope `ClubText.kt`'s plain
+    // functions do not have — and passed down to them and to the rows below.
+    val words = clubWords()
+
     val bottom = bottomInsets()
     Box(modifier = modifier.fillMaxSize()) {
         var query by remember { mutableStateOf("") }
@@ -136,7 +142,7 @@ fun ClubScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
                 Text(
-                    text = "Игроки",
+                    text = stringResource(R.string.club_title),
                     style = MafiaType.cue,
                     color = LocalMafiaColors.current.text,
                     modifier = Modifier.weight(1f),
@@ -154,7 +160,11 @@ fun ClubScreen(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = {
-                        Text(text = "Найти игрока", style = MafiaType.body, color = LocalMafiaColors.current.textInert)
+                        Text(
+                            text = stringResource(R.string.club_search_placeholder),
+                            style = MafiaType.body,
+                            color = LocalMafiaColors.current.textInert,
+                        )
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(22.dp),
@@ -174,7 +184,7 @@ fun ClubScreen(
             // на одном экране заставляет сверять два числа вместо того, чтобы прочитать одно.
             val counted = state.loaded && state.players.isNotEmpty() && state.guests.isEmpty()
             if (counted) {
-                SectionTitle(text = clubCount(state.players.size), top = 16.dp)
+                SectionTitle(text = clubCount(state.players.size, words), top = 16.dp)
             }
 
             state.error?.let { message ->
@@ -204,10 +214,13 @@ fun ClubScreen(
                 ) {
                     // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
                     // на этом экране никуда не денется.
+                    // The keys below ("guests", "guest-N", "empty", "in-club") are internal
+                    // Compose item identity, never shown — Task 19, Stage 3 moves visible
+                    // text, and these were never that.
                     if (state.guests.isNotEmpty()) {
-                        item(key = "гости") { GuestsHeader() }
+                        item(key = "guests") { GuestsHeader() }
 
-                        itemsIndexed(state.guests, key = { _, it -> "гость $it" }) { index, name ->
+                        itemsIndexed(state.guests, key = { _, it -> "guest-$it" }) { index, name ->
                             Column {
                                 GuestRow(
                                     name = name,
@@ -222,15 +235,18 @@ fun ClubScreen(
                     }
 
                     if (state.players.isEmpty()) {
-                        item(key = "пусто") { EmptyClubNote() }
+                        item(key = "empty") { EmptyClubNote() }
                     } else {
                         // Заголовок у клубной части появляется только тогда, когда над ней
                         // стоит чужая секция: подпись существует, чтобы отделять, и над
                         // единственным списком экрана она называла бы то, что уже названо
                         // в шапке.
                         if (state.guests.isNotEmpty()) {
-                            item(key = "в клубе") {
-                                SectionTitle(text = "В клубе · ${clubCount(state.players.size)}", top = 24.dp)
+                            item(key = "in-club") {
+                                SectionTitle(
+                                    text = stringResource(R.string.club_in_club_count, clubCount(state.players.size, words)),
+                                    top = 24.dp,
+                                )
                             }
                         }
 
@@ -243,6 +259,7 @@ fun ClubScreen(
                                     onOpen = { cardId = player.id },
                                     onRetire = { onRetire(player.id) },
                                     onUnretire = { onUnretire(player.id) },
+                                    words = words,
                                 )
                                 if (index < shown.lastIndex) {
                                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
@@ -261,7 +278,7 @@ fun ClubScreen(
         // На пустом клубе она не подсвечивается и не подпрыгивает: пустой экран и так
         // указывает на неё тем, что больше указывать не на что.
         MafiaFab(
-            label = "Добавить игрока",
+            label = stringResource(R.string.club_fab_add),
             onClick = { adding = true },
             // Кнопка под полосу не уходит ни в одном режиме: нажимать её пришлось бы
             // сквозь жест или мимо кнопки навигации.
@@ -274,7 +291,7 @@ fun ClubScreen(
 
     if (adding) {
         PlayerCard(
-            title = "Новый игрок",
+            title = stringResource(R.string.club_new_player_title),
             initial = PlayerDraft(),
             isReady = { it.readyToAdd },
             onConfirm = { draft ->
@@ -287,7 +304,7 @@ fun ClubScreen(
 
     card?.let { player ->
         PlayerCard(
-            title = "Карточка игрока",
+            title = stringResource(R.string.club_player_card_title),
             initial = PlayerDraft.of(player),
             isReady = { it.readyToEdit },
             onConfirm = { draft ->
@@ -316,6 +333,7 @@ fun ClubScreen(
                 cardId = null
             },
             onDismiss = { deletingId = null },
+            words = words,
         )
     }
 }
@@ -342,12 +360,13 @@ private fun DeleteConfirm(
     games: Int?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    words: ClubWords,
 ) {
-    val warning = clubDeleteWarning(games, player.gender)
+    val warning = clubDeleteWarning(games, player.gender, words)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Удалить из клуба") },
+        title = { Text(stringResource(R.string.club_delete_dialog_title)) },
         text = {
             Column {
                 Text(
@@ -372,9 +391,9 @@ private fun DeleteConfirm(
         // Главное действие этого диалога — то, ради чего его открыли, и залитая на нём одна.
         // «Отмена» осталась текстовой: §4 отдаёт текстовый стиль отмене в диалоге.
         confirmButton = {
-            MafiaButton(text = "Удалить", onClick = onConfirm, size = MafiaButtonSize.S)
+            MafiaButton(text = stringResource(R.string.club_delete_action), onClick = onConfirm, size = MafiaButtonSize.S)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.club_cancel)) } },
     )
 }
 
@@ -397,11 +416,9 @@ private fun EmptyClubNote() {
         // и над ней в этот момент шесть имён: «Пока никого» рядом с ними читалось
         // противоречием, а не ответом. Два слова снимают его целиком — гости за столом
         // были, в клубе их пока нет.
-        Text(text = "В клубе пока никого", style = MafiaType.question, color = LocalMafiaColors.current.text)
+        Text(text = stringResource(R.string.club_empty_title), style = MafiaType.question, color = LocalMafiaColors.current.text)
         Text(
-            text = "Заведи тех, кто играет у тебя за столом. Один раз. Дальше они " +
-                "будут в каждой партии: рассадка предложит их по именам, а статистика " +
-                "начнёт считать, кого давно не звали.",
+            text = stringResource(R.string.club_empty_hint),
             style = MafiaType.body,
             color = LocalMafiaColors.current.textDim,
         )
@@ -420,11 +437,11 @@ private fun EmptyClubNote() {
 @Composable
 private fun GuestsHeader() {
     Column {
-        SectionTitle(text = "Играли гостями сегодня", top = 0.dp)
+        SectionTitle(text = stringResource(R.string.club_guests_header_title), top = 0.dp)
         Text(
             // «Кто это», а не «что это он»: местоимение в конце фразы повисало обрывком —
             // строка обрывалась там, где читатель ждёт продолжения.
-            text = "Считать начнём с новых партий: в сыгранных приложение не знало, кто это",
+            text = stringResource(R.string.club_guests_header_hint),
             style = MafiaType.micro,
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(bottom = 4.dp),
@@ -473,7 +490,7 @@ private fun GuestRow(name: String, sign: RowSign, onAdmit: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        RowSignButton(sign = sign, label = "В клуб: $name", onClick = onAdmit)
+        RowSignButton(sign = sign, label = stringResource(R.string.club_admit_label, name), onClick = onAdmit)
     }
 }
 
@@ -545,23 +562,24 @@ private fun ClubPlayerRow(
     onOpen: () -> Unit,
     onRetire: () -> Unit,
     onUnretire: () -> Unit,
+    words: ClubWords,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = ListRow.FLOOR)
-            .clickable(onClick = onOpen, onClickLabel = "Карточка игрока"),
+            .clickable(onClick = onOpen, onClickLabel = stringResource(R.string.club_player_card_title)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = playerLine(player, LocalMafiaColors.current.textDim),
+                text = playerLine(player, LocalMafiaColors.current.textDim, stringResource(R.string.club_retired_note)),
                 style = MafiaType.body,
                 color = if (player.active) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            clubRecord(record)?.let { line ->
+            clubRecord(record, words)?.let { line ->
                 Text(
                     text = line,
                     style = RECORD,
@@ -576,7 +594,11 @@ private fun ClubPlayerRow(
         sign?.let {
             RowSignButton(
                 sign = it,
-                label = if (player.active) "В отставку: ${player.name}" else "Вернуть в клуб: ${player.name}",
+                label = if (player.active) {
+                    stringResource(R.string.club_retire_label, player.name)
+                } else {
+                    stringResource(R.string.club_unretire_label, player.name)
+                },
                 onClick = if (player.active) onRetire else onUnretire,
             )
         }
@@ -606,11 +628,11 @@ private fun ClubPlayerRow(
  * подрезаться одним многоточием, иначе длинное имя вытолкнуло бы уточнение за край экрана
  * целиком.
  */
-internal fun playerLine(player: ClubPlayer, dim: Color) = buildAnnotatedString {
+internal fun playerLine(player: ClubPlayer, dim: Color, retiredNote: String) = buildAnnotatedString {
     append(player.fullName)
     val aside = listOfNotNull(
         player.shortName.takeIf { it != player.name },
-        "в отставке".takeIf { !player.active },
+        retiredNote.takeIf { !player.active },
     )
     if (aside.isNotEmpty()) {
         withStyle(SpanStyle(color = dim)) { append(" · " + aside.joinToString(" · ")) }
@@ -669,7 +691,7 @@ private fun PlayerCard(
                 OutlinedTextField(
                     value = draft.name,
                     onValueChange = { draft = draft.withName(it) },
-                    label = { Text("Имя") },
+                    label = { Text(stringResource(R.string.club_field_name)) },
                     singleLine = true,
                     keyboardOptions = next,
                     keyboardActions = onNext,
@@ -678,7 +700,7 @@ private fun PlayerCard(
                 OutlinedTextField(
                     value = draft.surname,
                     onValueChange = { draft = draft.withSurname(it) },
-                    label = { Text("Фамилия") },
+                    label = { Text(stringResource(R.string.club_field_surname)) },
                     singleLine = true,
                     keyboardOptions = next,
                     keyboardActions = onNext,
@@ -687,7 +709,7 @@ private fun PlayerCard(
                 OutlinedTextField(
                     value = draft.shortName,
                     onValueChange = { draft = draft.withShortName(it) },
-                    label = { Text("Как зовут за столом") },
+                    label = { Text(stringResource(R.string.club_field_short_name)) },
                     singleLine = true,
                     keyboardOptions = next,
                     keyboardActions = onNext,
@@ -698,7 +720,7 @@ private fun PlayerCard(
                 OutlinedTextField(
                     value = draft.accusative,
                     onValueChange = { draft = draft.withAccusative(it) },
-                    label = { Text("Потерял кого") },
+                    label = { Text(stringResource(R.string.club_field_accusative)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
@@ -711,7 +733,7 @@ private fun PlayerCard(
                 )
                 onDelete?.let { delete ->
                     MafiaOutlinedButton(
-                        text = "Удалить",
+                        text = stringResource(R.string.club_delete_action),
                         onClick = delete,
                         size = MafiaButtonSize.S,
                         modifier = Modifier.padding(top = 24.dp),
@@ -724,13 +746,13 @@ private fun PlayerCard(
         // текстовый стиль законен, и это оно.
         confirmButton = {
             MafiaButton(
-                text = "Готово",
+                text = stringResource(R.string.club_done),
                 onClick = { onConfirm(draft) },
                 enabled = isReady(draft),
                 size = MafiaButtonSize.S,
             )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.club_cancel)) } },
     )
 }
 
@@ -742,11 +764,11 @@ private fun PlayerCard(
 @Composable
 private fun GenderChoice(gender: Gender?, onChange: (Gender?) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(text = "Род", style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
+        Text(text = stringResource(R.string.club_gender_label), style = MafiaType.micro, color = LocalMafiaColors.current.textDim)
         Row(modifier = Modifier.padding(top = 8.dp)) {
-            GenderButton("Мужской", Gender.MALE, gender, onChange)
+            GenderButton(stringResource(R.string.club_gender_male), Gender.MALE, gender, onChange)
             Spacer(Modifier.width(12.dp))
-            GenderButton("Женский", Gender.FEMALE, gender, onChange)
+            GenderButton(stringResource(R.string.club_gender_female), Gender.FEMALE, gender, onChange)
         }
     }
 }

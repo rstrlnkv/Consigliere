@@ -171,4 +171,46 @@
     <string name="stats_unreadable_many">не читаются</string>
     <string name="stats_never">ни разу</string>
     <string name="stats_last_called_prefix">последняя — </string>
+
+    <!-- The club screen (Task 19, Stage 3). Verbatim, character for character, from the
+         ClubScreen.kt/ClubText.kt Kotlin literals this file replaces — today's wording,
+         unchanged. -->
+    <string name="club_title">Игроки</string>
+    <string name="club_search_placeholder">Найти игрока</string>
+    <string name="club_in_club_count">В клубе · %1$s</string>
+    <string name="club_fab_add">Добавить игрока</string>
+    <string name="club_new_player_title">Новый игрок</string>
+    <string name="club_player_card_title">Карточка игрока</string>
+    <string name="club_delete_dialog_title">Удалить из клуба</string>
+    <string name="club_delete_action">Удалить</string>
+    <string name="club_cancel">Отмена</string>
+    <string name="club_empty_title">В клубе пока никого</string>
+    <string name="club_empty_hint">Заведи тех, кто играет у тебя за столом. Один раз. Дальше они будут в каждой партии: рассадка предложит их по именам, а статистика начнёт считать, кого давно не звали.</string>
+    <string name="club_guests_header_title">Играли гостями сегодня</string>
+    <string name="club_guests_header_hint">Считать начнём с новых партий: в сыгранных приложение не знало, кто это</string>
+    <string name="club_admit_label">В клуб: %1$s</string>
+    <string name="club_retire_label">В отставку: %1$s</string>
+    <string name="club_unretire_label">Вернуть в клуб: %1$s</string>
+    <string name="club_retired_note">в отставке</string>
+    <string name="club_field_name">Имя</string>
+    <string name="club_field_surname">Фамилия</string>
+    <string name="club_field_short_name">Как зовут за столом</string>
+    <string name="club_field_accusative">Потерял кого</string>
+    <string name="club_done">Готово</string>
+    <string name="club_gender_label">Род</string>
+    <string name="club_gender_male">Мужской</string>
+    <string name="club_gender_female">Женский</string>
+    <string name="club_person_one">человек</string>
+    <string name="club_person_few">человека</string>
+    <string name="club_person_many">человек</string>
+    <string name="club_game_one">партия</string>
+    <string name="club_game_few">партии</string>
+    <string name="club_game_many">партий</string>
+    <string name="club_delete_no_games">Сыгранных партий нет: терять нечего</string>
+    <string name="club_played_one">Сыграна</string>
+    <string name="club_played_few">Сыграно</string>
+    <string name="club_played_many">Сыграно</string>
+    <string name="club_stats_will_go_m">статистика по нему пропадёт</string>
+    <string name="club_stats_will_go_f">статистика по ней пропадёт</string>
+    <string name="club_stats_will_go_genderless">статистика этих партий пропадёт</string>
 </resources>
