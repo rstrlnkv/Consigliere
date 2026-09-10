@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
 
@@ -19,6 +20,11 @@ import me.strlnkv.mafia.engine.RoleCatalog
  * появившееся на первом кадре, врёт ровно так же, как неверные слова.
  */
 class RoleLibraryNoteTest {
+
+    // Task 19, Stage 3: the note's text moved to a resource; the expected value comes from
+    // `values-ru/strings.xml` by key rather than a second, hand-typed copy (the former
+    // `emptyCustomNote` constant is gone with it).
+    private val emptyCustomNote = AppSourceTree.russianString("roles_empty_custom_note")
 
     private val builtIn = RoleCatalog.builtIn().all
 
@@ -57,8 +63,8 @@ class RoleLibraryNoteTest {
     fun `заметка укладывается в одно предложение`() {
         assertEquals(
             1,
-            EMPTY_CUSTOM_NOTE.count { it == '.' },
-            "«$EMPTY_CUSTOM_NOTE» — пустому состоянию отпущено одно предложение",
+            emptyCustomNote.count { it == '.' },
+            "«$emptyCustomNote» — пустому состоянию отпущено одно предложение",
         )
     }
 
@@ -69,14 +75,14 @@ class RoleLibraryNoteTest {
     @Test
     fun `заметка называет следующий шаг, а не только пустоту`() {
         assertTrue(
-            "заведи" in EMPTY_CUSTOM_NOTE,
-            "«$EMPTY_CUSTOM_NOTE» сообщает пустоту и не говорит, что с ней делать",
+            "заведи" in emptyCustomNote,
+            "«$emptyCustomNote» сообщает пустоту и не говорит, что с ней делать",
         )
     }
 
     /** Тот же язык, что у клуба и статистики: спокойно и без зова. */
     @Test
     fun `заметка не восклицает`() {
-        assertFalse('!' in EMPTY_CUSTOM_NOTE, "пустое состояние не зовёт, а объясняет")
+        assertFalse('!' in emptyCustomNote, "пустое состояние не зовёт, а объясняет")
     }
 }

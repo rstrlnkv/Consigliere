@@ -27,8 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.ListModeButton
@@ -106,6 +108,10 @@ fun RoleListScreen(
     onHiddenChange: (Role, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Task 19, Stage 3: resolved here, where there is a Context, and handed down to the
+    // private composables below — the same shape `ArchiveScreen`'s `words` already draws.
+    val words = roleWords()
+
     // Что рассказывает справка — та же тройка, что печатается на карточке показа роли.
     // Второй текст про ту же роль разошёлся бы с первым молча, а разойтись ему нельзя:
     // именно эту тройку игрок и прочтёт, когда карточку ему передадут.
@@ -158,7 +164,7 @@ fun RoleListScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
-                text = "Роли",
+                text = words.title,
                 style = MafiaType.cue,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
@@ -191,10 +197,10 @@ fun RoleListScreen(
         ) {
             if (!read) return@LazyColumn
 
-            item { SectionTitle("Твои роли") }
+            item { SectionTitle(words.customSection) }
 
             if (roleListCustomEmpty(state)) {
-                item { EmptyCustomNote() }
+                item { EmptyCustomNote(words) }
             } else {
                 itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role ->
                     RoleRow(
@@ -202,6 +208,7 @@ fun RoleListScreen(
                         idle = role.id in state.idle,
                         changed = false,
                         editing = editing,
+                        words = words,
                         onEdit = { onEdit(role) },
                         onDelete = { deleting = role },
                         onRevert = null,
@@ -232,7 +239,7 @@ fun RoleListScreen(
             val shown = state.builtIn.filter { it.id !in hidden }.sortedWith(byFaction)
             val tucked = state.builtIn.filter { it.id in hidden }.sortedWith(byFaction)
 
-            item { SectionTitle("Встроенные") }
+            item { SectionTitle(words.builtinSection) }
             itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role ->
                 val changed = role.id in state.overridden
                 RoleRow(
@@ -240,6 +247,7 @@ fun RoleListScreen(
                     idle = false,
                     changed = changed,
                     editing = editing,
+                    words = words,
                     onEdit = { onEdit(role) },
                     onDelete = null,
                     // Возврат стоит только у изменённой: у нетронутой возвращать нечего,
@@ -251,12 +259,12 @@ fun RoleListScreen(
                 if (index < shown.lastIndex) {
                     HorizontalDivider(color = LocalMafiaColors.current.hairline)
                 }
-            
+
             }
 
             if (editing && tucked.isNotEmpty()) {
-                item { SectionTitle("Скрытые · ${tucked.size}") }
-                item { HiddenNote() }
+                item { SectionTitle(String.format(words.hiddenSectionTemplate, tucked.size)) }
+                item { HiddenNote(words) }
                 itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role ->
                     RoleRow(
                         role = role,
@@ -265,6 +273,7 @@ fun RoleListScreen(
                         idle = true,
                         changed = role.id in state.overridden,
                         editing = editing,
+                        words = words,
                         onEdit = { onEdit(role) },
                         onDelete = null,
                         onRevert = null,
@@ -285,7 +294,7 @@ fun RoleListScreen(
     }
 
         MafiaFab(
-            label = "Завести роль",
+            label = words.createAction,
             onClick = onCreate,
             // Кнопка закреплена и под полосу не уходит: нажимать её пришлось бы сквозь
             // системный жест.
@@ -301,6 +310,7 @@ fun RoleListScreen(
         deleting?.let { role ->
             DeleteRoleDialog(
                 role = role,
+                words = words,
                 onConfirm = {
                     onDelete(role)
                     deleting = null
@@ -311,7 +321,7 @@ fun RoleListScreen(
 
         explaining?.let { role ->
             RisingSheet(visible = true, onDismiss = { explaining = null }, hugContent = true) {
-                RoleBrief(role, catalog)
+                RoleBrief(role, catalog, words)
             }
         }
 
@@ -328,19 +338,6 @@ fun RoleListScreen(
  */
 internal fun roleListCustomEmpty(state: RolesUiState): Boolean =
     state.builtIn.isNotEmpty() && state.custom.isEmpty()
-
-/**
- * Заметка на месте пустого блока своих ролей.
- *
- * **Одно предложение, и в нём обе половины:** почему пусто и когда это чинят. Вторая важнее
- * первой — «пока ни одной» само по себе оставляет человека гадать, нужны ли свои роли вообще
- * (не нужны: за большинством столов хватает встроенных, и их тоже можно править).
- *
- * Ни восклицания, ни зова: кнопка «Завести роль» стоит внизу экрана, под пальцем, и
- * стрелка к ней была бы онбордингом, который раздражает со второго запуска.
- */
-internal const val EMPTY_CUSTOM_NOTE =
-    "Пока ни одной: заведи свою, если за твоим столом играют роль, которой нет среди встроенных."
 
 /**
  * Есть ли в библиотеке хоть что-нибудь, что вид правки достанет.
@@ -392,9 +389,9 @@ internal fun roleRowSigns(editing: Boolean, deletable: Boolean): List<RowSign> =
  * со второго запуска.
  */
 @Composable
-private fun EmptyCustomNote() {
+private fun EmptyCustomNote(words: RoleWords) {
     Text(
-        text = EMPTY_CUSTOM_NOTE,
+        text = words.emptyCustomNote,
         style = MafiaType.body,
         color = LocalMafiaColors.current.textDim,
         modifier = Modifier.padding(bottom = 8.dp),
@@ -424,6 +421,7 @@ private fun RoleRow(
     idle: Boolean,
     changed: Boolean,
     editing: Boolean,
+    words: RoleWords,
     onEdit: () -> Unit,
     onDelete: (() -> Unit)?,
     onRevert: (() -> Unit)?,
@@ -436,7 +434,7 @@ private fun RoleRow(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.heightIn(min = ListRow.FLOOR).clickable(onClick = onEdit, onClickLabel = "Править роль"),
+            modifier = Modifier.heightIn(min = ListRow.FLOOR).clickable(onClick = onEdit, onClickLabel = words.editLabel),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Библиотека ролей — одна из трёх поверхностей, где знак роли вообще появляется
@@ -457,7 +455,7 @@ private fun RoleRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = describe(role, changed),
+                    text = describe(role, words, changed),
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                     maxLines = 1,
@@ -473,26 +471,26 @@ private fun RoleRow(
             if (!editing) {
                 RowSignButton(
                     sign = RowSign.INFO,
-                    label = "Что делает роль: ${role.name}",
+                    label = String.format(words.explainLabelTemplate, role.name),
                     onClick = onExplain,
                 )
             }
 
             onRevert?.takeIf { editing }?.let {
-                MafiaOutlinedButton(text = "Вернуть исходную", onClick = it, size = MafiaButtonSize.S)
+                MafiaOutlinedButton(text = words.revertAction, onClick = it, size = MafiaButtonSize.S)
             }
             if (editing) {
                 // Знак один и тот же на два действия, и это верно: для ведущего оба —
                 // «убрать отсюда». Различает их не рисунок, а раздел, в котором строка
                 // стоит, и подпись для TalkBack, где действие названо словом.
                 onDelete?.takeIf { RowSign.REMOVE in signs }?.let {
-                    RowSignButton(sign = RowSign.REMOVE, label = "Удалить роль: ${role.name}", onClick = it)
+                    RowSignButton(sign = RowSign.REMOVE, label = String.format(words.deleteLabelTemplate, role.name), onClick = it)
                 }
                 onHide?.let {
-                    RowSignButton(sign = RowSign.REMOVE, label = "Спрятать роль: ${role.name}", onClick = it)
+                    RowSignButton(sign = RowSign.REMOVE, label = String.format(words.hideLabelTemplate, role.name), onClick = it)
                 }
                 onShow?.let {
-                    RowSignButton(sign = RowSign.ADD, label = "Вернуть роль: ${role.name}", onClick = it)
+                    RowSignButton(sign = RowSign.ADD, label = String.format(words.showLabelTemplate, role.name), onClick = it)
                 }
             }
         }
@@ -501,10 +499,7 @@ private fun RoleRow(
         // она не играет, и починка — одно поле в форме. У спрятанной причина написана
         // над разделом целиком, поэтому строке она не нужна.
         if (idle && onShow == null) {
-            ReasonLine(
-                "Служебное имя «${role.id.value}» занято встроенной ролью: за стол эта роль " +
-                    "не попадёт. Открой её и дай другое.",
-            )
+            ReasonLine(String.format(words.idleReasonTemplate, role.id.value))
         }
     }
 }
@@ -525,22 +520,25 @@ internal fun roleTitle(role: Role): String =
  * остальное в строке — уже поля ведущего, и читать их, не зная этого, значит читать
  * не ту роль.
  */
-internal fun describe(role: Role, changed: Boolean = false): String = listOfNotNull(
-    "изменена".takeIf { changed },
+internal fun describe(role: Role, words: RoleWords, changed: Boolean = false): String = listOfNotNull(
+    words.changedMarker.takeIf { changed },
     // Тот же словарь, что у состава стола и у редактора роли, только строчными: строка идёт
     // перечислением, и заглавная в её середине читалась бы именем собственным. Третья копия
     // стояла здесь и была больна тем же: «красная / чёрная / нейтрал».
+    //
+    // `factionLabel` has not moved to resources yet (`common/`, out of this package's Task 19,
+    // Stage 3 reach) — the `.lowercase()` over it already stood here and stays as it was.
     factionLabel(role.faction).lowercase(),
-    role.abilities.takeIf { it.isNotEmpty() }?.joinToString(" · ") { actionLabel(it.action) },
-    passiveLabel(role.passive),
+    role.abilities.takeIf { it.isNotEmpty() }?.joinToString(" · ") { actionLabel(it.action, words) },
+    passiveLabel(role.passive, words),
 ).joinToString(" · ")
 
-internal fun actionLabel(action: ActionKind): String = when (action) {
-    ActionKind.BLOCK -> "блокировка"
-    ActionKind.CHECK -> "проверка"
-    ActionKind.PROTECT_NIGHT -> "защита ночью"
-    ActionKind.PROTECT_VOTE -> "защита от изгнания"
-    ActionKind.ATTACK -> "выстрел"
+internal fun actionLabel(action: ActionKind, words: RoleWords): String = when (action) {
+    ActionKind.BLOCK -> words.actionBlock
+    ActionKind.CHECK -> words.actionCheck
+    ActionKind.PROTECT_NIGHT -> words.actionProtectNight
+    ActionKind.PROTECT_VOTE -> words.actionProtectVote
+    ActionKind.ATTACK -> words.actionAttack
 }
 
 /**
@@ -551,13 +549,13 @@ internal fun actionLabel(action: ActionKind): String = when (action) {
  * красный», список ролей учил ведущего одному имени факта, а мастер ночи показывал другое —
  * и сверять их приходилось в час ночи.
  */
-internal fun passiveLabel(passive: Passive): String? = when (passive) {
+internal fun passiveLabel(passive: Passive, words: RoleWords): String? = when (passive) {
     Passive.NONE -> null
-    Passive.SURVIVES_FIRST_ATTACK -> "переживает первый выстрел"
-    Passive.IMMUNE_TO_BLOCK -> "не блокируется"
-    Passive.SHOWS_AS_RED -> "проверка покажет «${factionVerdict(Faction.RED)}»"
-    Passive.SHOWS_AS_BLACK -> "проверка покажет «${factionVerdict(Faction.BLACK)}»"
-    Passive.DOUBLE_VOTE -> "два голоса"
+    Passive.SURVIVES_FIRST_ATTACK -> words.passiveSurvives
+    Passive.IMMUNE_TO_BLOCK -> words.passiveImmuneBlock
+    Passive.SHOWS_AS_RED -> String.format(words.passiveShowsTemplate, factionVerdict(Faction.RED))
+    Passive.SHOWS_AS_BLACK -> String.format(words.passiveShowsTemplate, factionVerdict(Faction.BLACK))
+    Passive.DOUBLE_VOTE -> words.passiveDoubleVote
 }
 
 /**
@@ -568,9 +566,9 @@ internal fun passiveLabel(passive: Passive): String? = when (passive) {
  * раз мелким под каждой ролью.
  */
 @Composable
-private fun HiddenNote() {
+private fun HiddenNote(words: RoleWords) {
     Text(
-        text = "Не предлагаются в составе стола. Партии, где такая роль уже стоит, её сохранят.",
+        text = words.hiddenNote,
         style = MafiaType.micro,
         color = LocalMafiaColors.current.textInert,
         modifier = Modifier.padding(bottom = 8.dp),
@@ -593,7 +591,7 @@ private fun HiddenNote() {
  * бы «Узнаёшь, sheriff ли он.» на русском телефоне (Task 19, Stage 2 repair).
  */
 @Composable
-private fun RoleBrief(role: Role, catalog: RoleCatalog) {
+private fun RoleBrief(role: Role, catalog: RoleCatalog, words: RoleWords) {
     val colors = LocalMafiaColors.current
     val briefing = roleBriefing(role, catalog, abilityWords())
 
@@ -615,9 +613,9 @@ private fun RoleBrief(role: Role, catalog: RoleCatalog) {
             }
         }
 
-        BriefSection("Ночью", briefing.tonight, colors.text)
-        briefing.extra?.let { BriefSection("Дополнительно", it, colors.text) }
-        BriefSection("Знай", briefing.know, colors.textDim)
+        BriefSection(words.briefTonightLabel, briefing.tonight, colors.text)
+        briefing.extra?.let { BriefSection(words.briefExtraLabel, it, colors.text) }
+        BriefSection(words.briefKnowLabel, briefing.know, colors.textDim)
     }
 }
 
@@ -646,10 +644,10 @@ private fun BriefSection(label: String, text: String, color: Color) {
  * страх — что удаление перепишет историю, — и это правда: партии хранят собственную копию роли.
  */
 @Composable
-private fun DeleteRoleDialog(role: Role, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun DeleteRoleDialog(role: Role, words: RoleWords, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Удалить роль") },
+        title = { Text(words.deleteDialogTitle) },
         text = {
             Column {
                 Text(
@@ -658,15 +656,16 @@ private fun DeleteRoleDialog(role: Role, onConfirm: () -> Unit, onDismiss: () ->
                     color = LocalMafiaColors.current.text,
                 )
                 Text(
-                    text = "Роль исчезнет из библиотеки. Сыгранные партии её сохранят. " +
-                        "Отменить это нельзя.",
+                    text = words.deleteDialogWarning,
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.warn,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
         },
-        confirmButton = { MafiaButton(text = "Удалить", onClick = onConfirm, size = MafiaButtonSize.S) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        confirmButton = { MafiaButton(text = words.deleteConfirmAction, onClick = onConfirm, size = MafiaButtonSize.S) },
+        // `settings_cancel` — borrowed from `settings/`, where it was first written
+        // (Task 19, Stage 3): the same word, the same dialog-cancel role.
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
 }

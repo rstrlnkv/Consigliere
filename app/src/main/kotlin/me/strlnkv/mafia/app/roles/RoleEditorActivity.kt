@@ -47,7 +47,11 @@ class RoleEditorActivity : ComponentActivity() {
             MafiaTheme {
                 MafiaWindowFrame {
                     val scope = rememberCoroutineScope()
-                    val viewModel = remember { RoleEditorViewModel(data.customRoles) }
+                    // Task 19, Stage 3: resolved here, where there is a Context, and handed
+                    // down to the plain view model — the same shape `ArchiveActivity`'s
+                    // `words` already draws.
+                    val words = roleWords()
+                    val viewModel = remember(words) { RoleEditorViewModel(data.customRoles, words) }
                     // Язык встроенного каталога решается здесь, не в модели: `roleNamePack`
                     // читает ресурсы, которых нет ни у ViewModel, ни у `:data`.
                     val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }

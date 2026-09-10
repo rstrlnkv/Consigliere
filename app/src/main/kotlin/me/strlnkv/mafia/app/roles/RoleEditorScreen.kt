@@ -95,6 +95,11 @@ fun RoleEditorScreen(
     onDuplicate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    // Task 19, Stage 3: resolved here, where there is a Context, and handed down to the
+    // private composables and the plain functions below — the same shape `ArchiveScreen`'s
+    // `words` already draws.
+    val words = roleWords()
+
     // **Форма прокручивается, кнопки — нет.** Пока весь экран был одним `verticalScroll`,
     // «Сохранить» стояла в конце прокрутки: на пустой форме — сразу под нижним краем,
     // на форме с двумя способностями — экраном ниже. Правило владельца «органы управления
@@ -111,7 +116,7 @@ fun RoleEditorScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClick = onBack, modifier = Modifier.padding(end = 8.dp))
             Text(
-                text = if (draft.editing == null) "Новая роль" else "Роль",
+                text = if (draft.editing == null) words.editorTitleNew else words.editorTitleExisting,
                 style = MafiaType.cue,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
@@ -124,7 +129,7 @@ fun RoleEditorScreen(
         OutlinedTextField(
             value = draft.name,
             onValueChange = { onChange(draft.withName(it)) },
-            label = { Text("Название") },
+            label = { Text(words.nameFieldLabel) },
             textStyle = MafiaType.question,
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -136,10 +141,11 @@ fun RoleEditorScreen(
         // это верно. Здесь причина одна и одна и та же: «Роль без названия ведущему
         // не назвать». Под кнопкой она заставляла глаз идти с низа экрана обратно к полю;
         // под полем — показывает пальцу, куда нажать. Решение владельца.
-        (draft.problem ?: error)?.let { ReasonLine(it, top = 16.dp, bottom = 0.dp) }
+        (draft.problem(words) ?: error)?.let { ReasonLine(it, top = 16.dp, bottom = 0.dp) }
 
         FeminineFormField(
             value = draft.nameFeminine,
+            words = words,
             onValueChange = { onChange(draft.withNameFeminine(it)) },
         )
 
@@ -150,14 +156,10 @@ fun RoleEditorScreen(
             value = draft.id,
             onValueChange = { onChange(draft.withId(it)) },
             enabled = !draft.builtInOrigin,
-            label = { Text("Служебное имя") },
+            label = { Text(words.idFieldLabel) },
             supportingText = {
                 Text(
-                    text = if (draft.builtInOrigin) {
-                        "имя встроенной роли: по нему правка ложится поверх неё"
-                    } else {
-                        "заполняется само; менять его нужно, только если оно уже занято"
-                    },
+                    text = if (draft.builtInOrigin) words.idHintBuiltin else words.idHintCustom,
                     style = MafiaType.micro,
                 )
             },
@@ -166,14 +168,15 @@ fun RoleEditorScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
 
-        FactionChoice(selected = draft.faction, onSelect = { onChange(draft.withFaction(it)) })
+        FactionChoice(selected = draft.faction, words = words, onSelect = { onChange(draft.withFaction(it)) })
 
-        WakeOrderRow(draft = draft, roles = roles, onChange = onChange)
+        WakeOrderRow(draft = draft, roles = roles, words = words, onChange = onChange)
 
         Choices(
-            label = "Особенность",
-            options = Passive.entries.map { it to (passiveLabel(it) ?: "нет") },
+            label = words.passiveFieldLabel,
+            options = Passive.entries.map { it to (passiveLabel(it, words) ?: words.none) },
             selected = draft.passive,
+            words = words,
             onSelect = { onChange(draft.withPassive(it)) },
         )
 
@@ -183,6 +186,7 @@ fun RoleEditorScreen(
             AbilityForm(
                 index = index,
                 ability = ability,
+                words = words,
                 onChange = { onChange(draft.withAbility(index, it)) },
                 onRemove = { onChange(draft.withoutAbility(index)) },
             )
@@ -190,7 +194,7 @@ fun RoleEditorScreen(
 
         if (draft.canAddAbility) {
             MafiaOutlinedButton(
-                text = if (draft.abilities.isEmpty()) "Добавить способность" else "Добавить вторую",
+                text = if (draft.abilities.isEmpty()) words.addAbilityFirst else words.addAbilitySecond,
                 onClick = { onChange(draft.addAbility()) },
                 size = MafiaButtonSize.S,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -199,7 +203,7 @@ fun RoleEditorScreen(
             // Двух хватает всем известным ролям: дону нужны коллективный выстрел и личная
             // проверка. Третья ломает читаемость формы — это решение, а не нехватка места.
             Text(
-                text = "Больше двух способностей роль не носит",
+                text = words.abilityLimitNote,
                 style = MafiaType.micro,
                 color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.padding(top = 16.dp),
@@ -214,7 +218,7 @@ fun RoleEditorScreen(
             // с экрана, и внизу спорила бы за место с «Сохранить» и «Отменить».
             onDuplicate?.let {
                 MafiaOutlinedButton(
-                    text = "Завести копию",
+                    text = words.duplicateAction,
                     onClick = it,
                     size = MafiaButtonSize.S,
                     modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
@@ -234,13 +238,13 @@ fun RoleEditorScreen(
                 // **в диалоге**. Здесь у выхода свой контур: текстом эта кнопка
                 // не отличалась бы от подписи под полем.
                 MafiaOutlinedButton(
-                    text = "Отменить",
+                    text = words.formCancelAction,
                     onClick = onCancel,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(12.dp))
                 MafiaButton(
-                    text = "Сохранить",
+                    text = words.saveAction,
                     onClick = onSave,
                     enabled = draft.ready,
                     modifier = Modifier.weight(1f),
@@ -268,7 +272,7 @@ fun RoleEditorScreen(
  * собственными правилами, и 40 dp из него не выходит без борьбы с чужой раскладкой.
  */
 @Composable
-private fun FeminineFormField(value: String, onValueChange: (String) -> Unit) {
+private fun FeminineFormField(value: String, words: RoleWords, onValueChange: (String) -> Unit) {
     val colors = LocalMafiaColors.current
 
     Row(
@@ -292,7 +296,7 @@ private fun FeminineFormField(value: String, onValueChange: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { field ->
                     if (value.isEmpty()) {
-                        Text("нет", style = MafiaType.body, color = colors.textInert)
+                        Text(words.none, style = MafiaType.body, color = colors.textInert)
                     }
                     field()
                 },
@@ -302,7 +306,7 @@ private fun FeminineFormField(value: String, onValueChange: (String) -> Unit) {
         Spacer(Modifier.width(12.dp))
 
         Text(
-            text = "Женская форма.\nМирный → мирная",
+            text = words.feminineHint,
             style = MafiaType.micro,
             color = colors.textDim,
             modifier = Modifier.weight(1f),
@@ -324,7 +328,7 @@ private fun FeminineFormField(value: String, onValueChange: (String) -> Unit) {
  * в приложении нет ни одной, и эта строка их не заводит.
  */
 @Composable
-private fun NightChain(action: ActionKind) {
+private fun NightChain(action: ActionKind, words: RoleWords) {
     val colors = LocalMafiaColors.current
     val lit = litStage(action)
 
@@ -332,7 +336,7 @@ private fun NightChain(action: ActionKind) {
         modifier = Modifier.padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NIGHT_CHAIN.forEachIndexed { index, stage ->
+        nightChain(words).forEachIndexed { index, stage ->
             if (index > 0) {
                 Text(
                     text = "→",
@@ -357,80 +361,86 @@ private val FEMININE_FIELD_HEIGHT = 40.dp
 private fun AbilityForm(
     index: Int,
     ability: AbilityDraft,
+    words: RoleWords,
     onChange: (AbilityDraft) -> Unit,
     onRemove: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Способность ${index + 1}",
+                text = String.format(words.abilityNumberTemplate, index + 1),
                 style = MafiaType.label,
                 color = LocalMafiaColors.current.textDim,
                 modifier = Modifier.weight(1f),
             )
-            MafiaOutlinedButton(text = "Убрать", onClick = onRemove, size = MafiaButtonSize.XS)
+            MafiaOutlinedButton(text = words.removeAction, onClick = onRemove, size = MafiaButtonSize.XS)
         }
 
         Choices(
-            label = "Что делает",
-            options = ActionKind.entries.map { it to actionLabel(it).replaceFirstChar(Char::uppercase) },
+            label = words.actionFieldLabel,
+            options = ActionKind.entries.map { it to actionLabel(it, words).replaceFirstChar(Char::uppercase) },
             selected = ability.action,
+            words = words,
             onSelect = { onChange(ability.copy(action = it)) },
         )
 
         // Вместо числа приоритета — то, что оно значит за столом.
         Text(
-            text = consequenceOf(ability.action),
+            text = consequenceOf(ability.action, words),
             style = MafiaType.micro,
             color = LocalMafiaColors.current.textDim,
             modifier = Modifier.padding(top = 4.dp),
         )
 
-        NightChain(action = ability.action)
+        NightChain(action = ability.action, words = words)
 
         // Спрашивается только у проверки: у всех остальных ответ ничего не значит,
         // и роль с ним движок не выразит.
         if (ability.action == ActionKind.CHECK) {
             Choices(
-                label = "Что показывает",
+                label = words.revealsFieldLabel,
                 options = listOf(
-                    Reveals.FACTION to "Фракцию",
-                    Reveals.EXACT_ROLE to "Точную роль",
+                    Reveals.FACTION to words.revealsFaction,
+                    Reveals.EXACT_ROLE to words.revealsExactRole,
                 ),
                 selected = ability.reveals,
+                words = words,
                 onSelect = { onChange(ability.copy(reveals = it)) },
             )
         }
 
         Choices(
-            label = "Кого выбирает",
+            label = words.targetFieldLabel,
             options = listOf(
-                TargetRule.ANY_ALIVE to "Любого живого",
-                TargetRule.NOT_SELF to "Кроме себя",
-                TargetRule.NOT_SAME_AS_LAST_NIGHT to "Кроме себя и вчерашней цели",
+                TargetRule.ANY_ALIVE to words.targetAnyAlive,
+                TargetRule.NOT_SELF to words.targetNotSelf,
+                TargetRule.NOT_SAME_AS_LAST_NIGHT to words.targetNotSameAsLastNight,
             ),
             selected = ability.target,
+            words = words,
             onSelect = { onChange(ability.copy(target = it)) },
         )
 
         val abilityWords = abilityWords()
         Choices(
-            label = "Как часто",
+            label = words.cadenceFieldLabel,
             options = listOf(
                 Cadence.EVERY_NIGHT to cadenceLabel(Cadence.EVERY_NIGHT, abilityWords).replaceFirstChar { it.uppercase() },
                 Cadence.ONCE_PER_GAME to cadenceLabel(Cadence.ONCE_PER_GAME, abilityWords).replaceFirstChar { it.uppercase() },
             ),
             selected = ability.cadence,
+            words = words,
             onSelect = { onChange(ability.copy(cadence = it)) },
         )
 
         Choices(
-            label = "Кто ходит",
+            label = words.actorFieldLabel,
             options = listOf(
-                Actor.SOLO to "Сам игрок",
-                Actor.FACTION to "Вся фракция",
+                Actor.SOLO to words.actorSolo,
+                Actor.FACTION to words.actorFaction,
             ),
             selected = ability.actor,
+            words = words,
             onSelect = { onChange(ability.copy(actor = it)) },
         )
 
@@ -461,7 +471,7 @@ private fun AbilityForm(
  * (`WakeOrderTest`).
  */
 @Composable
-private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDraft) -> Unit) {
+private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, words: RoleWords, onChange: (RoleDraft) -> Unit) {
     val (before, after) = wakeNeighbours(draft.wakeOrder, roles)
     Column(modifier = Modifier.padding(top = 12.dp)) {
         // Промежуток тот же, что у счётчика ролей: у контурных кнопок счёт вплотную
@@ -471,7 +481,7 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "Порядок пробуждения",
+                text = words.wakeOrderLabel,
                 style = MafiaType.body,
                 color = LocalMafiaColors.current.text,
                 modifier = Modifier.weight(1f),
@@ -497,9 +507,9 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
         }
         Text(
             text = listOfNotNull(
-                before?.let { "после: ${it.name}" },
-                after?.let { "до: ${it.name}" },
-            ).joinToString(" · ").ifEmpty { "будят первой" },
+                before?.let { String.format(words.wakeAfterTemplate, it.name) },
+                after?.let { String.format(words.wakeBeforeTemplate, it.name) },
+            ).joinToString(" · ").ifEmpty { words.wakeFirstNote },
             style = MafiaType.micro,
             color = LocalMafiaColors.current.textDim,
         )
@@ -527,9 +537,9 @@ private fun WakeOrderRow(draft: RoleDraft, roles: List<Role>, onChange: (RoleDra
  * Выписанный рядом список был бы копией порядка.
  */
 @Composable
-private fun FactionChoice(selected: Faction, onSelect: (Faction) -> Unit) {
+private fun FactionChoice(selected: Faction, words: RoleWords, onSelect: (Faction) -> Unit) {
     Column(modifier = Modifier.padding(top = 12.dp)) {
-        Text(text = "Фракция", style = MafiaType.label, color = LocalMafiaColors.current.textDim)
+        Text(text = words.factionFieldLabel, style = MafiaType.label, color = LocalMafiaColors.current.textDim)
         FlowRow(
             modifier = Modifier.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(PILL_GAP),
@@ -571,6 +581,7 @@ private fun <T> Choices(
     label: String,
     options: List<Pair<T, String>>,
     selected: T?,
+    words: RoleWords,
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -581,7 +592,7 @@ private fun <T> Choices(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = ListRow.SLOT)
-                .clickable(onClickLabel = "Выбрать: $label") { open = !open },
+                .clickable(onClickLabel = String.format(words.choiceSelectLabelTemplate, label)) { open = !open },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -593,7 +604,7 @@ private fun <T> Choices(
             // Значение стоит справа и **всегда**, даже когда группа раскрыта: закрывая её,
             // ведущий обязан увидеть ответ на том же месте, где увидит его в следующий раз.
             Text(
-                text = options.firstOrNull { it.first == selected }?.second ?: "не выбрано",
+                text = options.firstOrNull { it.first == selected }?.second ?: words.choiceUnselected,
                 style = MafiaType.label,
                 color = if (selected == null) colors.textInert else colors.textDim,
             )

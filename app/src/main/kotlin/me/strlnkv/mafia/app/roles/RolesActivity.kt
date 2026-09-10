@@ -40,7 +40,11 @@ class RolesActivity : ComponentActivity() {
                 // Низ отдан экрану: список уходит под полосу навигации (§7б).
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
-                    val viewModel = remember { RoleEditorViewModel(data.customRoles) }
+                    // Task 19, Stage 3: resolved here, where there is a Context, and handed
+                    // down to the plain view model — the same shape `ArchiveActivity`'s
+                    // `words` already draws.
+                    val words = roleWords()
+                    val viewModel = remember(words) { RoleEditorViewModel(data.customRoles, words) }
                     val settingsViewModel = remember { SettingsViewModel(data.settings) }
                     val settings by settingsViewModel.state.collectAsStateWithLifecycle(initialValue = null)
                     val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }

@@ -26,6 +26,10 @@ import me.strlnkv.mafia.engine.RoleId
  */
 class RoleEditorViewModelTest {
 
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the view model takes
+    // them from the caller now, the same shape `ArchiveViewModelTest`'s `words` already draws.
+    private val words = testRoleWords()
+
     private val builtIn = RoleCatalog.builtIn()
 
     private val guard = Role(
@@ -39,7 +43,7 @@ class RoleEditorViewModelTest {
     )
 
     private suspend fun editor(roles: FakeCustomRoleRepository = FakeCustomRoleRepository()) =
-        RoleEditorViewModel(roles).also { it.refresh(builtIn) }
+        RoleEditorViewModel(roles, words).also { it.refresh(builtIn) }
 
     private fun RoleEditorViewModel.draftNow(): RoleDraft = assertNotNull(draft, "форма закрыта")
 
@@ -65,8 +69,8 @@ class RoleEditorViewModelTest {
         vm.change(vm.draftNow().withAbility(0, AbilityDraft(action = ActionKind.CHECK, reveals = null)))
 
         assertEquals(
-            "Проверка обязана что-то показывать: фракцию, точную роль или одну искомую",
-            vm.draftNow().problem,
+            words.problemCheckWithoutReveals,
+            vm.draftNow().problem(words),
         )
         assertFalse(vm.save())
         assertTrue(vm.state.custom.isEmpty(), "неисправная роль в библиотеку не попала")
@@ -267,8 +271,8 @@ class RoleEditorViewModelTest {
         val vm = editor()
         val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
 
-        assertFalse("изменена" in describe(sheriff, changed = false))
-        assertTrue("изменена" in describe(sheriff, changed = true))
+        assertFalse(words.changedMarker in describe(sheriff, words, changed = false))
+        assertTrue(words.changedMarker in describe(sheriff, words, changed = true))
     }
 
     @Test
@@ -277,7 +281,7 @@ class RoleEditorViewModelTest {
         vm.create()
         vm.change(vm.draftNow().withName("Сторож"))
 
-        assertNull(vm.draftNow().problem, "«шериф» женского рода не имеет, и это не претензия")
+        assertNull(vm.draftNow().problem(words), "«шериф» женского рода не имеет, и это не претензия")
         assertTrue(vm.save(), vm.state.error ?: "отказано без причины")
         assertNull(vm.state.custom.single().nameFeminine, "пустая форма едет в базу как «её нет»")
     }

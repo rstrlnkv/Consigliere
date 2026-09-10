@@ -41,7 +41,15 @@ data class RolesUiState(
  * в базу. Редактор их не повторяет, а пересказывает: вторая копия правил разошлась бы
  * с первой молча, и разошлась бы именно в тот день, когда правило поменяют.
  */
-class RoleEditorViewModel(private val roles: CustomRoleRepository) {
+class RoleEditorViewModel(
+    private val roles: CustomRoleRepository,
+    /**
+     * Words this view model has no `Context` to resolve — Task 19, Stage 3: resolved once by
+     * the composable caller ([RoleEditorActivity]/[RolesActivity]) and handed down, the same
+     * shape [me.strlnkv.mafia.app.archive.ArchiveViewModel]'s `words` already draws.
+     */
+    private val words: RoleWords,
+) {
 
     var state: RolesUiState by mutableStateOf(RolesUiState())
         private set
@@ -130,7 +138,7 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
      */
     suspend fun save(): Boolean {
         val current = draft ?: return false
-        val problem = current.problem
+        val problem = current.problem(words)
         if (problem != null) {
             state = state.copy(error = problem)
             return false
@@ -141,7 +149,9 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
         } catch (invalid: IllegalArgumentException) {
             // Фасад отвергает то, чего форма не предусмотрела — занятый идентификатор
             // прежде всего. Это отказ, а не падение: экран показывает причину словами.
-            state = state.copy(error = invalid.message ?: "Роль сохранить не удалось")
+            // `invalid.message` is the engine/`:data` refusal, whole and untranslated
+            // (Task 19, Stage 5); only the fallback for an empty message is translated here.
+            state = state.copy(error = invalid.message ?: words.saveFailedFallback)
             return false
         }
 
@@ -163,12 +173,8 @@ class RoleEditorViewModel(private val roles: CustomRoleRepository) {
      */
     suspend fun delete(role: Role): Boolean {
         if (role.builtIn) {
-            val way = if (role.id in state.overridden) {
-                "Верни исходную — правка снимется, роль останется"
-            } else {
-                "Её можно править или скопировать"
-            }
-            state = state.copy(error = "«${role.name}» — встроенная роль, её нельзя удалить. $way")
+            val way = if (role.id in state.overridden) words.revertHint else words.editOrCopyHint
+            state = state.copy(error = String.format(words.builtInDeleteRefusalTemplate, role.name, way))
             return false
         }
         roles.delete(role.id)

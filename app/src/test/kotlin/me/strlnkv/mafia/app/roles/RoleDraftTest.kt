@@ -16,6 +16,11 @@ import me.strlnkv.mafia.engine.BuiltInRoles
 /** Правила формы: что она даёт собрать, что подставляет и чего не спрашивает вовсе. */
 class RoleDraftTest {
 
+    // Task 19, Stage 3: words read from values-ru/strings.xml by key — `problem`/
+    // `consequenceOf`/`nightChain` take them from the caller now, and the expected values
+    // below come from the resource file rather than a second, hand-typed copy.
+    private val words = testRoleWords()
+
     @Test
     fun `a third ability cannot be added`() {
         // Двух хватает на все известные роли: дону нужны коллективный выстрел и личная
@@ -58,7 +63,7 @@ class RoleDraftTest {
     fun `an empty feminine form means there is none, not that it was forgotten`() {
         val draft = RoleDraft().withName("Шериф")
 
-        assertNull(draft.problem)
+        assertNull(draft.problem(words))
         assertNull(draft.toRole().nameFeminine)
         assertEquals("Мирная", RoleDraft().withName("Мирный").withNameFeminine("Мирная").toRole().nameFeminine)
     }
@@ -87,15 +92,15 @@ class RoleDraftTest {
             .withAbility(0, AbilityDraft(action = ActionKind.ATTACK, actor = Actor.FACTION, cadence = Cadence.ONCE_PER_GAME))
 
         assertFalse(draft.ready)
-        assertEquals("«Один раз за партию» считается по игроку, а не по фракции", draft.problem)
+        assertEquals(words.problemCollectiveOncePerGame, draft.problem(words))
     }
 
     @Test
     fun `every action says what it means at the table instead of a number`() {
         ActionKind.entries.forEach { action ->
-            assertTrue(consequenceOf(action).isNotBlank(), "$action без объяснения последствия")
+            assertTrue(consequenceOf(action, words).isNotBlank(), "$action без объяснения последствия")
         }
-        assertEquals("Сработает после блокировок, до защит и выстрелов", consequenceOf(ActionKind.CHECK))
+        assertEquals(words.consequenceCheck, consequenceOf(ActionKind.CHECK, words))
     }
 
     /**
@@ -105,14 +110,18 @@ class RoleDraftTest {
      */
     @Test
     fun `the chain runs in the engine order, not in the order it was typed`() {
+        val chain = nightChain(words)
         assertEquals(
             listOf(Priority.BLOCK, Priority.CHECK, Priority.PROTECT, Priority.ATTACK),
-            NIGHT_CHAIN.map { it.priority },
+            chain.map { it.priority },
         )
-        assertEquals(listOf("Блок", "Проверка", "Защита", "Выстрел"), NIGHT_CHAIN.map { it.label })
         assertEquals(
-            NIGHT_CHAIN.map { it.priority }.sorted(),
-            NIGHT_CHAIN.map { it.priority },
+            listOf(words.stageBlock, words.stageCheck, words.stageProtect, words.stageAttack),
+            chain.map { it.label },
+        )
+        assertEquals(
+            chain.map { it.priority }.sorted(),
+            chain.map { it.priority },
             "цепочка разошлась с приоритетами движка",
         )
     }
@@ -124,6 +133,7 @@ class RoleDraftTest {
      */
     @Test
     fun `every action lights exactly one stage, and the vote shield lights none`() {
+        val chain = nightChain(words)
         for (action in ActionKind.entries) {
             val lit = litStage(action)
             if (action == ActionKind.PROTECT_VOTE) {
@@ -131,8 +141,8 @@ class RoleDraftTest {
             } else {
                 assertEquals(
                     1,
-                    NIGHT_CHAIN.count { it.priority == lit },
-                    "$action зажгло ${NIGHT_CHAIN.count { it.priority == lit }} ступеней вместо одной",
+                    chain.count { it.priority == lit },
+                    "$action зажгло ${chain.count { it.priority == lit }} ступеней вместо одной",
                 )
                 assertEquals(priorityOf(action), lit, "$action горит не там, где считает движок")
             }

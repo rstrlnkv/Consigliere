@@ -10,6 +10,7 @@ import me.strlnkv.mafia.app.night.actionVerbPlural
 import me.strlnkv.mafia.app.night.actionVerbSingular
 import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.app.roles.actionLabel
+import me.strlnkv.mafia.app.roles.testRoleWords
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -89,6 +90,11 @@ class AbilityTextTest {
     private fun abilityVerb(action: ActionKind) = abilityVerb(action, abilityWords)
 
     private fun passiveSelfLabel(passive: Passive) = passiveSelfLabel(passive, abilityWords)
+
+    // Task 19, Stage 3: `roles.actionLabel` takes its words from the caller now — read from
+    // values-ru/strings.xml by key via the roles package's own test fixture, not a second,
+    // hand-typed copy (`RoleTestWords.kt`).
+    private val roleWords = testRoleWords()
 
     @Test
     fun `тест смотрит на настоящий каталог`() {
@@ -349,7 +355,7 @@ class AbilityTextTest {
     fun `глагол карточки делит корень с общим словарём`() {
         val orphans = ActionKind.entries.filter { action ->
             val mine = abilityVerb(action).substringBefore(' ')
-            val witnesses = listOf(actionVerbSingular(action), actionVerbPlural(action), actionLabel(action))
+            val witnesses = listOf(actionVerbSingular(action), actionVerbPlural(action), actionLabel(action, roleWords))
             witnesses.none { commonPrefix(mine, it) >= 3 }
         }
         assertEquals(

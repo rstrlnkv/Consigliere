@@ -54,6 +54,22 @@ class ButtonLabelTest {
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
 
+    /**
+     * Field name → resource key, harvested from every `fooWords(): FooWords = FooWords(field =
+     * stringResource(R.string.key), ...)` resolver in the source tree — Task 19, Stage 3: a
+     * button whose caption is threaded through a words object (`text = words.saveAction`, the
+     * same shape `ArchiveScreen`/`VoteScreen` already draw for a `MafiaButton`) is invisible to
+     * [LABEL] and [LABEL_RESOURCE] alike, and this scanner would have quietly shrunk with the
+     * roles screens exactly as `AppStrings`'s own KDoc warns. [labelsOf] resolves `words.field`
+     * through this map and then through [russianStrings], the same two-step a running app takes.
+     */
+    private val wordFieldKeys: Map<String, String> by lazy {
+        sourceRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { FIELD_ASSIGNMENT.findAll(it.readText()).asIterable() }
+            .associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
     private val labels: List<AppString> by lazy {
         sourceRoot.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
@@ -124,6 +140,11 @@ class ButtonLabelTest {
                 .mapNotNull { russianStrings[it.groupValues[1]] }
                 .filter { CYRILLIC.containsMatchIn(it) }
                 .forEach { found += line to it }
+            LABEL_WORDS.findAll(body)
+                .mapNotNull { wordFieldKeys[it.groupValues[1]] }
+                .mapNotNull { russianStrings[it] }
+                .filter { CYRILLIC.containsMatchIn(it) }
+                .forEach { found += line to it }
         }
         return found.distinct()
     }
@@ -173,6 +194,10 @@ class ButtonLabelTest {
         val LABEL = Regex("(?:Text\\(|text\\s*=\\s*)\"([^\"\\n]*)\"")
         /** Same call shape as [LABEL], a resource id in place of a literal. */
         val LABEL_RESOURCE = Regex("""(?:Text\(|text\s*=\s*)stringResource\(\s*R\.string\.(\w+)""")
+        /** Same call shape again, a words-object field in place of a literal. */
+        val LABEL_WORDS = Regex("""(?:Text\(|text\s*=\s*)\w+\.(\w+)\b""")
+        /** A words-object resolver's own `field = stringResource(R.string.key)` line. */
+        val FIELD_ASSIGNMENT = Regex("""(\w+)\s*=\s*stringResource\(\s*R\.string\.(\w+)""")
         val TEMPLATE = Regex("\\$\\{[^}]*}|\\$[A-Za-z_][A-Za-z0-9_]*")
         val NIGHT_OR_DAY = Regex("(ноч|дня|день|дню)[а-яё]*\\s*\\$")
         val CYRILLIC = Regex("[а-яёА-ЯЁ]")

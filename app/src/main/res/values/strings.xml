@@ -740,4 +740,109 @@
     <string name="settings_rules_outcome_p1">The blacks win once they become as many as the reds: from that moment they decide the vote themselves.</string>
     <string name="settings_rules_outcome_p2">The reds win when there are no blacks left at all.</string>
     <string name="settings_rules_footer">Clubs depart from this classic in their own ways. The app will not argue: the table is assembled with toggles, and roles are edited in the library.</string>
+
+    <!-- The role library and role editor (Task 19, Stage 3): app/src/main/kotlin/.../app/roles/.
+         Not to be confused with the `role_` prefix above (Task 19, Stage 2): that one names
+         the built-in catalogue's shipped names, frozen into an archived game; this one names
+         the two screens' own chrome. `settings_cancel` is borrowed back for the delete
+         dialog's dismiss button rather than duplicated — the same word, the same dialog-cancel
+         role, first written in `settings/`. -->
+    <string name="roles_title">Roles</string>
+    <string name="roles_custom_section">Your roles</string>
+    <string name="roles_builtin_section">Built-in</string>
+    <string name="roles_hidden_section_template">Hidden · %1$d</string>
+    <string name="roles_create_action">Add a role</string>
+    <string name="roles_empty_custom_note">None yet: add your own if a role at your table isn\'t among the built-in ones.</string>
+    <string name="roles_edit_label">Edit role</string>
+    <string name="roles_explain_label_template">What the role does: %1$s</string>
+    <string name="roles_revert_action">Revert to original</string>
+    <string name="roles_delete_label_template">Delete role: %1$s</string>
+    <string name="roles_hide_label_template">Hide role: %1$s</string>
+    <string name="roles_show_label_template">Restore role: %1$s</string>
+    <string name="roles_idle_reason_template">The service name %1$s is taken by a built-in role: this role will not make it to the table. Open it and give it another one.</string>
+    <string name="roles_changed_marker">changed</string>
+    <!-- actionLabel's own words: a noun for the row's second line and for the editor's
+         "What it does" options (Title-cased there by `replaceFirstChar`, the project's own
+         precedent — see `archive/GameCardScreen.kt` — rather than a second key). -->
+    <string name="roles_action_block">block</string>
+    <string name="roles_action_check">check</string>
+    <string name="roles_action_protect_night">night protection</string>
+    <string name="roles_action_protect_vote">vote-out protection</string>
+    <string name="roles_action_attack">shot</string>
+    <string name="roles_passive_survives">survives the first shot</string>
+    <string name="roles_passive_immune_block">cannot be blocked</string>
+    <string name="roles_passive_shows_template">a check will show %1$s</string>
+    <string name="roles_passive_double_vote">two votes</string>
+    <string name="roles_hidden_note">Not offered when assembling the table. Games where this role already stands keep it.</string>
+    <string name="roles_brief_tonight_label">Tonight</string>
+    <string name="roles_brief_extra_label">Also</string>
+    <string name="roles_brief_know_label">Know</string>
+    <string name="roles_delete_dialog_title">Delete role</string>
+    <string name="roles_delete_dialog_warning">The role will disappear from the library. Played games keep it. This cannot be undone.</string>
+    <string name="roles_delete_confirm_action">Delete</string>
+
+    <string name="roles_editor_title_new">New role</string>
+    <string name="roles_editor_title_existing">Role</string>
+    <string name="roles_name_field_label">Name</string>
+    <string name="roles_id_field_label">Service name</string>
+    <string name="roles_id_hint_builtin">the built-in role\'s name: an edit lands on top of it</string>
+    <string name="roles_id_hint_custom">fills itself in; change it only if it is already taken</string>
+    <string name="roles_passive_field_label">Trait</string>
+    <!-- The feminine field's empty placeholder and the passive field's empty option, borrowed
+         back rather than declared twice: both say the same "there is nothing here". -->
+    <string name="roles_none">none</string>
+    <string name="roles_add_ability_first">Add an ability</string>
+    <string name="roles_add_ability_second">Add a second</string>
+    <string name="roles_ability_limit_note">A role carries no more than two abilities</string>
+    <string name="roles_duplicate_action">Make a copy</string>
+    <string name="roles_form_cancel_action">Cancel</string>
+    <string name="roles_save_action">Save</string>
+    <!-- values-ru/strings.xml's example pairs a role's plain and feminine name; English marks
+         no such agreement (see the role_*_feminine block above), so this states the field's
+         purpose instead of an example that would not exist here. -->
+    <string name="roles_feminine_hint">Feminine form.\nOptional — not every role has one.</string>
+    <string name="roles_ability_number_template">Ability %1$d</string>
+    <string name="roles_remove_action">Remove</string>
+    <string name="roles_action_field_label">What it does</string>
+    <string name="roles_reveals_field_label">What it shows</string>
+    <string name="roles_reveals_faction">Faction</string>
+    <string name="roles_reveals_exact_role">Exact role</string>
+    <string name="roles_target_field_label">Who it targets</string>
+    <string name="roles_target_any_alive">Any living player</string>
+    <string name="roles_target_not_self">Anyone but self</string>
+    <string name="roles_target_not_same_as_last_night">Anyone but self and last night\'s target</string>
+    <string name="roles_cadence_field_label">How often</string>
+    <string name="roles_actor_field_label">Who acts</string>
+    <string name="roles_actor_solo">The player alone</string>
+    <string name="roles_actor_faction">The whole faction</string>
+    <string name="roles_faction_field_label">Faction</string>
+    <string name="roles_choice_select_label_template">Select: %1$s</string>
+    <string name="roles_choice_unselected">not selected</string>
+    <string name="roles_wake_order_label">Wake order</string>
+    <string name="roles_wake_after_template">after: %1$s</string>
+    <string name="roles_wake_before_template">before: %1$s</string>
+    <string name="roles_wake_first_note">wakes first</string>
+
+    <string name="roles_problem_blank_name">A role with no name cannot be called out to the host</string>
+    <string name="roles_problem_blank_id">The service name is empty: it is how a role is found in the library</string>
+    <string name="roles_problem_check_without_reveals">A check must show something: the faction, the exact role, or one sought role</string>
+    <string name="roles_problem_role_match_without_seeks">A role-match check must name which role it seeks</string>
+    <string name="roles_problem_seeks_without_role_match">A sought role is named on a check that does not seek a role</string>
+    <string name="roles_problem_collective_once_per_game">Once per game is counted per player, not per faction</string>
+    <string name="roles_problem_collective_repeat_rule">Not the same target as last night is also counted per player, though anyone in the faction may act on a given night</string>
+    <string name="roles_problem_broken_template">The role is broken: %1$s</string>
+    <string name="roles_consequence_block">Fires first: before checks, protections and shots</string>
+    <string name="roles_consequence_check">Fires after blocks, before protections and shots</string>
+    <string name="roles_consequence_protect_night">Fires after checks, before shots</string>
+    <string name="roles_consequence_protect_vote">Never fires at night: the next day\'s vote reads the claim</string>
+    <string name="roles_consequence_attack">Fires last: after blocks, checks and protections</string>
+    <string name="roles_stage_block">Block</string>
+    <string name="roles_stage_check">Check</string>
+    <string name="roles_stage_protect">Protect</string>
+    <string name="roles_stage_attack">Shot</string>
+
+    <string name="roles_save_failed_fallback">Could not save the role</string>
+    <string name="roles_revert_hint">Revert to the original — the edit is undone, the role stays</string>
+    <string name="roles_edit_or_copy_hint">It can be edited or copied</string>
+    <string name="roles_builtin_delete_refusal_template">%1$s is a built-in role and cannot be deleted. %2$s</string>
 </resources>

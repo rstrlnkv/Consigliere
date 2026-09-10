@@ -45,8 +45,12 @@ class RoleListReachTest {
         val fab = body.indexOf("MafiaFab(")
 
         assertTrue(fab >= 0, "в RoleListScreen пропала кнопка «Завести роль»")
+        // Task 19, Stage 3: the caption moved to a resource (`roles_create_action`) — the
+        // source assertion follows the call to `words.createAction` rather than a literal
+        // that no longer lives in this file (CLAUDE.md: a Kotlin-literal check loses its
+        // subject silently when the literal moves).
         assertTrue(
-            """label = "Завести роль"""" in body,
+            "label = words.createAction" in body,
             "плавающая кнопка ролей потеряла подпись — для TalkBack она станет безымянной",
         )
         assertTrue(
@@ -120,7 +124,9 @@ class RoleListReachTest {
     @Test
     fun `переключатель вида остаётся в шапке, у заголовка списка`() {
         val body = screenBody()
-        val title = body.indexOf("text = \"Роли\"")
+        // Task 19, Stage 3: the title moved to a resource (`roles_title`) — followed here by
+        // the call to `words.title` rather than the literal that used to name it.
+        val title = body.indexOf("text = words.title")
         val mode = body.indexOf("ListModeButton(")
         val list = body.indexOf("LazyColumn(")
 
@@ -175,8 +181,15 @@ class RoleListReachTest {
 
         assertTrue("AlertDialog(" in экран, "удаление роли снова стирает без вопроса")
         assertTrue("onDelete = { deleting = role }" in экран, "знак «−» снова зовёт удаление напрямую")
+        // Task 19, Stage 3: the warning moved to a resource (`roles_delete_dialog_warning`) —
+        // the source assertion follows `words.deleteDialogWarning` instead of the literal that
+        // used to carry the words, and the resource itself still says the main thing.
         assertTrue(
-            "Сыгранные партии её сохранят" in экран,
+            "text = words.deleteDialogWarning" in экран,
+            "the delete dialog lost its warning",
+        )
+        assertTrue(
+            "Сыгранные партии её сохранят" in AppSourceTree.russianString("roles_delete_dialog_warning"),
             "диалог перестал говорить главное: история не переписывается",
         )
     }

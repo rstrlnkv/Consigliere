@@ -92,6 +92,15 @@ data class RoleDraft(
 
     val canAddAbility: Boolean get() = abilities.size < MAX_ABILITIES
 
+    /**
+     * Whether there is a reason to refuse saving — without the words. `problem` builds its
+     * text from this same condition, and `ready` takes no words at all: the form's fitness
+     * does not depend on the language the reason is named in (Task 19, Stage 3).
+     */
+    private val hasFault: Boolean get() = name.isBlank() || id.isBlank() || fault() != null
+
+    private fun fault(): RoleFault? = RoleValidator.validate(toRole()).firstOrNull()
+
     fun withName(value: String): RoleDraft =
         copy(name = value, id = if (idByHand) id else latinId(value))
 
@@ -149,27 +158,25 @@ data class RoleDraft(
      * правил значило бы, что экран и движок расходятся молча. Претензии, до которых
      * форма дойти не даёт, всё равно перечислены — экран может ошибиться, и тогда
      * пусть кнопка гаснет, а не фасад бросает.
+     *
+     * The words come from the caller ([words]) — Task 19, Stage 3: this file has no `Context`
+     * of its own to read them with.
      */
-    val problem: String? get() = when {
-        name.isBlank() -> "Роль без названия ведущему не назвать"
-        id.isBlank() -> "Служебное имя пустое: по нему роль узнают в библиотеке"
-        else -> RoleValidator.validate(toRole()).firstOrNull()?.let(::wordFor)
+    fun problem(words: RoleWords): String? = when {
+        name.isBlank() -> words.problemBlankName
+        id.isBlank() -> words.problemBlankId
+        else -> fault()?.let { wordFor(it, words) }
     }
 
-    val ready: Boolean get() = problem == null
+    val ready: Boolean get() = !hasFault
 
-    private fun wordFor(fault: RoleFault): String = when (fault.problem) {
-        RoleProblem.BLANK_NAME -> "Роль без названия ведущему не назвать"
-        RoleProblem.CHECK_WITHOUT_REVEALS ->
-            "Проверка обязана что-то показывать: фракцию, точную роль или одну искомую"
-        RoleProblem.ROLE_MATCH_WITHOUT_SEEKS ->
-            "Проверка «та ли это роль» обязана назвать, какую роль ищет"
-        RoleProblem.SEEKS_WITHOUT_ROLE_MATCH ->
-            "Искомая роль названа у проверки, которая ищет не роль"
-        RoleProblem.COLLECTIVE_ONCE_PER_GAME ->
-            "«Один раз за партию» считается по игроку, а не по фракции"
-        RoleProblem.COLLECTIVE_REPEAT_RULE ->
-            "«Не в ту же цель, что вчера» тоже считается по игроку, а ходит фракцией каждую ночь кто угодно"
+    private fun wordFor(fault: RoleFault, words: RoleWords): String = when (fault.problem) {
+        RoleProblem.BLANK_NAME -> words.problemBlankName
+        RoleProblem.CHECK_WITHOUT_REVEALS -> words.problemCheckWithoutReveals
+        RoleProblem.ROLE_MATCH_WITHOUT_SEEKS -> words.problemRoleMatchWithoutSeeks
+        RoleProblem.SEEKS_WITHOUT_ROLE_MATCH -> words.problemSeeksWithoutRoleMatch
+        RoleProblem.COLLECTIVE_ONCE_PER_GAME -> words.problemCollectiveOncePerGame
+        RoleProblem.COLLECTIVE_REPEAT_RULE -> words.problemCollectiveRepeatRule
         // Досюда форма дойти не даёт: способностей она держит две, `reveals` гасит сама,
         // приоритет не спрашивает вовсе, а общую цель пока только проносит через себя,
         // не давая её править. Строки на всякий случай, не для чтения вслух.
@@ -178,7 +185,7 @@ data class RoleDraft(
         RoleProblem.PRIORITY_OUT_OF_RANGE,
         RoleProblem.SHARED_TARGET_BROKEN_LINK,
         RoleProblem.SHARED_TARGET_MISMATCH,
-        -> "Роль неисправна: ${fault.problem}"
+        -> String.format(words.problemBrokenTemplate, fault.problem)
     }
 
     companion object {
@@ -230,13 +237,16 @@ fun priorityOf(action: ActionKind): Int = when (action) {
 /**
  * Вместо числа приоритета ведущему показывается его последствие: ступень конвейера
  * называется тем, что она значит за столом.
+ *
+ * The words come from the caller ([words]) — this function has no `Context` of its own to
+ * read them with (Task 19, Stage 3).
  */
-fun consequenceOf(action: ActionKind): String = when (action) {
-    ActionKind.BLOCK -> "Сработает первой: раньше проверок, защит и выстрелов"
-    ActionKind.CHECK -> "Сработает после блокировок, до защит и выстрелов"
-    ActionKind.PROTECT_NIGHT -> "Сработает после проверок, до выстрелов"
-    ActionKind.PROTECT_VOTE -> "Ночью не сработает вовсе: заявку читает голосование следующего дня"
-    ActionKind.ATTACK -> "Сработает последним: после блокировок, проверок и защит"
+fun consequenceOf(action: ActionKind, words: RoleWords): String = when (action) {
+    ActionKind.BLOCK -> words.consequenceBlock
+    ActionKind.CHECK -> words.consequenceCheck
+    ActionKind.PROTECT_NIGHT -> words.consequenceProtectNight
+    ActionKind.PROTECT_VOTE -> words.consequenceProtectVote
+    ActionKind.ATTACK -> words.consequenceAttack
 }
 
 /**
@@ -252,12 +262,15 @@ data class NightStage(val label: String, val priority: Int)
  * числам, которые расставляет `priorityOf`. Поменяются числа в движке — переставится
  * цепочка, а не разойдётся с ним молча. Ровно эта развязка и позволила убрать поле
  * приоритета из формы: у проверки не бывает другого места в конвейере.
+ *
+ * A function rather than a `val` now that the labels come from the caller's words
+ * (Task 19, Stage 3).
  */
-val NIGHT_CHAIN: List<NightStage> = listOf(
-    NightStage("Блок", Priority.BLOCK),
-    NightStage("Проверка", Priority.CHECK),
-    NightStage("Защита", Priority.PROTECT),
-    NightStage("Выстрел", Priority.ATTACK),
+fun nightChain(words: RoleWords): List<NightStage> = listOf(
+    NightStage(words.stageBlock, Priority.BLOCK),
+    NightStage(words.stageCheck, Priority.CHECK),
+    NightStage(words.stageProtect, Priority.PROTECT),
+    NightStage(words.stageAttack, Priority.ATTACK),
 ).sortedBy { it.priority }
 
 /**
