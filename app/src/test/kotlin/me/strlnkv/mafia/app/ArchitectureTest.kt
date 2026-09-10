@@ -23,9 +23,9 @@ class ArchitectureTest {
     private val ruleTypes = listOf("NightResolver", "VoteResolver", "WinChecker", "NightPlanner")
 
     /**
-     * Кому можно обращаться к правилам напрямую. Список конечный и живёт здесь, а не в голове:
-     * четвёртое место должно стать осознанным решением, а не случайностью, и этот тест
-     * заставляет его назвать.
+     * Who may call the rules directly. The list is finite and lives here, not in memory:
+     * a fifth place must become a deliberate decision rather than an accident, and this
+     * test forces it to be named.
      *
      * - `GameSession.kt` — фасад партии для экранов; спрашивает `NightPlanner`, кого будить.
      * - `VoteController.kt` — голосование идёт кругами, и решение о перестрелке принимается
