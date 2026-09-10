@@ -968,8 +968,12 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             names = seatNames,
                             onSetVoters = vm::setVoters,
                             onSetVotes = vm::setVotes,
-                            onFinishRound = { vm.finishRound() },
-                            onAnswerRaiseAll = { vm.answerRaiseAll(it) },
+                            // A repeated tap already answers itself inside the controller — see
+                            // `VoteController.finishRound`/`answerRaiseAll` — but routing through
+                            // `move` still keeps this pair in the one place every mutating tap goes,
+                            // so any refusal that ever returns here is words on screen, not a crash.
+                            onFinishRound = { move { vm.finishRound() } },
+                            onAnswerRaiseAll = { raiseAll -> move { vm.answerRaiseAll(raiseAll) } },
                             onPutSkipToCity = { vm.putSkipToTheCity(it) },
                             onContinue = {
                                 move {

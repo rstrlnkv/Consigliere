@@ -226,6 +226,26 @@ class SeatViewModelTest {
     }
 
     /**
+     * **A stale index is ignored, not thrown.** A drag that started before the count shrank
+     * under the finger — a removed seat, a redraw that landed late — hands `move`/`swap` an
+     * index the list no longer has. `addSeat`/`removeSeat` answer a count past their own
+     * bound the same way: nothing happens, and there is no host mistake to report.
+     */
+    @Test
+    fun `a stale move index is ignored, not thrown`() {
+        val vm = SeatViewModel(seatCount = 3)
+        vm.assignGuest(0, "First")
+        vm.assignGuest(1, "Second")
+        vm.assignGuest(2, "Third")
+        val before = vm.state.slots
+
+        vm.move(from = 5, to = 1)
+        vm.move(from = 1, to = 5)
+
+        assertEquals(before, vm.state.slots, "a move naming a seat that is not there changed the table")
+    }
+
+    /**
      * Главное отличие обмена от сдвига цепочки: за столом пересаживаются парами. Сдвиг,
      * подставленный вместо обмена, прошёл бы любую проверку на «эти двое поменялись» —
      * ловится он только тем, что все остальные остались на своих местах.
@@ -319,6 +339,38 @@ class SeatViewModelTest {
 
         assertEquals(listOf(1, 2, 3, 4), vm.seats().map { it.no.value })
         assertEquals(4, vm.state.slots.size, "мест столько же, сколько было")
+    }
+
+    /** Same rule as `move`: an index the table no longer carries is ignored, not thrown. */
+    @Test
+    fun `a stale swap index is ignored, not thrown`() {
+        val vm = SeatViewModel(seatCount = 2)
+        vm.assignClubPlayer(0, gleb)
+        val before = vm.state.slots
+
+        vm.swap(0, 9)
+        vm.swap(9, 0)
+        vm.swap(-1, 1)
+
+        assertEquals(before, vm.state.slots, "a swap naming a seat that is not there changed the table")
+    }
+
+    /**
+     * The same stale-index question reaches every direct `slots[index]` read in this
+     * class — `assignClubPlayer`, `assignGuest`, `setNickname` — and the answer is the
+     * same one `move`/`swap` give: ignored, because there is no host mistake to name.
+     */
+    @Test
+    fun `a stale index into assignClubPlayer, assignGuest or setNickname is ignored`() {
+        val vm = SeatViewModel(seatCount = 2)
+        vm.assignGuest(0, "First")
+        val before = vm.state.slots
+
+        vm.assignClubPlayer(9, gleb)
+        vm.assignGuest(9, "Latecomer")
+        vm.setNickname(9, "Nickname")
+
+        assertEquals(before, vm.state.slots, "an assignment to a seat that is not there changed the table")
     }
 
     @Test

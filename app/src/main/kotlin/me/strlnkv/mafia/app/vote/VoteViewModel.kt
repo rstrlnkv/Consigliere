@@ -142,7 +142,10 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
         controller = VoteController(basis, session.catalog, words.controller)
         for (ballots in rounds) {
             ballots.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
-            if (runCatching { controller.finishRound() }.isFailure) break
+            // `finishRound` no longer throws once closed — a round the controller declines to
+            // finish now answers `null` there instead, which breaks the replay the same way
+            // the old `isFailure` did.
+            if (controller.finishRound() == null) break
         }
         current.forEach { (voter, target) -> runCatching { controller.castVote(voter, target) } }
         if (raiseAllAnswer != null && controller.awaitingRaiseAll) controller.answerRaiseAll(raiseAllAnswer)
@@ -186,9 +189,14 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
     /** Можно ли собирать этот стол счётом — за столом с мэром нельзя. */
     val countableTable: Boolean get() = controller.countableTable
 
-    fun finishRound(): VoteStep = controller.finishRound().also { ui = snapshot() }
+    /**
+     * Finish the round. `null` on a repeated tap — the controller answers the same step
+     * as before, and this screen has nothing new to do with it.
+     */
+    fun finishRound(): VoteStep? = controller.finishRound().also { ui = snapshot() }
 
-    fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided =
+    /** The city's answer. `null` on a repeat — the first answer stays the answer. */
+    fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided? =
         controller.answerRaiseAll(raiseAll).also { ui = snapshot() }
 
     /**

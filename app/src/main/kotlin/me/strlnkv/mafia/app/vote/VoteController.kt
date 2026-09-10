@@ -79,6 +79,15 @@ data class VoteControllerWords(
  * какой она была в начале дня, — ровно так же, как сам `VoteResolver.next` принимает
  * один и тот же `state` на каждый круг, а не пересчитывает его между ними. Экрану,
  * увидевшему новое состояние партии, полагается создать новый контроллер, а не менять этот.
+ *
+ * **A repeated tap answers what the first one answered.** A control's disabled state lags
+ * the redraw that would show it: a frame or two passes between a tap and the screen's next
+ * frame, so a second tap — ordinary, not rare — lands here after the action already applied.
+ * It used to meet a `check` and kill the game mid-day. Now such a call changes nothing and
+ * returns the previous answer; the only checks left hard are the ones behind a host's own
+ * mistake — a vote past the standing candidates, a second vote from one seat, a count at
+ * a table with a mayor. The difference is who the refusal is for: a host's mistake he must
+ * see, a repeat of his own tap he must not.
  */
 class VoteController(
     private val state: GameState,
@@ -112,6 +121,14 @@ class VoteController(
     private val counted = linkedMapOf<SeatNo, Int>()
 
     private var awaitingRaiseAllCandidates: List<SeatNo>? = null
+
+    /**
+     * What the resolver answered on the last finished round — the answer for a repeated tap.
+     *
+     * `null` means "no round has been finished yet": voting is either still open, or it ended
+     * by the city's refusal to vote rather than by a round.
+     */
+    private var lastStep: VoteStep? = null
 
     /** Исход голосования, когда он есть: решение резолвера или отказ города голосовать. */
     var outcome: VoteOutcome? = null
@@ -228,7 +245,7 @@ class VoteController(
 
     /** Переключить режим ввода. До первого голоса круга — иначе счёт собран двумя способами. */
     fun setByCount(on: Boolean) {
-        check(!finished && !awaitingRaiseAll) { words.closed }
+        if (finished || awaitingRaiseAll) return
         check(cast.isEmpty() && counted.isEmpty()) { words.inputLocked }
         check(!on || countableTable) { words.notCountable }
         byCount = on
@@ -264,7 +281,7 @@ class VoteController(
      * об этом сразу, а не увидеть лишнюю единицу в счёте.
      */
     fun castVote(voter: SeatNo, target: SeatNo) {
-        check(!finished && !awaitingRaiseAll) { words.closed }
+        if (finished || awaitingRaiseAll) return
         check(voter in alive) { String.format(words.voterNotAlive, voter.value) }
         check(voter !in cast) { String.format(words.voterAlreadyCast, voter.value) }
         // Голос мимо выставленных `VoteResolver.next` молча отбросит: на экране он выглядел
@@ -282,7 +299,7 @@ class VoteController(
      * со стола не того.
      */
     fun setVotes(candidate: SeatNo, votes: Int) {
-        check(!finished && !awaitingRaiseAll) { words.closed }
+        if (finished || awaitingRaiseAll) return
         check(byCount) { words.roundByName }
         check(candidate in standing) { String.format(words.notStanding, candidate.value) }
         require(votes >= 0) { words.negativeHands }
@@ -296,7 +313,7 @@ class VoteController(
 
     /** Снять голос: ведущий ошибся списком, и место возвращается к тем, кто ещё не голосовал. */
     fun retractVote(voter: SeatNo) {
-        check(!finished && !awaitingRaiseAll) { words.closed }
+        if (finished || awaitingRaiseAll) return
         cast.remove(voter)
     }
 
@@ -306,16 +323,18 @@ class VoteController(
      * Проголосовать обязаны не все: воздержавшиеся есть всегда, и непустой
      * `remainingVoters` подведению круга не мешает.
      *
-     * Третий круг в протокол не входит: `VoteResolver.next` требует один или два круга
-     * и падает на большем числе. Гарантия здесь в том, что после второго круга контроллер
-     * переходит либо в `finished`, либо в `awaitingRaiseAll` — оба состояния запрещают
-     * `finishRound`, и вызвать резолвер в третий раз попросту неоткуда: экран в эти
-     * состояния уже не предложит кнопку «подвести круг», а если всё же попробует —
-     * получит `IllegalStateException` раньше, чем дойдёт до `VoteResolver.next`.
+     * A third round never reaches the protocol: `VoteResolver.next` takes one or two
+     * rounds and fails on more. The guarantee here is that after the second round the
+     * controller moves into either `finished` or `awaitingRaiseAll`, and in both states
+     * this call returns the same answer as before, never reaching the resolver.
+     *
+     * Returns `null` where there was no round at all: the city refused to vote, and there
+     * is nothing to finish. The screen does not read the return value — it reads the
+     * controller's state — but a caller does need the difference between "here is that
+     * same step again" and "there was no step", and it must not be hidden.
      */
-    fun finishRound(): VoteStep {
-        check(!finished) { words.alreadyFinished }
-        check(!awaitingRaiseAll) { words.awaitingRaiseAll }
+    fun finishRound(): VoteStep? {
+        if (finished || awaitingRaiseAll) return lastStep
 
         val round = VoteRound(roundCandidates, tally)
         playedRounds += round
@@ -337,6 +356,7 @@ class VoteController(
                 outcome = VoteOutcome.Decided(step)
             }
         }
+        lastStep = step
         return step
     }
 
@@ -348,10 +368,11 @@ class VoteController(
      * одно и то же слово в обоих случаях: «город не поднял» и «адвокат прикрыл» —
      * разные события для стола.
      */
-    fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided {
-        val candidates = checkNotNull(awaitingRaiseAllCandidates) {
-            words.raiseAllNotAsked
-        }
+    fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided? {
+        // Nothing left to ask: either the city already answered — in which case this returns
+        // its own outcome, and a second tap of "yes"/"no" replays nothing, the first answer
+        // stays the answer — or the tie never repeated and there was no question at all.
+        val candidates = awaitingRaiseAllCandidates ?: return result
         // Причину исхода считает движок, а не экран: пустой список при «да» — это
         // защита адвоката, при «нет» — неразрешённое равенство, и различить их может
         // только тот, кто знает правило. Пока это правило жило здесь, оно жило в модуле,
@@ -395,8 +416,9 @@ class VoteController(
      */
     fun putSkipToTheCity(voters: Set<SeatNo>): Boolean {
         check(skipOffered) { words.skipNotOffered }
-        check(!finished) { words.alreadyFinished }
-        check(!awaitingRaiseAll) { words.awaitingRaiseAll }
+        // Nothing left to ask: answer what the first tap answered. `false` here means
+        // "the skip did not carry" — and it did not, voting ended some other way.
+        if (finished || awaitingRaiseAll) return outcome is VoteOutcome.Skipped
         val strangers = voters - alive.toSet()
         check(strangers.isEmpty()) {
             String.format(words.skipStrangers, strangers.joinToString { it.value.toString() })

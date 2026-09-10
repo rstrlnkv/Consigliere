@@ -355,10 +355,17 @@ class VoteControllerTest {
         val controller = VoteController(state(civilians(5)), catalog)
         controller.castVote(SeatNo(1), SeatNo(3))
         controller.castVote(SeatNo(2), SeatNo(3))
-        controller.finishRound()
+        val step = controller.finishRound()
 
         assertTrue(controller.finished)
-        assertFailsWith<IllegalStateException> { controller.finishRound() }
+
+        // The resolver never sees a third round — but not because a repeat kills the game:
+        // it answers the same step again, untouched.
+        val again = controller.finishRound()
+
+        assertEquals(step, again, "a repeated tap finished the round again — the resolver got a third one")
+        assertEquals(2, controller.round, "the repeat started a new round")
+        assertEquals(VoteOutcome.Decided(step as VoteStep.Decided), controller.outcome, "the repeat rewrote the outcome")
     }
 
     // --- Город отказывается голосовать (спека §6) ---
@@ -424,7 +431,7 @@ class VoteControllerTest {
             "«город отказался» — пятый исход: ни одна из четырёх причин VoteEnd его не описывает",
         )
         assertFalse(controller.canPutSkipToCity, "исход уже есть, спрашивать больше нечего")
-        assertFailsWith<IllegalStateException> { controller.finishRound() }
+        assertNull(controller.finishRound(), "there was no round — nothing to finish, but nothing to crash on either")
     }
 
     @Test
@@ -608,6 +615,105 @@ class VoteControllerTest {
         assertTrue(controller.remainingVoters.isEmpty(), "счёт вдруг знает, кто ещё не голосовал")
         assertTrue(controller.votersFor(SeatNo(2)).isEmpty(), "счёт вдруг знает, кто голосовал")
         assertEquals(2, controller.tally[SeatNo(2)], "счёт не доехал до итога круга")
+    }
+
+    // --- A repeated tap (rule: a repeat answers what the first tap answered) ---
+
+    /**
+     * **A control's disabled state lags the redraw that would show it.**
+     *
+     * A frame or two passes between a tap and the next frame, and while the outgoing node
+     * still finishes its own motion it also sits on top of the incoming one. Both taps reach
+     * the controller, and the second one used to meet a `check` — that is, kill the game
+     * mid-day. The tests below hold the one rule that closes it: a repeated call changes
+     * nothing and answers what the first one answered.
+     */
+    @Test
+    fun `a second finishRound answers with the same step`() {
+        val controller = VoteController(state(civilians(5), raiseAllOnTie = true), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        val first = controller.finishRound()
+
+        val second = controller.finishRound()
+
+        assertEquals(VoteStep.RaiseAll(listOf(SeatNo(3), SeatNo(4))), first)
+        assertEquals(first, second, "the second tap did not answer with the same step")
+        assertTrue(controller.awaitingRaiseAll, "the second tap moved the vote off the question to the city")
+        assertEquals(3, controller.round, "the second tap started an extra round")
+    }
+
+    @Test
+    fun `a second answer to the city does not replay the first`() {
+        val controller = VoteController(state(civilians(5), raiseAllOnTie = true), catalog)
+        repeat(2) {
+            controller.castVote(SeatNo(1), SeatNo(3))
+            controller.castVote(SeatNo(2), SeatNo(4))
+            controller.finishRound()
+        }
+        val answered = controller.answerRaiseAll(false)
+
+        // A tap on the opposite button: both sit next to each other on screen, and the
+        // fading question caught a finger that was already aimed at the verdict.
+        val again = controller.answerRaiseAll(true)
+
+        assertEquals(VoteStep.Decided(emptyList(), VoteEnd.TIE_UNRESOLVED), answered)
+        assertEquals(answered, again, "the second answer rewrote the outcome — the city answered twice")
+        assertEquals(false, controller.raiseAllAnswer, "the second tap became the city's answer, not the table's vote")
+    }
+
+    @Test
+    fun `answering a question nobody asked breaks nothing`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+
+        assertNull(controller.answerRaiseAll(true), "there was no question — no answer to come from it")
+        assertNull(controller.outcome, "an answer to a question never asked decided the vote")
+        assertNull(controller.raiseAllAnswer)
+    }
+
+    @Test
+    fun `a second skip answers with the same thing the first one did`() {
+        val controller = VoteController(state(civilians(6), skipVoteOnMajority = true), catalog)
+        val voters = setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(5))
+        val carried = controller.putSkipToTheCity(voters)
+
+        val again = controller.putSkipToTheCity(voters)
+
+        assertTrue(carried)
+        assertTrue(again, "the second tap said the skip did not carry — it did")
+        assertEquals(VoteOutcome.Skipped(votesFor = 4), controller.outcome, "the second tap rewrote the outcome")
+    }
+
+    @Test
+    fun `a skip after a decided vote does not kill the game`() {
+        val controller = VoteController(state(civilians(6), skipVoteOnMajority = true), catalog)
+        controller.castVote(SeatNo(1), SeatNo(4))
+        controller.castVote(SeatNo(2), SeatNo(4))
+        controller.finishRound()
+        val decided = controller.outcome
+
+        assertFalse(
+            controller.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(5))),
+            "the vote ended with a round, not a refusal to vote",
+        )
+        assertEquals(decided, controller.outcome, "a late skip tap rewrote the outcome")
+    }
+
+    @Test
+    fun `votes after the outcome are neither accepted nor a crash`() {
+        val controller = VoteController(state(civilians(5)), catalog)
+        controller.castVote(SeatNo(1), SeatNo(3))
+        controller.castVote(SeatNo(2), SeatNo(3))
+        controller.finishRound()
+        val settled = controller.tally
+
+        controller.castVote(SeatNo(4), SeatNo(5))
+
+        assertEquals(settled, controller.tally, "a vote past the outcome changed the tally it should not reach")
     }
 
 }

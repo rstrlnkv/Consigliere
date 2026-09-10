@@ -102,6 +102,43 @@ class VoteViewModelTest {
         assertFailsWith<IllegalStateException> { VoteViewModel(GameSession("g1", game, catalog, archive)) }
     }
 
+    /**
+     * `MafiaApp.kt` wires the "finish round" and "raise all" buttons straight to these two
+     * methods, not through `move`: a second tap — the control's disabled state lags the
+     * redraw that would show it — used to reach `VoteController.finishRound` after the round
+     * was already decided and kill the game with an `IllegalStateException`. The answer has
+     * to live here, in the model, and not only in a dimmed button.
+     */
+    @Test
+    fun `a repeated tap on finish round does not crash the game`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2), SeatNo(3)))
+        val first = vm.finishRound()
+
+        val second = vm.finishRound()
+
+        assertEquals(first, second, "a repeated tap did not answer with the same step")
+        assertTrue(vm.ui.finished)
+    }
+
+    @Test
+    fun `a repeated tap on the raise-all answer does not crash the game`() = runTest {
+        val s = session(raiseAllOnTie = true)
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        vm.finishRound()
+        vm.setVoters(SeatNo(6), setOf(SeatNo(1)))
+        vm.setVoters(SeatNo(7), setOf(SeatNo(2)))
+        vm.finishRound()
+        val first = vm.answerRaiseAll(false)
+
+        val second = vm.answerRaiseAll(true)
+
+        assertEquals(first, second, "the second answer replayed the question instead of repeating the first answer")
+        assertEquals(false, vm.controller.raiseAllAnswer)
+    }
+
     @Test
     fun `committing the vote hands the played rounds to the game`() = runTest {
         val s = session()

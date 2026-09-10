@@ -197,6 +197,7 @@ class SeatViewModel(seatCount: Int) {
      * already draws for [me.strlnkv.mafia.app.main.MainViewModel.unreadable].
      */
     fun assignClubPlayer(index: Int, player: ClubPlayer, alreadySeatedMessage: String) {
+        if (index !in state.slots.indices) return
         val elsewhere = state.slots.withIndex().any { (i, slot) -> i != index && slot.playerId == player.id }
         if (elsewhere) {
             state = state.copy(error = String.format(alreadySeatedMessage, player.name))
@@ -226,6 +227,7 @@ class SeatViewModel(seatCount: Int) {
      * и пересоздание слота стирало бы прозвище тому, кто просто дописал фамилию.
      */
     fun assignGuest(index: Int, name: String) {
+        if (index !in state.slots.indices) return
         val trimmed = name.trim()
         val kept = state.slots[index].nickname
         setSlot(index, if (trimmed.isEmpty()) SeatSlot() else SeatSlot(name = trimmed, nickname = kept))
@@ -240,6 +242,7 @@ class SeatViewModel(seatCount: Int) {
      * ([SeatingUiState.canProceed]).
      */
     fun setNickname(index: Int, nickname: String) {
+        if (index !in state.slots.indices) return
         setSlot(index, state.slots[index].copy(nickname = nickname.trim()))
     }
 
@@ -287,9 +290,16 @@ class SeatViewModel(seatCount: Int) {
      * переехавший на другое место, стал бы гостем, и партия выпала бы из его статистики.
      * Номера мест не переназначаются: номер — это позиция в списке, меняется только то,
      * кто на ней сидит.
+     *
+     * A stale index from a drag that outlived its seat — the count shrank under the finger
+     * between the gesture starting and landing — is ignored rather than thrown: the same
+     * answer [addSeat]/[removeSeat] give a count past the bound, and [setView]/[setShape]
+     * give a view or a shape this table does not carry. There is no host mistake to name
+     * here, only a gesture the seat it pointed at has since outlived.
      */
     fun swap(a: Int, b: Int) {
         if (a == b) return
+        if (a !in state.slots.indices || b !in state.slots.indices) return
         val mutable = state.slots.toMutableList()
         val keep = mutable[a]
         mutable[a] = mutable[b]
@@ -321,7 +331,16 @@ class SeatViewModel(seatCount: Int) {
         state = state.copy(shape = shape)
     }
 
+    /**
+     * List reorder: the seat at [from] moves to [to], the rest shift to close the gap.
+     *
+     * Same rule as [swap]: a stale index — the list shrank under the drag before it landed —
+     * is ignored rather than thrown. Both indices name a seat that already exists, so both
+     * are checked against [state]'s own [slots][SeatingUiState.slots] before either one moves:
+     * [to] names the seat the dragged one lands on, never a position past the last seat.
+     */
     fun move(from: Int, to: Int) {
+        if (from !in state.slots.indices || to !in state.slots.indices) return
         val mutable = state.slots.toMutableList()
         val item = mutable.removeAt(from)
         mutable.add(to, item)
