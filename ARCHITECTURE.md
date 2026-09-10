@@ -231,7 +231,7 @@ whole; nothing from it reaches the database.
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
-(`app/build.gradle.kts:31,35,36`).
+(`app/build.gradle.kts:35,31,36`).
 
 There are no icon assets inside the interface. `app/src/main/res/drawable/` holds three
 files and all three are launcher layers; every sign inside the application is either
@@ -468,9 +468,10 @@ whose main class is `me.strlnkv.mafia.engine.ArchiveCorpusTestKt`.
 what happens, and the state is read back as a transcript. Every move goes through the
 same `Game` facade the application uses, since a bench that bypassed the facade would
 show a different game than the one played; `nightRaw` and `claimRaw` exist to demonstrate
-what the facade lets through, and they are called from
-`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/StartDoorTest.kt` and
-`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/NightDoorTest.kt`. The `play` task
+what the facade lets through, declared in
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/Table.kt:82,117` and called from
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/NightDoorTest.kt:41,67,89,110` and
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/play/DuplicateRolesTest.kt:172`. The `play` task
 asserts nothing — it prints and stays quiet, which is the shape of an answer to "what
 happens if", where the expected value is not yet known. The bench lives in the test
 sources deliberately: it adds nothing to the engine and stays out of the application
@@ -497,9 +498,10 @@ integer is the number of the *next* build, since the current one already reached
 manifest at configuration time.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:151,154` register
-the copy tasks, bound to `assemble*`. The directory is ignored by git (`.gitignore:12`),
-because an APK weighs about ten megabytes and goes stale in a day.
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:152` registers the
+copy task, `:158` names the file, and `:161-162` binds it to `assemble*`. The directory is
+ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
+should not carry one.
 
 Gradle's install tasks act on every device currently attached: with several plugged in
 and no `ANDROID_SERIAL` in the environment, one `installDebug` reaches all of them at
