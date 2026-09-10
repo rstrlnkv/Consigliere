@@ -43,7 +43,14 @@ app/src/main/kotlin/me/strlnkv/mafia/app/GameSession.kt
 app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteController.kt
 app/src/main/kotlin/me/strlnkv/mafia/app/night/NightViewModel.kt
 app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealViewModel.kt
+app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt
 ```
+
+The fifth is the board's own prediction: `NightBoard.kt` calls `NightResolver.resolve`
+(`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt:201`) to show what the
+engine would compute if the night ended now, with the same resolver that ends it — a
+second calculation on the board would be a second telling of the night's rules, diverging
+from the first exactly the day those rules change.
 
 It reads source text rather than byte-code, because an unused `import` is dropped by the
 compiler and an unused import is exactly the first step the ban exists against.
@@ -65,6 +72,31 @@ build file — is what holds that line.
 
 `:data` carries no Compose: `command grep -rn 'androidx.compose' data/src/main/ | wc -l`
 prints `0`.
+
+**What crosses the boundary is repositories and values, not the database.** What `:app`
+actually imports from `me.strlnkv.mafia.data` is the command that names it, not a
+document's guess:
+
+```bash
+command grep -rhoE 'import me\.strlnkv\.mafia\.data\.[A-Za-z0-9_.]+' app/src/main/kotlin/ \
+  | sort -u
+```
+
+`ArchivedGame`, `ClubPlayer`, `GameArchive`, `PlayerRepository`, `CustomRoleRepository`,
+`SettingsRepository`, `MafiaData` and `HostSettings` are the repositories and the plain
+data the screens hold; `Gender`, the `MAX_*`/`MIN_*` constants and
+`gameBrightnessOrDefault` are values, not access to storage. `Room`'s own types —
+`MafiaDatabase`, the DAOs, the `@Entity` classes — stay `internal` to `:data`, closed to
+`:app` by the compiler rather than by convention:
+
+```bash
+command grep -rn '^internal ' data/src/main/kotlin/me/strlnkv/mafia/data/*.kt | wc -l
+```
+
+so a screen cannot import them even by qualified name. The check that holds this line is
+`app/src/test/kotlin/me/strlnkv/mafia/app/ArchitectureTest.kt`'s `screens talk to
+repositories, not to the database`, which fails a screen file that imports
+`androidx.room` directly.
 
 ## A game is a list of events
 
@@ -325,7 +357,8 @@ out (`:110`); the reason at
 `app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt:66` is the task snapshot.
 
 **The debug source set writes into the owner's own database, and keeps a receipt.**
-`app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt` and `RandomData.kt`
+`app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt` and
+`app/src/debug/kotlin/me/strlnkv/mafia/app/debug/RandomData.kt`
 hold the "Отладка" screen, reached from Settings through `DebugDoor` — the whole set does
 not exist in a release build, so a release manifest carries no reference to it and
 `DebugDoor.entry` resolves to `null` there. `DebugActivity` opens `MafiaData` the same way
@@ -444,7 +477,8 @@ were recorded. That gap between the recorded version and the reading engine is t
 working, not the layer being stale. The five games cover seven roles of the catalogue's
 twenty-one — civilian, mafia, sheriff, doctor, don, maniac, courtesan — and all five ended
 with a win for BLACK; widening either reach is a decision about how much of a frozen layer
-is worth freezing, made by adding a seed to the list in `ArchiveCorpusTest.kt` and running
+is worth freezing, made by adding a seed to the list in
+`engine/src/test/kotlin/me/strlnkv/mafia/engine/ArchiveCorpusTest.kt` and running
 `record`, which adds without touching what is there.
 
 ### The engine plays without the application
@@ -506,12 +540,15 @@ should not carry one.
 Gradle's install tasks act on every device currently attached: with several plugged in
 and no `ANDROID_SERIAL` in the environment, one `installDebug` reaches all of them at
 once. The variable is Gradle's own and not a project setting —
-`command grep -n ANDROID_SERIAL app/build.gradle.kts` prints nothing.
+`command grep -c ANDROID_SERIAL app/build.gradle.kts` prints `0`.
 
 The repository carries no git tags at all (`git tag | wc -l` prints `0`), so the version
-name in `app/build.gradle.kts` is the only place a release number is written down, and
-there is no `LICENSE` file in the tree. The two font families are under the SIL Open Font
-Licence.
+name in `app/build.gradle.kts` and the build counter in `app/build-number.txt` are the
+only places a release number is written down. What a tag would look like is not decided
+here: `CLAUDE.md:91` orders that the scheme be agreed with the owner before the first
+release, and that order — not a scheme invented in this document — is where the answer
+belongs once it exists. There is no `LICENSE` file in the tree. The two font families are
+under the SIL Open Font Licence.
 
 ## What else to read
 
@@ -528,14 +565,25 @@ One addition is declared:
   the four rules by which motion is chosen, the spring table whose source file no longer
   exists, and the one question left open — the phases of a game inside `MainActivity`.
 
-Four further documents are working papers rather than standing ones, and they are more
-detailed than this file wherever they overlap it:
+`docs/` holds the working papers, more detailed than this file wherever they overlap it
+and not kept in step with it — the list is the command that reads it, not a count written
+here:
 
-- `docs/superpowers/specs/2026-08-30-visual-system.md` — the visual system in full.
-- `docs/superpowers/specs/2026-08-31-screens.md` — the inventory of screens and the
-  navigation map.
-- `docs/superpowers/specs/2026-08-29-mafia-host-design.md` — the product direction.
-- `docs/superpowers/plans/README.md` — the index of executed plans; the plans themselves
-  are in the git history.
+```bash
+find docs -type f -name '*.md' -not -path '*/.claude/*' | sort
+```
 
-`docs/design/screens.html` is the drawn form of the screens.
+Among them, `docs/superpowers/specs/2026-08-31-phrasebook.md` is cited from production
+code rather than only from another document —
+`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightQuestions.kt:21` — so a reader who
+follows that citation arrives at a file this section used to leave out.
+
+`docs/design/` is the drawn form of the screens, and `screens.html` is one file among
+several there:
+
+```bash
+find docs/design -type f | sort
+```
+
+The rest of the directory is the icon set and the other drawn pages beside the screens
+themselves.

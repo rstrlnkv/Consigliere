@@ -43,15 +43,15 @@ class ArchitectureTest {
      * ничего до «Закончить ночь» — резолвер ему не нужен вовсе.
      */
     private val mayTouchTheRules = mapOf(
-        "GameSession.kt" to "фасад партии: он и есть дверь экранов к движку",
-        "VoteController.kt" to "круг дня ведёт `VoteResolver`, а не экран",
-        "NightViewModel.kt" to "шаги ночи планирует `NightPlanner`, а не мастер",
-        "DealViewModel.kt" to "роли раздаёт `RoleDealer`",
+        "me/strlnkv/mafia/app/GameSession.kt" to "фасад партии: он и есть дверь экранов к движку",
+        "me/strlnkv/mafia/app/vote/VoteController.kt" to "круг дня ведёт `VoteResolver`, а не экран",
+        "me/strlnkv/mafia/app/night/NightViewModel.kt" to "шаги ночи планирует `NightPlanner`, а не мастер",
+        "me/strlnkv/mafia/app/deal/DealViewModel.kt" to "роли раздаёт `RoleDealer`",
         // Доска **предсказывает** сведение: показывает, что движок посчитает, если
         // закончить ночь сейчас. Считает это тот же `NightResolver`, которым ночь и сведётся
         // по «Закончить ночь». Свой расчёт на его месте был бы вторым изложением правил ночи
         // — расходящимся с первым ровно в тот день, когда правила поправят.
-        "NightBoard.kt" to "предсказание сведения тем же резолвером, которым ночь сведётся",
+        "me/strlnkv/mafia/app/night/NightBoard.kt" to "предсказание сведения тем же резолвером, которым ночь сведётся",
     )
 
     /** Пакеты экранов: они говорят с репозиториями из `:data`, а не с базой под ними. */
@@ -126,10 +126,10 @@ class ArchitectureTest {
     @Test
     fun `only the places named here reach for the rules`() {
         val offenders = sources
-            .filter { it.name !in mayTouchTheRules.keys }
+            .filter { it.relativeToModule() !in mayTouchTheRules.keys }
             .mapNotNull { file ->
                 val touched = ruleTypes.filter { rule -> file.readText().touches(rule) }
-                if (touched.isEmpty()) null else "${file.name}: $touched"
+                if (touched.isEmpty()) null else "${file.relativeToModule()}: $touched"
             }
 
         assertEquals(
@@ -149,8 +149,8 @@ class ArchitectureTest {
      */
     @Test
     fun `every place named here really does reach for the rules`() {
-        val idle = mayTouchTheRules.keys.sorted().filter { name ->
-            val file = sources.firstOrNull { it.name == name }
+        val idle = mayTouchTheRules.keys.sorted().filter { path ->
+            val file = sources.firstOrNull { it.relativeToModule() == path }
                 ?: return@filter true
             ruleTypes.none { rule -> file.readText().touches(rule) }
         }
@@ -176,6 +176,14 @@ class ArchitectureTest {
             .joinToString("\n")
         return imported || qualified
     }
+
+    /**
+     * Путь от корня модуля, а не имя файла: два `GameSession.kt` в разных пакетах — два
+     * разных файла, и переезд перечисленного файла обязан покраснеть, а не пройти молча
+     * под тем же именем.
+     */
+    private fun File.relativeToModule(): String =
+        relativeTo(sourceRoot).path.replace(File.separatorChar, '/')
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"
