@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
@@ -170,9 +171,15 @@ class NightSummaryFitTest {
             .readText()
 
         assertTrue("BottomRow(" in экран, "разбор собрал свой нижний ряд вместо общего")
+        // Task 19, Stage 3, part C: the caption moved to a resource — the source now calls
+        // `words.summaryCancelLabel`, and the word itself is checked against the resource.
         assertTrue(
-            "backLabel = \"Отменить сведение ночи\"" in экран,
+            "backLabel = words.summaryCancelLabel" in экран,
             "стрелка отката осталась без имени для TalkBack",
+        )
+        assertEquals(
+            "Отменить сведение ночи",
+            me.strlnkv.mafia.app.AppSourceTree.russianString("night_summary_cancel_label"),
         )
     }
 

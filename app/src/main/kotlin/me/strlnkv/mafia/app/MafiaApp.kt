@@ -71,6 +71,7 @@ import me.strlnkv.mafia.app.night.NightBoard
 import me.strlnkv.mafia.app.night.NightScreen
 import me.strlnkv.mafia.app.night.NightSummaryScreen
 import me.strlnkv.mafia.app.night.NightViewModel
+import me.strlnkv.mafia.app.night.nightWords
 import me.strlnkv.mafia.app.over.GameOverScreen
 import me.strlnkv.mafia.app.roles.RoleEditorScreen
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
@@ -194,6 +195,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             skipStrangers = stringResource(R.string.vote_error_skip_strangers),
         ),
     )
+    // NightViewModel has no Context either (Task 19, Stage 3, part C): one bundle, resolved
+    // here once and handed to every construction below — the same shape [nightWords] already
+    // hands to `NightScreen`/`NightSummaryScreen`.
+    val nightViewModelWords = nightWords()
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
@@ -346,7 +351,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             appState = if (starting) appState.startGame(Screen.Vote) else appState.go(Screen.Vote)
         } else {
             s.endDay()
-            nightViewModel = NightViewModel(s)
+            nightViewModel = NightViewModel(s, nightViewModelWords)
             voteViewModel = null
             boardOpen = false
             appState = if (starting) appState.startGame() else appState.go(Screen.Night)
@@ -376,7 +381,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             return
         }
         nightViewModel = if (phase is Phase.Night) {
-            NightViewModel(restored).also { vm ->
+            NightViewModel(restored, nightViewModelWords).also { vm ->
                 val saved = nightDraft?.let(Drafts::decodeNight)
                 if (saved != null && saved.gameId == restored.id && saved.night == vm.night) {
                     vm.restore(saved.actions, saved.stepIndex, saved.actorIndex)
@@ -812,7 +817,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                     newSession.commitNight(emptyList())
                                     openDay(newSession, starting = true)
                                 } else {
-                                    nightViewModel = NightViewModel(newSession)
+                                    nightViewModel = NightViewModel(newSession, nightViewModelWords)
                                     appState = appState.startGame()
                                 }
                             }
@@ -922,7 +927,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             onCancel = {
                                 move {
                                     s.undo()
-                                    nightViewModel = NightViewModel(s)
+                                    nightViewModel = NightViewModel(s, nightViewModelWords)
                                     nightDebrief = null
                                     appState = appState.go(Screen.Night)
                                 }
@@ -1024,7 +1029,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                         // Модель дня едет в ночь живой: ошибку в подсчёте
                                         // замечают уже оттуда, и снять записанное
                                         // голосование больше нечем (см. `Screen.Night`).
-                                        nightViewModel = NightViewModel(s)
+                                        nightViewModel = NightViewModel(s, nightViewModelWords)
                                         boardOpen = false
                                         appState = appState.go(Screen.Night)
                                     }

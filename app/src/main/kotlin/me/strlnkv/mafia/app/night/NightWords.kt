@@ -18,9 +18,11 @@ import me.strlnkv.mafia.engine.RoleId
  * `ArchiveActivity.kt:56` each resolve [nightWords] once themselves, where there is a
  * composition, and pass it down to the plain functions in these four files (`boardStages`,
  * `claimText`, `nightQuestion`, `buildSections`, `nightAloud`, `checkVerdict`) — that is the
- * whole of part A's wiring in those callers. Their own literals are parts B and C's work and
- * stay Russian here; a field this type does not yet carry is added when that file's own commit
- * needs it, not before, so a field with no reader never sits in this type on trust.
+ * whole of part A's wiring in those callers. `NightViewModel` has no composition of its own
+ * (Task 19, Stage 3, part C): its caller resolves [nightWords] once and passes it to the
+ * constructor, the same shape every other caller already uses. A field this type does not yet
+ * carry is added when that file's own commit needs it, not before, so a field with no reader
+ * never sits in this type on trust.
  *
  * `AbilityWords` (`common/AbilityText.kt`) stays a separate parameter throughout: it is shared
  * vocabulary three screens already read (deal, roles, night), and folding it into this type
@@ -183,6 +185,38 @@ data class NightWords(
     /** "Alive · %1$s" — %1$s is the seats fraction ([aliveOf]), which carries no language of
      * its own. */
     val aliveFractionTemplate: String,
+    // ── NightScreen.kt's own words (Task 19, Stage 3, part C) ───────────────────
+    val scaleRefusalTitle: String,
+    val scaleRefusalFallback: String,
+    val scaleRefusalCueSlotName: String,
+    val scaleRefusalActionSlotName: String,
+    val scaleRefusalQuestionSlotName: String,
+    val openBoardLabel: String,
+    val next: String,
+    val finish: String,
+    /** "%1$d of %2$d" — the holder count tail of the action label, "1 of 2". */
+    val positionOfTemplate: String,
+    val emptyWho: String,
+    val emptyQuestion: String,
+    val doneWho: String,
+    val doneQuestion: String,
+    // ── NightSummaryScreen.kt's own words (Task 19, Stage 3, part C) ────────────
+    /** "Night breakdown · Night %1$d" */
+    val summaryTitleTemplate: String,
+    val summaryAloudCaption: String,
+    val summaryAloudEnd: String,
+    val summaryPrivateCaption: String,
+    val summaryNothingChanged: String,
+    val summaryCancelLabel: String,
+    // ── NightViewModel.kt's own words (Task 19, Stage 3, part C) ────────────────
+    /** "The night wizard opens only at night, currently %1$s" */
+    val wrongPhaseTemplate: String,
+    /** "%1$d step(s) left" — [waitingForFew] and [waitingForMany] read the same word in
+     * English; Russian's own verb ending splits on the same one/few/many boundary
+     * `common/Plural.kt` already draws for the noun. */
+    val waitingForOne: String,
+    val waitingForFew: String,
+    val waitingForMany: String,
 )
 
 @Composable
@@ -474,4 +508,27 @@ fun nightWords(): NightWords = NightWords(
     boardNoVotesYet = stringResource(R.string.night_board_no_votes_yet),
     boardAsideNote = stringResource(R.string.night_board_aside_note),
     aliveFractionTemplate = stringResource(R.string.night_alive_fraction_template),
+    scaleRefusalTitle = stringResource(R.string.night_scale_refusal_title),
+    scaleRefusalFallback = stringResource(R.string.night_scale_refusal_fallback),
+    scaleRefusalCueSlotName = stringResource(R.string.night_scale_refusal_cue_slot_name),
+    scaleRefusalActionSlotName = stringResource(R.string.night_scale_refusal_action_slot_name),
+    scaleRefusalQuestionSlotName = stringResource(R.string.night_scale_refusal_question_slot_name),
+    openBoardLabel = stringResource(R.string.night_open_board_label),
+    next = stringResource(R.string.night_next),
+    finish = stringResource(R.string.night_finish),
+    positionOfTemplate = stringResource(R.string.night_position_of_template),
+    emptyWho = stringResource(R.string.night_empty_who),
+    emptyQuestion = stringResource(R.string.night_empty_question),
+    doneWho = stringResource(R.string.night_done_who),
+    doneQuestion = stringResource(R.string.night_done_question),
+    summaryTitleTemplate = stringResource(R.string.night_summary_title_template),
+    summaryAloudCaption = stringResource(R.string.night_summary_aloud_caption),
+    summaryAloudEnd = stringResource(R.string.night_summary_aloud_end),
+    summaryPrivateCaption = stringResource(R.string.night_summary_private_caption),
+    summaryNothingChanged = stringResource(R.string.night_summary_nothing_changed),
+    summaryCancelLabel = stringResource(R.string.night_summary_cancel_label),
+    wrongPhaseTemplate = stringResource(R.string.night_wrong_phase_template),
+    waitingForOne = stringResource(R.string.night_waiting_for_one),
+    waitingForFew = stringResource(R.string.night_waiting_for_few),
+    waitingForMany = stringResource(R.string.night_waiting_for_many),
 )

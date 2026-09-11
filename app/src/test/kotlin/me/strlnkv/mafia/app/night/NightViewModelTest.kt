@@ -31,8 +31,7 @@ class NightViewModelTest {
 
     // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
     // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
-    // draws. This file asserts the actual cadence word ("один раз за партию"), so the fixture
-    // must be real.
+    // draws. This file asserts the actual cadence word, so the fixture must be real.
     private val words = testNightWords()
 
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
@@ -73,14 +72,14 @@ class NightViewModelTest {
     @Test
     fun `steps come from the engine's planner, not the screen`() = runTest {
         val s = session()
-        val vm = NightViewModel(s)
+        val vm = NightViewModel(s, words)
 
         assertEquals(s.nightPlan(), vm.steps)
     }
 
     @Test
     fun `a collective step is labelled by faction, never by a role name`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
 
         val prompt = vm.prompt
         assertIs<NightPrompt.Collective>(prompt)
@@ -95,7 +94,7 @@ class NightViewModelTest {
      */
     @Test
     fun `the collective step drops its own seats from the targets the planner gives`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
 
         val prompt = vm.prompt
         assertIs<NightPrompt.Collective>(prompt)
@@ -109,7 +108,7 @@ class NightViewModelTest {
      */
     @Test
     fun `choosing an ally on the collective step is ignored`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         val before = vm.draft
 
         vm.choose(SeatNo(2))
@@ -119,7 +118,7 @@ class NightViewModelTest {
 
     @Test
     fun `choosing on the collective step is visible regardless of which member chose`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
 
         vm.choose(SeatNo(6))
 
@@ -131,7 +130,7 @@ class NightViewModelTest {
     /** Sheriff on their own seat, NOT_SELF: ignored the same way a stale tap is (see [NightViewModel.choose]). */
     @Test
     fun `choosing an illegal target is ignored`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.next() // на шаг шерифа — у него NOT_SELF
         val before = vm.draft
 
@@ -142,7 +141,7 @@ class NightViewModelTest {
 
     @Test
     fun `a solo step with two holders is asked one at a time`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.next() // мафия -> шериф
         vm.next() // шериф -> доктор, носитель 1 из 2
 
@@ -172,7 +171,7 @@ class NightViewModelTest {
 
     @Test
     fun `stepping back crosses from a holder back into the previous top-level step`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.next() // шериф
         vm.next() // доктор 1/2
         vm.next() // доктор 2/2
@@ -196,7 +195,7 @@ class NightViewModelTest {
      */
     @Test
     fun `the way back is offered everywhere except the very first step`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
 
         assertFalse(vm.canGoBack, "с первого шага возвращаться некуда")
 
@@ -212,7 +211,7 @@ class NightViewModelTest {
 
     @Test
     fun `going back lowers the step and keeps the choice made on it`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.choose(SeatNo(6)) // мафия стреляет в мирного
         vm.next()
         vm.choose(SeatNo(1)) // шериф проверяет мафию
@@ -241,7 +240,7 @@ class NightViewModelTest {
     /** Возврат внутри шага `SOLO` — тот же самый возврат: носитель, а не шаг. */
     @Test
     fun `going back inside a solo step keeps each holder's own choice`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.next() // шериф
         vm.next() // доктор 1/2
         vm.choose(SeatNo(6))
@@ -258,7 +257,7 @@ class NightViewModelTest {
 
     @Test
     fun `stepping back before the first step does nothing`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
 
         vm.previous()
 
@@ -267,7 +266,7 @@ class NightViewModelTest {
 
     @Test
     fun `the check answer is visible on the step itself, from the engine's own resolver`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.next() // на шаг шерифа
 
         assertNull((vm.prompt as NightPrompt.Individual).checkResult, "до выбора цели отвечать нечего")
@@ -306,7 +305,7 @@ class NightViewModelTest {
         archive.create("g2", startedAt = 0L)
         val s = GameSession("g2", game, catalog, archive)
 
-        val vm = NightViewModel(s)
+        val vm = NightViewModel(s, words)
         vm.next() // крёстный (коллективный шаг) -> шериф
         vm.choose(SeatNo(1)) // шериф проверяет крёстного
 
@@ -321,7 +320,7 @@ class NightViewModelTest {
 
     @Test
     fun `finishing is only possible once the wizard has walked to the end`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         assertFalse(vm.finished)
 
         while (!vm.finished) vm.next()
@@ -335,7 +334,7 @@ class NightViewModelTest {
      */
     @Test
     fun `an unfinished wizard counts the steps the night is still waiting for`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.choose(SeatNo(6)) // черновик заполняется, но мастер стоит на первом шаге
 
         assertFalse(vm.finished)
@@ -344,7 +343,7 @@ class NightViewModelTest {
 
     @Test
     fun `the waiting count shrinks as the wizard walks`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         vm.next()
 
         assertEquals("осталось 2 шага", vm.waitingFor)
@@ -362,7 +361,7 @@ class NightViewModelTest {
      */
     @Test
     fun `строка ожидания не растёт со столом`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         val lengths = buildList {
             while (!vm.finished) {
                 vm.waitingFor?.let { add(it.length) }
@@ -379,7 +378,7 @@ class NightViewModelTest {
 
     @Test
     fun `a wizard walked to the end waits for nothing`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
 
         while (!vm.finished) vm.next()
 
@@ -389,7 +388,7 @@ class NightViewModelTest {
     @Test
     fun `an intro night has no steps and can be finished right away`() = runTest {
         val s = session(firstNightIsIntro = true)
-        val vm = NightViewModel(s)
+        val vm = NightViewModel(s, words)
 
         assertTrue(vm.steps.isEmpty())
         assertTrue(vm.finished)
@@ -402,7 +401,7 @@ class NightViewModelTest {
     @Test
     fun `committing resolves the draft and moves the game to day`() = runTest {
         val s = session()
-        val vm = NightViewModel(s)
+        val vm = NightViewModel(s, words)
         vm.choose(SeatNo(6)) // мафия стреляет в 6
 
         while (!vm.finished) vm.next()
@@ -415,7 +414,7 @@ class NightViewModelTest {
     @Test
     fun `cancelling after a commit rolls back the game and resets the wizard`() = runTest {
         val s = session()
-        val vm = NightViewModel(s)
+        val vm = NightViewModel(s, words)
         while (!vm.finished) vm.next()
         vm.commit()
         assertEquals(Phase.Day(1), s.state.value.phase)
@@ -430,7 +429,7 @@ class NightViewModelTest {
     @Test
     fun `cancelling before any commit only resets the wizard, the game is untouched`() = runTest {
         val s = session()
-        val vm = NightViewModel(s)
+        val vm = NightViewModel(s, words)
         vm.choose(SeatNo(6))
         vm.next()
 
@@ -449,7 +448,7 @@ class NightViewModelTest {
      */
     @Test
     fun `the ribbon carries the wake order of every step`() = runTest {
-        val stack = NightViewModel(session()).wakeStack
+        val stack = NightViewModel(session(), words).wakeStack
 
         assertEquals(
             listOf(20 to "Мафия", 40 to "Sheriff", 50 to "Doctor"),
@@ -492,7 +491,7 @@ class NightViewModelTest {
         archive.create("g3", startedAt = 0L)
         val s = GameSession("g3", game, catalog, archive)
 
-        val first = NightViewModel(s)
+        val first = NightViewModel(s, words)
         assertEquals(
             listOf("Мафия", "Seer"),
             first.wakeStack.map { it.label },
@@ -505,7 +504,7 @@ class NightViewModelTest {
         first.commit()
         s.endDay()
 
-        val second = NightViewModel(s).wakeStack
+        val second = NightViewModel(s, words).wakeStack
 
         assertEquals(listOf("Мафия", "Seer"), second.map { it.label })
         assertEquals(
@@ -529,10 +528,10 @@ class NightViewModelTest {
      */
     @Test
     fun `an empty night and a finished master do not say the same thing`() = runTest {
-        val intro = NightViewModel(session(firstNightIsIntro = true))
+        val intro = NightViewModel(session(firstNightIsIntro = true), words)
         assertEquals(NightPrompt.Empty, intro.prompt, "в ночи знакомства действий и правда нет")
 
-        val played = NightViewModel(session())
+        val played = NightViewModel(session(), words)
         while (!played.finished) played.next()
         assertEquals(NightPrompt.Done, played.prompt, "мастер пройден — ночь полна заявок")
 
@@ -642,7 +641,7 @@ class NightViewModelTest {
      */
     @Test
     fun `a tap drawn on the step just left changes nothing on the next`() = runTest {
-        val vm = NightViewModel(session())
+        val vm = NightViewModel(session(), words)
         fun offered(prompt: NightPrompt): List<SeatNo>? = when (prompt) {
             is NightPrompt.Collective -> prompt.allowedTargets
             is NightPrompt.Individual -> prompt.allowedTargets

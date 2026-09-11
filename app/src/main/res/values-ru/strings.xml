@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Verbatim, character for character, from the AppIdentity.NAME/TAGLINE literals this
          file replaces — today's Russian, unchanged. -->
     <string name="app_name">Консильери</string>
@@ -490,7 +490,9 @@
     <string name="archive_section_voting">Голосование</string>
     <string name="archive_section_day_outcome">Итог дня</string>
     <string name="archive_nobody_eliminated">Никого не увели</string>
-    <string name="archive_eliminated_template">Увели %2$s</string>
+    <!-- tools:ignore: reads %2$s (the accusative) and not %1$s on purpose — see the comment
+         on this key in values/strings.xml. -->
+    <string tools:ignore="StringFormatCount" name="archive_eliminated_template">Увели %2$s</string>
     <string name="archive_eliminated_nominal_template">Увели: %1$s</string>
     <string name="archive_city_refused_vote">Город отказался голосовать</string>
     <string name="archive_refusal_votes_template">за отказ — %1$s</string>
@@ -739,14 +741,18 @@
     <!-- phrase()'s cased branch: the claim's verbs plus both forms of the target's name, where it
      has an accusative at all — the counterpart of night_claim_no_case_template above for a seat
      that is named, not a nickname. %2$s nominative, %3$s accusative, always both, in that order;
-     English reads %2$s, Russian's own copy reads %3$s. -->
-    <string name="night_claim_cased_template">%1$s %3$s</string>
+     English reads %2$s, Russian's own copy reads %3$s.
+     tools:ignore: reads %3$s only, on purpose — see the comment on this key in
+     values/strings.xml. -->
+    <string tools:ignore="StringFormatCount" name="night_claim_cased_template">%1$s %3$s</string>
 
     <!-- roleVerdict's negative answer: "Not Sheriff". English needs the role name verbatim;
      Russian needs it with its first letter lowered — both forms are host data (a role's own
      name, possibly custom), passed in the same order always, and each locale's template picks
-     the one its grammar needs. -->
-    <string name="night_verdict_not_template">Не %2$s</string>
+     the one its grammar needs.
+     tools:ignore: reads %2$s only, on purpose — see the comment on this key in
+     values/strings.xml. -->
+    <string tools:ignore="StringFormatCount" name="night_verdict_not_template">Не %2$s</string>
 
     <!-- night/NightBreakdown.kt: the night's breakdown, read once right after the night and
      again from a game card in the archive months later. Some section titles are the same
@@ -781,8 +787,10 @@
      itself, appended directly after %2$s/%3$s with no space in the template — the caller who
      wants no tail passes "", and the caller who wants one (only the shield deed,
      night_shield_tail) supplies its own leading space. The order of the parts is fixed by the
-     function, not by either language, so one pair of templates serves both locales unchanged. -->
-    <string name="night_deed_cased_template">%1$s %2$s %4$s%5$s</string>
+     function, not by either language, so one pair of templates serves both locales unchanged.
+     tools:ignore: reads %4$s and not %3$s, on purpose — see the comment on this key in
+     values/strings.xml. -->
+    <string tools:ignore="StringFormatCount" name="night_deed_cased_template">%1$s %2$s %4$s%5$s</string>
     <string name="night_deed_nominal_template">%1$s, %2$s%4$s — %3$s</string>
 
     <string name="night_shot_by_template">выстрел: %1$s</string>
@@ -796,7 +804,9 @@
     <string name="night_headline_quiet">Эта ночь прошла тихо</string>
     <string name="night_headline_died_m_template">Погиб %1$s</string>
     <string name="night_headline_died_f_template">Погибла %1$s</string>
-    <string name="night_took_template">Ночь забрала %2$s</string>
+    <!-- tools:ignore: reads %2$s (the accusative) and not %1$s on purpose — see the comment
+         on this key in values/strings.xml, and NightCaseFormTest. -->
+    <string tools:ignore="StringFormatCount" name="night_took_template">Ночь забрала %2$s</string>
     <string name="night_took_nominal_template">Ночь забрала: %1$s</string>
 
     <!-- Collective numerals, nominative — "dvoye" (a twosome), "troye" (a threesome)... the
@@ -1009,4 +1019,36 @@
     <string name="night_board_no_votes_yet">Голосований ещё не было</string>
     <string name="night_board_aside_note">сработает на голосовании назавтра</string>
     <string name="night_alive_fraction_template">Живых · %1$s</string>
+
+    <!-- The night wizard's own screen (Task 19, Stage 3, part C). Verbatim, character for
+         character, from the NightScreen.kt literals this file replaces. -->
+    <string name="night_scale_refusal_title">Мастер ночи не помещается</string>
+    <string name="night_scale_refusal_fallback">Системный шрифт вырос настолько, что сетке мест не осталось высоты.</string>
+    <string name="night_scale_refusal_cue_slot_name">реплика</string>
+    <string name="night_scale_refusal_action_slot_name">подпись действия</string>
+    <string name="night_scale_refusal_question_slot_name">вопрос</string>
+    <string name="night_open_board_label">Доска</string>
+    <string name="night_next">Дальше</string>
+    <string name="night_finish">Закончить</string>
+    <string name="night_position_of_template">%1$d из %2$d</string>
+    <string name="night_empty_who">Действий этой ночью нет</string>
+    <string name="night_empty_question">Ночь можно заканчивать</string>
+    <string name="night_done_who">Заявки собраны</string>
+    <string name="night_done_question">Все заявки на месте, можно заканчивать ночь</string>
+
+    <!-- The night breakdown screen (Task 19, Stage 3, part C). Verbatim, character for
+         character, from the NightSummaryScreen.kt literals this file replaces. -->
+    <string name="night_summary_title_template">Разбор ночи · Ночь %1$d</string>
+    <string name="night_summary_aloud_caption">Вслух</string>
+    <string name="night_summary_aloud_end">Больше вслух ничего.</string>
+    <string name="night_summary_private_caption">Себе</string>
+    <string name="night_summary_nothing_changed">Ночь ничего не изменила</string>
+    <string name="night_summary_cancel_label">Отменить сведение ночи</string>
+
+    <!-- The night wizard's view model (Task 19, Stage 3, part C). Verbatim, character for
+         character, from the NightViewModel.kt literals this file replaces. -->
+    <string name="night_wrong_phase_template">Мастер ночи открывают только ночью, сейчас %1$s</string>
+    <string name="night_waiting_for_one">остался %1$d шаг</string>
+    <string name="night_waiting_for_few">осталось %1$d шага</string>
+    <string name="night_waiting_for_many">осталось %1$d шагов</string>
 </resources>

@@ -146,8 +146,8 @@ fun NightScreen(
     // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
     // down to the plain functions this composable calls (`nightCopy`, `checkAnswer`, and
     // `slotRows` below it) — the same shape `abilityWords()` already draws on this line. The
-    // screen's own literals ("Мастер ночи не помещается", "Доска", "Дальше"…) are part C's
-    // work and stay Russian here.
+    // screen's own words (the scale refusal, the bottom row, the empty/done copy — part C) are
+    // read from the same object below, rather than resolved a second time.
     val nightScreenWords = nightWords()
     val copy = nightCopy(prompt, catalog, gameId, night, abilityWords(), nightScreenWords)
     val columns = phaseColumns(wakeStack, phaseWords())
@@ -178,7 +178,7 @@ fun NightScreen(
         // `maxLines = 1` у «Дальше» — у главного действия шага. Ряд, выросший до двух
         // этажей, обязан заплатить сам, а не отобрать высоту у шапки (`NightControls`).
         val hasStep = prompt is NightPrompt.Collective || prompt is NightPrompt.Individual
-        val controls = controlsFit(measurer, density, maxWidth)
+        val controls = controlsFit(measurer, density, maxWidth, nightScreenWords)
         val available =
             NightRhythm.availableFor(maxHeight, undoVoteDay != null, controls.height)
         val layout = NightRhythm.layout(available, players.size, maxWidth, rows)
@@ -198,16 +198,16 @@ fun NightScreen(
         val strainedUnscaled = NightRhythm.layout(available, players.size, maxWidth, unscaled).strained
         if (layout.strained && !strainedUnscaled) {
             GameFontScaleRefusal(
-                title = "Мастер ночи не помещается",
+                title = nightScreenWords.scaleRefusalTitle,
                 reason = gameSlotRefusal(
                     listOf(
-                        PinnedSlot("реплика", NightRhythm.cueSlot(scale), rows.cueTwoRows),
-                        PinnedSlot("подпись действия", NightRhythm.actionSlot(scale), rows.actionSlot),
-                        PinnedSlot("вопрос", NightRhythm.questionSlot(scale), rows.questionSlot),
+                        PinnedSlot(nightScreenWords.scaleRefusalCueSlotName, NightRhythm.cueSlot(scale), rows.cueTwoRows),
+                        PinnedSlot(nightScreenWords.scaleRefusalActionSlotName, NightRhythm.actionSlot(scale), rows.actionSlot),
+                        PinnedSlot(nightScreenWords.scaleRefusalQuestionSlotName, NightRhythm.questionSlot(scale), rows.questionSlot),
                     ),
                     stringResource(R.string.common_game_slot_template),
                     stringResource(R.string.common_game_slot_refusal),
-                ) ?: "Системный шрифт вырос настолько, что сетке мест не осталось высоты.",
+                ) ?: nightScreenWords.scaleRefusalFallback,
                 onIgnoreScale = onIgnoreScale,
             )
             return@BoxWithConstraints
@@ -251,6 +251,7 @@ fun NightScreen(
                     onOpenBoard = onOpenBoard,
                     onNext = onNext,
                     onFinishNight = onFinishNight,
+                    words = nightScreenWords,
                 )
                 Spacer(Modifier.height(NightRhythm.BOTTOM_PAD))
             }
@@ -678,6 +679,7 @@ private fun ColumnScope.Controls(
     onOpenBoard: () -> Unit,
     onNext: () -> Unit,
     onFinishNight: () -> Unit,
+    words: NightWords,
 ) {
     val back: @Composable () -> Unit = {
         MafiaOutlinedButton(
@@ -711,14 +713,14 @@ private fun ColumnScope.Controls(
             back()
             Spacer(Modifier.width(fit.gap))
             MafiaOutlinedButton(
-                text = "Доска",
+                text = words.openBoardLabel,
                 onClick = onOpenBoard,
                 size = MafiaButtonSize.M,
                 padding = fit.boardPadding,
             )
             Spacer(Modifier.width(fit.gap))
             MafiaButton(
-                text = "Закончить",
+                text = words.finish,
                 onClick = onFinishNight,
                 enabled = canFinishNight,
                 modifier = Modifier.weight(1f),
@@ -739,7 +741,7 @@ private fun ColumnScope.Controls(
             back()
             Spacer(Modifier.width(fit.gap))
             MafiaOutlinedButton(
-                text = "Доска",
+                text = words.openBoardLabel,
                 onClick = onOpenBoard,
                 size = MafiaButtonSize.M,
                 modifier = Modifier.weight(1f),
@@ -748,7 +750,7 @@ private fun ColumnScope.Controls(
         }
         Spacer(Modifier.height(NightControls.GAP))
         MafiaButton(
-            text = "Дальше",
+            text = words.next,
             onClick = onNext,
             modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
             padding = fit.nextPadding,
@@ -763,14 +765,14 @@ private fun ColumnScope.Controls(
         back()
         Spacer(Modifier.width(fit.gap))
         MafiaOutlinedButton(
-            text = "Доска",
+            text = words.openBoardLabel,
             onClick = onOpenBoard,
             size = MafiaButtonSize.M,
             padding = fit.boardPadding,
         )
         Spacer(Modifier.width(fit.gap))
         MafiaButton(
-            text = "Дальше",
+            text = words.next,
             onClick = onNext,
             modifier = Modifier.weight(1f),
             padding = fit.nextPadding,
@@ -791,19 +793,20 @@ private fun controlsFit(
     measurer: TextMeasurer,
     density: Density,
     width: Dp,
+    words: NightWords,
 ): NightControls.ControlsFit {
     val board = mafiaButtonTextStyle(MafiaButtonSize.M, filled = false)
     val next = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
     return NightControls.fit(
         rowWidth = width - NightRhythm.SIDE_PAD * 2,
-        board = measuredTextWidth(measurer, density, board, "Доска"),
+        board = measuredTextWidth(measurer, density, board, words.openBoardLabel),
         // Меряется **самая широкая** подпись заливки, а не та, что стоит сейчас: «Дальше»
         // шесть знаков, «Закончить» девять, и ступень, посчитанная по «Дальше», обрезала бы
         // «Закончить» ровно на последнем шаге ночи. Ступень задаёт высоту, а высота входит
         // в ритм, — считать её по текущему шагу значило бы двигать сетку под пальцем.
         next = maxOf(
-            measuredTextWidth(measurer, density, next, "Дальше"),
-            measuredTextWidth(measurer, density, next, "Закончить"),
+            measuredTextWidth(measurer, density, next, words.next),
+            measuredTextWidth(measurer, density, next, words.finish),
         ),
     )
 }
@@ -837,23 +840,23 @@ internal fun nightCopy(
 ): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
-        who = "Действий этой ночью нет",
+        who = nightWords.emptyWho,
         action = null,
         actionTail = null,
         // **Не «открой доску»**: ночь заканчивают кнопкой в этом же ряду (§14), и доска
         // с тех пор только журнал. Строка пережила перенос кнопки и посылала ведущего
         // туда, где действия больше нет, — найдено на телефоне, за живым столом это
         // стоило бы двух лишних касаний и секунды растерянности.
-        question = "Ночь можно заканчивать",
+        question = nightWords.emptyQuestion,
         answerSlot = false,
     )
 
     is NightPrompt.Done -> NightCopy(
         wakeVerb = null,
-        who = "Заявки собраны",
+        who = nightWords.doneWho,
         action = null,
         actionTail = null,
-        question = "Все заявки на месте, можно заканчивать ночь",
+        question = nightWords.doneQuestion,
         answerSlot = false,
     )
 
@@ -897,9 +900,7 @@ internal fun nightCopy(
                 if (ability.cadence != Cadence.EVERY_NIGHT) append(cadenceLabel(ability.cadence, words))
                 if (prompt.total > 1) {
                     if (isNotEmpty()) append(" · ")
-                    append(prompt.position)
-                    append(" из ")
-                    append(prompt.total)
+                    append(nightWords.positionOfTemplate.format(prompt.position, prompt.total))
                 }
                 // **Пустой хвост — это отсутствие хвоста.** `buildString` отдаёт пустую
                 // строку, а не `null`, и подпись печатала висячий разделитель: «Идёт ·»

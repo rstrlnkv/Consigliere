@@ -241,9 +241,12 @@ class NightControlsTest {
         ).readText()
 
         assertTrue("onClick = onFinishNight" in мастер, "мастер потерял конец ночи")
-        assertTrue("\"Закончить\"" in мастер, "подпись кнопки не «Закончить»")
-        assertTrue(
-            "\"Закончить ночь\"" !in мастер,
+        // Task 19, Stage 3, part C: the caption moved to a resource — the source now calls
+        // `words.finish`, and the short word itself is checked against the resource's own value.
+        assertTrue("text = words.finish" in мастер, "подпись кнопки больше не читает `words.finish`")
+        assertEquals(
+            "Закончить",
+            AppSourceTree.russianString("night_finish"),
             "вернулась полная подпись: ряд с ней просит 332 dp при 312",
         )
     }

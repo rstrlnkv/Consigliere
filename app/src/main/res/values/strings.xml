@@ -29,8 +29,12 @@
      - A test that used to assert a literal takes its expected value from this pair of files by
        key instead — reading values-ru/strings.xml the way `AppIdentityTest` already does for a
        plain-JVM test with no `Context` — and never keeps a second, hand-typed copy of the word.
+     - A cased template that deliberately reads only one of the forms passed to it (CLAUDE.md:
+       pass every form, let the locale pick) carries `tools:ignore="StringFormatCount"` and a
+       one-line reason, so lint's real find — a genuine arity mismatch — is not lost in noise
+       nobody reads.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The launcher name, the manifest label, and what the main screen and "About" print
          under it. Consigliere is the repository's own name and every APK's name already
          (`consigliere-<version>-<build>-<variant>.apk`, app/build.gradle.kts:148) — not a
@@ -646,8 +650,11 @@
     <string name="archive_nobody_eliminated">Nobody was eliminated</string>
     <!-- "Eliminated %1$s" — both forms of the name are passed, in the same order, always:
          %1$s nominative, %2$s accusative (SeatNames.accusative, never null at this call site).
-         English reads the nominative; Russian's own copy reads the accusative instead. -->
-    <string name="archive_eliminated_template">Eliminated %1$s</string>
+         English reads the nominative; Russian's own copy reads the accusative instead.
+         tools:ignore: each locale reading only one of the two passed forms is the design, not
+         a missed translation — StringFormatCount would otherwise flag every cased template
+         this migration writes. -->
+    <string tools:ignore="StringFormatCount" name="archive_eliminated_template">Eliminated %1$s</string>
     <!-- "Eliminated: %1$s" — the nominal fallback for a nicknamed seat with no accusative. -->
     <string name="archive_eliminated_nominal_template">Eliminated: %1$s</string>
     <string name="archive_city_refused_vote">The city refused to vote</string>
@@ -932,14 +939,18 @@
     <!-- phrase()'s cased branch: the claim's verbs plus both forms of the target's name, where it
      has an accusative at all — the counterpart of night_claim_no_case_template above for a seat
      that is named, not a nickname. %2$s nominative, %3$s accusative, always both, in that order;
-     English reads %2$s, Russian's own copy reads %3$s. -->
-    <string name="night_claim_cased_template">%1$s %2$s</string>
+     English reads %2$s, Russian's own copy reads %3$s.
+     tools:ignore: each locale reading only one of the two forms is the design (see NicknameTest,
+     NightCaseFormTest), not a missed translation. -->
+    <string tools:ignore="StringFormatCount" name="night_claim_cased_template">%1$s %2$s</string>
 
     <!-- roleVerdict's negative answer: "Not Sheriff". English needs the role name verbatim;
      Russian needs it with its first letter lowered — both forms are host data (a role's own
      name, possibly custom), passed in the same order always, and each locale's template picks
-     the one its grammar needs. -->
-    <string name="night_verdict_not_template">Not %1$s</string>
+     the one its grammar needs.
+     tools:ignore: each locale reading only one of the two forms is the design, not a missed
+     translation. -->
+    <string tools:ignore="StringFormatCount" name="night_verdict_not_template">Not %1$s</string>
 
     <!-- night/NightBreakdown.kt: the night's breakdown, read once right after the night and
      again from a game card in the archive months later. Some section titles are the same
@@ -977,8 +988,10 @@
      or %2$s (nominal) with no space in the template — the caller who wants no tail passes "", and
      the caller who wants one (only the shield deed, night_shield_tail) supplies its own leading
      space. The order of the parts is fixed by the function, not by either language, so one pair
-     of templates serves both locales unchanged bar the one placeholder each reads for the name. -->
-    <string name="night_deed_cased_template">%1$s %2$s %3$s%5$s</string>
+     of templates serves both locales unchanged bar the one placeholder each reads for the name.
+     tools:ignore: each locale reading only one of %3$s/%4$s is the design, not a missed
+     translation or a missed argument. -->
+    <string tools:ignore="StringFormatCount" name="night_deed_cased_template">%1$s %2$s %3$s%5$s</string>
     <string name="night_deed_nominal_template">%1$s, %2$s%4$s — %3$s</string>
 
     <string name="night_shot_by_template">shot: %1$s</string>
@@ -993,8 +1006,10 @@
     <string name="night_headline_died_m_template">%1$s died</string>
     <string name="night_headline_died_f_template">@string/night_headline_died_m_template</string>
     <!-- "The night took %1$s" — %1$s nominative, %2$s accusative, both passed always, in that
-         order; English reads %1$s, Russian's own copy reads %2$s. -->
-    <string name="night_took_template">The night took %1$s</string>
+         order; English reads %1$s, Russian's own copy reads %2$s.
+         tools:ignore: each locale reading only one of the two forms is the design (see
+         NightCaseFormTest), not a missed translation. -->
+    <string tools:ignore="StringFormatCount" name="night_took_template">The night took %1$s</string>
     <string name="night_took_nominal_template">The night took: %1$s</string>
 
     <!-- Collective numerals, nominative — "dvoye" (a twosome), "troye" (a threesome)... the
@@ -1211,4 +1226,38 @@
     <string name="night_board_no_votes_yet">No votes yet</string>
     <string name="night_board_aside_note">takes effect at tomorrow\'s vote</string>
     <string name="night_alive_fraction_template">Alive · %1$s</string>
+
+    <!-- The night wizard's own screen (Task 19, Stage 3, part C): NightScreen.kt only. -->
+    <string name="night_scale_refusal_title">The night wizard does not fit</string>
+    <string name="night_scale_refusal_fallback">The system font grew so much that the seat grid has no height left.</string>
+    <string name="night_scale_refusal_cue_slot_name">cue</string>
+    <string name="night_scale_refusal_action_slot_name">action label</string>
+    <string name="night_scale_refusal_question_slot_name">question</string>
+    <string name="night_open_board_label">Board</string>
+    <string name="night_next">Next</string>
+    <string name="night_finish">Finish</string>
+    <!-- "%1$d of %2$d" — the holder count tail of the action label, "1 of 2". -->
+    <string name="night_position_of_template">%1$d of %2$d</string>
+    <string name="night_empty_who">No actions tonight</string>
+    <string name="night_empty_question">The night can be finished</string>
+    <string name="night_done_who">Claims collected</string>
+    <string name="night_done_question">All claims are in, the night can be finished</string>
+
+    <!-- The night breakdown screen (Task 19, Stage 3, part C): NightSummaryScreen.kt only. -->
+    <string name="night_summary_title_template">Night breakdown · Night %1$d</string>
+    <string name="night_summary_aloud_caption">Aloud</string>
+    <string name="night_summary_aloud_end">Nothing else aloud.</string>
+    <string name="night_summary_private_caption">For yourself</string>
+    <string name="night_summary_nothing_changed">The night changed nothing</string>
+    <string name="night_summary_cancel_label">Cancel resolving the night</string>
+
+    <!-- The night wizard's view model (Task 19, Stage 3, part C): NightViewModel.kt only —
+         a plain class with no Context, its words resolved once by its caller and passed in. -->
+    <string name="night_wrong_phase_template">The night wizard opens only at night, currently %1$s</string>
+    <!-- "%1$d step(s) left" — the count of steps `NightBoard`'s "Finish" waits on, fed through
+         common/Plural.kt as a whole phrase rather than a bare noun: Russian's own verb ending
+         agrees with the same one/few/many count as the noun, not with the screen. -->
+    <string name="night_waiting_for_one">%1$d step left</string>
+    <string name="night_waiting_for_few">%1$d steps left</string>
+    <string name="night_waiting_for_many">%1$d steps left</string>
 </resources>

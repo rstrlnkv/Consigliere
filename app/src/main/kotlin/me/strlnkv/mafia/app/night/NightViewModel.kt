@@ -80,8 +80,12 @@ sealed interface NightPrompt {
  * ничего не размонтирует, — поэтому черновик шага переживает любой такой слой сам по себе,
  * без специального кода здесь. (Прежде эту роль исполняла ширма; её вырезали, а свойство
  * осталось и держит теперь открытую доску.)
+ *
+ * [words] — this class has no `Context` of its own (Task 19, Stage 3, part C): its caller
+ * resolves [nightWords] once, where there is a composition, and passes the result in, the same
+ * shape every plain function in this package already takes it.
  */
-class NightViewModel(private val session: GameSession) {
+class NightViewModel(private val session: GameSession, private val words: NightWords) {
 
     private val catalog = session.catalog
 
@@ -89,7 +93,7 @@ class NightViewModel(private val session: GameSession) {
     val steps: List<NightStep> = session.nightPlan()
 
     val night: Int = requireNotNull((session.state.value.phase as? Phase.Night)?.n) {
-        "Мастер ночи открывают только ночью, сейчас ${session.state.value.phase}"
+        words.wrongPhaseTemplate.format(session.state.value.phase)
     }
 
     var draft: NightDraft by mutableStateOf(NightDraft(steps))
@@ -124,8 +128,7 @@ class NightViewModel(private val session: GameSession) {
         get() {
             if (finished) return null
             val left = steps.size - draft.index
-            return "остал" + (if (left % 10 == 1 && left % 100 != 11) "ся" else "ось") +
-                " $left " + plural(left, "шаг", "шага", "шагов")
+            return plural(left, words.waitingForOne, words.waitingForFew, words.waitingForMany).format(left)
         }
 
     /** Можно ли шагнуть назад — со самого первого носителя самого первого шага некуда. */

@@ -76,8 +76,8 @@ fun NightSummaryScreen(
 ) {
     // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
     // down to `buildSections`/`nightAloud` — the same shape `NightBoard` already draws. The
-    // summary screen's own literals ("Разбор ночи", "Вслух", "Себе"…) are part C's work and
-    // stay Russian here.
+    // summary screen's own words (the title, the two captions, the bottom row — part C) are
+    // read from the same object below, rather than resolved a second time.
     val words = nightWords()
     val sections = remember(outcome, actions, players, names, genders, words) {
         buildSections(outcome, actions, players, catalog, names, genders, words)
@@ -104,7 +104,7 @@ fun NightSummaryScreen(
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             ) {
-                Caps("Разбор ночи · Ночь $night")
+                Caps(words.summaryTitleTemplate.format(night))
 
                 Spacer(Modifier.height(8.dp))
                 Text(text = aloud.headline, style = MafiaType.result, color = colors.text)
@@ -119,25 +119,25 @@ fun NightSummaryScreen(
                 HorizontalDivider(color = colors.hairline)
                 Spacer(Modifier.height(16.dp))
 
-                Caps("Вслух")
+                Caps(words.summaryAloudCaption)
                 Spacer(Modifier.height(9.dp))
                 Text(text = aloud.phrase, style = MafiaType.question, color = colors.text)
                 // Граница названа словами, а не только линейкой: ведущий читает сверху вниз,
                 // и без этой строки «Себе» выглядит продолжением сказанного.
                 Spacer(Modifier.height(8.dp))
-                Text(text = "Больше вслух ничего.", style = MafiaType.label, color = colors.textDim)
+                Text(text = words.summaryAloudEnd, style = MafiaType.label, color = colors.textDim)
 
                 Spacer(Modifier.height(18.dp))
                 HorizontalDivider(color = colors.hairline)
                 Spacer(Modifier.height(14.dp))
 
-                Caps("Себе")
+                Caps(words.summaryPrivateCaption)
                 Spacer(Modifier.height(10.dp))
 
                 if (sections.isEmpty()) {
                     // Пустой раздел объясняет, почему он пуст, — как стадия на доске.
                     // Подпись «Себе» без единой строки под ней читалась бы как потеря записи.
-                    Text("Ночь ничего не изменила", style = MafiaType.body, color = colors.textDim)
+                    Text(words.summaryNothingChanged, style = MafiaType.body, color = colors.textDim)
                 }
                 sections.forEach { section -> SummarySection(section = section) }
             }
@@ -161,11 +161,11 @@ fun NightSummaryScreen(
             // никогда не стоят.
             BottomRow(
                 onBack = onCancel,
-                backLabel = "Отменить сведение ночи",
+                backLabel = words.summaryCancelLabel,
                 modifier = Modifier.padding(top = 16.dp),
             ) {
                 MafiaButton(
-                    text = "Дальше",
+                    text = words.next,
                     onClick = onContinue,
                     size = MafiaButtonSize.M,
                     modifier = Modifier.weight(1f),

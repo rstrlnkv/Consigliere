@@ -6,6 +6,7 @@ import me.strlnkv.mafia.app.deal.DealWords
 import me.strlnkv.mafia.app.main.MainViewModel
 import me.strlnkv.mafia.app.night.NightPrompt
 import me.strlnkv.mafia.app.night.NightViewModel
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.setup.FakeSettingsRepository
 import me.strlnkv.mafia.app.setup.SeatViewModel
 import me.strlnkv.mafia.app.setup.TableSetupViewModel
@@ -71,6 +72,10 @@ class FullGameTest {
             skipStrangers = AppSourceTree.russianString("vote_error_skip_strangers"),
         ),
     )
+
+    // Task 19, Stage 3, part C: NightViewModel has no Context either — the same shared fixture
+    // NightViewModelTest already draws.
+    private val nightViewModelWords = testNightWords()
 
     /**
      * Зерно раздачи. Фиксированное — не ради конкретного расклада (тест его не знает),
@@ -179,7 +184,7 @@ class FullGameTest {
     }
 
     private suspend fun playNight(session: GameSession, kill: SeatNo) {
-        val vm = NightViewModel(session)
+        val vm = NightViewModel(session, nightViewModelWords)
         fillNight(vm, kill)
         vm.commit()
     }
@@ -292,7 +297,7 @@ class FullGameTest {
 
         // Третья ночь: мастер пройден до конца, но «Закончить ночь» не нажата.
         val savesBeforeDraft = brokenArchive.saves
-        fillNight(NightViewModel(interrupted), kill = reds[2])
+        fillNight(NightViewModel(interrupted, nightViewModelWords), kill = reds[2])
         assertEquals(
             savesBeforeDraft,
             brokenArchive.saves,
