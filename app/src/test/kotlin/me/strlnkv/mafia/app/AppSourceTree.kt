@@ -117,7 +117,11 @@ internal object AppSourceTree {
      * way, inline, because it came first (Task 19, Stage 1); this is the one place a check
      * added afterwards borrows the reader from instead of writing the loop again.
      */
-    fun russianString(key: String): String = stringByKey("app/src/main/res/values-ru/strings.xml", key)
+    fun russianString(key: String): String = stringByKey(RUSSIAN_STRINGS, key)
+
+    /** The Russian pack, from the repository root — one declaration for [russianString],
+     * [russianPlural] and `RussianPluralsMirrorTest`, rather than the path written again. */
+    const val RUSSIAN_STRINGS = "app/src/main/res/values-ru/strings.xml"
 
     /** [russianString]'s twin for `values/strings.xml` — the default locale a check reads to
      * confirm what an English phone shows, rather than assuming the same word for both. */
@@ -138,7 +142,7 @@ internal object AppSourceTree {
      * [error] fails loudly rather than falling back to an empty string a diff would not show.
      */
     fun russianPlural(key: String, quantity: String): String =
-        pluralByKey("app/src/main/res/values-ru/strings.xml", key, quantity)
+        pluralByKey(RUSSIAN_STRINGS, key, quantity)
 
     /** [russianPlural]'s twin for `values/strings.xml`. */
     fun englishPlural(key: String, quantity: String): String =

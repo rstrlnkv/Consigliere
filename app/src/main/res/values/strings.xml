@@ -239,19 +239,32 @@
     <string name="stats_section_roles">Roles</string>
     <!-- StatsText.kt: statsScope/count/lastCalledText take these as a StatsWords parameter —
          a plain function with no Context, resolved once by the composable caller, the same
-         shape MainViewModel.unreadable already draws. Plural.kt itself is untouched: only the
-         literals it picks between move, per Task 19, Stage 3's boundary with Stage 4. -->
-    <string name="stats_counted_template">in count: %1$d %2$s of %3$d</string>
-    <string name="stats_game_one">game</string>
-    <string name="stats_game_few">games</string>
-    <string name="stats_game_many">games</string>
+         shape MainViewModel.unreadable already draws. Task 19, Stage 4, part A: the count and
+         the word it picks between are one <plurals> resource now, not a number glued to a word
+         by string interpolation — stats_game_count carries the number itself, with %d, and
+         stats_counted_template takes the whole resolved phrase as %1$s instead of a separate
+         %1$d/%2$s pair. -->
+    <string name="stats_counted_template">in count: %1$s of %2$d</string>
+    <plurals name="stats_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
     <string name="stats_one">one</string>
-    <string name="stats_guest_only_one">guest-only</string>
-    <string name="stats_guest_only_many">guest-only</string>
-    <string name="stats_unfinished_one">not closed</string>
-    <string name="stats_unfinished_many">not closed</string>
-    <string name="stats_unreadable_one">unreadable</string>
-    <string name="stats_unreadable_many">unreadable</string>
+    <!-- stats_guest_only/stats_unfinished/stats_unreadable carry no %d: each is the verb alone,
+         picked by the numeral but never naming it — the number stands beside it in the caller's
+         own "$n " prefix instead (see count() in StatsText.kt). -->
+    <plurals name="stats_guest_only">
+        <item quantity="one">guest-only</item>
+        <item quantity="other">guest-only</item>
+    </plurals>
+    <plurals name="stats_unfinished">
+        <item quantity="one">not closed</item>
+        <item quantity="other">not closed</item>
+    </plurals>
+    <plurals name="stats_unreadable">
+        <item quantity="one">unreadable</item>
+        <item quantity="other">unreadable</item>
+    </plurals>
     <string name="stats_never">never</string>
     <string name="stats_last_called_prefix">"last — "</string>
 
@@ -638,24 +651,32 @@
     <string name="archive_draw">draw</string>
     <string name="archive_mark_unfinished">not finished</string>
     <string name="archive_mark_unreadable">cannot be opened</string>
-    <string name="archive_player_one">player</string>
-    <string name="archive_player_few">players</string>
-    <string name="archive_player_many">players</string>
+    <!-- Task 19, Stage 4, part A: the count and the word it picks between are one <plurals>
+         resource now, not a number glued to a word by string interpolation — each carries the
+         number itself, with %d. -->
+    <plurals name="archive_player_count">
+        <item quantity="one">%d player</item>
+        <item quantity="other">%d players</item>
+    </plurals>
     <!-- Shared by archiveCount and eveningHeading: the same word, the same count. -->
-    <string name="archive_game_one">game</string>
-    <string name="archive_game_few">games</string>
-    <string name="archive_game_many">games</string>
+    <plurals name="archive_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
     <string name="archive_one_unreadable_template">%1$s · one cannot be read</string>
     <string name="archive_many_unreadable_template">%1$d cannot be read</string>
-    <string name="archive_seat_one">seat</string>
-    <string name="archive_seat_few">seats</string>
-    <string name="archive_seat_many">seats</string>
-    <string name="archive_night_count_one">night</string>
-    <string name="archive_night_count_few">nights</string>
-    <string name="archive_night_count_many">nights</string>
-    <string name="archive_event_one">event</string>
-    <string name="archive_event_few">events</string>
-    <string name="archive_event_many">events</string>
+    <plurals name="archive_seat_count">
+        <item quantity="one">%d seat</item>
+        <item quantity="other">%d seats</item>
+    </plurals>
+    <plurals name="archive_night_count">
+        <item quantity="one">%d night</item>
+        <item quantity="other">%d nights</item>
+    </plurals>
+    <plurals name="archive_event_count">
+        <item quantity="one">%d event</item>
+        <item quantity="other">%d events</item>
+    </plurals>
     <!-- eveningTitle's heading pair, sentence-initial. -->
     <string name="archive_today">Today</string>
     <string name="archive_yesterday">Yesterday</string>
@@ -714,9 +735,12 @@
     <string name="archive_did_not_raise_all">the city did not raise everyone</string>
     <string name="archive_first_day_no_vote_note">first day, no vote: that\'s how the table was set</string>
     <string name="archive_no_vote_note">there was no vote</string>
-    <string name="archive_vote_one">vote</string>
-    <string name="archive_vote_few">votes</string>
-    <string name="archive_vote_many">votes</string>
+    <!-- Task 19, Stage 4, part A: one <plurals> resource with %d, replacing the count + word
+         string triplet votesText used to glue by interpolation. -->
+    <plurals name="archive_vote_count">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
 
     <!-- The settings screen (Task 19, Stage 3): app/src/main/kotlin/.../app/settings/. One
          package holds three screens (settings, about, rules) and none of them had a resource

@@ -1,13 +1,13 @@
 package me.strlnkv.mafia.app.stats
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.archive.eveningTitle
-import me.strlnkv.mafia.app.common.plural
 
 /**
  * Русские слова к тому, что [StatsTally] знает числами. Тот же приём, что в `ArchiveText`
@@ -23,25 +23,23 @@ import me.strlnkv.mafia.app.common.plural
  * Task 19, Stage 3: resolved once by the composable caller ([statsWords]) and handed down, the
  * same shape `MainViewModel.unreadable` already draws for a caller with no scope of its own.
  *
- * The numeral-agreement pairs (`gameOne`/`gameFew`/`gameMany`, and so on) are still picked
- * between by [plural] exactly as before — that mechanism is Stage 4's to change, not this
- * commit's, so only the literals it picks between moved into resources; the picking itself is
- * untouched.
+ * Task 19, Stage 4, part A: [gameCount] reads the platform's own `<plurals>` resource —
+ * `Resources.getQuantityString` — rather than picking a literal between three with `Plural.kt`;
+ * it carries the count itself, with `%d`. [guestOnlyVerb]/[unfinishedVerb]/[unreadableVerb]
+ * read a `<plurals>` too, but carry no count at all — the verb each picks between agrees with
+ * the numeral but never names it, the same shape `club/ClubText.kt`'s `playedWord` already
+ * draws — so [count] still glues the digit (or [one]) on in front by hand.
  */
 data class StatsWords(
-    /** «в счёт: %1$d %2$s из %3$d» — %2$s is one of [gameOne]/[gameFew]/[gameMany], picked by [plural]. */
+    /** "in count: %1$s of %2$d" — %1$s is [gameCount]'s own resolved "count + word" phrase. */
     val countedTemplate: String,
-    val gameOne: String,
-    val gameFew: String,
-    val gameMany: String,
+    /** "4 games" — the whole "count + word" phrase, one `<plurals>` resource with `%d`. */
+    val gameCount: (Int) -> String,
     /** «одна» — the count()==1 case names the unit by word, not by digit (see [count]). */
     val one: String,
-    val guestOnlyOne: String,
-    val guestOnlyMany: String,
-    val unfinishedOne: String,
-    val unfinishedMany: String,
-    val unreadableOne: String,
-    val unreadableMany: String,
+    val guestOnlyVerb: (Int) -> String,
+    val unfinishedVerb: (Int) -> String,
+    val unreadableVerb: (Int) -> String,
     /** «ни разу» — [lastCalledText] with no timestamp at all. */
     val never: String,
     /** «последняя — » — the fixed lead-in [lastCalledLine] puts in front of the date. */
@@ -57,23 +55,24 @@ data class StatsWords(
 )
 
 @Composable
-fun statsWords(): StatsWords = StatsWords(
-    countedTemplate = stringResource(R.string.stats_counted_template),
-    gameOne = stringResource(R.string.stats_game_one),
-    gameFew = stringResource(R.string.stats_game_few),
-    gameMany = stringResource(R.string.stats_game_many),
-    one = stringResource(R.string.stats_one),
-    guestOnlyOne = stringResource(R.string.stats_guest_only_one),
-    guestOnlyMany = stringResource(R.string.stats_guest_only_many),
-    unfinishedOne = stringResource(R.string.stats_unfinished_one),
-    unfinishedMany = stringResource(R.string.stats_unfinished_many),
-    unreadableOne = stringResource(R.string.stats_unreadable_one),
-    unreadableMany = stringResource(R.string.stats_unreadable_many),
-    never = stringResource(R.string.stats_never),
-    lastCalledPrefix = stringResource(R.string.stats_last_called_prefix),
-    today = stringResource(R.string.archive_today_mid_sentence),
-    yesterday = stringResource(R.string.archive_yesterday_mid_sentence),
-)
+fun statsWords(): StatsWords {
+    // Resources.getQuantityString needs a Context the plain functions in StatsWords do not
+    // have; grabbed once here and closed over, the same shape club/ClubText.kt's clubWords()
+    // and archive/ArchiveWords.kt's archiveWords() already draw (Task 19, Stage 4, part A).
+    val resources = LocalContext.current.resources
+    return StatsWords(
+        countedTemplate = stringResource(R.string.stats_counted_template),
+        gameCount = { n -> resources.getQuantityString(R.plurals.stats_game_count, n, n) },
+        one = stringResource(R.string.stats_one),
+        guestOnlyVerb = { n -> resources.getQuantityString(R.plurals.stats_guest_only, n) },
+        unfinishedVerb = { n -> resources.getQuantityString(R.plurals.stats_unfinished, n) },
+        unreadableVerb = { n -> resources.getQuantityString(R.plurals.stats_unreadable, n) },
+        never = stringResource(R.string.stats_never),
+        lastCalledPrefix = stringResource(R.string.stats_last_called_prefix),
+        today = stringResource(R.string.archive_today_mid_sentence),
+        yesterday = stringResource(R.string.archive_yesterday_mid_sentence),
+    )
+}
 
 /**
  * Счётчик наверху: сколько партий пошло в счёт и куда делись остальные.
@@ -95,13 +94,13 @@ fun statsScope(
     guestOnly: Int = 0,
     words: StatsWords,
 ): String = buildList {
-    add(words.countedTemplate.format(counted, plural(counted, words.gameOne, words.gameFew, words.gameMany), total))
+    add(words.countedTemplate.format(words.gameCount(counted), total))
     // Гостевая партия — закрытая и читаемая, но приписать её в клубе некому. Молчать
     // о ней нельзя по той же причине, по какой не молчат о незакрытой: без этого слова
     // «в счёт: 2 партии из 3» выглядит потерей.
-    if (guestOnly > 0) add(count(guestOnly, words.guestOnlyOne, words.guestOnlyMany, words.one))
-    if (unfinished > 0) add(count(unfinished, words.unfinishedOne, words.unfinishedMany, words.one))
-    if (unreadable > 0) add(count(unreadable, words.unreadableOne, words.unreadableMany, words.one))
+    if (guestOnly > 0) add(count(guestOnly, words.guestOnlyVerb, words.one))
+    if (unfinished > 0) add(count(unfinished, words.unfinishedVerb, words.one))
+    if (unreadable > 0) add(count(unreadable, words.unreadableVerb, words.one))
 }.joinToString(" · ")
 
 /**
@@ -109,9 +108,9 @@ fun statsScope(
  * «1 не закрыта» рядом с «в счёт: 3 партии» читается как обрывок таблицы, а не как фраза.
  * Дальше первой единицы число уже несёт смысл само, и цифра честнее слова.
  */
-private fun count(n: Int, one: String, many: String, oneWord: String): String {
-    val verb = plural(n, one, many, many)
-    return if (n == 1) "$oneWord $verb" else "$n $verb"
+private fun count(n: Int, verb: (Int) -> String, oneWord: String): String {
+    val word = verb(n)
+    return if (n == 1) "$oneWord $word" else "$n $word"
 }
 
 /**

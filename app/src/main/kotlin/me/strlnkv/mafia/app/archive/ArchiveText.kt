@@ -8,7 +8,6 @@ import java.util.Locale
 import me.strlnkv.mafia.engine.EndingCause
 import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.factionLabel
-import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEnding
 import me.strlnkv.mafia.engine.Phase
@@ -136,8 +135,7 @@ fun markLabel(outcome: ArchiveOutcome, words: ArchiveWords): String = when (outc
     is ArchiveOutcome.Unreadable -> words.markUnreadable
 }
 
-fun playersText(count: Int, words: ArchiveWords): String =
-    "$count ${plural(count, words.playerOne, words.playerFew, words.playerMany)}"
+fun playersText(count: Int, words: ArchiveWords): String = words.playerCount(count)
 
 fun timeText(startedAt: Long, zone: ZoneId): String =
     TIME.format(Instant.ofEpochMilli(startedAt).atZone(zone))
@@ -147,7 +145,7 @@ fun timeText(startedAt: Long, zone: ZoneId): String =
  * would make the counter say 31 while 30 are visible, and no one would learn where a game went.
  */
 fun archiveCount(total: Int, unreadable: Int, words: ArchiveWords): String {
-    val games = "$total ${plural(total, words.gameOne, words.gameFew, words.gameMany)}"
+    val games = words.gameCount(total)
     return when {
         unreadable == 0 -> games
         unreadable == 1 -> words.oneUnreadableTemplate.format(games)
@@ -163,9 +161,9 @@ fun archiveCount(total: Int, unreadable: Int, words: ArchiveWords): String {
  * pushed out "parity on the fourth night".
  */
 fun cardCounters(seats: Int, nights: Int, events: Int, words: ArchiveWords): String = listOf(
-    "$seats ${plural(seats, words.seatOne, words.seatFew, words.seatMany)}",
-    "$nights ${plural(nights, words.nightCountOne, words.nightCountFew, words.nightCountMany)}",
-    "$events ${plural(events, words.eventOne, words.eventFew, words.eventMany)}",
+    words.seatCount(seats),
+    words.nightCount(nights),
+    words.eventCount(events),
 ).joinToString(" · ")
 
 /**
@@ -176,8 +174,7 @@ fun cardCounters(seats: Int, nights: Int, events: Int, words: ArchiveWords): Str
  * already resolve for the rest of the day/vote phase, so this function needed no signature
  * change beyond the words parameter itself.
  */
-fun votesText(count: Int, words: ArchiveWords): String =
-    "$count ${plural(count, words.voteOne, words.voteFew, words.voteMany)}"
+fun votesText(count: Int, words: ArchiveWords): String = words.voteCount(count)
 
 /**
  * An evening's heading in the list: when it was and how many games were played then.
@@ -187,7 +184,7 @@ fun votesText(count: Int, words: ArchiveWords): String =
  * "31 games" in a header does not answer that question.
  */
 fun eveningHeading(date: LocalDate, today: LocalDate, games: Int, words: ArchiveWords): String =
-    "${eveningTitle(date, today, words)} · $games ${plural(games, words.gameOne, words.gameFew, words.gameMany)}"
+    "${eveningTitle(date, today, words)} · ${words.gameCount(games)}"
 
 /**
  * The heading alone, with no count.

@@ -158,17 +158,36 @@
     <string name="stats_card_summary">партий %1$d · побед %2$d · %3$s</string>
     <string name="stats_card_retired_suffix">" · в отставке"</string>
     <string name="stats_section_roles">Роли</string>
-    <string name="stats_counted_template">в счёт: %1$d %2$s из %3$d</string>
-    <string name="stats_game_one">партия</string>
-    <string name="stats_game_few">партии</string>
-    <string name="stats_game_many">партий</string>
+    <string name="stats_counted_template">в счёт: %1$s из %2$d</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the stats_game_*
+         triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="stats_game_count">
+        <item quantity="one">%d партия</item>
+        <item quantity="few">%d партии</item>
+        <item quantity="many">%d партий</item>
+        <item quantity="other">%d партий</item>
+    </plurals>
     <string name="stats_one">одна</string>
-    <string name="stats_guest_only_one">гостевая</string>
-    <string name="stats_guest_only_many">гостевые</string>
-    <string name="stats_unfinished_one">не закрыта</string>
-    <string name="stats_unfinished_many">не закрыты</string>
-    <string name="stats_unreadable_one">не читается</string>
-    <string name="stats_unreadable_many">не читаются</string>
+    <!-- tools:ignore: deliberately carries no %d on "one" — the number stands beside it in the
+         caller's own "$n " prefix (see count() in StatsText.kt), never here. -->
+    <plurals name="stats_guest_only">
+        <item tools:ignore="ImpliedQuantity" quantity="one">гостевая</item>
+        <item quantity="few">гостевые</item>
+        <item quantity="many">гостевые</item>
+        <item quantity="other">гостевые</item>
+    </plurals>
+    <plurals name="stats_unfinished">
+        <item tools:ignore="ImpliedQuantity" quantity="one">не закрыта</item>
+        <item quantity="few">не закрыты</item>
+        <item quantity="many">не закрыты</item>
+        <item quantity="other">не закрыты</item>
+    </plurals>
+    <plurals name="stats_unreadable">
+        <item tools:ignore="ImpliedQuantity" quantity="one">не читается</item>
+        <item quantity="few">не читаются</item>
+        <item quantity="many">не читаются</item>
+        <item quantity="other">не читаются</item>
+    </plurals>
     <string name="stats_never">ни разу</string>
     <string name="stats_last_called_prefix">"последняя — "</string>
 
@@ -482,23 +501,40 @@
     <string name="archive_draw">ничья</string>
     <string name="archive_mark_unfinished">не доиграна</string>
     <string name="archive_mark_unreadable">не открывается</string>
-    <string name="archive_player_one">игрок</string>
-    <string name="archive_player_few">игрока</string>
-    <string name="archive_player_many">игроков</string>
-    <string name="archive_game_one">партия</string>
-    <string name="archive_game_few">партии</string>
-    <string name="archive_game_many">партий</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the string triplets
+         these <plurals> replace — today's Russian, unchanged. -->
+    <plurals name="archive_player_count">
+        <item quantity="one">%d игрок</item>
+        <item quantity="few">%d игрока</item>
+        <item quantity="many">%d игроков</item>
+        <item quantity="other">%d игроков</item>
+    </plurals>
+    <plurals name="archive_game_count">
+        <item quantity="one">%d партия</item>
+        <item quantity="few">%d партии</item>
+        <item quantity="many">%d партий</item>
+        <item quantity="other">%d партий</item>
+    </plurals>
     <string name="archive_one_unreadable_template">%1$s · одна не читается</string>
     <string name="archive_many_unreadable_template">%1$d не читаются</string>
-    <string name="archive_seat_one">место</string>
-    <string name="archive_seat_few">места</string>
-    <string name="archive_seat_many">мест</string>
-    <string name="archive_night_count_one">ночь</string>
-    <string name="archive_night_count_few">ночи</string>
-    <string name="archive_night_count_many">ночей</string>
-    <string name="archive_event_one">событие</string>
-    <string name="archive_event_few">события</string>
-    <string name="archive_event_many">событий</string>
+    <plurals name="archive_seat_count">
+        <item quantity="one">%d место</item>
+        <item quantity="few">%d места</item>
+        <item quantity="many">%d мест</item>
+        <item quantity="other">%d мест</item>
+    </plurals>
+    <plurals name="archive_night_count">
+        <item quantity="one">%d ночь</item>
+        <item quantity="few">%d ночи</item>
+        <item quantity="many">%d ночей</item>
+        <item quantity="other">%d ночей</item>
+    </plurals>
+    <plurals name="archive_event_count">
+        <item quantity="one">%d событие</item>
+        <item quantity="few">%d события</item>
+        <item quantity="many">%d событий</item>
+        <item quantity="other">%d событий</item>
+    </plurals>
     <string name="archive_today">Сегодня</string>
     <string name="archive_yesterday">Вчера</string>
     <string name="archive_today_mid_sentence">сегодня</string>
@@ -538,9 +574,14 @@
     <string name="archive_did_not_raise_all">город не стал поднимать всех</string>
     <string name="archive_first_day_no_vote_note">первый день без голосования: так собран стол</string>
     <string name="archive_no_vote_note">голосования не было</string>
-    <string name="archive_vote_one">голос</string>
-    <string name="archive_vote_few">голоса</string>
-    <string name="archive_vote_many">голосов</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the archive_vote_*
+         triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="archive_vote_count">
+        <item quantity="one">%d голос</item>
+        <item quantity="few">%d голоса</item>
+        <item quantity="many">%d голосов</item>
+        <item quantity="other">%d голосов</item>
+    </plurals>
 
     <!-- The settings screen (Task 19, Stage 3). Verbatim, character for character, from the
          Kotlin literals this file replaces — today's Russian, unchanged. -->

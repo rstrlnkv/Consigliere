@@ -4,7 +4,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.percentText
 
 /**
@@ -19,27 +18,9 @@ class StatsTextTest {
 
     private val zone = ZoneId.of("Europe/Moscow")
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
-    // hand-typed copy (AppSourceTree.russianString) — the same shape GameOverScreenTest
-    // already uses for WinnerWords/SeatFateWords. plural() itself is untouched: only the
-    // literals it picks between moved into resources.
-    private val words = StatsWords(
-        countedTemplate = AppSourceTree.russianString("stats_counted_template"),
-        gameOne = AppSourceTree.russianString("stats_game_one"),
-        gameFew = AppSourceTree.russianString("stats_game_few"),
-        gameMany = AppSourceTree.russianString("stats_game_many"),
-        one = AppSourceTree.russianString("stats_one"),
-        guestOnlyOne = AppSourceTree.russianString("stats_guest_only_one"),
-        guestOnlyMany = AppSourceTree.russianString("stats_guest_only_many"),
-        unfinishedOne = AppSourceTree.russianString("stats_unfinished_one"),
-        unfinishedMany = AppSourceTree.russianString("stats_unfinished_many"),
-        unreadableOne = AppSourceTree.russianString("stats_unreadable_one"),
-        unreadableMany = AppSourceTree.russianString("stats_unreadable_many"),
-        never = AppSourceTree.russianString("stats_never"),
-        lastCalledPrefix = AppSourceTree.russianString("stats_last_called_prefix"),
-        today = AppSourceTree.russianString("archive_today_mid_sentence"),
-        yesterday = AppSourceTree.russianString("archive_yesterday_mid_sentence"),
-    )
+    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key and
+    // category, never a second, hand-typed copy (StatsTestWords.testStatsWords).
+    private val words = testStatsWords()
 
     @Test
     fun `счётчик склоняет число партий`() {

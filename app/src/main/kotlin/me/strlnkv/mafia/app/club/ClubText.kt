@@ -10,11 +10,11 @@ import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.data.Gender
 
 /**
- * Русские слова к тому, что клуб знает числами. Тот же приём, что в `ArchiveText`
- * и `StatsText`: считающий код про язык не знает и знать не должен.
+ * Words to what the club knows by numbers. The same trick as `ArchiveText` and `StatsText`:
+ * the counting code knows nothing of language and should not.
  *
- * Запись процента берётся оттуда же целиком, а не переписывается здесь: правило одно
- * на приложение, и вторая его копия разошлась бы с первой молча.
+ * The percent formatting is borrowed from there whole, not rewritten here: the rule is one
+ * per app, and a second copy of it would drift from the first silently.
  */
 
 /**
@@ -31,13 +31,13 @@ import me.strlnkv.mafia.data.Gender
  * [clubCount]/[clubRecord]/[clubDeleteWarning] are called, not when [clubWords] resolves it.
  */
 data class ClubWords(
-    /** «14 человек» — the whole "count + word" phrase, one `<plurals>` resource with `%d`. */
+    /** "14 people" — the whole "count + word" phrase, one `<plurals>` resource with `%d`. */
     val personCount: (Int) -> String,
-    /** «18 партий» — the same shape, read by both [clubRecord] and [clubDeleteWarning]. */
+    /** "18 games" — the same shape, read by both [clubRecord] and [clubDeleteWarning]. */
     val gameCount: (Int) -> String,
-    /** «Сыгранных партий нет: терять нечего» — the games == 0 case of [clubDeleteWarning]. */
+    /** "No games played: nothing to lose" — the games == 0 case of [clubDeleteWarning]. */
     val noGames: String,
-    /** «Сыграна»/«Сыграно» — the verb [clubDeleteWarning] agrees with the numeral. */
+    /** "Played" — the verb [clubDeleteWarning] agrees with the numeral. */
     val playedWord: (Int) -> String,
     /** What the statistics lose — the clause [clubDeleteWarning] agrees with the person's gender. */
     val statsWillGo: GenderedPhrase,
