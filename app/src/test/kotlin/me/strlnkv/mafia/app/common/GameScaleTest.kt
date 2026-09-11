@@ -227,6 +227,46 @@ class GameScaleTest {
         error("не найден конец функции $function")
     }
 
+    // ── One composition site for `content` ───────────────────────────────────────
+
+    /**
+     * **`content` composes from exactly one call site.** Task 19, Stage 3: found while fixing
+     * the vote screen's double-tap crash (cd3fc1d..292bac1), predating it.
+     *
+     * A bare `content()` in the early-return branch and `content = content` forwarded into
+     * `CompositionLocalProvider` in the other branch are two different points in the slot
+     * table, even though `content` is the same lambda both times. Toggling
+     * `LocalIgnoreGameFontScale` mid-screen while the system font scale is not 1 switches which
+     * branch runs, and Compose reads that as `content` moving: everything it `remember`s is
+     * dropped, while the model underneath keeps its own state — the vote screen's `skipAsk`
+     * (`VoteScreen.kt`) among it, bringing the skip-miss regression this task closes right back.
+     * No control that flips `LocalIgnoreGameFontScale` can appear after a skip attempt today, so
+     * nothing yet proves this against a running screen; the check is anchored on the call
+     * shapes themselves rather than a bare `content` — a comment naming the risk would not stop
+     * a second call site from reappearing.
+     */
+    @Test
+    fun `GameScreenScale composes content from one call site`() {
+        val body = bodyOf(
+            File(sourceRoot, "me/strlnkv/mafia/app/common/GameScale.kt").readText(),
+            "GameScreenScale",
+        ).withoutComments()
+
+        val calls = Regex("""(?<![\w.])content\s*\(\s*\)""").findAll(body).count()
+        val forwards = Regex("""\bcontent\s*=\s*content\b""").findAll(body).count()
+        assertTrue(
+            calls + forwards > 0,
+            "GameScreenScale's body no longer runs `content` at all — the check looks at nothing",
+        )
+        assertEquals(
+            1,
+            calls + forwards,
+            "GameScreenScale runs `content` from ${calls + forwards} call sites (direct calls: $calls, " +
+                "forwarded: $forwards): each is a different point in the slot table, and toggling " +
+                "LocalIgnoreGameFontScale between them drops everything content remembers",
+        )
+    }
+
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     private companion object {

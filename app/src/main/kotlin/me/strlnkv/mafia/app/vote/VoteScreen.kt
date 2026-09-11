@@ -160,8 +160,11 @@ fun VoteScreen(
     // Вопрос о пропуске открыт. Отдельно от `picking`: там выбирают, кто голосует за место,
     // здесь — кто поднял руку за то, чтобы не голосовать вовсе.
     var asking by remember { mutableStateOf(false) }
-    // Сколько голов не хватило в последней попытке — экран говорит это словами и возвращает
-    // ведущего к кругу. Держится до следующей попытки: круг от этого не меняется.
+    // How many heads a skip attempt missed by — said until the attempt it names is gone. Its
+    // lifetime is `ui.lastSkipAttempt`'s, not the round's: a plain miss carries the line into
+    // the next round unchanged (nothing about a cancel), but a cancel rebuilds the controller
+    // from scratch (`VoteViewModel.cancel`) with a fresh `lastSkipAttempt = null`, and the
+    // effect below clears this line right along with it.
     var skipMissed: Int? by remember { mutableStateOf<Int?>(null) }
     // Which opening of the ask-skip sheet the next call belongs to — see `onAskSkip` below and
     // `SkipAttempt.ask`. Without it, reopening the sheet and missing again with the same raised
@@ -175,9 +178,16 @@ fun VoteScreen(
     // only a missed attempt has anything to write. This is the one place `ui.lastSkipAttempt`
     // is read for `skipMissed`: a value counted or cached anywhere else would not be the
     // model's own answer to the call this screen made.
+    //
+    // The `else` matters as much as the fill: it is what ties the line to the attempt's own
+    // lifetime rather than to the round's. A cancel rebuilds the controller and publishes a
+    // fresh `null` (`VoteViewModel.cancel`), the effect relaunches on that new key, and without
+    // the `else` its body would still have nothing to say for a `null` attempt — leaving the
+    // stale line standing over the round the cancel returned to. Found by reading, predates the
+    // double-tap fix (cd3fc1d..292bac1).
     LaunchedEffect(ui.lastSkipAttempt) {
         val attempt = ui.lastSkipAttempt
-        if (attempt != null && !attempt.carried) skipMissed = attempt.votes
+        if (attempt != null && !attempt.carried) skipMissed = attempt.votes else skipMissed = null
     }
     // Кому дают фол. Без ключей по той же причине, что и `picking`: лист живёт ровно
     // столько, сколько открыт.

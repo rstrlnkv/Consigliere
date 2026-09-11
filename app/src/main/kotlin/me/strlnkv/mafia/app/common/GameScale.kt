@@ -277,18 +277,25 @@ fun TextStyle.pinnedToSlot(): TextStyle = copy(
  *
  * Подменяется `LocalDensity`, а не кегли: кеглей на игровых экранах два десятка, и вычесть
  * масштаб из каждого значит завести двадцать мест, где это можно забыть.
+ *
+ * `content` composes from this one `CompositionLocalProvider`, never from a second, earlier call
+ * site. A bare `content()` before the provider and `content = content` inside it are two
+ * different points in the slot table for the same lambda; a mid-screen toggle of
+ * `LocalIgnoreGameFontScale` that switches between them would read to Compose as `content`
+ * moving, dropping everything it `remember`s while the model underneath keeps its own state —
+ * exactly the shape of the skip-miss regression this task closes for the vote screen's
+ * `skipAsk`. No control that flips the local can appear mid-vote today, so nothing yet proves
+ * this against a running screen; `GameScaleTest` holds the shape instead.
  */
 @Composable
 fun GameScreenScale(screen: ScaledGameScreen, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    if (!LocalIgnoreGameFontScale.current || density.fontScale == 1f) {
-        content()
-        return
+    val effective = if (LocalIgnoreGameFontScale.current && density.fontScale != 1f) {
+        Density(density = density.density, fontScale = 1f)
+    } else {
+        density
     }
-    CompositionLocalProvider(
-        LocalDensity provides Density(density = density.density, fontScale = 1f),
-        content = content,
-    )
+    CompositionLocalProvider(LocalDensity provides effective, content = content)
 }
 
 /**
