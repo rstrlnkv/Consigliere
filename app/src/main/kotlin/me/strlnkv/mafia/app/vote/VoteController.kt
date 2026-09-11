@@ -40,13 +40,18 @@ sealed interface VoteOutcome {
  * [ask] tells two misses with the same [votes] apart without counting calls: it names which
  * opening of the ask-skip sheet a call was made from, and only `VoteScreen`'s `skipAsk` advances
  * it, once per opening of the sheet — a double tap on the sheet's own confirm button reuses the
- * same opening and therefore the same [ask]. A call that does not come from a fresh opening —
- * every repeated tap this class already answers with the previous answer, a restore replaying a
- * saved skip, every direct call in `VoteControllerTest`/`VoteViewModelTest` — leaves [ask] at its
- * default and gets back an equal [SkipAttempt], so `back.ui` still matches `vm.ui` after a genuine
- * repeat with nothing changed (`VoteViewModelTest`'s restore tests). A counter incremented on
- * every call was tried here once and dropped: it changed on a repeat of the same tap too, which
- * broke that rule.
+ * same opening and therefore the same [ask], so both taps publish an equal [SkipAttempt] and
+ * `VoteScreen`'s effect, keyed on it, does not relaunch on the second one. A call made without the
+ * sheet at all — a restore replaying a saved skip, every direct call in
+ * `VoteControllerTest`/`VoteViewModelTest` — passes no [ask] and gets the parameter's default
+ * instead, on every such call and not because it repeats anything: `VoteViewModelTest`'s restore
+ * tests save a skip with the default and replay it with the default, so `back.ui` matches `vm.ui`
+ * there for comparing the same default to itself, not for repeating a live [ask]. A live repeat
+ * through the screen after a restore would carry a nonzero [ask] the replay never had, and that
+ * difference answers for nothing: [skipVoters] is set only when a skip carries, so a restore only
+ * ever replays a carried skip, and `VoteScreen`'s effect above only writes on a miss. A counter
+ * incremented on every call was tried here once and dropped: it changed on a repeat of the same
+ * tap too, which broke the sheet's own rule above.
  */
 data class SkipAttempt(val votes: Int, val carried: Boolean, val ask: Int = 0)
 
