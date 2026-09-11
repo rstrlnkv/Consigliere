@@ -330,15 +330,25 @@
     <string name="common_speech_timer_expired">минута вышла</string>
     <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
          common_speech_timer_seconds_* triplet this <plurals> replaces — today's Russian,
-         unchanged. tools:ignore: deliberately carries no %d — its own callers' templates
-         carry it (settings_speech_duration_template, common_speech_timer_remaining_seconds). -->
+         unchanged. tools:ignore: deliberately carries no %d — its only caller now,
+         settings_speech_duration_template (SettingsScreen.kt:147), carries it. -->
     <plurals name="common_speech_timer_seconds">
         <item tools:ignore="ImpliedQuantity" quantity="one">секунда</item>
         <item quantity="few">секунды</item>
         <item quantity="many">секунд</item>
         <item quantity="other">секунд</item>
     </plurals>
-    <string name="common_speech_timer_remaining_seconds">осталось %1$d %2$s</string>
+    <!-- The whole phrase, not the noun alone: the verb agrees with the count as well as the
+         noun does — «осталась» (feminine) before «секунда», «осталось» (neuter) before
+         «секунды»/«секунд» — which common_speech_timer_seconds glued to a fixed «осталось»
+         got wrong for «one»: «осталось 21 секунда» read as if «секунда» were neuter, every
+         other count already agreeing. -->
+    <plurals name="common_speech_timer_remaining_seconds">
+        <item quantity="one">осталась %d секунда</item>
+        <item quantity="few">осталось %d секунды</item>
+        <item quantity="many">осталось %d секунд</item>
+        <item quantity="other">осталось %d секунд</item>
+    </plurals>
     <string name="common_speech_timer_remaining_minutes">осталось %1$d мин %2$d с</string>
 
     <string name="common_list_mode_done">Готово</string>
@@ -528,7 +538,15 @@
         <item quantity="other">%d партий</item>
     </plurals>
     <string name="archive_one_unreadable_template">%1$s · одна не читается</string>
-    <string name="archive_many_unreadable_template">%1$d не читаются</string>
+    <!-- The whole phrase, not a count glued to a fixed verb: stats_unreadable already says
+         «не читается» for one and «не читаются» from two on (stats_unreadable), and this
+         template said «не читаются» for every count including one, matching neither. -->
+    <plurals name="archive_unreadable">
+        <item quantity="one">%d не читается</item>
+        <item quantity="few">%d не читаются</item>
+        <item quantity="many">%d не читаются</item>
+        <item quantity="other">%d не читаются</item>
+    </plurals>
     <plurals name="archive_seat_count">
         <item quantity="one">%d место</item>
         <item quantity="few">%d места</item>
@@ -635,24 +653,33 @@
         <item quantity="other">минут</item>
     </plurals>
 
-    <string name="settings_export_success_template">Выгружено: %1$d знаков</string>
+    <!-- The noun's declension follows the numeral («12342 знака», «21 знак»); «Выгружено:»
+         is a label before a colon, not a verb agreeing with a sentence subject, and stays
+         fixed — only the noun needed the <plurals>, embedded here rather than read from a
+         second, word-only resource. -->
+    <plurals name="settings_export_success">
+        <item quantity="one">Выгружено: %d знак</item>
+        <item quantity="few">Выгружено: %d знака</item>
+        <item quantity="many">Выгружено: %d знаков</item>
+        <item quantity="other">Выгружено: %d знаков</item>
+    </plurals>
     <string name="settings_export_failed_template">Не выгрузилось: %1$s</string>
     <string name="settings_export_write_failed">файл не открылся на запись</string>
     <string name="settings_export_generic_failure">запись не удалась</string>
     <string name="settings_import_read_failed">файл не открылся на чтение</string>
     <string name="settings_import_generic_failure">чтение не удалось</string>
     <string name="settings_import_corrupted">файл повреждён</string>
-    <string name="settings_import_added_template">Заведено %1$d %2$s</string>
-    <string name="settings_import_failed_template">Не завелось: %1$s</string>
-    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the settings_record_*
-         triplet this <plurals> replaces — today's Russian, unchanged. tools:ignore:
-         deliberately carries no %d — settings_import_added_template's own %1$d carries it. -->
-    <plurals name="settings_record">
-        <item tools:ignore="ImpliedQuantity" quantity="one">запись</item>
-        <item quantity="few">записи</item>
-        <item quantity="many">записей</item>
-        <item quantity="other">записей</item>
+    <!-- The whole phrase, not the noun alone: the verb agrees with the count as well as the
+         noun does — «Заведена» (feminine) before «запись», «Заведено» (neuter) before
+         «записи»/«записей» — which settings_record glued to a fixed «Заведено» got wrong for
+         «one»: «Заведено 21 запись» read as if «запись» were neuter. -->
+    <plurals name="settings_import_added">
+        <item quantity="one">Заведена %d запись</item>
+        <item quantity="few">Заведено %d записи</item>
+        <item quantity="many">Заведено %d записей</item>
+        <item quantity="other">Заведено %d записей</item>
     </plurals>
+    <string name="settings_import_failed_template">Не завелось: %1$s</string>
 
     <string name="settings_about_tagline">Пульт ведущего: роли, ночь и голосование.</string>
     <string name="settings_rules_title">Правила игры</string>

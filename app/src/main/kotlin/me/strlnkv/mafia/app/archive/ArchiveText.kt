@@ -149,7 +149,7 @@ fun archiveCount(total: Int, unreadable: Int, words: ArchiveWords): String {
     return when {
         unreadable == 0 -> games
         unreadable == 1 -> words.oneUnreadableTemplate.format(games)
-        else -> "$games · ${words.manyUnreadableTemplate.format(unreadable)}"
+        else -> "$games · ${words.unreadableCount(unreadable)}"
     }
 }
 

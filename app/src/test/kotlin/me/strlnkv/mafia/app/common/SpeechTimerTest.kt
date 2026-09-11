@@ -17,16 +17,17 @@ class SpeechTimerTest {
     // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     //
-    // Task 19, Stage 4, part B: secondsWord is read a category at a time from a <plurals>
-    // element (AppSourceTree.russianPlural) rather than as three fixed strings —
+    // remainingSecondsTemplate is read a category at a time from a <plurals> element
+    // (AppSourceTree.russianPlural) rather than as one fixed string with a borrowed noun —
     // AppSourceTree.russianQuantity picks the category for a given count the same way the
     // platform's own rule does.
     private val words = SpeechTimerWords(
         stop = AppSourceTree.russianString("common_speech_timer_stop"),
         start = AppSourceTree.russianString("common_speech_timer_start"),
         expired = AppSourceTree.russianString("common_speech_timer_expired"),
-        secondsWord = { n -> AppSourceTree.russianPlural("common_speech_timer_seconds", AppSourceTree.russianQuantity(n)) },
-        remainingSecondsTemplate = AppSourceTree.russianString("common_speech_timer_remaining_seconds"),
+        remainingSecondsTemplate = { n ->
+            AppSourceTree.russianPlural("common_speech_timer_remaining_seconds", AppSourceTree.russianQuantity(n)).format(n)
+        },
         remainingMinutesTemplate = AppSourceTree.russianString("common_speech_timer_remaining_minutes"),
     )
 
@@ -66,6 +67,30 @@ class SpeechTimerTest {
     }
 
     /**
+     * The spoken "left" phrase agrees with the count: `common_speech_timer_remaining_seconds`
+     * carries the verb as well as the noun, so the whole phrase — not just the noun — must
+     * come from the count's own CLDR category.
+     */
+    @Test
+    fun `the remaining-seconds phrase reads the resource's own item for one, few and many`() {
+        assertEquals(
+            AppSourceTree.russianPlural(REMAINING_SECONDS, "one").format(21),
+            speechTimerAloud(21),
+            "1/21 seconds left must read the resource's \"one\" item",
+        )
+        assertEquals(
+            AppSourceTree.russianPlural(REMAINING_SECONDS, "few").format(2),
+            speechTimerAloud(2),
+            "2 seconds left must read the resource's \"few\" item",
+        )
+        assertEquals(
+            AppSourceTree.russianPlural(REMAINING_SECONDS, "many").format(5),
+            speechTimerAloud(5),
+            "5 seconds left must read the resource's \"many\" item",
+        )
+    }
+
+    /**
      * **Ноль секунд — не «часы на нуле», а «часов нет».** Ведущий, выключивший минуту,
      * не должен видеть застывший «0:00» в углу: он читается как сломанный таймер.
      */
@@ -95,5 +120,6 @@ class SpeechTimerTest {
 
     private companion object {
         const val TIMER = "app/src/main/kotlin/me/strlnkv/mafia/app/common/SpeechTimer.kt"
+        const val REMAINING_SECONDS = "common_speech_timer_remaining_seconds"
     }
 }

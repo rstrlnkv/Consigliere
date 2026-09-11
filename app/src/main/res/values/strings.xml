@@ -37,6 +37,12 @@
        pass every form, let the locale pick) carries `tools:ignore="StringFormatCount"` and a
        one-line reason, so lint's real find — a genuine arity mismatch — is not lost in noise
        nobody reads.
+     - A count whose other words agree with it as well as the noun does — a verb, another
+       noun — is one `<plurals>` carrying the whole phrase with `%d`, not a template plus a
+       separately agreeing word: a fixed word glued beside a `<plurals>`-picked one reads right
+       only for the categories that happen to match it, wrong for the rest. A `<plurals>` name
+       follows the same `<area>_<what>` shape as any other key, never `_template` — that suffix
+       would say a caller still fills a placeholder the `<plurals>` itself no longer leaves open.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The launcher name, the manifest label, and what the main screen and "About" print
@@ -428,13 +434,20 @@
     <string name="common_speech_timer_start">Start the minute</string>
     <string name="common_speech_timer_expired">the minute is up</string>
     <!-- Carries no %d: the noun agrees with the numeral that stands beside it in its own
-         template (settings_speech_duration_template, common_speech_timer_remaining_seconds),
-         never naming it here (Task 19, Stage 4, part B). -->
+         template, settings_speech_duration_template (SettingsScreen.kt:147), the only caller
+         left now that common_speech_timer_remaining_seconds is its own whole-phrase
+         <plurals> and no longer names this one. -->
     <plurals name="common_speech_timer_seconds">
         <item quantity="one">second</item>
         <item quantity="other">seconds</item>
     </plurals>
-    <string name="common_speech_timer_remaining_seconds">%1$d %2$s left</string>
+    <!-- The whole phrase, not the noun alone: Russian's own copy carries a verb that agrees
+         with the count as well as the noun does, which a template with the noun as the only
+         <plurals>-picked part could not say. English reads the same either way. -->
+    <plurals name="common_speech_timer_remaining_seconds">
+        <item quantity="one">%d second left</item>
+        <item quantity="other">%d seconds left</item>
+    </plurals>
     <string name="common_speech_timer_remaining_minutes">%1$d min %2$d s left</string>
 
     <!-- common/RowSign.kt: list edit-mode toggle, shared by club, archive and the role
@@ -673,7 +686,13 @@
         <item quantity="other">%d games</item>
     </plurals>
     <string name="archive_one_unreadable_template">%1$s · one cannot be read</string>
-    <string name="archive_many_unreadable_template">%1$d cannot be read</string>
+    <!-- The whole phrase: Russian's own copy carries a verb that agrees with the count, which
+         the count-and-word template this <plurals> replaces held fixed at plural for every
+         count. English reads the same either way. -->
+    <plurals name="archive_unreadable">
+        <item quantity="one">%d cannot be read</item>
+        <item quantity="other">%d cannot be read</item>
+    </plurals>
     <plurals name="archive_seat_count">
         <item quantity="one">%d seat</item>
         <item quantity="other">%d seats</item>
@@ -803,21 +822,28 @@
          is missing move with it — the fallback is settings' own wording, not the underlying
          `:data` failure (which reaches the screen verbatim via failure.message and stays
          untranslated, Stage 5's concern). -->
-    <string name="settings_export_success_template">Exported: %1$d characters</string>
+    <!-- The noun's declension follows the numeral in Russian's own copy; the "Exported:"
+         label itself is invariant, so only the noun needs the <plurals>, embedded here rather
+         than read from a second, word-only resource. -->
+    <plurals name="settings_export_success">
+        <item quantity="one">Exported: %d character</item>
+        <item quantity="other">Exported: %d characters</item>
+    </plurals>
     <string name="settings_export_failed_template">Not exported: %1$s</string>
     <string name="settings_export_write_failed">the file did not open for writing</string>
     <string name="settings_export_generic_failure">the write did not go through</string>
     <string name="settings_import_read_failed">the file did not open for reading</string>
     <string name="settings_import_generic_failure">the read did not go through</string>
     <string name="settings_import_corrupted">the file is corrupted</string>
-    <string name="settings_import_added_template">Added %1$d %2$s</string>
-    <string name="settings_import_failed_template">Not added: %1$s</string>
-    <!-- Carries no %d: the noun agrees with the numeral settings_import_added_template's own
-         %1$d carries, never naming it here (Task 19, Stage 4, part B). -->
-    <plurals name="settings_record">
-        <item quantity="one">record</item>
-        <item quantity="other">records</item>
+    <!-- The whole phrase, not the noun alone: Russian's own copy carries a verb that agrees
+         with the count as well as the noun does — feminine before "one", neuter before
+         "few"/"many"/"other" — which settings_record, the word-only <plurals> this one
+         absorbs, could not say. English reads the same either way. -->
+    <plurals name="settings_import_added">
+        <item quantity="one">Added %d record</item>
+        <item quantity="other">Added %d records</item>
     </plurals>
+    <string name="settings_import_failed_template">Not added: %1$s</string>
 
     <!-- AboutScreen.kt/AboutFacts.kt: "About" (Task 19, Stage 3). settings_rules_title is
          shared with RulesScreen.kt's own heading below — the same word, the same screen

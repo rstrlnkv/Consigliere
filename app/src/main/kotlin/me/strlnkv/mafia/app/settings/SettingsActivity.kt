@@ -34,20 +34,26 @@ import me.strlnkv.mafia.data.MafiaData
  * host is holding the phone in by then may not be the one composition saw. `String.format`
  * fills the two templates' placeholders at the call site, the same split `VoteWords`/`ArchiveWords`
  * already draw for a value not known until the callback runs.
+ *
+ * `internal`, not `private`: `ExportImportWordsTest` needs the type to build a fixture from
+ * `values-ru/strings.xml` by key, the same shape `archive/ArchiveTestWords.kt`'s `testArchiveWords`
+ * already draws for `ArchiveWords`.
  */
-private data class ExportImportWords(
+internal data class ExportImportWords(
     val exportWriteFailed: String,
-    val exportSuccessTemplate: String,
+    /** "Exported: %d characters" — already agreeing with the count it is given, the noun in
+     * Russian's own copy. */
+    val exportSuccess: (Int) -> String,
     val exportFailedTemplate: String,
     val exportGenericFailure: String,
     val importReadFailed: String,
     val importFailedTemplate: String,
     val importCorrupted: String,
-    val importAddedTemplate: String,
+    /** "Added %d records" — already agreeing with the count it is given, the verb as well as
+     * the noun in Russian's own copy: settings_record, the word-only <plurals> this one
+     * absorbed, could not say the verb changes too. */
+    val importAdded: (Int) -> String,
     val importGenericFailure: String,
-    /** "record"/"records" — the noun that agrees with [importAddedTemplate]'s own `%1$d`,
-     * carrying no digit of its own (Task 19, Stage 4, part B). */
-    val recordWord: (Int) -> String,
 )
 
 @Composable
@@ -58,17 +64,24 @@ private fun exportImportWords(): ExportImportWords {
     val resources = LocalContext.current.resources
     return ExportImportWords(
         exportWriteFailed = stringResource(R.string.settings_export_write_failed),
-        exportSuccessTemplate = stringResource(R.string.settings_export_success_template),
+        exportSuccess = { n -> resources.getQuantityString(R.plurals.settings_export_success, n, n) },
         exportFailedTemplate = stringResource(R.string.settings_export_failed_template),
         exportGenericFailure = stringResource(R.string.settings_export_generic_failure),
         importReadFailed = stringResource(R.string.settings_import_read_failed),
         importFailedTemplate = stringResource(R.string.settings_import_failed_template),
         importCorrupted = stringResource(R.string.settings_import_corrupted),
-        importAddedTemplate = stringResource(R.string.settings_import_added_template),
+        importAdded = { n -> resources.getQuantityString(R.plurals.settings_import_added, n, n) },
         importGenericFailure = stringResource(R.string.settings_import_generic_failure),
-        recordWord = { n -> resources.getQuantityString(R.plurals.settings_record, n) },
     )
 }
+
+/** "Exported: %d characters" — the export result line, already agreeing with [characters]. */
+internal fun exportSuccessText(characters: Int, words: ExportImportWords): String =
+    words.exportSuccess(characters)
+
+/** "Added %d records" — the import result line, already agreeing with [added]. */
+internal fun importAddedText(added: Int, words: ExportImportWords): String =
+    words.importAdded(added)
 
 /**
  * **«Настройки» — отдельная активность, и это решение про движение, а не про архитектуру.**
@@ -119,7 +132,7 @@ class SettingsActivity : ComponentActivity() {
                             context.contentResolver.openOutputStream(target)?.use { out ->
                                 out.write(text.toByteArray())
                             } ?: error(words.exportWriteFailed)
-                            String.format(words.exportSuccessTemplate, text.length)
+                            exportSuccessText(text.length, words)
                         }.getOrElse { failure ->
                             // Отказ называется словами: молчащая выгрузка неотличима
                             // от выгрузки, которой не было.
@@ -148,11 +161,7 @@ class SettingsActivity : ComponentActivity() {
                                     report.problems.firstOrNull() ?: words.importCorrupted,
                                 )
                             } else {
-                                String.format(
-                                    words.importAddedTemplate,
-                                    report.added,
-                                    words.recordWord(report.added),
-                                )
+                                importAddedText(report.added, words)
                             }
                         }.getOrElse { failure ->
                             String.format(words.importFailedTemplate, failure.message ?: words.importGenericFailure)

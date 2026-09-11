@@ -372,8 +372,32 @@ class ArchiveViewModelTest {
         assertEquals(games(14), archiveCount(total = 14, unreadable = 0, words = words))
         assertEquals(words.oneUnreadableTemplate.format(games(31)), archiveCount(total = 31, unreadable = 1, words = words))
         assertEquals(
-            "${games(31)} · ${words.manyUnreadableTemplate.format(3)}",
+            "${games(31)} · ${words.unreadableCount(3)}",
             archiveCount(total = 31, unreadable = 3, words = words),
+        )
+    }
+
+    /**
+     * `archive_unreadable` carries a verb that agrees with the count, the same split
+     * `stats_unreadable` already reads correctly for the same count; the whole phrase, not a
+     * count glued to a fixed plural verb, must come from the count's own CLDR category.
+     */
+    @Test
+    fun `the unreadable count reads the resource's own item for one, few and many`() {
+        assertEquals(
+            AppSourceTree.russianPlural("archive_unreadable", "one").format(21),
+            words.unreadableCount(21),
+            "1/21 unreadable must read the resource's \"one\" item",
+        )
+        assertEquals(
+            AppSourceTree.russianPlural("archive_unreadable", "few").format(2),
+            words.unreadableCount(2),
+            "2 unreadable must read the resource's \"few\" item",
+        )
+        assertEquals(
+            AppSourceTree.russianPlural("archive_unreadable", "many").format(5),
+            words.unreadableCount(5),
+            "5 unreadable must read the resource's \"many\" item",
         )
     }
 

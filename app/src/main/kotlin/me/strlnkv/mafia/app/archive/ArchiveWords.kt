@@ -76,11 +76,11 @@ data class ArchiveWords(
     val markUnfinished: String,
     val markUnreadable: String,
     // ── Counting (playersText/archiveCount/cardCounters/votesText): [playerCount], [gameCount],
-    // [seatCount], [nightCount] and [eventCount] are each the whole "count + word" phrase, one
-    // `<plurals>` resource with `%d`, resolved through `Resources.getQuantityString` so the
-    // device's own plural rule picks the form. [oneUnreadableTemplate] and
-    // [manyUnreadableTemplate] are plain string templates instead — the count they carry has
-    // already picked its plural form inside [gameCount], and these two only wrap that phrase.
+    // [unreadableCount], [seatCount], [nightCount] and [eventCount] are each the whole
+    // "count + word" phrase, one `<plurals>` resource with `%d`, resolved through
+    // `Resources.getQuantityString` so the device's own plural rule picks the form.
+    // [oneUnreadableTemplate] is a plain string template instead — the count it wraps has
+    // already picked its plural form inside [gameCount], and this one only wraps that phrase.
     // ───────────────────────────────────────────────────────────────────────────────
     /** "14 players". */
     val playerCount: (Int) -> String,
@@ -88,8 +88,9 @@ data class ArchiveWords(
     val gameCount: (Int) -> String,
     /** "%1$s · one cannot be read" — %1$s is the games count [archiveCount] already built. */
     val oneUnreadableTemplate: String,
-    /** "%1$d cannot be read" */
-    val manyUnreadableTemplate: String,
+    /** "%d cannot be read" — already agreeing with the count it is given, the verb as well as
+     * the noun in Russian's own copy. */
+    val unreadableCount: (Int) -> String,
     val seatCount: (Int) -> String,
     val nightCount: (Int) -> String,
     val eventCount: (Int) -> String,
@@ -217,7 +218,7 @@ fun archiveWords(): ArchiveWords {
         playerCount = { n -> resources.getQuantityString(R.plurals.archive_player_count, n, n) },
         gameCount = { n -> resources.getQuantityString(R.plurals.archive_game_count, n, n) },
         oneUnreadableTemplate = stringResource(R.string.archive_one_unreadable_template),
-        manyUnreadableTemplate = stringResource(R.string.archive_many_unreadable_template),
+        unreadableCount = { n -> resources.getQuantityString(R.plurals.archive_unreadable, n, n) },
         seatCount = { n -> resources.getQuantityString(R.plurals.archive_seat_count, n, n) },
         nightCount = { n -> resources.getQuantityString(R.plurals.archive_night_count, n, n) },
         eventCount = { n -> resources.getQuantityString(R.plurals.archive_event_count, n, n) },
