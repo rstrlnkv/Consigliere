@@ -127,7 +127,8 @@ data class ArchiveWords(
     val sectionVoting: String,
     val sectionDayOutcome: String,
     val nobodyEliminated: String,
-    /** "Eliminated %1$s" — %1$s is the accusative name. */
+    /** "Eliminated %1$s" — %1$s nominative, %2$s accusative, always both, in that order; English
+     * reads %1$s, Russian's own copy reads %2$s (CLAUDE.md: pass every form, let the locale pick). */
     val eliminatedTemplate: String,
     /** "Eliminated: %1$s" — the nominal fallback for a nicknamed seat with no accusative. */
     val eliminatedNominalTemplate: String,

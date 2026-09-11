@@ -74,6 +74,15 @@ internal object AppSourceTree {
         return unquoted(raw)
     }
 
+    /** [russianString]'s twin for `values/strings.xml` — the default locale a check reads to
+     * confirm what an English phone shows, rather than assuming the same word for both. */
+    fun englishString(key: String): String {
+        val xml = file("app/src/main/res/values/strings.xml").readText()
+        val raw = Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
+            ?: error("values/strings.xml has no $key")
+        return unquoted(raw)
+    }
+
     /**
      * Снимает кавычки Android-XML, как это делает aapt2.
      *

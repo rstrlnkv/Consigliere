@@ -154,7 +154,10 @@ private fun phrase(
     val verbs = ordered.joinToString(words.andConjunction) {
         if (plural) claimVerbPlural(it, words) else claimVerbSingular(it, words)
     }
-    return words.claimCasedTemplate.format(verbs, whom)
+    // Both forms travel to the template, in the same order, always: English's own copy reads the
+    // nominative (%2$s), Russian's the accusative (%3$s) — the same rule as deed()'s cased branch
+    // in NightBreakdown.kt.
+    return words.claimCasedTemplate.format(verbs, names.nominative(target), whom)
 }
 
 /**

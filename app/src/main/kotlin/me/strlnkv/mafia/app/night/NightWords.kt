@@ -71,9 +71,10 @@ data class NightWords(
     /** "%1$s %2$s" — the FACTION twin of [claimSoloTemplate]: the faction's own noun plus its
      * claim phrase (`factionClaim`). */
     val claimFactionTemplate: String,
-    /** "%1$s %2$s" — the claim's cased verbs plus the target's own accusative name, where the
-     * target has one at all ([phrase]'s cased branch; the nameless branch is
-     * [claimNoCaseTemplate]). */
+    /** "%1$s %2$s" — the claim's cased verbs plus both forms of the target's name (%2$s
+     * nominative, %3$s accusative, always both — English reads %2$s, Russian's own copy reads
+     * %3$s), where the target has an accusative at all ([phrase]'s cased branch; the nameless
+     * branch is [claimNoCaseTemplate]). */
     val claimCasedTemplate: String,
     /** English reads a role's own name verbatim; Russian reads it with its first letter lowered
      * — both forms of a role's own name, computed at the call site and passed in the same order
@@ -102,8 +103,9 @@ data class NightWords(
      * the templates below append it directly, with no space of their own. */
     val shieldTail: String,
     val someone: String,
-    /** "%1$s %2$s %3$s%4$s" — [deed]'s cased line: who, the gendered verb, the target's
-     * accusative name, and the tail appended directly after it — %4$s is "" where the caller
+    /** "%1$s %2$s %3$s%5$s" — [deed]'s cased line: who, the gendered verb, both forms of the
+     * target's name (%3$s nominative, %4$s accusative — English reads %3$s, Russian's own copy
+     * reads %4$s), and the tail appended directly after the name — %5$s is "" where the caller
      * passes none, and [shieldTail] where it does (only the shield deed). */
     val deedCasedTemplate: String,
     /** "%1$s, %2$s%4$s — %3$s" — [deed]'s nominal fallback: who, the noun with the tail appended
@@ -124,7 +126,8 @@ data class NightWords(
     val headlineDiedMTemplate: String,
     /** "%1$s died" (feminine) */
     val headlineDiedFTemplate: String,
-    /** "The night took %1$s" — accusative name. */
+    /** "The night took %1$s" — %1$s nominative, %2$s accusative, both always, in that order;
+     * English reads %1$s, Russian's own copy reads %2$s. */
     val tookTemplate: String,
     /** "The night took: %1$s" — nominal fallback, a nicknamed target. */
     val tookNominalTemplate: String,

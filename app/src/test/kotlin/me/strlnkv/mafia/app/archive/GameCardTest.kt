@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.archive
 
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -242,6 +243,11 @@ class GameCardTest {
     private fun linesOf(phase: CardPhase, section: String): List<String> =
         phase.sections.first { it.title == section }.lines
 
+    // Built beside votesText, not through it (Task 19, Stage 3, part B tester fix, M4): a swap
+    // of voteOne/voteFew inside votesText must turn this red, which calling votesText from the
+    // expected side never would.
+    private fun votes(n: Int) = "$n ${plural(n, words.voteOne, words.voteFew, words.voteMany)}"
+
     /**
      * Стол на десятерых с тремя ночами: мафия на десятом месте, город уводит её на третий день.
      * По дороге — обычное голосование, отказ города голосовать и ещё одна ночь.
@@ -355,21 +361,45 @@ class GameCardTest {
                 words.roundTemplate.format(
                     1,
                     listOf(
-                        words.seatVotesTemplate.format("Боря", votesText(2, words)),
-                        words.seatVotesTemplate.format("Вова", votesText(2, words)),
+                        words.seatVotesTemplate.format("Боря", votes(2)),
+                        words.seatVotesTemplate.format("Вова", votes(2)),
                     ).joinToString(", "),
                 ),
                 words.roundTemplate.format(
                     2,
                     listOf(
-                        words.seatVotesTemplate.format("Боря", votesText(3, words)),
-                        words.seatVotesTemplate.format("Вова", votesText(0, words)),
+                        words.seatVotesTemplate.format("Боря", votes(3)),
+                        words.seatVotesTemplate.format("Вова", votes(0)),
                     ).joinToString(", "),
                 ),
             ),
             linesOf(day, words.sectionVoting),
         )
-        assertEquals(listOf(words.eliminatedTemplate.format("Борю")), linesOf(day, words.sectionDayOutcome))
+        assertEquals(listOf(words.eliminatedTemplate.format("Боря", "Борю")), linesOf(day, words.sectionDayOutcome))
+    }
+
+    /**
+     * Task 19, Stage 3, part B tester fix (F1): an English phone reads the eliminated name in
+     * the nominative. `eliminatedTemplate` used to receive the accusative alone, so a Cyrillic
+     * name read "Eliminated Борю" on an English phone instead of "Eliminated Боря" — the call
+     * now passes both forms, and English's own copy is the one that reads the nominative.
+     */
+    @Test
+    fun `an English card names an eliminated seat in the nominative, not the accusative`() {
+        val english = words.copy(
+            dayPhaseTitleTemplate = AppSourceTree.englishString("archive_day_phase_title_template"),
+            sectionDayOutcome = AppSourceTree.englishString("archive_section_day_outcome"),
+            eliminatedTemplate = AppSourceTree.englishString("archive_eliminated_template"),
+        )
+        val game = game(List(5) { BuiltInRoles.CIVILIAN } + BuiltInRoles.MAFIA)
+        game.commitNight(listOf(act(6, BuiltInRoles.MAFIA, target = 5)))
+        game.commitVote(listOf(round(mapOf(2 to 5))))
+        val card = gameCard(
+            game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), english, fateWords, nightWords,
+        )
+        val day = phase(card, english.dayPhaseTitleTemplate.format(1))
+
+        assertEquals(listOf("Eliminated Боря"), linesOf(day, english.sectionDayOutcome))
     }
 
     /**
@@ -391,7 +421,7 @@ class GameCardTest {
 
         assertEquals(listOf(words.cityRefusedVote), skippedDay.sections.map { it.title })
         assertEquals(
-            listOf(words.refusalVotesTemplate.format(votesText(3, words))),
+            listOf(words.refusalVotesTemplate.format(votes(3))),
             linesOf(skippedDay, words.cityRefusedVote),
         )
 

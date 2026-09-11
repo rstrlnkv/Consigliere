@@ -239,9 +239,10 @@ internal fun voteDayPhase(event: GameEvent, config: TableConfig, names: SeatName
                             // на перечисление: «Увели: Шум». Двоеточие обещает перечисление —
                             // и после него стоит именно оно, в именительном падеже.
                             event.eliminated.map { seat ->
+                                val nominative = names.nominative(seat)
                                 names.accusative(seat)
-                                    ?.let { words.eliminatedTemplate.format(it) }
-                                    ?: words.eliminatedNominalTemplate.format(names.nominative(seat))
+                                    ?.let { words.eliminatedTemplate.format(nominative, it) }
+                                    ?: words.eliminatedNominalTemplate.format(nominative)
                             }
                         },
                     ),

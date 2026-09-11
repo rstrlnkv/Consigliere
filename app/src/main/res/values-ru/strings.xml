@@ -490,7 +490,7 @@
     <string name="archive_section_voting">Голосование</string>
     <string name="archive_section_day_outcome">Итог дня</string>
     <string name="archive_nobody_eliminated">Никого не увели</string>
-    <string name="archive_eliminated_template">Увели %1$s</string>
+    <string name="archive_eliminated_template">Увели %2$s</string>
     <string name="archive_eliminated_nominal_template">Увели: %1$s</string>
     <string name="archive_city_refused_vote">Город отказался голосовать</string>
     <string name="archive_refusal_votes_template">за отказ — %1$s</string>
@@ -736,10 +736,11 @@
      order fixed by a plus before this commit. -->
     <string name="night_claim_faction_template">%1$s %2$s</string>
 
-    <!-- phrase()'s cased branch: the claim's verbs plus the target's own accusative name, where
-     the target has one at all — the counterpart of night_claim_no_case_template above for a
-     seat that is named, not a nickname. -->
-    <string name="night_claim_cased_template">%1$s %2$s</string>
+    <!-- phrase()'s cased branch: the claim's verbs plus both forms of the target's name, where it
+     has an accusative at all — the counterpart of night_claim_no_case_template above for a seat
+     that is named, not a nickname. %2$s nominative, %3$s accusative, always both, in that order;
+     English reads %2$s, Russian's own copy reads %3$s. -->
+    <string name="night_claim_cased_template">%1$s %3$s</string>
 
     <!-- roleVerdict's negative answer: "Not Sheriff". English needs the role name verbatim;
      Russian needs it with its first letter lowered — both forms are host data (a role's own
@@ -781,7 +782,7 @@
      wants no tail passes "", and the caller who wants one (only the shield deed,
      night_shield_tail) supplies its own leading space. The order of the parts is fixed by the
      function, not by either language, so one pair of templates serves both locales unchanged. -->
-    <string name="night_deed_cased_template">%1$s %2$s %3$s%4$s</string>
+    <string name="night_deed_cased_template">%1$s %2$s %4$s%5$s</string>
     <string name="night_deed_nominal_template">%1$s, %2$s%4$s — %3$s</string>
 
     <string name="night_shot_by_template">выстрел: %1$s</string>
@@ -795,7 +796,7 @@
     <string name="night_headline_quiet">Эта ночь прошла тихо</string>
     <string name="night_headline_died_m_template">Погиб %1$s</string>
     <string name="night_headline_died_f_template">Погибла %1$s</string>
-    <string name="night_took_template">Ночь забрала %1$s</string>
+    <string name="night_took_template">Ночь забрала %2$s</string>
     <string name="night_took_nominal_template">Ночь забрала: %1$s</string>
 
     <!-- Collective numerals, nominative — "dvoye" (a twosome), "troye" (a threesome)... the

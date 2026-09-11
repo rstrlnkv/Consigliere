@@ -388,13 +388,18 @@ private fun deed(
     words: NightWords,
     tail: String = "",
 ): String {
-    // The tail is its own argument (%4$s), appended by the template directly onto whichever word
-    // stands last in its own branch — the noun here, the target's name in the cased branch below
-    // — with no space of the template's own: the tail's own leading space, where one is passed
-    // (only the shield deed does), lives in the resource, not here.
-    val nominal = words.deedNominalTemplate.format(who, noun, names.nominative(target), tail)
+    // The tail is its own argument, appended by the template directly onto whichever word stands
+    // last in its own branch — the noun here, the target's name in the cased branch below — with
+    // no space of the template's own: the tail's own leading space, where one is passed (only the
+    // shield deed does), lives in the resource, not here.
+    //
+    // The cased branch passes both the nominative and the accusative, in that order, always:
+    // English's own copy reads the nominative, Russian's the accusative — the same rule as
+    // GameCard.kt's eliminatedTemplate (CLAUDE.md: pass every form, let the locale pick).
+    val nominative = names.nominative(target)
+    val nominal = words.deedNominalTemplate.format(who, noun, nominative, tail)
     val whom = names.accusative(target) ?: return nominal
-    fun cased(verb: String) = words.deedCasedTemplate.format(who, verb, whom, tail)
+    fun cased(verb: String) = words.deedCasedTemplate.format(who, verb, nominative, whom, tail)
     return GenderedPhrase(
         masculine = cased(masculine),
         feminine = cased(feminine),
@@ -454,8 +459,9 @@ internal fun nightAloud(
  *
  * On a single death, gender is taken from the deceased. Where it was never asked — **the phrase
  * changes its subject rather than falling silent**: "The night took Leo". The verb agrees with
- * the night, not the deceased, and needs no gender asked of it; the name moves to the accusative,
- * which the app already has.
+ * the night, not the deceased, and needs no gender asked of it; both forms of the name travel to
+ * the template, and Russian's own copy is the one that reads the accusative — English reads the
+ * nominative, so a Cyrillic name stays undeclined on an English phone.
  *
  * A bare name once stood here — a "nominal sentence", as it was called. On the owner's phone it
  * read: "NIGHT BREAKDOWN · NIGHT 2", large "Leo" under it, the tally under that. A headline that
@@ -481,7 +487,10 @@ private fun headline(deaths: List<SeatNo>, names: SeatNames, genders: Map<SeatNo
                     words.headlineDiedFTemplate.format(name),
                     name,
                 ).forGender(gender)
-                else -> names.accusative(seat)?.let { words.tookTemplate.format(it) }
+                // Both forms travel to the template, in the same order, always: English's own
+                // copy reads the nominative (%1$s), Russian's the accusative (%2$s) — the same
+                // rule as deed()'s cased branch above.
+                else -> names.accusative(seat)?.let { words.tookTemplate.format(name, it) }
                     ?: words.tookNominalTemplate.format(name)
             }
         }

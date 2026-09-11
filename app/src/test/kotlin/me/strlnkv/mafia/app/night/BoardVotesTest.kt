@@ -8,8 +8,8 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.archive.ArchiveWords
 import me.strlnkv.mafia.app.archive.voteDayPhase
-import me.strlnkv.mafia.app.archive.votesText
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
@@ -196,6 +196,11 @@ class BoardVotesTest {
     private fun namesOf(game: Game) =
         SeatNames.of(game.state.players.map { Seat(it.seat, it.name) })
 
+    // Built beside votesText, not through it (Task 19, Stage 3, part B tester fix, M4): a swap
+    // of voteOne/voteFew inside votesText must turn this red, which calling votesText from the
+    // expected side never would.
+    private fun votes(n: Int) = "$n ${plural(n, words.voteOne, words.voteFew, words.voteMany)}"
+
     // ── Что показывает сегмент ───────────────────────────────────────────────────
 
     /**
@@ -245,14 +250,14 @@ class BoardVotesTest {
                 words.roundTemplate.format(
                     1,
                     listOf(
-                        words.seatVotesTemplate.format("Лена", votesText(5, words)),
-                        words.seatVotesTemplate.format("Олег", votesText(2, words)),
+                        words.seatVotesTemplate.format("Лена", votes(5)),
+                        words.seatVotesTemplate.format("Олег", votes(2)),
                     ).joinToString(", "),
                 ),
             ),
             day.sections[0].lines,
         )
-        assertEquals(listOf(words.eliminatedTemplate.format("Лену")), day.sections[1].lines)
+        assertEquals(listOf(words.eliminatedTemplate.format("Лена", "Лену")), day.sections[1].lines)
     }
 
     /** Отказ города — не голосование с пустым исходом, и на доске он выглядит иначе. */
@@ -320,12 +325,29 @@ class BoardVotesTest {
      */
     @Test
     fun `доска не заводит второй копии текста дня`() {
-        assertTrue("voteDayPhase(" in source, "доска перестала звать разбор дня карточки")
-        assertTrue("voteDayPhase(" in card, "карточка перестала звать общий разбор дня")
+        assertTrue("voteDayPhase(" in source, "the board stopped calling the card's shared day reading")
+        assertTrue("voteDayPhase(" in card, "the card stopped calling the shared day reading")
         // The words live in archive/ArchiveWords.kt (CLAUDE.md: a word lives where it was first
-        // written); the board reaches them only through voteDayPhase above, not a second read.
-        assertTrue("archiveWords.eliminatedTemplate" !in source, "фраза про изгнание переписана на доске второй раз")
-        assertTrue("archiveWords.roundTemplate" !in source, "строка круга переписана на доске второй раз")
+        // written); the board reaches them only through voteDayPhase above — neither retyping
+        // their Russian text by hand nor formatting the templates itself a second time (CLAUDE.md:
+        // anchor a source assertion on the call or the branch, never a bare name — a bare
+        // "archiveWords.eliminatedTemplate" stayed green over a hand-typed round-line literal).
+        assertTrue(
+            "\"Увели " !in source,
+            "the board hand-typed the eliminated line instead of reading voteDayPhase's own",
+        )
+        assertTrue(
+            "круг " !in source,
+            "the board hand-typed the round line instead of reading voteDayPhase's own",
+        )
+        assertTrue(
+            "eliminatedTemplate.format(" !in source,
+            "the board formats the eliminated template itself instead of calling voteDayPhase",
+        )
+        assertTrue(
+            "roundTemplate.format(" !in source,
+            "the board formats the round template itself instead of calling voteDayPhase",
+        )
     }
 
     private val root: File = run {
