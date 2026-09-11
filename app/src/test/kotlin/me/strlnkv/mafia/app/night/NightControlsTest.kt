@@ -30,6 +30,15 @@ class NightControlsTest {
     /** Экран приёмки: 320 dp минус поля 24 с обеих сторон. */
     private val row = 320.dp - NightRhythm.SIDE_PAD * 2
 
+    /**
+     * The row's own labels, read from `values-ru/strings.xml` rather than a hand-typed copy
+     * (Task 19, Stage 3, part C, tester's finding 6): changing the resource word now changes
+     * the measurement too.
+     */
+    private val boardLabel = AppSourceTree.russianString("night_open_board_label")
+    private val nextLabel = AppSourceTree.russianString("night_next")
+    private val finishLabel = AppSourceTree.russianString("night_finish")
+
     /** Померенные на устройстве ширины подписей ряда: масштаб → «Доска» и «Дальше». */
     private val measured = mapOf(
         1.0f to (43.0f to 62.0f),
@@ -184,13 +193,13 @@ class NightControlsTest {
         val needs = scales.map { scale ->
             val fit = NightControls.fit(
                 row,
-                TypeMetrics.width("Доска", board, scale),
-                TypeMetrics.width("Дальше", next, scale),
+                TypeMetrics.width(boardLabel, board, scale),
+                TypeMetrics.width(nextLabel, next, scale),
             )
             NightControls.rowNeeds(
                 NightControls.fit(row, 0.dp, 0.dp),
-                TypeMetrics.width("Доска", board, scale),
-                TypeMetrics.width("Дальше", next, scale),
+                TypeMetrics.width(boardLabel, board, scale),
+                TypeMetrics.width(nextLabel, next, scale),
             ) to fit.step
         }
 
@@ -215,14 +224,14 @@ class NightControlsTest {
         val filled = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
 
         for (scale in listOf(1f, 1.3f, 1.5f)) {
-            val дальше = TypeMetrics.width("Дальше", filled, scale)
-            val закончить = TypeMetrics.width("Закончить", filled, scale)
-            assertTrue(закончить > дальше, "«Закончить» перестало быть шире «Дальше» — замер сломан")
+            val nextWidth = TypeMetrics.width(nextLabel, filled, scale)
+            val finishWidth = TypeMetrics.width(finishLabel, filled, scale)
+            assertTrue(finishWidth > nextWidth, "«Закончить» перестало быть шире «Дальше» — замер сломан")
 
-            val доска = TypeMetrics.width("Доска", board, scale)
-            val fit = NightControls.fit(row, доска, maxOf(дальше, закончить))
+            val boardWidth = TypeMetrics.width(boardLabel, board, scale)
+            val fit = NightControls.fit(row, boardWidth, maxOf(nextWidth, finishWidth))
             assertTrue(
-                fit.stacked || NightControls.rowNeeds(fit, доска, закончить) <= row,
+                fit.stacked || NightControls.rowNeeds(fit, boardWidth, finishWidth) <= row,
                 "на масштабе $scale ряд с «Закончить» не помещается в $row: ступень ${fit.step}",
             )
         }
@@ -236,18 +245,30 @@ class NightControlsTest {
      */
     @Test
     fun `«Закончить» стоит на мастере, а не в журнале`() {
-        val мастер = AppSourceTree.file(
+        val wizard = AppSourceTree.file(
             "app/src/main/kotlin/me/strlnkv/mafia/app/night/NightScreen.kt",
         ).readText()
 
-        assertTrue("onClick = onFinishNight" in мастер, "мастер потерял конец ночи")
+        assertTrue("onClick = onFinishNight" in wizard, "the night wizard lost the end-of-night call")
         // Task 19, Stage 3, part C: the caption moved to a resource — the source now calls
         // `words.finish`, and the short word itself is checked against the resource's own value.
-        assertTrue("text = words.finish" in мастер, "подпись кнопки больше не читает `words.finish`")
-        assertEquals(
-            "Закончить",
-            AppSourceTree.russianString("night_finish"),
-            "вернулась полная подпись: ряд с ней просит 332 dp при 312",
+        assertTrue("text = words.finish" in wizard, "подпись кнопки больше не читает `words.finish`")
+        // Task 19, Stage 3, part C, tester's finding 10: pinning the Russian word itself broke
+        // on a legal rewording and never tested the actual argument — that at 320 dp (§14, "332
+        // dp against 312") the row still has room for whatever `night_finish` reads today.
+        val board = mafiaButtonTextStyle(MafiaButtonSize.M, filled = false)
+        val filled = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
+        val boardWidth = TypeMetrics.width(boardLabel, board, 1f)
+        val finishWidth = TypeMetrics.width(finishLabel, filled, 1f)
+        val fit = NightControls.fit(row, boardWidth, finishWidth)
+        assertTrue(
+            !fit.stacked,
+            "today's «$finishLabel» pushed the row to a second floor at scale 1.0 — the tight " +
+                "single row §14 relies on is gone",
+        )
+        assertTrue(
+            NightControls.rowNeeds(fit, boardWidth, finishWidth) <= row,
+            "the row with today's «$finishLabel» does not fit $row",
         )
     }
 }

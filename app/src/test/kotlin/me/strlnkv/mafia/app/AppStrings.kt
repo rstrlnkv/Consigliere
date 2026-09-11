@@ -65,32 +65,22 @@ internal object AppStrings {
     /**
      * `<string name="…">значение</string>` из `values-ru/strings.xml`, один элемент на тег.
      *
-     * Разбор ровно на то, что встречается в этом файле: XML-комментарии снимаются заранее той
-     * же логикой, что снимает `//` и `/* */` у Kotlin выше, а `<plurals>` и ссылки `@string/…`
-     * этому счётчику знать не нужно — ссылка не содержит кириллицы сама по себе и не пройдёт
-     * фильтр [russian], а `<plurals>` эта миграция не трогает (Stage 4, отдельно).
+     * The tag is parsed by the same [AppSourceTree.STRING_TAG] both keyed readers use
+     * ([AppSourceTree.russianString], [AppSourceTree.englishString]) — one tag shape for the
+     * whole module, not a second one that can drift from the first (Task 19, Stage 3, part C,
+     * tester's finding 1: this file's own copy of the pattern required `name` as the first
+     * attribute and silently dropped the five keys that write `tools:ignore` before it).
+     * `<plurals>` and `@string/…` references need not be known to this scanner — a reference
+     * carries no Cyrillic of its own and does not pass the [russian] filter, and `<plurals>`
+     * is not touched by this migration (Stage 4, separately).
      */
     private fun resourceStrings(): List<AppString> {
         if (!resourceFile.isFile) return emptyList()
-        val text = withoutXmlComments(resourceFile.readText())
-        return STRING_TAG.findAll(text).map { match ->
+        val text = AppSourceTree.withoutXmlComments(resourceFile.readText())
+        return AppSourceTree.STRING_TAG.findAll(text).map { match ->
             val line = text.substring(0, match.range.first).count { it == '\n' } + 1
-            AppString(resourceFile.name, line, match.groupValues[1])
+            AppString(resourceFile.name, line, match.groupValues[2])
         }.toList()
-    }
-
-    private fun withoutXmlComments(text: String): String {
-        val out = StringBuilder()
-        var i = 0
-        while (i < text.length) {
-            if (text.startsWith("<!--", i)) {
-                i = text.indexOf("-->", i + 4).takeIf { it >= 0 }?.plus(3) ?: text.length
-            } else {
-                out.append(text[i])
-                i++
-            }
-        }
-        return out.toString()
     }
 
     private fun literalsOf(text: String): List<Pair<Int, String>> {
@@ -163,5 +153,4 @@ internal object AppStrings {
     private const val RESOURCE_PATH = "app/src/main/res/values-ru/strings.xml"
     private const val RAW = "\"\"\""
     private val CYRILLIC = Regex("[а-яёА-ЯЁ]")
-    private val STRING_TAG = Regex("""<string\s+name="[^"]+"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
 }

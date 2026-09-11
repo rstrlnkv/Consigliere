@@ -19,7 +19,11 @@
        one key, not a prefix glued to a number by `+`. Where a value's grammatical case differs
        by language (a name in the nominative for English, the accusative for Russian), the call
        passes every form it has, always in the same order, and each locale's template picks the
-       one it needs — no branch on language. `lint`'s `StringFormatMatches` checks the arity.
+       one it needs — no branch on language. `lint`'s `StringFormatCount` checks the arity —
+       across a key's own translations, not against the `.format(...)` call site that reads a
+       `stringResource(id)` result back — and `app/build.gradle.kts`'s `lint {}` raises it to an
+       error, so a genuine mismatch between the two locales fails `./gradlew test lint` rather
+       than sitting in the report as a warning nobody reads.
      - **A value whose leading or trailing space matters is wrapped in double quotes** —
        `" and "`, not ` and `. aapt2 strips edge whitespace from an unquoted value, silently:
        the XML reads right, the built APK holds the word with its spaces gone, and the sentence

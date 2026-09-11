@@ -58,6 +58,35 @@ internal object AppSourceTree {
     fun file(path: String): File = File(repoRoot(), path)
 
     /**
+     * `<string name="key">value</string>`, wherever `name` sits among the tag's attributes —
+     * `tools:ignore` may stand before it as well as after, and five keys in `values/strings.xml`
+     * write it first (Task 19, Stage 3, part C, tester's finding 1). The one pattern every
+     * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
+     * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
+     * first and silently dropped those five, exactly the "a check that finds no sources goes
+     * green on everything" CLAUDE.md warns against.
+     */
+    val STRING_TAG: Regex = Regex(
+        """<string\b[^>]*\bname="([^"]+)"[^>]*>(.*?)</string>""",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+
+    /** Strips `<!-- … -->` before [STRING_TAG] is applied — a commented-out tag is not a string. */
+    fun withoutXmlComments(text: String): String {
+        val out = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            if (text.startsWith("<!--", i)) {
+                i = text.indexOf("-->", i + 4).takeIf { it >= 0 }?.plus(3) ?: text.length
+            } else {
+                out.append(text[i])
+                i++
+            }
+        }
+        return out.toString()
+    }
+
+    /**
      * One entry of `values-ru/strings.xml`, read by key.
      *
      * For a check that needs today's actual Russian word — a text width, a word count — and
@@ -67,19 +96,16 @@ internal object AppSourceTree {
      * way, inline, because it came first (Task 19, Stage 1); this is the one place a check
      * added afterwards borrows the reader from instead of writing the loop again.
      */
-    fun russianString(key: String): String {
-        val xml = file("app/src/main/res/values-ru/strings.xml").readText()
-        val raw = Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
-            ?: error("values-ru/strings.xml has no $key")
-        return unquoted(raw)
-    }
+    fun russianString(key: String): String = stringByKey("app/src/main/res/values-ru/strings.xml", key)
 
     /** [russianString]'s twin for `values/strings.xml` — the default locale a check reads to
      * confirm what an English phone shows, rather than assuming the same word for both. */
-    fun englishString(key: String): String {
-        val xml = file("app/src/main/res/values/strings.xml").readText()
-        val raw = Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
-            ?: error("values/strings.xml has no $key")
+    fun englishString(key: String): String = stringByKey("app/src/main/res/values/strings.xml", key)
+
+    private fun stringByKey(path: String, key: String): String {
+        val text = withoutXmlComments(file(path).readText())
+        val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }?.groupValues?.get(2)
+            ?: error("$path has no $key")
         return unquoted(raw)
     }
 

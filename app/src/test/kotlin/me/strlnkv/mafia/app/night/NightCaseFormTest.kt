@@ -1,7 +1,6 @@
 package me.strlnkv.mafia.app.night
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
@@ -38,13 +37,23 @@ class NightCaseFormTest {
 
     private val catalog = RoleCatalog.builtIn()
     private val lena = "Лена"
+    private val boris = "Боря"
 
     private val players = listOf(
         PlayerState(SeatNo(1), "Кирилл", roleId = BuiltInRoles.SHERIFF),
-        PlayerState(SeatNo(2), "Боря", roleId = BuiltInRoles.MAFIA),
+        PlayerState(SeatNo(2), boris, roleId = BuiltInRoles.MAFIA),
         PlayerState(SeatNo(3), lena, roleId = BuiltInRoles.CIVILIAN, alive = false),
     )
     private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+
+    /**
+     * The fixture's own case forms — the oracle below, not a hand-declined "Лену"/"Борю"
+     * (Task 19, Stage 3, part C, tester's finding 8): [SeatNames.accusative] is exactly what
+     * the templates under test read, so a check against it cannot silently agree with a typo
+     * neither the template nor the check made.
+     */
+    private val accusativeLena = checkNotNull(names.accusative(SeatNo(3))) { "seat 3 has no accusative form" }
+    private val accusativeBoris = checkNotNull(names.accusative(SeatNo(2))) { "seat 2 has no accusative form" }
 
     private fun outcome(deaths: List<Int> = emptyList(), checks: List<CheckResult> = emptyList()) = NightOutcome(
         deaths = deaths.map { Death(SeatNo(it), DeathCause.NIGHT_ATTACK) },
@@ -65,10 +74,9 @@ class NightCaseFormTest {
      */
     @Test
     fun `R2 a Russian headline with no gender still reads the dead seat in the accusative`() {
-        assertEquals(
-            "Ночь забрала Лену",
-            nightAloud(outcome(deaths = listOf(3)), players, names, emptyMap(), testNightWords()).headline,
-        )
+        val headline = nightAloud(outcome(deaths = listOf(3)), players, names, emptyMap(), testNightWords()).headline
+
+        assertTrue(accusativeLena in headline && lena !in headline, headline)
     }
 
     // ── (b) The three English sites: the template must pick the nominative ──────────────────
@@ -83,7 +91,7 @@ class NightCaseFormTest {
     @Test
     fun `N1 an English headline names a genderless Cyrillic-named dead seat in the nominative`() {
         val headline = nightAloud(outcome(deaths = listOf(3)), players, names, emptyMap(), nightEn).headline
-        assertTrue(lena in headline && "Лену" !in headline, headline)
+        assertTrue(lena in headline && accusativeLena !in headline, headline)
     }
 
     /** N2 — `NightBreakdown.kt`'s `deed`, the `deedCasedTemplate` branch (gender known). */
@@ -93,14 +101,14 @@ class NightCaseFormTest {
         val line = buildSections(
             outcome(checks = listOf(check)), emptyList(), players, catalog, names,
             mapOf(SeatNo(1) to Gender.MALE), nightEn,
-        ).flatMap { it.lines }.single { "Бор" in it }
-        assertTrue("Боря" in line && "Борю" !in line, line)
+        ).flatMap { it.lines }.single { boris in it }
+        assertTrue(boris in line && accusativeBoris !in line, line)
     }
 
     /** N3 — `NightText.kt`'s `phrase`, the `claimCasedTemplate` branch. */
     @Test
     fun `N3 an English claim names a Cyrillic-named target in the nominative`() {
         val phrase = actionPhraseWithTargetSingular(ActionKind.ATTACK, SeatNo(3), names, nightEn)
-        assertTrue(lena in phrase && "Лену" !in phrase, phrase)
+        assertTrue(lena in phrase && accusativeLena !in phrase, phrase)
     }
 }

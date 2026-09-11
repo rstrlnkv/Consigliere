@@ -298,8 +298,14 @@ class NightFitTest {
     }
 
     /**
-     * **Строки «стол не помещается» больше нет ни в ритме, ни в вёрстке.** Проверяется
-     * исходный текст: вернувшийся отказ на скриншоте одного шага выглядит просто как строка.
+     * **Строки «стол не помещается» больше нет ни в ритме, ни в вёрстке.**
+     *
+     * Task 19, Stage 3, part C, tester's finding 7: once the refusal moved to a resource, the
+     * literal this check searched `NightScreen.kt` for was gone along with the word — and
+     * `night_scale_refusal_title` was reworded in the same move ("Мастер ночи не помещается"),
+     * so the old text would not have been found there even before the migration. The check now
+     * holds the call ([nightWords]) and the absence of a second, hardcoded string beside it: a
+     * returning refusal could still arrive as a literal, bypassing the resource entirely.
      */
     @Test
     fun `отказ не вернулся в исходники`() {
@@ -307,7 +313,15 @@ class NightFitTest {
         val setup = File(sourceRoot, "me/strlnkv/mafia/app/setup/TableSetupScreen.kt")
         assertTrue(night.isFile && setup.isFile, "тест смотрит в пустоту")
 
-        assertFalse("Стол не помещается" in night.readText(), "отказ вернулся в мастер ночи")
+        val nightText = night.readText()
+        assertTrue(
+            "title = nightScreenWords.scaleRefusalTitle" in nightText,
+            "the refusal no longer reads its title from values-ru/strings.xml",
+        )
+        assertFalse(
+            AppSourceTree.russianString("night_scale_refusal_title") in nightText,
+            "the refusal came back as a second, hardcoded literal next to the call",
+        )
         assertFalse("maxSeats" in setup.readText(), "предел стола по высоте экрана вернулся на настройку")
     }
 

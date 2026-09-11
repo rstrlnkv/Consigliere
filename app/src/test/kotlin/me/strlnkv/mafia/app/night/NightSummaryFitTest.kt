@@ -6,8 +6,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -50,6 +50,17 @@ class NightSummaryFitTest {
     private val gaps = 8.dp + 8.dp + 20.dp + 1.dp + 16.dp + 9.dp + 8.dp + 18.dp + 1.dp + 14.dp + 10.dp
 
     /**
+     * The header's own words, read from `values-ru/strings.xml` rather than a hand-typed copy
+     * (Task 19, Stage 3, part C, tester's finding 5): lengthening any of the four words below
+     * now lengthens the measurement too, exactly as it would on the phone. `.uppercase()` gives
+     * the caps the same way `NightSummaryScreen`'s `Caps` does.
+     */
+    private val titleTemplate = AppSourceTree.russianString("night_summary_title_template")
+    private val aloudCaption = AppSourceTree.russianString("night_summary_aloud_caption")
+    private val aloudEnd = AppSourceTree.russianString("night_summary_aloud_end")
+    private val privateCaption = AppSourceTree.russianString("night_summary_private_caption")
+
+    /**
      * Во сколько dp встанет строка [text] стилем [style]: замер по ширине, перенос по
      * доступной ширине, высота — по числу рядов. Перенос считается по слову целиком,
      * то есть в пользу большего числа рядов — запас идёт в ту сторону, где промах стоит
@@ -66,13 +77,13 @@ class NightSummaryFitTest {
     private fun header(phrase: String, scale: Float): Dp {
         val head = headlines.maxOf { block(it, MafiaType.result, scale).value }
         return (
-            block("РАЗБОР НОЧИ · НОЧЬ 12", RibbonTitleStyle, scale).value +
+            block(titleTemplate.format(12).uppercase(), RibbonTitleStyle, scale).value +
                 head +
                 block("погибших 10 · живых 10", MafiaType.note, scale).value +
-                block("ВСЛУХ", RibbonTitleStyle, scale).value +
+                block(aloudCaption.uppercase(), RibbonTitleStyle, scale).value +
                 block(phrase, MafiaType.question, scale).value +
-                block("Больше вслух ничего.", MafiaType.label, scale).value +
-                block("СЕБЕ", RibbonTitleStyle, scale).value +
+                block(aloudEnd, MafiaType.label, scale).value +
+                block(privateCaption.uppercase(), RibbonTitleStyle, scale).value +
                 gaps.value
             ).dp
     }
@@ -166,20 +177,22 @@ class NightSummaryFitTest {
      */
     @Test
     fun `стрелка отката названа словами`() {
-        val экран = me.strlnkv.mafia.app.AppSourceTree
+        val screen = AppSourceTree
             .file("app/src/main/kotlin/me/strlnkv/mafia/app/night/NightSummaryScreen.kt")
             .readText()
 
-        assertTrue("BottomRow(" in экран, "разбор собрал свой нижний ряд вместо общего")
+        assertTrue("BottomRow(" in screen, "разбор собрал свой нижний ряд вместо общего")
         // Task 19, Stage 3, part C: the caption moved to a resource — the source now calls
         // `words.summaryCancelLabel`, and the word itself is checked against the resource.
         assertTrue(
-            "backLabel = words.summaryCancelLabel" in экран,
+            "backLabel = words.summaryCancelLabel" in screen,
             "стрелка отката осталась без имени для TalkBack",
         )
-        assertEquals(
-            "Отменить сведение ночи",
-            me.strlnkv.mafia.app.AppSourceTree.russianString("night_summary_cancel_label"),
+        // Task 19, Stage 3, part C, tester's finding 10: the earlier pin on the Russian word
+        // itself broke on every legal rewording; TalkBack only needs a name that is not empty.
+        assertTrue(
+            AppSourceTree.russianString("night_summary_cancel_label").isNotBlank(),
+            "the back arrow lost its name for TalkBack entirely",
         )
     }
 
