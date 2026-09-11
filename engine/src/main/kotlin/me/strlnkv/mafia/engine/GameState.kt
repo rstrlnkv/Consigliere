@@ -110,7 +110,7 @@ data class GameState(
 ) {
     fun player(seat: SeatNo): PlayerState =
         players.firstOrNull { it.seat == seat }
-            ?: throw IllegalArgumentException("Нет места ${seat.value}")
+            ?: throw IllegalArgumentException("No seat ${seat.value}")
 
     val alivePlayers: List<PlayerState> get() = players.filter { it.alive }
 
@@ -118,5 +118,5 @@ data class GameState(
     fun foulsOf(seat: SeatNo): Int = fouls[seat] ?: 0
 
     fun roleOf(seat: SeatNo, catalog: RoleCatalog): Role =
-        catalog.role(player(seat).roleId ?: throw IllegalStateException("Роль не назначена: ${seat.value}"))
+        catalog.role(player(seat).roleId ?: throw IllegalStateException("No role assigned to seat ${seat.value}"))
 }

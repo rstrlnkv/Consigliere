@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.foulReasonLabels
 import me.strlnkv.mafia.app.common.seatUnnamedTemplate
+import me.strlnkv.mafia.engine.FoulReason
 
 /**
  * Every word `ArchiveScreen.kt`, `ArchiveText.kt`, `ArchiveViewModel` and `GameCard.kt` need,
@@ -149,6 +151,9 @@ data class ArchiveWords(
     /** `common/SeatNames.kt`'s own fallback for a seat with no known name, borrowed back so
      * `gameCard()` can build one without a composition of its own (Task 19, Stage 3). */
     val seatUnnamedTemplate: String,
+    /** `common/FoulSheet.kt`'s own reason labels, borrowed back so `GameCard.kt` can show a
+     * foul event's reason without a composition of its own (Task 19, Stage 5, part A). */
+    val foulReasonLabels: Map<FoulReason, String>,
 )
 
 @Composable
@@ -256,5 +261,6 @@ fun archiveWords(): ArchiveWords {
         noVoteNote = stringResource(R.string.archive_no_vote_note),
         voteCount = { n -> resources.getQuantityString(R.plurals.archive_vote_count, n, n) },
         seatUnnamedTemplate = seatUnnamedTemplate(),
+        foulReasonLabels = foulReasonLabels(),
     )
 }

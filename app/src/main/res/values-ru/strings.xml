@@ -324,6 +324,20 @@
     <string name="common_foul_score_template">фолов %1$d из %2$d</string>
     <string name="common_foul_disqualifying_header">удаление сразу</string>
     <string name="common_foul_sheet_close">Закрыть, не давая фола</string>
+    <string name="common_foul_reason_spoke_out_of_turn">Говорил не в свою минуту</string>
+    <string name="common_foul_reason_gestures">Жестикуляция</string>
+    <string name="common_foul_reason_daytime_touch">Прикосновение днём</string>
+    <string name="common_foul_reason_table_knock">Стук по столу</string>
+    <string name="common_foul_reason_unethical">Неэтичное поведение</string>
+    <string name="common_foul_reason_argued_with_host">Спор с ведущим</string>
+    <string name="common_foul_reason_pulled_hand">Отдёрнул руку при голосовании</string>
+    <string name="common_foul_reason_vote_signals">Жесты во время голосования</string>
+    <string name="common_foul_reason_vote_order">Нарушил порядок голосования</string>
+    <string name="common_foul_reason_peeked">Подглядывал ночью</string>
+    <string name="common_foul_reason_night_contact">Говорил или касался ночью</string>
+    <string name="common_foul_reason_abuse">Оскорбления или мат</string>
+    <string name="common_foul_reason_left_table">Ушёл от стола</string>
+    <string name="common_foul_reason_outside_game">Давил вне игры</string>
 
     <string name="common_speech_timer_stop">Остановить минуту</string>
     <string name="common_speech_timer_start">Пустить минуту</string>

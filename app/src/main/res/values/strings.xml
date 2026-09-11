@@ -424,11 +424,26 @@
     <string name="common_role_glyph_too_small">the role mark at %1$s: below %2$s it does not read</string>
 
     <!-- common/FoulSheet.kt: the foul sheet and its score line, shared by the vote screen
-         and the shared sheet itself. -->
+         and the shared sheet itself. The fourteen reason labels below are also read by
+         archive/GameCard.kt, through ArchiveWords.foulReasonLabels. -->
     <string name="common_foul_score_not_counted">fouls at this table aren\'t counted</string>
     <string name="common_foul_score_template">%1$d of %2$d fouls</string>
     <string name="common_foul_disqualifying_header">removes at once</string>
     <string name="common_foul_sheet_close">Close without a foul</string>
+    <string name="common_foul_reason_spoke_out_of_turn">Spoke out of turn</string>
+    <string name="common_foul_reason_gestures">Gesturing</string>
+    <string name="common_foul_reason_daytime_touch">Touching by day</string>
+    <string name="common_foul_reason_table_knock">Knocking on the table</string>
+    <string name="common_foul_reason_unethical">Unethical conduct</string>
+    <string name="common_foul_reason_argued_with_host">Arguing with the host</string>
+    <string name="common_foul_reason_pulled_hand">Pulled a hand back during the vote</string>
+    <string name="common_foul_reason_vote_signals">Gestures during the vote</string>
+    <string name="common_foul_reason_vote_order">Broke the voting order</string>
+    <string name="common_foul_reason_peeked">Peeked at night</string>
+    <string name="common_foul_reason_night_contact">Spoke or touched at night</string>
+    <string name="common_foul_reason_abuse">Insults or swearing</string>
+    <string name="common_foul_reason_left_table">Left the table</string>
+    <string name="common_foul_reason_outside_game">Pressured outside the game</string>
 
     <string name="common_speech_timer_stop">Stop the minute</string>
     <string name="common_speech_timer_start">Start the minute</string>

@@ -92,7 +92,7 @@ fun FoulSheet(
             LazyColumn(state = reasons, modifier = Modifier.fillMaxSize()) {
                 if (limit > 0) {
                     items(FoulReason.counted, key = { it.name }) { reason ->
-                        ReasonRow(label = reason.label, onClick = { onPick(reason) })
+                        ReasonRow(label = stringResource(foulReasonLabel(reason)), onClick = { onPick(reason) })
                     }
                 }
                 item {
@@ -104,7 +104,7 @@ fun FoulSheet(
                     )
                 }
                 items(FoulReason.disqualifying, key = { it.name }) { reason ->
-                    ReasonRow(label = reason.label, onClick = { onPick(reason) })
+                    ReasonRow(label = stringResource(foulReasonLabel(reason)), onClick = { onPick(reason) })
                 }
             }
 
@@ -131,6 +131,29 @@ internal fun foulScoreLine(fouls: Int, limit: Int, notCounted: String, template:
     limit <= 0 -> notCounted
     else -> String.format(template, fouls, limit)
 }
+
+/** The resource naming [reason] — one branch per reason, so a reason added to the engine does not compile here. */
+internal fun foulReasonLabel(reason: FoulReason): Int = when (reason) {
+    FoulReason.SPOKE_OUT_OF_TURN -> R.string.common_foul_reason_spoke_out_of_turn
+    FoulReason.GESTURES -> R.string.common_foul_reason_gestures
+    FoulReason.DAYTIME_TOUCH -> R.string.common_foul_reason_daytime_touch
+    FoulReason.TABLE_KNOCK -> R.string.common_foul_reason_table_knock
+    FoulReason.UNETHICAL -> R.string.common_foul_reason_unethical
+    FoulReason.ARGUED_WITH_HOST -> R.string.common_foul_reason_argued_with_host
+    FoulReason.PULLED_HAND -> R.string.common_foul_reason_pulled_hand
+    FoulReason.VOTE_SIGNALS -> R.string.common_foul_reason_vote_signals
+    FoulReason.VOTE_ORDER -> R.string.common_foul_reason_vote_order
+    FoulReason.PEEKED -> R.string.common_foul_reason_peeked
+    FoulReason.NIGHT_CONTACT -> R.string.common_foul_reason_night_contact
+    FoulReason.ABUSE -> R.string.common_foul_reason_abuse
+    FoulReason.LEFT_TABLE -> R.string.common_foul_reason_left_table
+    FoulReason.OUTSIDE_GAME -> R.string.common_foul_reason_outside_game
+}
+
+/** Every reason's label resolved once, for code with no composition of its own (`archive/GameCard.kt`). */
+@Composable
+fun foulReasonLabels(): Map<FoulReason, String> =
+    FoulReason.entries.associateWith { stringResource(foulReasonLabel(it)) }
 
 @Composable
 private fun ReasonRow(label: String, onClick: () -> Unit) {

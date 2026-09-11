@@ -92,6 +92,50 @@ class FoulSheetTest {
         )
     }
 
+    // ── Reason labels: a key on both languages, a branch naming itself ────────────
+
+    /**
+     * Every reason must carry a label in both languages, and no two reasons may share one —
+     * otherwise the table could not tell them apart (Task 19, Stage 5, part A: `FoulReason.label`
+     * left the engine for `stringResource`).
+     */
+    @Test
+    fun `every reason has a label in both languages, and labels do not repeat`() {
+        val keys = FoulReason.entries.map { "common_foul_reason_${it.name.lowercase()}" }
+        val russian = keys.map(AppSourceTree::russianString)
+        val english = keys.map(AppSourceTree::englishString)
+
+        assertTrue(russian.all { it.isNotBlank() }, "a reason with no Russian label: $russian")
+        assertTrue(english.all { it.isNotBlank() }, "a reason with no English label: $english")
+        assertEquals(russian.size, russian.toSet().size, "two reasons share one Russian label: $russian")
+        assertEquals(english.size, english.toSet().size, "two reasons share one English label: $english")
+    }
+
+    /**
+     * `foulReasonLabel`'s mapping is anchored on the branch, not on a bare name: a crossed
+     * wire — `PEEKED` reading `ABUSE`'s key — would still compile and would still find
+     * a key, since every key this test above confirms exists; only the branch itself,
+     * `FoulReason.X -> R.string.common_foul_reason_x`, can catch it naming the wrong pair.
+     */
+    @Test
+    fun `foulReasonLabel names each reason's own key`() {
+        val text = code(AppSourceTree.file(SHEET))
+        val branches = REASON_DICTIONARY.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
+
+        assertEquals(
+            FoulReason.entries.size,
+            branches.size,
+            "foulReasonLabel's branches are no longer ${FoulReason.entries.size}: $branches",
+        )
+        for (reason in FoulReason.entries) {
+            assertEquals(
+                "common_foul_reason_${reason.name.lowercase()}",
+                branches[reason.name],
+                "FoulReason.${reason.name} does not name its own key",
+            )
+        }
+    }
+
     // ── Жест ────────────────────────────────────────────────────────────────────
 
     /**
@@ -121,5 +165,8 @@ class FoulSheetTest {
         const val SHEET = "app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt"
         const val VOTE = "app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt"
         const val NIGHT = "app/src/main/kotlin/me/strlnkv/mafia/app/night/NightScreen.kt"
+
+        /** A branch shaped `FoulReason.PEEKED -> R.string.common_foul_reason_peeked`. */
+        val REASON_DICTIONARY = Regex("""FoulReason\.(\w+)\s*->\s*R\.string\.(common_foul_reason_\w+)""")
     }
 }

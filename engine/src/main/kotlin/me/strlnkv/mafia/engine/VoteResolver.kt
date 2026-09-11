@@ -12,7 +12,7 @@ object VoteResolver {
      * не должен уводить из игры никого.
      */
     fun next(state: GameState, rounds: List<VoteRound>): VoteStep {
-        require(rounds.size in 1..2) { "Кругов голосования бывает один или два, пришло ${rounds.size}" }
+        require(rounds.size in 1..2) { "A vote has one or two rounds, got ${rounds.size}" }
 
         val alive = state.alivePlayers.map { it.seat }.toSet()
         // Пустой список кандидатов означает «выставлены все» — так голосуют в первом круге.

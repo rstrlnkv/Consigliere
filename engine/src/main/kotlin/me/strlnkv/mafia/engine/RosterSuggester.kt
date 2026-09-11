@@ -8,7 +8,7 @@ package me.strlnkv.mafia.engine
 object RosterSuggester {
 
     fun suggest(playerCount: Int): Map<RoleId, Int> {
-        require(playerCount >= 4) { "Минимум четыре игрока, запрошено $playerCount" }
+        require(playerCount >= 4) { "At least four players, asked for $playerCount" }
 
         val black = playerCount / 3
         val roster = mutableMapOf<RoleId, Int>()

@@ -135,13 +135,13 @@ class Table private constructor(
         game.removePlayer(SeatNo(seat), reason)
 
     /**
-     * **Спросить, чем кончился день, не записывая его.**
+     * **Ask how the day ended without recording it.**
      *
-     * День записывается одним событием, когда он **дописан**: фасад отказывает на
-     * незаконченном голосовании («Голосование не закончено: Runoff»). Перестрелка —
-     * это не отдельное событие, а промежуточный ответ, и спрашивают его у резолвера.
-     * Ведущий за столом делает ровно это: объявляет перестрелку, играет второй круг
-     * и только потом записывает день целиком.
+     * The day is recorded as one event once it is **finished**: the facade refuses on an
+     * unfinished vote ("The vote is not finished: Runoff"). A runoff is not a separate event
+     * but an intermediate answer, and it is asked of the resolver. The host at the table does
+     * exactly this: announces the runoff, plays the second round, and only then records the
+     * whole day.
      */
     fun dayStep(vararg rounds: List<Pair<Int, Int>>): VoteStep =
         VoteResolver.next(state, rounds.map(::round))

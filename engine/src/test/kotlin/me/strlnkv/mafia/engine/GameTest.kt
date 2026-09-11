@@ -225,7 +225,7 @@ class GameTest {
     fun `a skip that misses the threshold is refused`() {
         val game = dayGameOf(alive = 6, skipVoteOnMajority = true)
         val failure = assertFailsWith<IllegalArgumentException> { game.skipVote(votesFor = 3) }
-        assertTrue("больше половины" in failure.message.orEmpty(), "ошибка должна называть правило: ${failure.message}")
+        assertTrue("more than half" in failure.message.orEmpty(), "the error must name the rule: ${failure.message}")
     }
 
     @Test
@@ -278,7 +278,7 @@ class GameTest {
             game.skipVote(votesFor = 4, rounds = List(3) { round })
         }
 
-        assertTrue("не больше двух" in failure.message.orEmpty(), "ошибка должна называть правило: ${failure.message}")
+        assertTrue("at most two" in failure.message.orEmpty(), "the error must name the rule: ${failure.message}")
         assertTrue(game.events.none { it is GameEvent.VoteSkipped }, "в архиве ничего не осталось")
     }
 
@@ -518,7 +518,7 @@ class GameTest {
             game.start(config(roles.groupingBy { it }.eachCount()), shuffled, roles.map(catalog::role))
         }
 
-        assertTrue("не по порядку" in (refusal.message ?: ""), "отказ обязан назвать причину: ${refusal.message}")
+        assertTrue("out of order" in (refusal.message ?: ""), "the refusal must name the reason: ${refusal.message}")
         assertTrue(game.events.isEmpty(), "отказавший фасад не пишет событий")
     }
 

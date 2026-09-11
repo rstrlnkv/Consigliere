@@ -114,7 +114,7 @@ class FoulTest {
         val g = game(limit = 0)
 
         val refusal = assertFailsWith<IllegalArgumentException> { g.giveFoul(seat(1), FoulReason.GESTURES) }
-        assertTrue("не считают" in (refusal.message ?: ""), refusal.message ?: "")
+        assertTrue("not counted" in (refusal.message ?: ""), refusal.message ?: "")
 
         assertTrue(
             g.giveFoul(seat(1), FoulReason.ABUSE),
@@ -129,8 +129,8 @@ class FoulTest {
         val g = game()
         g.giveFoul(seat(1), FoulReason.PEEKED)
 
-        val refusal = assertFailsWith<IllegalArgumentException> { g.giveFoul(seat(1), FoulReason.GESTURES) }
-        assertTrue("уже выбыло" in (refusal.message ?: ""), refusal.message ?: "")
+        assertFailsWith<IllegalArgumentException> { g.giveFoul(seat(1), FoulReason.GESTURES) }
+        assertEquals(1, g.events.count { it is GameEvent.FoulGiven }, "the refused foul left no event")
     }
 
     @Test
@@ -172,20 +172,9 @@ class FoulTest {
         assertEquals(
             flags.sortedBy { it },
             flags,
-            "дисквалифицирующие причины перемешаны с обычными: ${FoulReason.entries.map { it.label to it.disqualifying }}",
+            "disqualifying reasons are mixed with ordinary ones: ${FoulReason.entries.map { it.name to it.disqualifying }}",
         )
         assertTrue(FoulReason.counted.isNotEmpty() && FoulReason.disqualifying.isNotEmpty())
         assertEquals(FoulReason.entries.size, FoulReason.counted.size + FoulReason.disqualifying.size)
-    }
-
-    @Test
-    fun `every reason says what it is out loud`() {
-        val blank = FoulReason.entries.filter { it.label.isBlank() }
-        assertEquals(emptyList(), blank, "причина без подписи ведущему не читается")
-        assertEquals(
-            FoulReason.entries.size,
-            FoulReason.entries.map { it.label }.distinct().size,
-            "две причины названы одинаково — за столом их не различить",
-        )
     }
 }

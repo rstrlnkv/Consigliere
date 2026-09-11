@@ -72,7 +72,7 @@ object NightPlanner {
         // Спрашивать план не ночью — ошибка вызывающего, а не пустая ночь.
         // Пустой список здесь означает ровно одно: ночь есть, действий в ней нет.
         val night = (state.phase as? Phase.Night)?.n
-            ?: throw IllegalStateException("План ночи спрашивают ночью, сейчас ${state.phase}")
+            ?: throw IllegalStateException("The night plan is asked for at night; the phase is ${state.phase}")
 
         if (night == 1 && state.config.firstNightIsIntro) return emptyList()
 
@@ -173,7 +173,7 @@ object NightPlanner {
         actorSeat: SeatNo,
     ): List<SeatNo> {
         require(actorSeat in step.actorSeats) {
-            "Место ${actorSeat.value} не участвует в этом шаге"
+            "Seat ${actorSeat.value} takes no part in this step"
         }
 
         val alive = state.alivePlayers.map { it.seat }

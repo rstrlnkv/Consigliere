@@ -22,12 +22,12 @@ class Game(private val catalog: RoleCatalog) {
     /**
      * Собрать стол: состав, места, роли — снимок, которым партия будет читаться и годы спустя.
      *
-     * **Стол проверяется здесь, а не на первой ночи.** До этой проверки `start` сторожил
-     * одно — «стол уже собран», — а `RosterValidator` звал **только экран настройки**,
-     * то есть правило держала вёрстка. Роль с `CHECK` без `reveals` проходила молча и роняла
-     * движок посреди первой ночи (`NightResolver`: «Проверка без reveals»); состав, не
-     * сходящийся с числом мест, доживал до раздачи; два места под одним номером — до первого
-     * обращения к месту.
+     * **The table is checked here, not on the first night.** Before this check `start` guarded
+     * one thing — "the table is already set" — and `RosterValidator` was called **only from the
+     * setup screen**, meaning the layout held the rule. A `CHECK` role without `reveals` passed
+     * silently and dropped the engine mid-first-night (`NightResolver`: "A check without
+     * reveals"); a roster not matching the seat count survived to the deal; two seats under one
+     * number survived to the first access to a seat.
      *
      * Живой путь спасало то, что и состав, и роли берутся из одного каталога — то есть
      * согласованность двух экранов, а не тип. Механизм был построен, проводки не было.
@@ -37,20 +37,20 @@ class Game(private val catalog: RoleCatalog) {
      * делать собранный стол незаконным.
      */
     fun start(config: TableConfig, seats: List<Seat>, roles: List<Role>) {
-        check(events.isEmpty()) { "Стол уже собран" }
-        require(seats.isNotEmpty()) { "Стол без единого места" }
+        check(events.isEmpty()) { "The table is already set" }
+        require(seats.isNotEmpty()) { "A table without a single seat" }
         // Роли стола обязаны быть ролями каталога, которым эта партия считает ночи: архив
         // переигрывается по `TableSet.roles`, живая партия — по `catalog`, и разойтись им
         // нельзя дать молча.
         val foreign = roles.filter { !catalog.contains(it.id) || catalog.role(it.id) != it }
         require(foreign.isEmpty()) {
-            "Роли стола не совпадают с каталогом партии: ${foreign.joinToString { it.id.value }}"
+            "The table's roles do not match the game's catalogue: ${foreign.joinToString { it.id.value }}"
         }
 
         val numbers = seats.map { it.no }
         require(numbers.size == numbers.toSet().size) {
             val twice = numbers.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
-            "Номера мест повторяются: ${twice.map { it.value }.sorted()}"
+            "Seat numbers repeat: ${twice.map { it.value }.sorted()}"
         }
 
         // **Места приходят в своём порядке, и это обещание, а не пожелание.**
@@ -66,7 +66,7 @@ class Game(private val catalog: RoleCatalog) {
         // по сортированному. Одно правило, записанное в пяти местах, — это пять мест,
         // где его можно забыть.
         require(numbers == numbers.sortedBy { it.value }) {
-            "Места пришли не по порядку: ${numbers.map { it.value }}"
+            "Seats arrived out of order: ${numbers.map { it.value }}"
         }
 
         // **Фасад отказывает в невозможном, а не в неразумном** — и `RosterError` смешивает
@@ -81,7 +81,7 @@ class Game(private val catalog: RoleCatalog) {
         // описания под одним id) ловит сам каталог.
         val errors = RosterValidator.validate(config.roster, seats.size, RoleCatalog.of(roles.distinct()))
             .errors.filter { it in fatal }
-        require(errors.isEmpty()) { "Этим столом играть нельзя: ${errors.joinToString()}" }
+        require(errors.isEmpty()) { "This table cannot be played: ${errors.joinToString()}" }
 
         apply(GameEvent.TableSet(config, seats, roles))
     }
@@ -94,20 +94,20 @@ class Game(private val catalog: RoleCatalog) {
      * что есть на столе, потом что роздана именно та колода, которую стол заказал в `roster`.
      */
     fun assignRoles(bySeat: Map<SeatNo, RoleId>) {
-        check(state.phase == Phase.RoleAssignment) { "Роли раздают до первой ночи, сейчас ${state.phase}" }
+        check(state.phase == Phase.RoleAssignment) { "Roles are dealt before the first night; the phase is ${state.phase}" }
 
         val tableSeats = state.players.map { it.seat }.toSet()
         val dealtSeats = bySeat.keys
         require(dealtSeats == tableSeats) {
             val missing = (tableSeats - dealtSeats).map { it.value }.sorted()
             val extra = (dealtSeats - tableSeats).map { it.value }.sorted()
-            "Раздача не покрывает стол: не хватает мест $missing, лишние места $extra"
+            "The deal does not cover the table: missing seats $missing, extra seats $extra"
         }
 
         val dealtRoster = bySeat.values.groupingBy { it }.eachCount()
         require(dealtRoster == state.config.roster) {
             fun render(roster: Map<RoleId, Int>) = roster.entries.associate { it.key.value to it.value }
-            "Раздача не совпадает с составом стола: роздано ${render(dealtRoster)}, а по столу должно быть ${render(state.config.roster)}"
+            "The deal does not match the table's roster: dealt ${render(dealtRoster)}, while the table calls for ${render(state.config.roster)}"
         }
 
         apply(GameEvent.RolesAssigned(bySeat))
@@ -124,8 +124,8 @@ class Game(private val catalog: RoleCatalog) {
     fun removePlayer(seat: SeatNo, reason: RemovalReason) {
         requireOpenTable()
         val player = state.players.firstOrNull { it.seat == seat }
-        requireNotNull(player) { "За этим столом нет места ${seat.value}" }
-        require(player.alive) { "Место ${seat.value} уже выбыло" }
+        requireNotNull(player) { "There is no seat ${seat.value} at this table" }
+        require(player.alive) { "Seat ${seat.value} is already out" }
         apply(GameEvent.PlayerRemoved(seat, reason))
     }
 
@@ -148,10 +148,10 @@ class Game(private val catalog: RoleCatalog) {
     fun giveFoul(seat: SeatNo, reason: FoulReason): Boolean {
         requireOpenTable()
         val player = state.players.firstOrNull { it.seat == seat }
-        requireNotNull(player) { "За этим столом нет места ${seat.value}" }
-        require(player.alive) { "Место ${seat.value} уже выбыло" }
+        requireNotNull(player) { "There is no seat ${seat.value} at this table" }
+        require(player.alive) { "Seat ${seat.value} is already out" }
         require(reason.disqualifying || state.config.foulLimit > 0) {
-            "За этим столом фолы не считают: порог ноль"
+            "Fouls are not counted at this table: the limit is zero"
         }
 
         apply(GameEvent.FoulGiven(seat, reason))
@@ -180,22 +180,22 @@ class Game(private val catalog: RoleCatalog) {
             val no = index + 1
             val strangers = (round.candidates + round.votes.keys).filterNot { it in alive }.distinct()
             require(strangers.isEmpty()) {
-                "Круг $no: выставлены или получают голоса места не из живых: ${strangers.map { it.value }.sorted()}"
+                "Round $no: seats not among the living stand or receive votes: ${strangers.map { it.value }.sorted()}"
             }
-            require(round.votes.values.all { it >= 0 }) { "Круг $no: отрицательный счёт голосов" }
+            require(round.votes.values.all { it >= 0 }) { "Round $no: a negative vote count" }
             require(round.votes.values.sum() <= hands) {
-                "Круг $no: голосов ${round.votes.values.sum()}, а рук за столом $hands"
+                "Round $no: ${round.votes.values.sum()} votes, while the table has $hands hands"
             }
             val outside = round.votes.filterValues { it > 0 }.keys
                 .filterNot { round.candidates.isEmpty() || it in round.candidates }
             require(outside.isEmpty()) {
-                "Круг $no: голоса за невыставленных: ${outside.map { it.value }.sorted()}"
+                "Round $no: votes for seats not standing: ${outside.map { it.value }.sorted()}"
             }
         }
         if (rounds.size == 2) {
             val first = VoteResolver.next(state, listOf(rounds[0]))
             require(first is VoteStep.Runoff && rounds[1].candidates.toSet() == first.candidates.toSet()) {
-                "Второй круг не следует из первого: первый дал $first, второй выставил ${rounds[1].candidates.map { it.value }}"
+                "The second round does not follow from the first: the first gave $first, the second put up ${rounds[1].candidates.map { it.value }}"
             }
         }
     }
@@ -215,26 +215,26 @@ class Game(private val catalog: RoleCatalog) {
      * и `Finished` (партия закрыта).
      */
     private fun requireOpenTable() {
-        check(state.phase != Phase.Setup) { "Стол ещё не собран" }
-        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+        check(state.phase != Phase.Setup) { "The table is not set yet" }
+        check(state.phase != Phase.Finished) { "The game is already closed" }
     }
 
     private fun requirePlayable() {
-        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+        check(state.phase != Phase.Finished) { "The game is already closed" }
         val win = winState()
-        check(win == WinState.Continue) { "Партия решена ($win), осталось записать GameFinished" }
+        check(win == WinState.Continue) { "The game is decided ($win); only GameFinished remains to be recorded" }
     }
 
     /** Черновик ночи превращается в одно событие. До этого вызова история не менялась. */
     fun commitNight(actions: List<NightAction>): NightOutcome {
         requirePlayable()
         val night = (state.phase as? Phase.Night)?.n
-            ?: throw IllegalStateException("Свести ночь можно только в ночной фазе, сейчас ${state.phase}")
+            ?: throw IllegalStateException("A night can only be resolved in the night phase; the phase is ${state.phase}")
 
         // Ночь знакомства действий не содержит, и резолвер об этом не знает — он посчитает
         // любые заявки, которые ему дадут. Осмысленность последовательности стережёт фасад.
         require(actions.isEmpty() || NightPlanner.plan(state, catalog).isNotEmpty()) {
-            "В эту ночь никто не ходит, заявок быть не может"
+            "Nobody acts this night, so there can be no claims"
         }
 
         // Пока стол не разрешил, команда не стреляет в своих. Список целей уже сказал это
@@ -251,7 +251,7 @@ class Game(private val catalog: RoleCatalog) {
             NightPlanner.isForbiddenOwnShot(state, catalog, it.roleId, it.abilityIndex, it.target)
         }
         require(ownFire.isEmpty()) {
-            "Команда не стреляет в своих: ${ownFire.joinToString { it.target.value.toString() }}"
+            "A team does not shoot its own: ${ownFire.joinToString { it.target.value.toString() }}"
         }
 
         // **Заявки уезжают в архив в каноническом порядке, а не в том, в каком их ввели.**
@@ -299,13 +299,13 @@ class Game(private val catalog: RoleCatalog) {
         val claims = actions.map { action ->
             val step = plan[action.roleId to action.abilityIndex]
             requireNotNull(step) {
-                "Этой ночью роль ${action.roleId.value} способностью ${action.abilityIndex} не ходит"
+                "Role ${action.roleId.value} does not act with ability ${action.abilityIndex} this night"
             }
             require(action.actorSeat in step.actorSeats) {
-                "Место ${action.actorSeat.value} не носит роль ${action.roleId.value} на этом шаге"
+                "Seat ${action.actorSeat.value} does not hold role ${action.roleId.value} at this step"
             }
             require(action.target in NightPlanner.allowedTargets(state, catalog, step, action.actorSeat)) {
-                "Место ${action.target.value} — недопустимая цель для ${action.roleId.value}"
+                "Seat ${action.target.value} is not a legal target for ${action.roleId.value}"
             }
             action to step
         }
@@ -325,8 +325,8 @@ class Game(private val catalog: RoleCatalog) {
         require(twice.isEmpty()) {
             twice.joinToString { claim ->
                 when (claim) {
-                    is FactionClaim -> "фракция ходит за ночь один раз: роль ${claim.roleId.value}, способность ${claim.abilityIndex}"
-                    is SoloClaim -> "одна способность ходит за ночь один раз: место ${claim.seat.value}, способность ${claim.abilityIndex}"
+                    is FactionClaim -> "a faction acts once a night: role ${claim.roleId.value}, ability ${claim.abilityIndex}"
+                    is SoloClaim -> "one ability acts once a night: seat ${claim.seat.value}, ability ${claim.abilityIndex}"
                 }
             }.replaceFirstChar { it.uppercase() }
         }
@@ -339,9 +339,9 @@ class Game(private val catalog: RoleCatalog) {
     fun commitVote(rounds: List<VoteRound>, raiseAllAnswer: Boolean? = null): VoteStep {
         requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
-            ?: throw IllegalStateException("Голосование возможно только днём, сейчас ${state.phase}")
+            ?: throw IllegalStateException("A vote is only possible by day; the phase is ${state.phase}")
         require(!(day == 1 && state.config.firstDayNoVote)) {
-            "Первый день без голосования — так настроен стол"
+            "The first day has no vote: that is how the table is set"
         }
 
         requireRoundsAreLegal(rounds)
@@ -353,7 +353,7 @@ class Game(private val catalog: RoleCatalog) {
         // не дошло». Архив утверждал, что город отвечал на «поднимать всех», хотя его никто
         // не спрашивал.
         require(raiseAllAnswer == null || step is VoteStep.RaiseAll) {
-            "Города не спрашивали, поднимать ли всех: голосование решилось само ($step)"
+            "The city was not asked whether to raise everyone: the vote decided itself ($step)"
         }
 
         // **Возвращается то, чем день кончился, а не то, о чём спрашивали.** В ветке
@@ -364,7 +364,7 @@ class Game(private val catalog: RoleCatalog) {
             raiseAllAnswer != null && step is VoteStep.RaiseAll ->
                 VoteResolver.afterRaiseAll(state, step.candidates, raiseAllAnswer)
             step is VoteStep.Decided -> step
-            else -> throw IllegalStateException("Голосование не закончено: $step")
+            else -> throw IllegalStateException("The vote is not finished: $step")
         }
 
         apply(GameEvent.VoteResolved(day, rounds, decided.eliminated, raiseAllAnswer))
@@ -385,20 +385,20 @@ class Game(private val catalog: RoleCatalog) {
     fun skipVote(votesFor: Int, rounds: List<VoteRound> = emptyList()) {
         requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
-            ?: throw IllegalStateException("Пропустить день можно только днём, сейчас ${state.phase}")
+            ?: throw IllegalStateException("A day can only be skipped by day; the phase is ${state.phase}")
         require(!(day == 1 && state.config.firstDayNoVote)) {
-            "Первый день без голосования — так настроен стол"
+            "The first day has no vote: that is how the table is set"
         }
-        require(state.config.skipVoteOnMajority) { "Пропуск дня выключен в составе стола" }
+        require(state.config.skipVoteOnMajority) { "Skipping the day is switched off in this table's setup" }
         require(rounds.size <= 2) {
-            "Кругов голосования до отказа бывает не больше двух, пришло ${rounds.size}"
+            "There are at most two voting rounds before a refusal, got ${rounds.size}"
         }
         requireRoundsAreLegal(rounds)
         require(votesFor in 0..state.alivePlayers.size) {
-            "За пропуск $votesFor голосов при ${state.alivePlayers.size} живых"
+            "$votesFor votes to skip with ${state.alivePlayers.size} alive"
         }
         require(VoteResolver.skipCarries(state, votesFor)) {
-            "За пропуск $votesFor из ${state.alivePlayers.size} — нужно строго больше половины"
+            "$votesFor of ${state.alivePlayers.size} to skip: strictly more than half is needed"
         }
         apply(GameEvent.VoteSkipped(day, rounds, votesFor))
     }
@@ -411,21 +411,21 @@ class Game(private val catalog: RoleCatalog) {
     fun endDay() {
         requirePlayable()
         val day = (state.phase as? Phase.Day)?.n
-            ?: throw IllegalStateException("Закончить день можно только днём, сейчас ${state.phase}")
+            ?: throw IllegalStateException("A day can only be ended by day; the phase is ${state.phase}")
         apply(GameEvent.DayEnded(day))
     }
 
     /** Закрыть партию. Единственный выход из состояния, которое запрещает `requirePlayable`. */
     fun finish() {
-        check(state.phase != Phase.Finished) { "Партия уже закрыта" }
+        check(state.phase != Phase.Finished) { "The game is already closed" }
         // Нерозданный стол `WinChecker` читает как победу красных (ни чёрных, ни нейтралов), и
         // `ending()` от этого защищён флагом раздачи. Закрытие обязано быть защищено так же:
         // партия, в которой роли не раздавали, не может кончиться ничьей победой.
         check(state.phase is Phase.Night || state.phase is Phase.Day) {
-            "Закрыть можно только сыгранную партию, сейчас ${state.phase}"
+            "Only a played game can be closed; the phase is ${state.phase}"
         }
         val win = winState()
-        check(win != WinState.Continue) { "Партия ещё не решена" }
+        check(win != WinState.Continue) { "The game is not decided yet" }
         apply(GameEvent.GameFinished((win as? WinState.Won)?.faction))
     }
 
@@ -497,7 +497,7 @@ class Game(private val catalog: RoleCatalog) {
          */
         fun from(events: List<GameEvent>): Game {
             val start = events.filterIsInstance<GameEvent.TableSet>().firstOrNull()
-                ?: throw IllegalArgumentException("Партия без события TableSet")
+                ?: throw IllegalArgumentException("A game without a TableSet event")
             val game = Game(RoleCatalog.of(start.roles.distinct()))
             for (event in events) game.apply(event)
             return game

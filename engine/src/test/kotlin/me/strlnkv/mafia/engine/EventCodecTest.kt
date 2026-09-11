@@ -287,7 +287,7 @@ class EventCodecTest {
 
         val error = assertFailsWith<IllegalArgumentException> { EventCodec.decode(future) }
         assertTrue(
-            error.message!!.contains("новой версией"),
+            error.message!!.contains("newer version"),
             "ошибка должна называть настоящую причину — версию новее, а не разбор незнакомого события",
         )
     }

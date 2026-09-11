@@ -25,7 +25,7 @@ object EventCodec {
         // раньше проверки, и вместо «архив новее» пользователь видит ошибку сериализации.
         val version = versionOf(payload)
         require(version <= Engine.SCHEMA_VERSION) {
-            "Партия записана более новой версией приложения: $version"
+            "The game was recorded by a newer version of the app: $version"
         }
         return try {
             json.decodeFromString<EventEnvelope>(payload).events
@@ -33,7 +33,7 @@ object EventCodec {
             // `SerializationException` и так наследует `IllegalArgumentException`, но её текст —
             // про JSON, а не про партию. Незнакомый тип события при знакомой версии — это
             // испорченная запись, и отказ обязан сказать это словами.
-            throw IllegalArgumentException("Запись партии не читается: ${broken.message}", broken)
+            throw IllegalArgumentException("The game record cannot be read: ${broken.message}", broken)
         }
     }
 

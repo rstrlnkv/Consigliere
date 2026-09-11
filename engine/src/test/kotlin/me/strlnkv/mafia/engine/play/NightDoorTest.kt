@@ -15,10 +15,10 @@ import kotlin.test.assertTrue
  * экрану**. Подсказка умирает вместе с экраном: заявка из другой сборки, из архива или
  * из ошибки вёрстки проходила насквозь и меняла исход партии.
  *
- * Каждый случай ниже сперва был сыгран на стенде и **подтверждён как дыра** — стрелок убивал
- * двоих, доктор лечил себя, мирный стрелял от имени мафии. Теперь те же партии кончаются
- * отказом, и отказ называет причину словами: перепутать «не носит роль» с «недопустимая
- * цель» ведущему нельзя, а разработчику — тем более.
+ * Each case below was first played on the bench and **confirmed as a hole** — a gunman killed
+ * two, a doctor healed himself, a civilian fired in the mafia's name. Now the same games end
+ * in a refusal, and the refusal names the reason in words: confusing "does not hold role" with
+ * "not a legal target" must not happen to the host, and even less to the developer.
  *
  * **Свёртка этого не знает и знать не должна.** В архиве лежат ночи, сыгранные по прежним
  * правилам, и открываться они обязаны — тот же довод, по которому здесь же, а не в редукторе,
@@ -42,7 +42,7 @@ class NightDoorTest {
         }.exceptionOrNull()
 
         assertTrue(refusal is IllegalArgumentException, "две заявки одной способности снова проходят")
-        assertTrue("один раз" in refusal.message.orEmpty(), "отказ не называет причину: ${refusal?.message}")
+        assertTrue("once a night" in refusal.message.orEmpty(), "the refusal does not name the reason: ${refusal?.message}")
         assertEquals(listOf(1, 2, 3, 4, 5), t.alive, "ночь записалась, хотя фасад отказал")
     }
 
@@ -55,7 +55,7 @@ class NightDoorTest {
             .exceptionOrNull()
 
         assertTrue(refusal is IllegalArgumentException, "правило цели снова держит только экран")
-        assertTrue("недопустимая цель" in refusal.message.orEmpty(), "отказ не называет причину")
+        assertTrue("not a legal target" in refusal.message.orEmpty(), "the refusal does not name the reason")
     }
 
     /** Заявка от места, у которого этой роли нет, дальше фасада не проходит. */
@@ -75,7 +75,7 @@ class NightDoorTest {
         }.exceptionOrNull()
 
         assertTrue(refusal is IllegalArgumentException, "мирный снова стреляет от имени мафии")
-        assertTrue("не носит роль" in refusal.message.orEmpty(), "отказ не называет причину")
+        assertTrue("does not hold role" in refusal.message.orEmpty(), "the refusal does not name the reason")
     }
 
     /**

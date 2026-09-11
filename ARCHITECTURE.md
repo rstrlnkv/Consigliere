@@ -333,7 +333,7 @@ Three consequences of that split are easy to forget:
   `MainActivity` handlers exist for the board and for in-game sheets
   (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:567,582`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1018,1255`,
-  `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:57`).
+  `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:59`).
 - **The main activity resumes a game and the archive does not.** `ArchiveActivity`
   returns the identifier as a result
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:113`,

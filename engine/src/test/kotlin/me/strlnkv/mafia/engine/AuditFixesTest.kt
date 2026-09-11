@@ -43,7 +43,7 @@ class AuditFixesTest {
                 ),
             )
         }
-        assertTrue("один раз" in refused.message!!, refused.message)
+        assertTrue("once a night" in refused.message!!, refused.message)
         assertEquals(2, game.events.size, "отвергнутая ночь в ленту не попала")
     }
 
@@ -197,7 +197,7 @@ class AuditFixesTest {
                 ),
             )
         }
-        assertTrue("не следует" in refused.message!!, refused.message)
+        assertTrue("does not follow" in refused.message!!, refused.message)
     }
 
     @Test
@@ -276,7 +276,7 @@ class AuditFixesTest {
     fun `an archive with an unknown event type is refused in words`() {
         val payload = """{"version":${Engine.SCHEMA_VERSION},"events":[{"type":"Teleport"}]}"""
         val refused = assertFailsWith<IllegalArgumentException> { EventCodec.decode(payload) }
-        assertTrue("не читается" in refused.message!!, refused.message)
+        assertTrue("cannot be read" in refused.message!!, refused.message)
     }
 
     // ---- AUDIT 3.11: кэш исхода ----

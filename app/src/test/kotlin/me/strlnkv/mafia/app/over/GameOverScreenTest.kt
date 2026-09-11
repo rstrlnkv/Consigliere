@@ -293,11 +293,11 @@ class GameOverScreenTest {
      * `GameReducer` держит первую причину смерти настоящей — раскрытие обязано держать ту же.
      * Рука ведущего на уже изгнанном месте не переписывает «изгнан» на «снят ведущим».
      *
-     * **Событие кладётся свёрткой, а не фасадом, и это не обход, а разные двери.** Фасад
-     * такой вызов теперь отказывает («Место 5 уже выбыло»): удаление мёртвого — невозможный
-     * ход, и в архив он попадать не должен. А свёртка обязана переиграть **любую записанную
-     * историю**, включая ту, что записана прошлой сборкой, — и вот её терпимость здесь
-     * и проверяется. Позвать сюда фасад значило бы проверять не тот слой.
+     * **The event is placed by the reducer, not the facade, and this is not a bypass but a
+     * different door.** The facade now refuses such a call ("Seat 5 is already out"): removing
+     * the dead is an impossible move that must not reach the archive. The reducer, though, must
+     * replay **any recorded history**, including one recorded by a past build — and that
+     * tolerance is what is checked here. Calling the facade here would test the wrong layer.
      */
     @Test
     fun `a later removal does not rewrite an already recorded fate`() {

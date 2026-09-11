@@ -6,6 +6,7 @@ import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.FoulReason
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
@@ -405,6 +406,54 @@ class GameCardTest {
         // Рассадка — та самая фаза, где место и есть предмет разговора: номер тут остаётся.
         assertEquals(words.seatLineTemplate.format(1, "Аня"), seating.lines.first())
         assertEquals(10, seating.lines.size)
+    }
+
+    // ── A foul's reason: read from the pack, not from the engine ─────────────────
+
+    /**
+     * Task 19, Stage 5, part A took `FoulReason.label` out of the engine, and the card now names
+     * a foul through `ArchiveWords.foulReasonLabels`. No test fed a foul to the card before.
+     * Every reason goes through a real game here and is rendered with both packs, so a line
+     * that reads another reason's label, or ignores the pack it was given, goes red. The
+     * expectation is never typed: it is each pack's own label for the event's own reason.
+     */
+    @Test
+    fun `a foul's line names its own reason in the language of the pack it was rendered with`() {
+        val english = words.copy(
+            foulReasonLabels = FoulReason.entries.associateWith {
+                AppSourceTree.englishString("common_foul_reason_${it.name.lowercase()}")
+            },
+        )
+
+        fun linesWith(pack: ArchiveWords): Map<FoulReason, String> = FoulReason.entries.associateWith { reason ->
+            val game = game(List(9) { BuiltInRoles.CIVILIAN } + BuiltInRoles.MAFIA)
+            game.giveFoul(SeatNo(2), reason)
+            val card = gameCard(
+                game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(),
+                pack, fateWords, nightWords, factionWords,
+            )
+            val title = if (reason.disqualifying) pack.phaseTitleRemoval else pack.phaseTitleFoul
+            phase(card, title).lines.single()
+        }
+
+        val russianLines = linesWith(words)
+        val englishLines = linesWith(english)
+        for ((pack, lines) in listOf(words to russianLines, english to englishLines)) {
+            for ((reason, line) in lines) {
+                val label = pack.foulReasonLabels.getValue(reason)
+                assertTrue(
+                    line.contains(label, ignoreCase = true),
+                    "FoulReason.${reason.name} renders \"$line\", which does not carry its own label \"$label\"",
+                )
+            }
+            assertEquals(lines.size, lines.values.toSet().size, "two reasons render one line: $lines")
+        }
+        for (reason in FoulReason.entries) {
+            assertTrue(
+                russianLines.getValue(reason) != englishLines.getValue(reason),
+                "FoulReason.${reason.name} renders the same line under both packs — the card ignores the pack",
+            )
+        }
     }
 
     private companion object {

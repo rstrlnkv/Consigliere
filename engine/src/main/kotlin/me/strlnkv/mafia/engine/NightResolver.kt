@@ -75,10 +75,10 @@ object NightResolver {
                     // и крёстный, показывающийся красным, всё равно не шериф.
                     Reveals.ROLE_MATCH -> RevealedInfo.Match(
                         sought = ability.seeks
-                            ?: throw IllegalStateException("Проверка на роль без `seeks`: ${action.roleId.value}"),
+                            ?: throw IllegalStateException("A role check without `seeks`: ${action.roleId.value}"),
                         matched = targetRole.id == ability.seeks,
                     )
-                    null -> throw IllegalStateException("Проверка без reveals: ${action.roleId.value}")
+                    null -> throw IllegalStateException("A check without reveals: ${action.roleId.value}")
                 }
                 CheckResult(action.actorSeat, action.target, revealed)
             }

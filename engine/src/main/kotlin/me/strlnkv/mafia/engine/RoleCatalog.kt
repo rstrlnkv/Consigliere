@@ -58,14 +58,14 @@ class RoleCatalog private constructor(
     init {
         val twice = all.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
         require(twice.isEmpty()) {
-            "Один идентификатор — одна роль, а здесь повторяются: ${twice.joinToString { it.value }}"
+            "One id is one role, and these repeat: ${twice.joinToString { it.value }}"
         }
     }
 
     private val byId: Map<RoleId, Role> = all.associateBy { it.id }
 
     fun role(id: RoleId): Role =
-        byId[id] ?: throw IllegalArgumentException("Роль не найдена: ${id.value}")
+        byId[id] ?: throw IllegalArgumentException("Role not found: ${id.value}")
 
     fun contains(id: RoleId): Boolean = id in byId
 
@@ -81,7 +81,7 @@ class RoleCatalog private constructor(
     fun withCustom(custom: List<Role>): RoleCatalog {
         val clashing = custom.map { it.id }.filter { it in byId }
         require(clashing.isEmpty()) {
-            "Эти идентификаторы уже заняты: ${clashing.joinToString { it.value }}"
+            "These ids are already taken: ${clashing.joinToString { it.value }}"
         }
         return RoleCatalog(all + custom, overridden)
     }
@@ -101,7 +101,7 @@ class RoleCatalog private constructor(
     fun withOverrides(overrides: List<Role>): RoleCatalog {
         val stray = overrides.map { it.id }.filterNot { it in byId }
         require(stray.isEmpty()) {
-            "Перекрывать нечего, таких ролей в каталоге нет: ${stray.joinToString { it.value }}"
+            "Nothing to override: the catalogue has no such roles: ${stray.joinToString { it.value }}"
         }
         if (overrides.isEmpty()) return this
 
