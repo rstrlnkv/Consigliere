@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.factionActorNoun
@@ -75,6 +76,7 @@ internal fun claimText(
     catalog: RoleCatalog,
     names: SeatNames,
     words: NightWords,
+    factionWords: FactionWords,
     only: ActionKind? = null,
 ): String {
     val role = catalog.role(roleId)
@@ -84,7 +86,7 @@ internal fun claimText(
             role.abilities.filter { it.sharesTargetWith == abilityIndex }.map { it.action }
         ).let { all -> if (only == null) all else all.filter { it == only }.ifEmpty { all } }
     return if (ability.actor == Actor.FACTION) {
-        factionClaim(role.faction, actions, target, names, words)
+        factionClaim(role.faction, actions, target, names, words, factionWords)
     } else {
         words.claimSoloTemplate.format(role.name, actionPhraseWithTargetSingular(actions, target, names, words))
     }
@@ -110,6 +112,7 @@ internal fun buildSections(
     names: SeatNames,
     genders: Map<SeatNo, Gender>,
     words: NightWords,
+    factionWords: FactionWords,
 ): List<Section> {
     /**
      * A player's role, agreed with the player themselves: "The silent one checked", "Lena ·
@@ -144,7 +147,7 @@ internal fun buildSections(
         claimsOn(ActionKind.ATTACK, target).map { a ->
             val role = catalog.role(a.roleId)
             if (role.abilities[a.abilityIndex].actor == Actor.FACTION) {
-                factionActorNoun(role.faction)
+                factionActorNoun(role.faction, factionWords)
             } else {
                 role.name
             }
@@ -204,7 +207,7 @@ internal fun buildSections(
                         gender = genders[check.checkerSeat],
                         words = words,
                     ),
-                    checkVerdict(check.revealed, catalog, words),
+                    checkVerdict(check.revealed, catalog, words, factionWords),
                 )
             },
             // The aside is built in the same pass over the same list: a check's own index and a

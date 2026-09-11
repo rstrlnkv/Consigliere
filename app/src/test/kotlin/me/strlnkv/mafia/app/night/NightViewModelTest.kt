@@ -11,7 +11,8 @@ import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.app.common.WakeStatus
-import me.strlnkv.mafia.app.common.label
+import me.strlnkv.mafia.app.common.testFactionWords
+import me.strlnkv.mafia.app.common.wakeItemLabel
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Faction
@@ -33,9 +34,10 @@ class NightViewModelTest {
     // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
     // draws. This file asserts the actual cadence word, so the fixture must be real.
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
-        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words)
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words, factionWords)
 
     // 2 мафии (коллективный шаг), 1 шериф (проверка), 2 доктора (соло-шаг с двумя
     // носителями), 2 мирных — одного стола хватает на все три ловушки задачи.
@@ -452,7 +454,7 @@ class NightViewModelTest {
 
         assertEquals(
             listOf(20 to "Мафия", 40 to "Sheriff", 50 to "Doctor"),
-            stack.map { it.wakeOrder to it.label },
+            stack.map { it.wakeOrder to wakeItemLabel(it, factionWords) },
         )
         assertEquals(
             listOf(WakeStatus.CURRENT, WakeStatus.FUTURE, WakeStatus.FUTURE),
@@ -494,7 +496,7 @@ class NightViewModelTest {
         val first = NightViewModel(s, words)
         assertEquals(
             listOf("Мафия", "Seer"),
-            first.wakeStack.map { it.label },
+            first.wakeStack.map { wakeItemLabel(it, factionWords) },
             "в первую ночь ясновидящий ещё в плане",
         )
         first.choose(SeatNo(3)) // мафия стреляет в место 3
@@ -506,7 +508,7 @@ class NightViewModelTest {
 
         val second = NightViewModel(s, words).wakeStack
 
-        assertEquals(listOf("Мафия", "Seer"), second.map { it.label })
+        assertEquals(listOf("Мафия", "Seer"), second.map { wakeItemLabel(it, factionWords) })
         assertEquals(
             listOf(WakeStatus.CURRENT, WakeStatus.SPENT),
             second.map { it.status },

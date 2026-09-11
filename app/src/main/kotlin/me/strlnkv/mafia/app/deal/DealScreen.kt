@@ -49,6 +49,7 @@ import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.measuredTextHeight
 import me.strlnkv.mafia.app.common.measuredTextWidth
@@ -487,7 +488,8 @@ private val CARD_RADIUS = 28.dp
 private fun RoleCard(role: Role, catalog: RoleCatalog, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current
     val words = abilityWords()
-    val briefing = roleBriefing(role, catalog, words)
+    val faction = factionWords()
+    val briefing = roleBriefing(role, catalog, words, faction)
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         RoleGlyph(role = role, size = 64.dp)
@@ -499,7 +501,7 @@ private fun RoleCard(role: Role, catalog: RoleCatalog, modifier: Modifier = Modi
             modifier = Modifier.padding(top = 16.dp),
         )
         Text(
-            text = factionLabel(role.faction).uppercase(),
+            text = factionLabel(role.faction, faction).uppercase(),
             style = FactionLine,
             color = markColor(role.faction, colors),
             modifier = Modifier.padding(top = 6.dp),

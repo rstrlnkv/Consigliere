@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import me.strlnkv.mafia.engine.EndingCause
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.Faction
@@ -61,8 +62,8 @@ fun deleteTitle(entry: ArchiveEntry, words: ArchiveWords): String =
  * The statistics are named alongside the archive: the game leaves them too, and there is
  * nowhere else to learn that from the word "delete".
  */
-fun deleteBody(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords): List<String> = buildList {
-    add("${gameLine(entry, zone, words)} · ${outcomeLine(entry.outcome, words)}")
+fun deleteBody(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords, factionWords: FactionWords): List<String> = buildList {
+    add("${gameLine(entry, zone, words, factionWords)} · ${outcomeLine(entry.outcome, words)}")
     if (entry.resumable) {
         add(words.deleteUnfinishedNote)
     }
@@ -100,10 +101,10 @@ private fun causeLine(ending: GameEnding, words: ArchiveWords): String = when (e
  * glance. A word is needed where the mark is not enough: an unreadable row has no mark at
  * all, and a draw's mark is silent.
  */
-fun gameLine(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords): String {
+fun gameLine(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords, factionWords: FactionWords): String {
     // A winner exists only for a finished game: an interrupted one has none at all, a draw
     // has none for anyone, and an unreadable one cannot be told apart.
-    val winner = (entry.outcome as? ArchiveOutcome.Ended)?.ending?.winner?.let { factionLabel(it) }
+    val winner = (entry.outcome as? ArchiveOutcome.Ended)?.ending?.winner?.let { factionLabel(it, factionWords) }
     val tail = "${timeText(entry.startedAt, zone)} · ${playersText(entry.playerCount, words)}"
     return if (winner == null) tail else "$winner · $tail"
 }

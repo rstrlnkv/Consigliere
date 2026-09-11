@@ -60,6 +60,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.seatUnnamedTemplate
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.screenBrightnessFor
 import me.strlnkv.mafia.app.deal.DealScreen
@@ -167,6 +168,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         roleFull = stringResource(R.string.deal_role_full),
         incompleteManual = stringResource(R.string.deal_incomplete_manual),
         incompleteApp = stringResource(R.string.deal_incomplete_app),
+        seatUnnamedTemplate = seatUnnamedTemplate(),
     )
     // SeatViewModel/TableSetupViewModel have no Context either (Task 19, Stage 3): the same
     // two messages, resolved here once and handed to every construction and every call site.
@@ -199,6 +201,15 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // here once and handed to every construction below — the same shape [nightWords] already
     // hands to `NightScreen`/`NightSummaryScreen`.
     val nightViewModelWords = nightWords()
+    // The root's own words (Task 19, Stage 3): `move`, `openForDebug`'s random seeding and the
+    // `restoredGameId` LaunchedEffect below all run outside composition — a plain `fun`, a
+    // suspend lambda — so `stringResource` cannot be called where they use these, and they are
+    // resolved here instead, once, and read through the closure the way `dealWords` already is.
+    val moveRejectedTemplate = stringResource(R.string.app_move_rejected_template)
+    val moveNotRecordedTemplate = stringResource(R.string.app_move_not_recorded_template)
+    val debugGuestTemplate = stringResource(R.string.app_debug_guest_template)
+    val gameGoneFromArchive = stringResource(R.string.app_game_gone_from_archive)
+    val gameOpenFailedTemplate = stringResource(R.string.app_game_open_failed_template)
     // Клубу нужен архив: гости сегодняшнего вечера лежат в событиях сыгранных партий,
     // и другого места, где их имена вообще записаны, нет.
     val settingsViewModel = remember { SettingsViewModel(data.settings) }
@@ -258,8 +269,9 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var moveError by remember { mutableStateOf<String?>(null) }
     // Имена стола собираются один раз на партию: рассадка внутри партии не меняется,
     // а клуб между кадрами меняется редко.
-    val seatNames = remember(session, clubRoster) {
-        session?.let { SeatNames.of(it.seats, clubRoster) } ?: SeatNames.NONE
+    val seatUnnamed = seatUnnamedTemplate()
+    val seatNames = remember(session, clubRoster, seatUnnamed) {
+        session?.let { SeatNames.of(it.seats, clubRoster, unnamedTemplate = seatUnnamed) } ?: SeatNames.none(seatUnnamed)
     }
 
     fun returnToMain() {
@@ -287,8 +299,9 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             } catch (failure: Exception) {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
                 moveError = when (failure) {
-                    is IllegalArgumentException, is IllegalStateException -> "Ход отвергнут: ${failure.message}"
-                    else -> "Ход не записан: ${failure.message ?: failure::class.simpleName}"
+                    is IllegalArgumentException, is IllegalStateException ->
+                        moveRejectedTemplate.format(failure.message)
+                    else -> moveNotRecordedTemplate.format(failure.message ?: failure::class.simpleName)
                 }
             } finally {
                 busy = false
@@ -439,7 +452,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         val deal = dealViewModel ?: dealDraft?.let(Drafts::decodeDeal)?.let { saved ->
             DealViewModel(
                 seats = seating.seats(),
-                names = SeatNames.of(seating.seats(), clubRoster),
+                names = SeatNames.of(seating.seats(), clubRoster, unnamedTemplate = dealWords.seatUnnamedTemplate),
                 config = table.tableConfig(),
                 catalog = table.catalog,
                 mode = table.state.dealMode,
@@ -465,7 +478,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             val seating = SeatViewModel.forNewTable(data.settings)
             seating.fillFromClub(club)
             seating.state.slots.forEachIndexed { index, slot ->
-                if (!slot.isSeated) seating.assignGuest(index, "Гость ${index + 1}")
+                if (!slot.isSeated) seating.assignGuest(index, debugGuestTemplate.format(index + 1))
             }
             return seating
         }
@@ -491,7 +504,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 tableSetupViewModel = table
                 dealViewModel = DealViewModel(
                     seats = seating.seats(),
-                    names = SeatNames.of(seating.seats(), clubRoster),
+                    names = SeatNames.of(seating.seats(), clubRoster, unnamedTemplate = dealWords.seatUnnamedTemplate),
                     config = table.tableConfig(),
                     catalog = table.catalog,
                     mode = table.state.dealMode,
@@ -523,7 +536,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             try {
                 val restored = GameSession.restore(id, data.archive)
                 if (restored == null) {
-                    moveError = "Партии больше нет в архиве"
+                    moveError = gameGoneFromArchive
                     returnToMain()
                 } else {
                     // `openRestored` can still write beyond this point (`openDay` → `endDay`),
@@ -534,7 +547,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             } catch (broken: IllegalArgumentException) {
                 // Запись новее сборки или испорчена. `MainViewModel.resume` это ловит, а этот
                 // путь ронял приложение при каждом открытии из недавних (AUDIT 1.5).
-                moveError = "Партию не удалось открыть: ${broken.message}"
+                moveError = gameOpenFailedTemplate.format(broken.message)
                 returnToMain()
             }
         }
@@ -725,7 +738,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             onNext = {
                             dealViewModel = DealViewModel(
                                 seats = seatingVm.seats(),
-                                names = SeatNames.of(seatingVm.seats(), clubRoster),
+                                names = SeatNames.of(seatingVm.seats(), clubRoster, unnamedTemplate = dealWords.seatUnnamedTemplate),
                                 config = setupVm.tableConfig(),
                                 catalog = setupVm.catalog,
                                 mode = setupVm.state.dealMode,
@@ -1062,8 +1075,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         // партия закрыта и лежит в архиве (AUDIT 2.6).
                         LostSession(
                             onLeave = ::returnToMain,
-                            title = "Партия закрыта",
-                            note = "Её итог лежит в архиве. Открой её оттуда.",
+                            title = stringResource(R.string.app_lost_session_over_title),
+                            note = stringResource(R.string.app_lost_session_over_note),
                         )
                     } else {
                         val gameState by s.state.collectAsStateWithLifecycle()
@@ -1197,8 +1210,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
 @Composable
 private fun LostSession(
     onLeave: () -> Unit,
-    title: String = "Партия не открылась",
-    note: String = "Она цела и лежит в архиве. Открой её кнопкой «Продолжить партию».",
+    title: String = stringResource(R.string.app_lost_session_title),
+    note: String = stringResource(R.string.app_lost_session_note),
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -1219,7 +1232,7 @@ private fun LostSession(
             modifier = Modifier.padding(top = 12.dp),
         )
         MafiaButton(
-            text = "На главный",
+            text = stringResource(R.string.app_lost_session_go_main),
             onClick = onLeave,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
         )
@@ -1234,7 +1247,11 @@ private fun PlaceholderScreen(title: String, subtitle: String? = null, onTap: ((
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = "$title — экран впереди", style = MafiaType.body, color = LocalMafiaColors.current.textDim)
+            Text(
+                text = stringResource(R.string.app_placeholder_ahead_template).format(title),
+                style = MafiaType.body,
+                color = LocalMafiaColors.current.textDim,
+            )
             subtitle?.let { Text(text = it, style = MafiaType.micro, color = LocalMafiaColors.current.textDim) }
         }
     }
@@ -1294,6 +1311,11 @@ private fun MoveErrorBar(message: String, onDismiss: () -> Unit, modifier: Modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = message, style = MafiaType.body, color = colors.warn, modifier = Modifier.weight(1f))
-        Text(text = "Понятно", style = MafiaType.label, color = colors.text, modifier = Modifier.padding(start = 12.dp))
+        Text(
+            text = stringResource(R.string.app_move_error_dismiss),
+            style = MafiaType.label,
+            color = colors.text,
+            modifier = Modifier.padding(start = 12.dp),
+        )
     }
 }

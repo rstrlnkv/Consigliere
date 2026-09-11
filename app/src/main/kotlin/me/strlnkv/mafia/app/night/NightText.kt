@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.factionActorNoun
 import me.strlnkv.mafia.app.common.factionVerdict
@@ -45,17 +46,30 @@ fun actionLabel(action: ActionKind, singular: Boolean, words: NightWords): Strin
 }
 
 /** The same line with a target — the collective claim row on the board. */
-fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: SeatNames, words: NightWords): String =
-    factionClaim(faction, listOf(action), target, names, words)
+fun factionClaim(
+    faction: Faction,
+    action: ActionKind,
+    target: SeatNo,
+    names: SeatNames,
+    words: NightWords,
+    factionWords: FactionWords,
+): String = factionClaim(faction, listOf(action), target, names, words, factionWords)
 
 /** The same row, when one claim carries several consequences (see [actionPhraseWithTargetSingular]). */
-fun factionClaim(faction: Faction, actions: List<ActionKind>, target: SeatNo, names: SeatNames, words: NightWords): String {
+fun factionClaim(
+    faction: Faction,
+    actions: List<ActionKind>,
+    target: SeatNo,
+    names: SeatNames,
+    words: NightWords,
+    factionWords: FactionWords,
+): String {
     val phrase = if (factionActorIsSingular(faction)) {
         actionPhraseWithTargetSingular(actions, target, names, words)
     } else {
         actionPhraseWithTargetPlural(actions, target, names, words)
     }
-    return words.claimFactionTemplate.format(factionActorNoun(faction), phrase)
+    return words.claimFactionTemplate.format(factionActorNoun(faction, factionWords), phrase)
 }
 
 /** The host's own question on the step — singular, addressed to the one holding the role. */
@@ -200,18 +214,20 @@ private fun claimVerbPlural(action: ActionKind, words: NightWords): String = whe
  *
  * The dictionary answers **with a verdict, not a colour** (§8): "Mafia", "No mafia", "Neutral".
  *
- * `checkVerdict` reaches [factionVerdict] (`common/FactionText.kt`) unchanged: that vocabulary
- * is shared by three screens still unmigrated (archive, roles, night's own callers via this
- * function) and is out of this commit's reach.
+ * `checkVerdict` reaches [factionVerdict] (`common/FactionText.kt`) through [factionWords]
+ * (Task 19, Stage 3): that vocabulary is shared by archive, roles and night, and lives in
+ * `common` for the same reason every one of them borrows it back rather than declaring
+ * its own copy.
  *
  * An exact-role check does not land here: `RevealedInfo.OfRole` names the role by its own name
  * and never touches colour — there is nothing to translate there.
  */
-fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog, words: NightWords): String = when (revealed) {
-    is RevealedInfo.OfFaction -> factionVerdict(revealed.faction)
-    is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
-    is RevealedInfo.Match -> roleVerdict(catalog.role(revealed.sought).name, revealed.matched, words)
-}
+fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog, words: NightWords, factionWords: FactionWords): String =
+    when (revealed) {
+        is RevealedInfo.OfFaction -> factionVerdict(revealed.faction, factionWords)
+        is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
+        is RevealedInfo.Match -> roleVerdict(catalog.role(revealed.sought).name, revealed.matched, words)
+    }
 
 /**
  * The answer to a question about one role: **"Sheriff" or "Not sheriff"**.

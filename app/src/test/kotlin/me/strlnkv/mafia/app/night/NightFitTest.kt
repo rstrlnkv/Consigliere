@@ -302,8 +302,8 @@ class NightFitTest {
      *
      * Task 19, Stage 3, part C, tester's finding 7: once the refusal moved to a resource, the
      * literal this check searched `NightScreen.kt` for was gone along with the word — and
-     * `night_scale_refusal_title` was reworded in the same move ("Мастер ночи не помещается"),
-     * so the old text would not have been found there even before the migration. The check now
+     * `night_scale_refusal_title`'s own Russian value was reworded in the same move, so the
+     * old text would not have been found there even before the migration. The check now
      * holds the call ([nightWords]) and the absence of a second, hardcoded string beside it: a
      * returning refusal could still arrive as a literal, bypassing the resource entirely.
      */

@@ -46,6 +46,7 @@ import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.ActionKind
@@ -174,7 +175,7 @@ fun RoleEditorScreen(
 
         Choices(
             label = words.passiveFieldLabel,
-            options = Passive.entries.map { it to (passiveLabel(it, words) ?: words.none) },
+            options = Passive.entries.map { it to (passiveLabel(it, words, factionWords()) ?: words.none) },
             selected = draft.passive,
             words = words,
             onSelect = { onChange(draft.withPassive(it)) },
@@ -545,9 +546,10 @@ private fun FactionChoice(selected: Faction, words: RoleWords, onSelect: (Factio
             verticalArrangement = Arrangement.spacedBy(PILL_GAP),
             horizontalArrangement = Arrangement.spacedBy(PILL_GAP),
         ) {
+            val factionWords = factionWords()
             Faction.entries.forEach { faction ->
                 ChoicePill(
-                    text = factionLabel(faction),
+                    text = factionLabel(faction, factionWords),
                     selected = faction == selected,
                     onClick = { onSelect(faction) },
                     leading = { FactionGlyph(faction) },

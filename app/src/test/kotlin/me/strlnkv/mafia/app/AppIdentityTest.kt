@@ -65,12 +65,17 @@ class AppIdentityTest {
     /**
      * "Мафия" stayed the faction's name. This check exists because renaming the app is the
      * most common way to accidentally rename the faction too.
+     *
+     * **Task 19, Stage 3.** `FactionText.kt` no longer holds the word as a Kotlin literal —
+     * it reads `FactionWords`, resolved from `values-ru/strings.xml` — so the check moved
+     * with it, to the two resource keys the faction's own verdict and actor-noun forms read.
      */
     @Test
     fun `the faction is still called Мафия`() {
-        val faction = AppSourceTree
-            .file("app/src/main/kotlin/me/strlnkv/mafia/app/common/FactionText.kt")
-            .readText()
-        assertTrue(faction.contains("\"Мафия\""), "the faction lost its name along with the app's")
+        val russian = AppSourceTree.file("app/src/main/res/values-ru/strings.xml").readText()
+        for (key in listOf("common_faction_verdict_black", "common_faction_actor_black")) {
+            val value = Regex("""name="$key">([^<]*)<""").find(russian)?.groupValues?.get(1)
+            assertEquals("Мафия", value, "the faction lost its name along with the app's ($key)")
+        }
     }
 }

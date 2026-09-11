@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -34,7 +35,10 @@ class NightAloudTest {
         PlayerState(SeatNo(5), "Аня", roleId = BuiltInRoles.DOCTOR),
     )
 
-    private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val names = SeatNames.of(
+        players.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
     private val words = testNightWords()
 
     private val genders = mapOf(
@@ -104,6 +108,7 @@ class NightAloudTest {
     fun `у прозвища без рода заголовок уходит в назывную связку`() {
         val nicknamed = SeatNames.of(
             players.map { Seat(it.seat, it.name, nickname = if (it.seat == SeatNo(3)) "Шум" else "") },
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
         )
         val line = nightAloud(
             NightOutcome(

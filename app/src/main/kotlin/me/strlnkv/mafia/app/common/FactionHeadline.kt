@@ -40,7 +40,7 @@ fun FactionHeadline(faction: Faction, count: String, modifier: Modifier = Modifi
             color = LocalMafiaColors.current.textDim,
         )
         Text(
-            text = "${factionLabel(faction)} · $count",
+            text = "${factionLabel(faction, factionWords())} · $count",
             style = MafiaType.label,
             color = LocalMafiaColors.current.textDim,
         )

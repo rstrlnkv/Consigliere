@@ -46,8 +46,11 @@ import me.strlnkv.mafia.app.common.RoleGlyph
 import me.strlnkv.mafia.app.common.RowSign
 import me.strlnkv.mafia.app.common.RowSignButton
 import me.strlnkv.mafia.app.common.SectionTitle
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.factionLabelMidSentence
 import me.strlnkv.mafia.app.common.factionVerdict
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.markColor
 import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.roleBriefing
@@ -455,7 +458,7 @@ private fun RoleRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = describe(role, words, changed),
+                    text = describe(role, words, factionWords(), changed),
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                     maxLines = 1,
@@ -520,17 +523,18 @@ internal fun roleTitle(role: Role): String =
  * остальное в строке — уже поля ведущего, и читать их, не зная этого, значит читать
  * не ту роль.
  */
-internal fun describe(role: Role, words: RoleWords, changed: Boolean = false): String = listOfNotNull(
+internal fun describe(role: Role, words: RoleWords, factionWords: FactionWords, changed: Boolean = false): String = listOfNotNull(
     words.changedMarker.takeIf { changed },
     // Тот же словарь, что у состава стола и у редактора роли, только строчными: строка идёт
     // перечислением, и заглавная в её середине читалась бы именем собственным. Третья копия
     // стояла здесь и была больна тем же: «красная / чёрная / нейтрал».
     //
-    // `factionLabel` has not moved to resources yet (`common/`, out of this package's Task 19,
-    // Stage 3 reach) — the `.lowercase()` over it already stood here and stays as it was.
-    factionLabel(role.faction).lowercase(),
+    // The mid-sentence form, not `factionLabel(...).lowercase()` (Task 19, Stage 3, CLAUDE.md):
+    // lowering a word is a Russian assumption, and English keeps a faction's name capitalised
+    // mid-sentence.
+    factionLabelMidSentence(role.faction, factionWords),
     role.abilities.takeIf { it.isNotEmpty() }?.joinToString(" · ") { actionLabel(it.action, words) },
-    passiveLabel(role.passive, words),
+    passiveLabel(role.passive, words, factionWords),
 ).joinToString(" · ")
 
 internal fun actionLabel(action: ActionKind, words: RoleWords): String = when (action) {
@@ -549,12 +553,12 @@ internal fun actionLabel(action: ActionKind, words: RoleWords): String = when (a
  * красный», список ролей учил ведущего одному имени факта, а мастер ночи показывал другое —
  * и сверять их приходилось в час ночи.
  */
-internal fun passiveLabel(passive: Passive, words: RoleWords): String? = when (passive) {
+internal fun passiveLabel(passive: Passive, words: RoleWords, factionWords: FactionWords): String? = when (passive) {
     Passive.NONE -> null
     Passive.SURVIVES_FIRST_ATTACK -> words.passiveSurvives
     Passive.IMMUNE_TO_BLOCK -> words.passiveImmuneBlock
-    Passive.SHOWS_AS_RED -> String.format(words.passiveShowsTemplate, factionVerdict(Faction.RED))
-    Passive.SHOWS_AS_BLACK -> String.format(words.passiveShowsTemplate, factionVerdict(Faction.BLACK))
+    Passive.SHOWS_AS_RED -> String.format(words.passiveShowsTemplate, factionVerdict(Faction.RED, factionWords))
+    Passive.SHOWS_AS_BLACK -> String.format(words.passiveShowsTemplate, factionVerdict(Faction.BLACK, factionWords))
     Passive.DOUBLE_VOTE -> words.passiveDoubleVote
 }
 
@@ -593,7 +597,8 @@ private fun HiddenNote(words: RoleWords) {
 @Composable
 private fun RoleBrief(role: Role, catalog: RoleCatalog, words: RoleWords) {
     val colors = LocalMafiaColors.current
-    val briefing = roleBriefing(role, catalog, abilityWords())
+    val factionWords = factionWords()
+    val briefing = roleBriefing(role, catalog, abilityWords(), factionWords)
 
     Column(
         modifier = Modifier
@@ -606,7 +611,7 @@ private fun RoleBrief(role: Role, catalog: RoleCatalog, words: RoleWords) {
             Column {
                 Text(text = roleTitle(role), style = MafiaType.question, color = colors.text)
                 Text(
-                    text = factionLabel(role.faction),
+                    text = factionLabel(role.faction, factionWords),
                     style = MafiaType.micro,
                     color = markColor(role.faction, colors),
                 )

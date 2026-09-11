@@ -9,9 +9,10 @@ import me.strlnkv.mafia.app.common.PhaseWords
 import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.currentPhaseIndex
-import me.strlnkv.mafia.app.common.label
 import me.strlnkv.mafia.app.common.phaseColumns
 import me.strlnkv.mafia.app.common.ribbonRows
+import me.strlnkv.mafia.app.common.testFactionWords
+import me.strlnkv.mafia.app.common.wakeItemLabel
 import me.strlnkv.mafia.engine.Faction
 
 /**
@@ -31,6 +32,8 @@ class PhaseRibbonTest {
         gunman = AppSourceTree.russianString("common_phase_gunman"),
         more = AppSourceTree.russianString("common_phase_more"),
     )
+
+    private val factionWords = testFactionWords()
 
     private fun phaseColumns(stack: List<WakeItem>) = phaseColumns(stack, words)
 
@@ -56,7 +59,7 @@ class PhaseRibbonTest {
             listOf("Блок", "Чёрные", "Проверки", "Защита"),
             columns.map { it.title },
         )
-        assertEquals(listOf("Мафия", "Дон"), columns[1].items.map { it.label })
+        assertEquals(listOf("Мафия", "Дон"), columns[1].items.map { wakeItemLabel(it, factionWords) })
     }
 
     /**
@@ -69,7 +72,7 @@ class PhaseRibbonTest {
         val columns = phaseColumns(listOf(solo("Дон", 21), solo("Шериф", 40)))
 
         assertEquals("Чёрные", columns.first().title)
-        assertEquals(listOf("Дон"), columns.first().items.map { it.label })
+        assertEquals(listOf("Дон"), columns.first().items.map { wakeItemLabel(it, factionWords) })
     }
 
     @Test
@@ -88,7 +91,7 @@ class PhaseRibbonTest {
             listOf(solo("Ясновидящий", 41, WakeStatus.SPENT), solo("Шериф", 40)),
         )
 
-        assertEquals(listOf("Шериф", "Ясновидящий"), columns.single().items.map { it.label })
+        assertEquals(listOf("Шериф", "Ясновидящий"), columns.single().items.map { wakeItemLabel(it, factionWords) })
     }
 
     /**
@@ -104,8 +107,8 @@ class PhaseRibbonTest {
 
     @Test
     fun `a collective step is signed by the faction, not by its lead role`() {
-        assertEquals("Мафия", collective(Faction.BLACK, 20).label)
-        assertEquals("Красные", collective(Faction.RED, 20).label)
+        assertEquals("Мафия", wakeItemLabel(collective(Faction.BLACK, 20), factionWords))
+        assertEquals("Красные", wakeItemLabel(collective(Faction.RED, 20), factionWords))
     }
 
     @Test

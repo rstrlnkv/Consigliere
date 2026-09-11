@@ -1,6 +1,8 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.AttackAbsorbed
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -47,8 +49,12 @@ class NightGenderTest {
         PlayerState(SeatNo(8), "Марк", roleId = BuiltInRoles.BODYGUARD),
     )
 
-    private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val names = SeatNames.of(
+        players.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     private val genders = mapOf(
         SeatNo(1) to Gender.FEMALE,
@@ -76,7 +82,7 @@ class NightGenderTest {
     )
 
     private fun lines(outcome: NightOutcome, actions: List<NightAction> = emptyList(), title: String) =
-        buildSections(outcome, actions, players, catalog, names, genders, words)
+        buildSections(outcome, actions, players, catalog, names, genders, words, factionWords)
             .first { it.title == title }
             .lines
 

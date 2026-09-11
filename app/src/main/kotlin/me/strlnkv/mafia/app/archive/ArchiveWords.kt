@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.archive
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.seatUnnamedTemplate
 
 /**
  * Every word `ArchiveScreen.kt`, `ArchiveText.kt`, `ArchiveViewModel` and `GameCard.kt` need,
@@ -147,6 +148,9 @@ data class ArchiveWords(
     val voteOne: String,
     val voteFew: String,
     val voteMany: String,
+    /** `common/SeatNames.kt`'s own fallback for a seat with no known name, borrowed back so
+     * `gameCard()` can build one without a composition of its own (Task 19, Stage 3). */
+    val seatUnnamedTemplate: String,
 )
 
 @Composable
@@ -260,4 +264,5 @@ fun archiveWords(): ArchiveWords = ArchiveWords(
     voteOne = stringResource(R.string.archive_vote_one),
     voteFew = stringResource(R.string.archive_vote_few),
     voteMany = stringResource(R.string.archive_vote_many),
+    seatUnnamedTemplate = seatUnnamedTemplate(),
 )

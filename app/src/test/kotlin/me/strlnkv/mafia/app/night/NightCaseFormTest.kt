@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -44,7 +45,11 @@ class NightCaseFormTest {
         PlayerState(SeatNo(2), boris, roleId = BuiltInRoles.MAFIA),
         PlayerState(SeatNo(3), lena, roleId = BuiltInRoles.CIVILIAN, alive = false),
     )
-    private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val names = SeatNames.of(
+        players.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
+    private val factionWords = testFactionWords()
 
     /**
      * The fixture's own case forms — the oracle below, not a hand-declined "Лену"/"Борю"
@@ -100,7 +105,7 @@ class NightCaseFormTest {
         val check = CheckResult(SeatNo(1), SeatNo(2), RevealedInfo.OfFaction(Faction.BLACK))
         val line = buildSections(
             outcome(checks = listOf(check)), emptyList(), players, catalog, names,
-            mapOf(SeatNo(1) to Gender.MALE), nightEn,
+            mapOf(SeatNo(1) to Gender.MALE), nightEn, factionWords,
         ).flatMap { it.lines }.single { boris in it }
         assertTrue(boris in line && accusativeBoris !in line, line)
     }

@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app
 
 import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.night.testNightWords
@@ -51,6 +52,7 @@ class SeatNameTest {
     // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
+    private val factionWords = testFactionWords()
 
     // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
     // VoteRhythmTest already draws.
@@ -119,7 +121,10 @@ class SeatNameTest {
         PlayerState(SeatNo(5), "Глеб", roleId = BuiltInRoles.CIVILIAN),
     )
 
-    private val named = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val named = SeatNames.of(
+        players.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
 
     /**
      * Род всего стола — чтобы в строках стоял винительный падеж, ради которого тест
@@ -135,7 +140,7 @@ class SeatNameTest {
     )
 
     /** Тот же стол, на котором ни одно место не назвали: все пятеро остаются номерами. */
-    private val nameless = SeatNames.NONE
+    private val nameless = SeatNames.none(AppSourceTree.russianString("common_seat_unnamed"))
 
     private val outcome = NightOutcome(
         deaths = listOf(Death(SeatNo(4), DeathCause.NIGHT_ATTACK)),
@@ -153,10 +158,10 @@ class SeatNameTest {
     )
 
     private fun breakdown(names: SeatNames): List<String> =
-        buildSections(outcome, actions, players, catalog, names, genders, nightWords).flatMap { it.lines }
+        buildSections(outcome, actions, players, catalog, names, genders, nightWords, factionWords).flatMap { it.lines }
 
     private fun claims(names: SeatNames): List<String> =
-        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords) }
+        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords, factionWords) }
 
     private fun voteTitles(names: SeatNames): List<String> = listOf(
         outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names, voteWords),
@@ -233,11 +238,11 @@ class SeatNameTest {
             ClubPlayer(id = "p", name = "Пётр", accusative = "Петра", active = true),
         )
 
-        val fromClub = SeatNames.of(seats, club)
+        val fromClub = SeatNames.of(seats, club, unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"))
         assertEquals("Петра", fromClub.accusative(SeatNo(3)))
 
         // Без карточки остаётся правило — и оно ошибается ровно так, как обещано.
-        val byRule = SeatNames.of(seats)
+        val byRule = SeatNames.of(seats, unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"))
         assertEquals("Пётра", byRule.accusative(SeatNo(3)), "правило грубое, и это его известная цена")
     }
 
@@ -266,7 +271,7 @@ class SeatNameTest {
             ClubPlayer(id = "a", name = "Anna", accusative = guess, active = true),
             ClubPlayer(id = "e", name = "Eve", accusative = "Ева", active = true),
         )
-        val names = SeatNames.of(seats, club)
+        val names = SeatNames.of(seats, club, unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"))
 
         assertEquals("Anna", names.accusative(SeatNo(1)), "догадка правила на латинице не повторяется")
         assertEquals("Ева", names.accusative(SeatNo(2)), "правленая руками форма права всегда")
@@ -276,7 +281,10 @@ class SeatNameTest {
     /** Гость садится за стол без карточки клуба, и это нормальное состояние, а не пробел. */
     @Test
     fun `гость без карточки клуба назван именем, а пустой стул — номером`() {
-        val names = SeatNames.of(listOf(Seat(SeatNo(1), "Лена"), Seat(SeatNo(2), "")))
+        val names = SeatNames.of(
+            listOf(Seat(SeatNo(1), "Лена"), Seat(SeatNo(2), "")),
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
         assertTrue(names.named(SeatNo(1)), "гость сел под своим именем — его и надо звать")
         assertEquals("Лену", names.accusative(SeatNo(1)))
@@ -284,6 +292,23 @@ class SeatNameTest {
         assertTrue(!names.named(SeatNo(2)), "за пустым стулом имени нет")
         assertEquals("место 2", names.nominative(SeatNo(2)))
         assertEquals("место 2", names.accusative(SeatNo(2)), "у «места» винительный совпадает с именительным")
+    }
+
+    /**
+     * **Task 19, Stage 3.** An English phone must read an English seat label, not a Russian
+     * word inside an English sentence: `unnamedTemplate` carries the caller's own language,
+     * and this table asks for the English one explicitly, the same way [seatUnnamedTemplate]
+     * is resolved on a real screen.
+     */
+    @Test
+    fun `an English phone names an unnamed seat in English`() {
+        val names = SeatNames.of(
+            listOf(Seat(SeatNo(1), "Lena"), Seat(SeatNo(2), "")),
+            unnamedTemplate = AppSourceTree.englishString("common_seat_unnamed"),
+        )
+
+        assertEquals("seat 2", names.nominative(SeatNo(2)))
+        assertEquals("seat 2", names.accusative(SeatNo(2)))
     }
 
     /**
@@ -301,6 +326,7 @@ class SeatNameTest {
                 Seat(SeatNo(2), "Никита", mark = "В."),
                 Seat(SeatNo(3), "Глеб"),
             ),
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
         )
 
         assertEquals("Никита К.", table.nominative(SeatNo(1)))
@@ -312,7 +338,10 @@ class SeatNameTest {
     /** Прозвище приписки не носит: различать им и так нечего, а склонять его нечем. */
     @Test
     fun `прозвищу приписка не достаётся`() {
-        val table = SeatNames.of(listOf(Seat(SeatNo(1), "Никита", nickname = "Шум", mark = "К.")))
+        val table = SeatNames.of(
+            listOf(Seat(SeatNo(1), "Никита", nickname = "Шум", mark = "К.")),
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
         assertEquals("Шум", table.nominative(SeatNo(1)))
         assertNull(table.accusative(SeatNo(1)), "у прозвища второй формы не бывает")

@@ -68,7 +68,7 @@ import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.SeatTile
 import me.strlnkv.mafia.app.common.SpeechTimer
 import me.strlnkv.mafia.app.common.Stepper
-import me.strlnkv.mafia.app.common.UndoWords
+import me.strlnkv.mafia.app.common.undoWords
 import me.strlnkv.mafia.app.common.foulScoreLine
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -656,7 +656,7 @@ private fun ColumnScope.UndoRow(
         )
         if (last != null) {
             MafiaOutlinedButton(
-                text = UndoWords.VOTE,
+                text = undoWords().vote,
                 onClick = { onSetVoters(last.second, ui.votersFor(last.second).toSet() - last.first) },
                 size = MafiaButtonSize.XS,
             )
@@ -797,7 +797,7 @@ private fun roundSlots(
         measurer,
         density,
         mafiaButtonTextStyle(MafiaButtonSize.XS, filled = false),
-        UndoWords.VOTE,
+        undoWords().vote,
     ) + MafiaButtonSize.XS.padding * 2
     val castRoom = (width - undoButton - VoteRhythm.BUTTON_GAP).coerceAtLeast(0.dp)
     return VoteRhythm.RoundSlots(
@@ -1209,7 +1209,7 @@ private fun ColumnScope.Outcome(
     // её центр — 636 px, а знак занимает 71..238. Слепое нажатие в центр приходит
     // на «Дальше», как и на всех прочих экранах партии. Ряд при этом остался одной строкой
     // и той же геометрии, что нижний ряд ночи (`BottomRow`).
-    BottomRow(onBack = onCancel, backLabel = UndoWords.DAY) {
+    BottomRow(onBack = onCancel, backLabel = undoWords().day) {
         MafiaButton(text = words.next, onClick = onContinue, modifier = Modifier.weight(1f))
     }
 }

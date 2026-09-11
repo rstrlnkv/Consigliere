@@ -12,7 +12,6 @@ import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.app.common.PhaseColumn
 import me.strlnkv.mafia.app.common.PhaseWords
 import me.strlnkv.mafia.app.common.SeatGridMetrics
-import me.strlnkv.mafia.app.common.UndoWords
 import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.columnStatus
@@ -315,18 +314,22 @@ class VoteRhythmTest {
      */
     @Test
     fun `две отмены не делят ни одного слова`() {
-        assertEquals("снять руку", UndoWords.VOTE)
-        assertEquals("переиграть день", UndoWords.DAY)
+        // Task 19, Stage 3: `UndoWords` no longer holds constants — read the same words
+        // from values-ru/strings.xml by key, like the rest of this file's words.
+        val undoVote = AppSourceTree.russianString("common_undo_vote")
+        val undoDay = AppSourceTree.russianString("common_undo_day")
+        assertEquals("снять руку", undoVote)
+        assertEquals("переиграть день", undoDay)
 
         fun words(s: String) = s.lowercase().split(" ", "-").filter { it.length > 2 }.toSet()
         assertEquals(
             emptySet(),
-            words(UndoWords.VOTE) intersect words(UndoWords.DAY),
+            words(undoVote) intersect words(undoDay),
             "две отмены снова делят слово — в темноте их не различить",
         )
         assertEquals(
-            UndoWords.VOTE.first().isUpperCase(),
-            UndoWords.DAY.first().isUpperCase(),
+            undoVote.first().isUpperCase(),
+            undoDay.first().isUpperCase(),
             "две кнопки одной семьи пишутся с разного регистра",
         )
     }

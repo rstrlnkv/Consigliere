@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.common.BottomRow
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -79,8 +80,9 @@ fun NightSummaryScreen(
     // summary screen's own words (the title, the two captions, the bottom row — part C) are
     // read from the same object below, rather than resolved a second time.
     val words = nightWords()
-    val sections = remember(outcome, actions, players, names, genders, words) {
-        buildSections(outcome, actions, players, catalog, names, genders, words)
+    val factionWords = factionWords()
+    val sections = remember(outcome, actions, players, names, genders, words, factionWords) {
+        buildSections(outcome, actions, players, catalog, names, genders, words, factionWords)
     }
     val aloud = remember(outcome, players, names, genders, words) { nightAloud(outcome, players, names, genders, words) }
     val colors = LocalMafiaColors.current

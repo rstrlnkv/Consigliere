@@ -47,7 +47,7 @@ app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt
 ```
 
 The fifth is the board's own prediction: `NightBoard.kt` calls `NightResolver.resolve`
-(`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt:213`) to show what the
+(`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt:215`) to show what the
 engine would compute if the night ended now, with the same resolver that ends it — a
 second calculation on the board would be a second telling of the night's rules, diverging
 from the first exactly the day those rules change.
@@ -329,16 +329,16 @@ Three consequences of that split are easy to forget:
   `app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:37` states this
   in place. The one handler in a reference activity belongs to the archive's game-card
   sheet and is live only while the sheet is open
-  (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:71`). Inside
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:74`). Inside
   `MainActivity` handlers exist for the board and for in-game sheets
-  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:487,502`,
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:567,582`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1018,1255`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:57`).
 - **The main activity resumes a game and the archive does not.** `ArchiveActivity`
   returns the identifier as a result
-  (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:110`,
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:113`,
   `EXTRA_RESUME_GAME = "me.strlnkv.mafia.archive.RESUME_GAME"`), and
-  `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:343` reads it; the session and the
+  `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:413` reads it; the session and the
   game screens live in `MainActivity`, so a game cannot end up open in two windows.
 - **One window setup for all.**
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt` is the single

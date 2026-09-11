@@ -446,6 +446,44 @@
     <string name="common_rising_sheet_close">Close the board</string>
     <string name="common_rising_sheet_drag_hint">Drag the sheet down to close the board</string>
 
+    <!-- common/FactionText.kt: how a faction is classified — three plural nouns, one part of
+         speech for all three (a heading, a list row, a wake-order field) — read by deal,
+         archive, roles, stats and the role editor. -->
+    <string name="common_faction_label_red">Red</string>
+    <string name="common_faction_label_black">Black</string>
+    <string name="common_faction_label_neutral">Neutral</string>
+    <!-- The same three, read mid-sentence rather than as a heading — roles/RoleListScreen.kt's
+         row description, "changed · red · checks". English keeps the word capitalised
+         regardless of position (CLAUDE.md: lowercasing a word is a Russian assumption); the
+         Russian copy is the lower-cased noun the row's own `.lowercase()` call used to produce. -->
+    <string name="common_faction_label_mid_red">@string/common_faction_label_red</string>
+    <string name="common_faction_label_mid_black">@string/common_faction_label_black</string>
+    <string name="common_faction_label_mid_neutral">@string/common_faction_label_neutral</string>
+    <!-- The check's own verdict — "no mafia"/"mafia"/"neutral" — one dictionary for the night
+         master, the breakdown and the game card (§8: a colour is not a verdict). -->
+    <string name="common_faction_verdict_red">No mafia</string>
+    <string name="common_faction_verdict_black">Mafia</string>
+    <string name="common_faction_verdict_neutral">Neutral</string>
+    <!-- The verdict's own mid-sentence copy — common/AbilityText.kt's "you learn whether he is
+         %1$s" reads only the black branch, the only one a `Reveals.FACTION` check ever asks. -->
+    <string name="common_faction_verdict_mid_black">@string/common_faction_verdict_black</string>
+    <!-- The name of the group that wakes whole: black is "Mafia" here, not "Black" — the role
+         that stands for the faction between nights is not fixed, so the colour was the only
+         honest word, but is not what is said aloud (night/NightText.kt's `factionActorNoun`). -->
+    <string name="common_faction_actor_red">Red</string>
+    <string name="common_faction_actor_black">Mafia</string>
+    <string name="common_faction_actor_neutral">Neutral</string>
+
+    <!-- common/UndoWords.kt: two undo words, shared by vote and night, kept apart from each
+         other on purpose (CLAUDE.md) — one takes back a single raised hand, the other replays
+         the whole day. -->
+    <string name="common_undo_vote">Take the hand down</string>
+    <string name="common_undo_day">Replay the day</string>
+
+    <!-- common/SeatNames.kt: the fallback for a seat with no known name — a guest with no card,
+         or an empty chair. The coordinate stands for the person only where nobody names one. -->
+    <string name="common_seat_unnamed">seat %1$d</string>
+
     <!-- vote/VoteController.kt: refusals reached only on a programmer error — a caller
          ignoring the controller's own state — so a host never reads them in practice, but
          they are Cyrillic literals in `:app` all the same. -->
@@ -1264,4 +1302,38 @@
     <string name="night_waiting_for_one">%1$d step left</string>
     <string name="night_waiting_for_few">%1$d steps left</string>
     <string name="night_waiting_for_many">%1$d steps left</string>
+
+    <!-- MafiaApp.kt/Drafts.kt (Task 19, Stage 3): the root of the Compose tree, not any one
+         screen — `move`'s refusal bar, the "session not open" fallback and its debug seeding
+         run across every game screen or before one is even chosen, so they take the `app_`
+         prefix the conventions above reserve for a word belonging to no screen. -->
+    <!-- `move`'s two refusal messages: the facade's own refusal (an `IllegalArgumentException`/
+         `IllegalStateException` `GameSession.record` rethrows) and a write that failed outright.
+         %1$s is that exception's own message, reaching the screen verbatim — becoming English is
+         Stage 5's concern, the same split archive_read_failed_template already draws. -->
+    <string name="app_move_rejected_template">Move rejected: %1$s</string>
+    <string name="app_move_not_recorded_template">Move not recorded: %1$s</string>
+    <!-- openForDebug's random seating: a slot the club fill left empty is named a guest number,
+         debug tooling only, but still a Cyrillic literal in `:app` before this commit. -->
+    <string name="app_debug_guest_template">Guest %1$d</string>
+    <!-- The two ways `restoredGameId`'s `LaunchedEffect` can fail to raise a game back:
+         deleted between closing a window and returning, or a record too new or broken for this
+         build to read. The second's %1$s is `GameSession.restore`'s own thrown message,
+         verbatim, for the same reason as the two templates above. -->
+    <string name="app_game_gone_from_archive">The game is no longer in the archive</string>
+    <string name="app_game_open_failed_template">Could not open the game: %1$s</string>
+    <!-- LostSession: the one screen that exists only to give a way out of a game the app lost
+         track of (navigation says it was running, no session came back). The default pair is
+         read from any of the three in-game screens; GameOverScreen's own branch overrides both
+         with a wording that fits a game already closed rather than one still open. -->
+    <string name="app_lost_session_title">The game did not open</string>
+    <string name="app_lost_session_note">It is intact, in the archive. Open it with the \"Continue the game\" button.</string>
+    <string name="app_lost_session_over_title">The game is closed</string>
+    <string name="app_lost_session_over_note">Its outcome is in the archive. Open it from there.</string>
+    <string name="app_lost_session_go_main">Go to the main screen</string>
+    <!-- PlaceholderScreen: unreached today (no caller in the tree), but a Cyrillic literal in
+         `:app` all the same — the same reason the three glyph-metric guards above carry a key. -->
+    <string name="app_placeholder_ahead_template">%1$s — screen ahead</string>
+    <!-- MoveErrorBar's own dismiss word. -->
+    <string name="app_move_error_dismiss">Got it</string>
 </resources>

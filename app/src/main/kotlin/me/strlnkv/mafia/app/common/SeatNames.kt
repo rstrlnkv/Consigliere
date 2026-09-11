@@ -1,8 +1,21 @@
 package me.strlnkv.mafia.app.common
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
+
+/**
+ * The unnamed-seat placeholder — the only place in this file with `stringResource` in scope
+ * (Task 19, Stage 3). A composable that already has one calls it directly; where [SeatNames] is
+ * built with no composition of its own (`DealViewModel`, `archive/GameCard.kt`), the template
+ * arrives through that screen's own words object ([me.strlnkv.mafia.app.deal.DealWords],
+ * [me.strlnkv.mafia.app.archive.ArchiveWords]), under the same key.
+ */
+@Composable
+fun seatUnnamedTemplate(): String = stringResource(R.string.common_seat_unnamed)
 
 /**
  * Чем экран называет место: именем, если оно известно, и номером, если нет (спека §9г).
@@ -47,7 +60,20 @@ import me.strlnkv.mafia.engine.SeatNo
  * и тот же — глагол уступает место назывной конструкции (`club/Gendered.kt`,
  * `night/NightBreakdown.kt`).
  */
-class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
+class SeatNames private constructor(
+    private val forms: Map<SeatNo, Forms>,
+    /**
+     * The "seat %1$d" template in the caller's own language (Task 19, Stage 3) — required, with
+     * no default: a defaulted English template let a caller that forgot the argument through
+     * silently, on a Russian phone as much as an English one, and neither `test lint` nor
+     * `SeatNameTest` said so, because the pinned "seat 2" reads the same whether the caller's
+     * own template arrived or the fallback did. A real call names it explicitly
+     * ([seatUnnamedTemplate], or the screen's own words object), the same reason `roleBriefing`
+     * no longer defaults its catalogue (CLAUDE.md: the caller decides the language, not this
+     * function).
+     */
+    private val unnamedTemplate: String,
+) {
 
     private data class Forms(val nominative: String, val accusative: String?)
 
@@ -78,12 +104,13 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
      */
     fun declinable(seat: SeatNo): Boolean = accusative(seat) != null
 
-    private fun unnamed(seat: SeatNo) = "место ${seat.value}"
+    private fun unnamed(seat: SeatNo): String = String.format(unnamedTemplate, seat.value)
 
     companion object {
 
         /** Стол, о котором ничего не известно: все места назовутся номерами. */
-        val NONE = SeatNames(emptyMap())
+        fun none(unnamedTemplate: String): SeatNames =
+            SeatNames(emptyMap(), unnamedTemplate)
 
         /**
          * Имена стола. [club] — весь клуб, а не только действующие игроки: человек,
@@ -93,7 +120,11 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
          * Место без имени в карту не попадает вовсе — тогда его назовут номером,
          * и это не ошибка, а единственное честное имя пустого стула.
          */
-        fun of(seats: List<Seat>, club: List<ClubPlayer> = emptyList()): SeatNames {
+        fun of(
+            seats: List<Seat>,
+            club: List<ClubPlayer> = emptyList(),
+            unnamedTemplate: String,
+        ): SeatNames {
             val cards = club.associateBy { it.id }
             return SeatNames(
                 seats
@@ -117,6 +148,7 @@ class SeatNames private constructor(private val forms: Map<SeatNo, Forms>) {
                             },
                         )
                     },
+                unnamedTemplate,
             )
         }
 

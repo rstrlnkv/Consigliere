@@ -81,10 +81,11 @@ class AbilityTextTest {
 
     private val catalog = RoleCatalog.builtIn(russianRoleNames())
     private val roles = catalog.all
+    private val factionWords = testFactionWords()
 
-    private fun briefing(id: RoleId) = roleBriefing(catalog.role(id), catalog, abilityWords)
+    private fun briefing(id: RoleId) = roleBriefing(catalog.role(id), catalog, abilityWords, factionWords)
 
-    private fun roleBriefing(role: Role, catalog: RoleCatalog) = roleBriefing(role, catalog, abilityWords)
+    private fun roleBriefing(role: Role, catalog: RoleCatalog) = roleBriefing(role, catalog, abilityWords, factionWords)
 
     private fun cadenceLabel(cadence: Cadence) = cadenceLabel(cadence, abilityWords)
 
@@ -300,7 +301,7 @@ class AbilityTextTest {
     @Test
     fun `«Знай» обещает то же, что ответит движку настоящая проверка`() {
         val mismatched = roles.map { role ->
-            val verdict = factionVerdict(sheriffSees(role))
+            val verdict = factionVerdict(sheriffSees(role), factionWords)
             role.name to Triple(verdict, "Проверка покажет «$verdict».", roleBriefing(role, catalog).know)
         }.filterNot { (_, it) -> it.third.startsWith(it.second) }
 
@@ -381,10 +382,10 @@ class AbilityTextTest {
      */
     @Test
     fun `карточка не заводит своего слова о фракции`() {
-        val verdicts = Faction.entries.map { factionVerdict(it) }
+        val verdicts = Faction.entries.map { factionVerdict(it, factionWords) }
         val spoken = roles.flatMap { role ->
             val whole = roleBriefing(role, catalog).let { listOfNotNull(it.tonight, it.extra, it.know) }.joinToString(" ")
-            Faction.entries.map { factionLabel(it) }
+            Faction.entries.map { factionLabel(it, factionWords) }
                 .filter { whole.contains(it, ignoreCase = true) }
                 .map { "${role.name}: «$it»" }
         }

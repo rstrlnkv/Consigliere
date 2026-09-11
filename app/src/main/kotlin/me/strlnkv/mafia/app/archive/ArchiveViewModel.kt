@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.app.common.Evening
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
@@ -135,6 +136,9 @@ internal class ArchiveViewModel(
     /** [gameCard]'s `claimText`/`buildSections` words (Task 19, Stage 3, part A), borrowed back
      * from `night/NightWords.kt` where they were first written. */
     private val nightWords: NightWords,
+    /** [gameCard]'s `factionLabel`/`checkVerdict`/`factionActorNoun` words (Task 19, Stage 3),
+     * borrowed back from `common/FactionText.kt` where they were first written. */
+    private val factionWords: FactionWords,
 ) {
 
     private val _state = MutableStateFlow(ArchiveUiState())
@@ -198,7 +202,7 @@ internal class ArchiveViewModel(
             _state.value = _state.value.copy(error = words.gameNotFound)
             null
         } else {
-            gameCard(events, entry.outcome, club, words, fateWords, nightWords)
+            gameCard(events, entry.outcome, club, words, fateWords, nightWords, factionWords)
         }
     } catch (broken: IllegalArgumentException) {
         _state.value = _state.value.copy(error = words.readFailedTemplate.format(broken.message))

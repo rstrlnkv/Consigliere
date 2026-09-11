@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.AbilityWords
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.GameFontScaleRefusal
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.LocalGameTypeScale
@@ -54,13 +55,14 @@ import me.strlnkv.mafia.app.common.RibbonRoleStyle
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.SeatGrid
 import me.strlnkv.mafia.app.common.SeatTile
-import me.strlnkv.mafia.app.common.UndoWords
+import me.strlnkv.mafia.app.common.undoWords
 import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.abilityWords
 import me.strlnkv.mafia.app.common.actingRulerShown
 import me.strlnkv.mafia.app.common.cadenceLabel
 import me.strlnkv.mafia.app.common.factionActorNoun
 import me.strlnkv.mafia.app.common.factionColor
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.gameSlotRefusal
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.common.measuredRowsHeight
@@ -149,7 +151,8 @@ fun NightScreen(
     // screen's own words (the scale refusal, the bottom row, the empty/done copy — part C) are
     // read from the same object below, rather than resolved a second time.
     val nightScreenWords = nightWords()
-    val copy = nightCopy(prompt, catalog, gameId, night, abilityWords(), nightScreenWords)
+    val factionWords = factionWords()
+    val copy = nightCopy(prompt, catalog, gameId, night, abilityWords(), nightScreenWords, factionWords)
     val columns = phaseColumns(wakeStack, phaseWords())
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -221,7 +224,7 @@ fun NightScreen(
                     cramped = layout.headerCramped,
                     ribbonRoles = rows.ribbonRoles,
                     copy = copy,
-                    answer = checkAnswer(prompt, copy, catalog, nightScreenWords),
+                    answer = checkAnswer(prompt, copy, catalog, nightScreenWords, factionWords),
                     undoVoteDay = undoVoteDay,
                     onUndoVote = onUndoVote,
                     modifier = Modifier.weight(1f),
@@ -291,12 +294,13 @@ private fun slotRows(
 ): NightRhythm.SlotRows {
     val colors = LocalMafiaColors.current
     val words = abilityWords()
+    val faction = factionWords()
     // Замер не зависит ни от шага, ни от чего-либо ещё, что меняется под пальцем: состав
     // стола заморожен на рассадке, ширина и масштаб — свойства экрана. Пересчитывать сотню
     // строк на каждый тап по плитке незачем.
     // Ночь входит в ключ: со сменой ночи меняются фразы, а с ними и самая длинная из них.
-    val lines = remember(measurer, density, scale, width, catalog, players, colors, gameId, night, words, nightWords) {
-        measuredLines(measurer, density, scale, width, catalog, players, colors, gameId, night, words, nightWords)
+    val lines = remember(measurer, density, scale, width, catalog, players, colors, gameId, night, words, nightWords, faction) {
+        measuredLines(measurer, density, scale, width, catalog, players, colors, gameId, night, words, nightWords, faction)
     }
     return remember(lines, measurer, density, scale, width) {
     NightRhythm.SlotRows(
@@ -347,6 +351,7 @@ private fun measuredLines(
     night: Int,
     words: AbilityWords,
     nightWords: NightWords,
+    factionWords: FactionWords,
 ): MeasuredLines {
     val room = width - NightRhythm.SIDE_PAD * 2
     val cueStyle = scale.cue.pinnedToSlot()
@@ -359,7 +364,7 @@ private fun measuredLines(
     var question = 0.dp
 
     for (prompt in nightSteps(catalog, players)) {
-        val copy = nightCopy(prompt, catalog, gameId, night, words, nightWords)
+        val copy = nightCopy(prompt, catalog, gameId, night, words, nightWords, factionWords)
         val who = measuredTextHeight(measurer, density, cueStyle, copy.who, room)
         val verb = copy.wakeVerb?.let { measuredTextHeight(measurer, density, verbStyle, it, room) } ?: 0.dp
         cue = maxOf(cue, verb + who)
@@ -369,7 +374,7 @@ private fun measuredLines(
             action = maxOf(action, measuredTextHeight(measurer, density, labelStyle, line, room))
         }
 
-        val answer = checkAnswer(prompt, copy, catalog, nightWords)
+        val answer = checkAnswer(prompt, copy, catalog, nightWords, factionWords)
         // Знак фракции стоит слева от ответа и занимает ширину до строки, а не в ней.
         val lead = if (answer?.faction != null) ANSWER_GLYPH + ANSWER_GLYPH_GAP else 0.dp
         val questionStyle = scale.question.copy(fontWeight = questionInk(answer, colors).weight).pinnedToSlot()
@@ -457,7 +462,7 @@ private fun Header(
         if (undoVoteDay != null) {
             Spacer(Modifier.height(NightRhythm.GAP_INSIDE_GROUP))
             MafiaOutlinedButton(
-                text = UndoWords.DAY,
+                text = undoWords().day,
                 onClick = onUndoVote,
                 size = MafiaButtonSize.S,
                 modifier = Modifier.padding(horizontal = NightRhythm.SIDE_PAD),
@@ -633,11 +638,17 @@ internal fun questionInk(answer: CheckAnswer?, colors: MafiaColors): QuestionInk
  */
 internal data class CheckAnswer(val text: String, val faction: Faction?)
 
-internal fun checkAnswer(prompt: NightPrompt, copy: NightCopy, catalog: RoleCatalog, words: NightWords): CheckAnswer? {
+internal fun checkAnswer(
+    prompt: NightPrompt,
+    copy: NightCopy,
+    catalog: RoleCatalog,
+    words: NightWords,
+    factionWords: FactionWords,
+): CheckAnswer? {
     if (!copy.answerSlot || prompt !is NightPrompt.Individual) return null
     val revealed = prompt.checkResult ?: return null
     return CheckAnswer(
-        text = checkVerdict(revealed, catalog, words),
+        text = checkVerdict(revealed, catalog, words, factionWords),
         faction = (revealed as? RevealedInfo.OfFaction)?.faction,
     )
 }
@@ -837,6 +848,7 @@ internal fun nightCopy(
     night: Int,
     words: AbilityWords,
     nightWords: NightWords,
+    factionWords: FactionWords,
 ): NightCopy = when (prompt) {
     is NightPrompt.Empty -> NightCopy(
         wakeVerb = null,
@@ -864,7 +876,7 @@ internal fun nightCopy(
         val singular = factionActorIsSingular(prompt.faction)
         NightCopy(
             wakeVerb = wakeVerb(singular, nightWords),
-            who = factionActorNoun(prompt.faction),
+            who = factionActorNoun(prompt.faction, factionWords),
             action = actionLabel(prompt.action, singular, nightWords),
             actionTail = null,
             // Фракция ходит целиком: носителя у шага нет, и позиция в зерно идёт нулём.

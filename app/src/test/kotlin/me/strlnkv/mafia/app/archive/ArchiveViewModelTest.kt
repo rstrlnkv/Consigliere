@@ -9,6 +9,7 @@ import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.club.FakePlayerRepository
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.plural
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -154,6 +155,7 @@ class ArchiveViewModelTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private val fateWords = SeatFateWords(
@@ -200,6 +202,7 @@ class ArchiveViewModelTest {
     // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun viewModel(archive: FakeArchive, club: FakePlayerRepository = FakePlayerRepository()) = ArchiveViewModel(
         archive,
@@ -209,6 +212,7 @@ class ArchiveViewModelTest {
         words = words,
         fateWords = fateWords,
         nightWords = nightWords,
+        factionWords = factionWords,
     )
 
     private fun game(roles: List<RoleId>): Game {

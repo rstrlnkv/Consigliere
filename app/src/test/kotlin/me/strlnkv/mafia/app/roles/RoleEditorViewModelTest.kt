@@ -7,6 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.setup.FakeCustomRoleRepository
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -271,8 +272,8 @@ class RoleEditorViewModelTest {
         val vm = editor()
         val sheriff = vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }
 
-        assertFalse(words.changedMarker in describe(sheriff, words, changed = false))
-        assertTrue(words.changedMarker in describe(sheriff, words, changed = true))
+        assertFalse(words.changedMarker in describe(sheriff, words, testFactionWords(), changed = false))
+        assertTrue(words.changedMarker in describe(sheriff, words, testFactionWords(), changed = true))
     }
 
     @Test

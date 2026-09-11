@@ -49,6 +49,7 @@ class DealViewModelTest {
         roleFull = AppSourceTree.russianString("deal_role_full"),
         incompleteManual = AppSourceTree.russianString("deal_incomplete_manual"),
         incompleteApp = AppSourceTree.russianString("deal_incomplete_app"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private fun manualVm(

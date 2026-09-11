@@ -3,7 +3,9 @@ package me.strlnkv.mafia.app.night
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.GameState
 import me.strlnkv.mafia.engine.Phase
@@ -45,8 +47,12 @@ class BoardVerdictTest {
         phase = Phase.Night(2),
     )
 
-    private val names = SeatNames.of(table.map { Seat(it.seat, it.name) })
+    private val names = SeatNames.of(
+        table.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun board(vararg claims: Pair<Int, Int>): List<String> {
         val steps = NightPlanner.plan(state, catalog)
@@ -57,8 +63,8 @@ class BoardVerdictTest {
         }
         val verdicts = NightResolver.resolve(state, catalog, draft.actions())
             .checks
-            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog, words) }
-        return boardStages(table, steps, draft, catalog, names, words, verdicts)
+            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog, words, factionWords) }
+        return boardStages(table, steps, draft, catalog, names, words, factionWords, verdicts)
             .flatMap { it.claims }
             .map { it.text }
     }
@@ -115,7 +121,7 @@ class BoardVerdictTest {
         assertEquals(1, resolved.checks.size)
         assertEquals(
             "Мафия",
-            checkVerdict(resolved.checks.single().revealed, catalog, words),
+            checkVerdict(resolved.checks.single().revealed, catalog, words, factionWords),
             "словарь ответа проверки разошёлся с разбором",
         )
     }

@@ -14,6 +14,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.club.FakePlayerRepository
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -157,6 +158,7 @@ class ArchiveDeleteTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private val fateWords = SeatFateWords(
@@ -195,6 +197,7 @@ class ArchiveDeleteTest {
     // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
+    private val factionWords = testFactionWords()
 
     private val zone = ZoneId.of("Europe/Moscow")
     private val now = at(day = 31, hour = 1)
@@ -210,6 +213,7 @@ class ArchiveDeleteTest {
         words = words,
         fateWords = fateWords,
         nightWords = nightWords,
+        factionWords = factionWords,
     )
 
     private fun game(roles: List<RoleId>): Game {
@@ -312,13 +316,13 @@ class ArchiveDeleteTest {
         assertEquals(words.deleteTitleUnfinished, deleteTitle(open, words))
         assertEquals(words.deleteTitle, deleteTitle(done, words))
 
-        val body = deleteBody(open, zone, words)
+        val body = deleteBody(open, zone, words, factionWords)
         assertTrue(
             words.deleteUnfinishedNote in body,
             "вопрос обязан назвать последствие, а не только действие: $body",
         )
         assertTrue(
-            words.deleteUnfinishedNote !in deleteBody(done, zone, words),
+            words.deleteUnfinishedNote !in deleteBody(done, zone, words, factionWords),
             "доигранной партии продолжать нечего — про «Продолжить» ей говорить незачем",
         )
     }
@@ -333,12 +337,12 @@ class ArchiveDeleteTest {
         val entry = vm.state.value.entry("а")
 
         assertEquals(
-            "${gameLine(entry, zone, words)} · ${outcomeLine(entry.outcome, words)}",
-            deleteBody(entry, zone, words).first(),
+            "${gameLine(entry, zone, words, factionWords)} · ${outcomeLine(entry.outcome, words)}",
+            deleteBody(entry, zone, words, factionWords).first(),
         )
         assertEquals(
             words.deleteFinalNote,
-            deleteBody(entry, zone, words).last(),
+            deleteBody(entry, zone, words, factionWords).last(),
             "цена действия названа целиком: партия уходит и из статистики, и навсегда",
         )
     }

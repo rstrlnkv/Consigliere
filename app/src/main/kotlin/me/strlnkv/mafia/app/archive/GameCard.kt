@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.NightWords
@@ -83,6 +84,10 @@ internal fun gameCard(
      * `night/NightWords.kt` where they were first written — the same dictionary the night's
      * own screens read from. */
     nightWords: NightWords,
+    /** `factionLabel`/`checkVerdict`/`factionActorNoun`'s own words (Task 19, Stage 3), borrowed
+     * back from `common/FactionText.kt` — shared by night's own claims and checks, and by the
+     * winner's own colour on a seat with no known name. */
+    factionWords: FactionWords,
 ): GameCard {
     val game = Game.from(events)
     val table = events.filterIsInstance<GameEvent.TableSet>().first()
@@ -91,13 +96,13 @@ internal fun gameCard(
     // Имена берутся из рассадки той же записи, а вторая форма — из карточек клуба:
     // партия читается как записана, но человека, которого ведущий с тех пор переименовал
     // или отправил в отставку, карточка всё равно назовёт по имени, а не номером.
-    val names = SeatNames.of(table.seats, club)
+    val names = SeatNames.of(table.seats, club, unnamedTemplate = words.seatUnnamedTemplate)
     // Род читается из сегодняшнего клуба — тем же вызовом, что и раскрытие внизу карточки:
     // две карты рода на одну карточку разошлись бы молча.
     val genders = gendersBySeat(events, club)
 
     val phases = events.mapNotNull { event ->
-        phaseOf(event, table.config, players, catalog, names, genders, words, nightWords)
+        phaseOf(event, table.config, players, catalog, names, genders, words, nightWords, factionWords)
     }
     val ended = outcome as? ArchiveOutcome.Ended
 
@@ -129,6 +134,7 @@ private fun phaseOf(
     genders: Map<SeatNo, Gender>,
     words: ArchiveWords,
     nightWords: NightWords,
+    factionWords: FactionWords,
 ): CardPhase? = when (event) {
 
     is GameEvent.TableSet -> CardPhase(
@@ -155,12 +161,12 @@ private fun phaseOf(
                         // её ни подало. Три строки «Мафия стреляет в место 5» сказали бы
                         // о трёх выстрелах, которых не было.
                         event.actions
-                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords) }
+                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords, factionWords) }
                             .distinct(),
                     ),
                 )
             }
-            addAll(buildSections(event.outcome, event.actions, players, catalog, names, genders, nightWords))
+            addAll(buildSections(event.outcome, event.actions, players, catalog, names, genders, nightWords, factionWords))
         },
         gone = event.outcome.deaths.map { it.seat },
     )

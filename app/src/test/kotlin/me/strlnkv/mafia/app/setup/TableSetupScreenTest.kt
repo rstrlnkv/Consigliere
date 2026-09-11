@@ -9,6 +9,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.engine.Faction
@@ -124,10 +125,11 @@ class TableSetupScreenTest {
     fun `макет 03 ставит знак и счёт в заголовок фракции`() {
         val stol = plate("stol")
 
+        val factionWords = testFactionWords()
         for ((faction, count) in listOf(Faction.BLACK to 3, Faction.RED to 7)) {
             assertTrue(
-                "${factionLabel(faction)} · $count" in stol,
-                "макет 03 перестал писать в заголовке «${factionLabel(faction)} · $count»",
+                "${factionLabel(faction, factionWords)} · $count" in stol,
+                "макет 03 перестал писать в заголовке «${factionLabel(faction, factionWords)} · $count»",
             )
         }
 
@@ -161,7 +163,7 @@ class TableSetupScreenTest {
         val headline = File(root, HEADLINE).readText()
         assertTrue("FactionGlyph(" in headline, "заголовок фракции перестал рисовать знак")
         assertTrue(
-            """text = "${'$'}{factionLabel(faction)} · ${'$'}count",""" in headline,
+            """text = "${'$'}{factionLabel(faction, factionWords())} · ${'$'}count",""" in headline,
             "заголовок фракции перестал называть счёт — ведущий снова складывает столбец глазами",
         )
         assertTrue(
@@ -212,9 +214,10 @@ class TableSetupScreenTest {
         val neutrals = catalog.all.count { it.faction == Faction.NEUTRAL }
         assertTrue(neutrals >= 1, "нейтральных ролей в каталоге нет — мерить нечего")
 
-        val longest = "${factionLabel(Faction.NEUTRAL)} · ${neutrals * ROLE_COUNT_MAX}"
+        val factionWords = testFactionWords()
+        val longest = "${factionLabel(Faction.NEUTRAL, factionWords)} · ${neutrals * ROLE_COUNT_MAX}"
         assertTrue(
-            longest.length >= Faction.entries.maxOf { factionLabel(it).length },
+            longest.length >= Faction.entries.maxOf { factionLabel(it, factionWords).length },
             "самой длинной оказалась не эта строка — замер сравнивает не то",
         )
 

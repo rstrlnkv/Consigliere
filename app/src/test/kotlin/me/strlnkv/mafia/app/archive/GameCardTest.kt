@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.archive
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.plural
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -152,6 +153,7 @@ class GameCardTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private val fateWords = SeatFateWords(
@@ -190,6 +192,7 @@ class GameCardTest {
     // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun game(
         roles: List<RoleId>,
@@ -230,11 +233,11 @@ class GameCardTest {
      * Раскрытие внизу карточки говорит о них формами без рода — см. `GameOverScreenTest`.
      */
     private fun ended(game: Game) = gameCard(
-        game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), emptyList(), words, fateWords, nightWords,
+        game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), emptyList(), words, fateWords, nightWords, factionWords,
     )
 
     private fun interrupted(game: Game) = gameCard(
-        game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), words, fateWords, nightWords,
+        game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), words, fateWords, nightWords, factionWords,
     )
 
     private fun phase(card: GameCard, title: String): CardPhase =
@@ -395,7 +398,7 @@ class GameCardTest {
         game.commitNight(listOf(act(6, BuiltInRoles.MAFIA, target = 5)))
         game.commitVote(listOf(round(mapOf(2 to 5))))
         val card = gameCard(
-            game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), english, fateWords, nightWords,
+            game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), english, fateWords, nightWords, factionWords,
         )
         val day = phase(card, english.dayPhaseTitleTemplate.format(1))
 
@@ -456,7 +459,7 @@ class GameCardTest {
         game.finish()
 
         val outcome = ArchiveOutcome.Ended(checkNotNull(game.ending()))
-        val card = gameCard(game.events, outcome, emptyList(), words, fateWords, nightWords)
+        val card = gameCard(game.events, outcome, emptyList(), words, fateWords, nightWords, factionWords)
 
         assertEquals(outcomeLine(outcome, words), card.outcome)
         assertEquals(

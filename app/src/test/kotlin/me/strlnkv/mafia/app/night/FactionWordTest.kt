@@ -3,9 +3,11 @@ package me.strlnkv.mafia.app.night
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.AppStrings
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.factionVerdict
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -38,20 +40,24 @@ class FactionWordTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
-    // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
-    // draws.
+    // Task 19, Stage 3: nightCopy needs AbilityWords, NightWords and FactionWords, none of
+    // which has a Context — read from values-ru/strings.xml by key, the same shape
+    // ClubRecordTest already draws.
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
-        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words)
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words, factionWords)
 
     private val players = listOf(
         PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF),
         PlayerState(SeatNo(2), "Боря", roleId = BuiltInRoles.MAFIA),
     )
 
-    private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val names = SeatNames.of(
+        players.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
 
     /** Слот ответа мастера ночи: шериф выбрал цель, движок вернул фракцию. */
     private fun answerSlot(revealed: RevealedInfo): String {
@@ -66,7 +72,7 @@ class FactionWordTest {
             checkResult = revealed,
         )
         val copy = nightCopy(prompt, catalog, gameId = "тест", night = 1)
-        return checkNotNull(checkAnswer(prompt, copy, catalog, words)) { "на шаге проверки ответу быть" }.text
+        return checkNotNull(checkAnswer(prompt, copy, catalog, words, factionWords)) { "на шаге проверки ответу быть" }.text
     }
 
     /**
@@ -85,7 +91,7 @@ class FactionWordTest {
         // Род шерифа известен — тест про словарь ответа, а не про конструкцию фразы,
         // и назывная форма только мешала бы читать, что именно проверяется.
         return buildSections(
-            outcome, actions = emptyList(), players, catalog, names, mapOf(SeatNo(1) to Gender.MALE), words,
+            outcome, actions = emptyList(), players, catalog, names, mapOf(SeatNo(1) to Gender.MALE), words, factionWords,
         )
             .first { it.title == "Проверки" }
             .lines
@@ -103,9 +109,9 @@ class FactionWordTest {
     fun `слот ответа, разбор и карточка партии говорят одним словарём`() {
         for (faction in Faction.entries) {
             val revealed = RevealedInfo.OfFaction(faction)
-            val verdict = factionVerdict(faction)
+            val verdict = factionVerdict(faction, factionWords)
 
-            assertEquals(verdict, checkVerdict(revealed, catalog, words), "словарь ответа разошёлся сам с собой")
+            assertEquals(verdict, checkVerdict(revealed, catalog, words, factionWords), "словарь ответа разошёлся сам с собой")
             assertEquals(verdict, answerSlot(revealed), "слот ответа завёл свои слова про $faction")
             assertEquals(
                 "Sheriff проверил Борю: $verdict",
@@ -125,7 +131,7 @@ class FactionWordTest {
         val role = catalog.role(BuiltInRoles.DON)
         val revealed = RevealedInfo.OfRole(role.id)
 
-        assertEquals(role.name, checkVerdict(revealed, catalog, words))
+        assertEquals(role.name, checkVerdict(revealed, catalog, words, factionWords))
         assertEquals(role.name, answerSlot(revealed))
         assertEquals("Sheriff проверил Борю: ${role.name}", breakdownLine(revealed))
     }
@@ -170,32 +176,34 @@ class FactionWordTest {
     }
 
     /**
-     * **Второго словаря в исходниках нет.**
+     * **There is no second dictionary in the sources.**
      *
-     * Совпадение трёх мест выше держится ровно до тех пор, пока слова написаны в одном месте:
-     * стоит кому-нибудь набрать «Мафии нет» второй раз, и тесты выше останутся зелёными ещё
-     * одну правку. Ответ «Мафии нет» произносит только словарь, и написан он один раз.
+     * Before Task 19, Stage 3 "no mafia" stood as a Kotlin literal in `FactionText.kt`, and
+     * `AppStrings.all` saw it there directly. The verdict now lives in `values-ru/strings.xml`,
+     * and `FactionText.kt` reads it through the field `words.verdictRed` — `AppStrings.all`
+     * still finds it (it reads resources too, Task 19, Stage 3), but exactly once and exactly
+     * in `strings.xml`, not as a second Kotlin literal beside it.
      *
-     * «Мафия» и «Нейтрал» тем же способом не считаются: первое — ещё и имя приложения
-     * на главном экране и имя группы, которая ходит ночью, второе — фракция роли в редакторе.
-     * Это не копии словаря, а другие слова, совпавшие буквами.
+     * "Mafia" and "Neutral" are not counted the same way: the first is also the app's own name
+     * on the main screen and the name of the group that wakes at night, the second a role's
+     * faction in the editor. These are not copies of the dictionary but other words that happen
+     * to share letters.
      */
     @Test
-    fun `словарь написан один раз`() {
+    fun `the verdict is written once, and it is a resource rather than a Kotlin literal`() {
         assertTrue(AppStrings.sourcesFound, "исходники :app не найдены — проверять нечего")
 
-        val written = AppStrings.all.filter { it.text == factionVerdict(Faction.RED) }
+        val written = AppStrings.all.filter { it.text == factionVerdict(Faction.RED, factionWords) }
 
         assertEquals(
             1,
             written.size,
-            "ответ проверки написан не в одном месте, а в ${written.size}: $written",
+            "the check's verdict is written in more than one place: $written",
         )
         assertEquals(
-            "FactionText.kt",
+            "strings.xml",
             written.single().file,
-            "словарь живёт в общем словаре фракций, а не в словах ночи: спрашивают его ночь, " +
-                "список ролей и разбор способностей, и двое из троих — не ночь",
+            "the check's verdict is written as a Kotlin literal again, rather than a resource value: $written",
         )
     }
 }

@@ -9,6 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.plural
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.engine.EndingCause
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.GameEnding
@@ -143,7 +144,10 @@ class ArchiveRowTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
+
+    private val factionWords = testFactionWords()
 
 
     private fun entry(outcome: ArchiveOutcome, players: Int = 10) = ArchiveEntry(
@@ -192,8 +196,10 @@ class ArchiveRowTest {
      */
     @Test
     fun `первая строка называет победителя одним словом`() {
-        assertEquals("Красные · 21:00 · ${playersText(10, words)}", gameLine(entry(ended(Faction.RED)), zone, words))
-        assertEquals("Чёрные · 21:00 · ${playersText(10, words)}", gameLine(entry(ended(Faction.BLACK)), zone, words))
+        val red = AppSourceTree.russianString("common_faction_label_red")
+        val black = AppSourceTree.russianString("common_faction_label_black")
+        assertEquals("$red · 21:00 · ${playersText(10, words)}", gameLine(entry(ended(Faction.RED)), zone, words, factionWords))
+        assertEquals("$black · 21:00 · ${playersText(10, words)}", gameLine(entry(ended(Faction.BLACK)), zone, words, factionWords))
     }
 
     /**
@@ -204,7 +210,7 @@ class ArchiveRowTest {
     fun `у прерванной партии слова победителя нет`() {
         assertEquals(
             "21:00 · ${playersText(10, words)}",
-            gameLine(entry(ArchiveOutcome.Interrupted(Phase.Night(1))), zone, words),
+            gameLine(entry(ArchiveOutcome.Interrupted(Phase.Night(1))), zone, words, factionWords),
         )
     }
 

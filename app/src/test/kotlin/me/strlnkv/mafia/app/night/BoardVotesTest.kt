@@ -147,6 +147,7 @@ class BoardVotesTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private val table = listOf(
@@ -194,7 +195,10 @@ class BoardVotesTest {
     }
 
     private fun namesOf(game: Game) =
-        SeatNames.of(game.state.players.map { Seat(it.seat, it.name) })
+        SeatNames.of(
+            game.state.players.map { Seat(it.seat, it.name) },
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
     // Built beside votesText, not through it (Task 19, Stage 3, part B tester fix, M4): a swap
     // of voteOne/voteFew inside votesText must turn this red, which calling votesText from the

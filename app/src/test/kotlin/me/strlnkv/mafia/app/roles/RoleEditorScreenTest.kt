@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.engine.Faction
@@ -89,7 +90,7 @@ class RoleEditorScreenTest {
         assertTrue("ChoicePill(" in choice, "выбор фракции перестал быть пилюлей")
         assertTrue("FactionGlyph(" in choice, "пилюля фракции осталась без примитива")
         assertTrue(
-            "factionLabel(faction)" in choice,
+            "factionLabel(faction, factionWords)" in choice,
             "пилюля фракции перестала брать слово из общего словаря",
         )
         assertTrue(
@@ -190,7 +191,7 @@ class RoleEditorScreenTest {
     /** Ширина пилюли фракции: знак, промежуток, подпись стилем `label` и поля по 12 dp. */
     private fun pill(faction: Faction, fontScale: Float = 1f): Float =
         GLYPH_FRAME + GLYPH_GAP +
-            TypeMetrics.width(factionLabel(faction), MafiaType.label, fontScale).value +
+            TypeMetrics.width(factionLabel(faction, testFactionWords()), MafiaType.label, fontScale).value +
             2 * PILL_PAD
 
     private fun inner(screenWidth: Float): Float = screenWidth - 2 * SCREEN_PAD

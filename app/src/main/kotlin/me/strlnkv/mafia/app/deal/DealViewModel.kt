@@ -114,6 +114,9 @@ data class DealWords(
     val roleFull: String,
     val incompleteManual: String,
     val incompleteApp: String,
+    /** `common/SeatNames.kt`'s own fallback for a seat with no known name, borrowed back so
+     * [DealViewModel]'s own club-less table can build one (Task 19, Stage 3). */
+    val seatUnnamedTemplate: String,
 )
 
 class DealViewModel(
@@ -136,7 +139,7 @@ class DealViewModel(
      * подставляет корень приложения, у которого клуб под рукой; умолчание существует
      * для стола, у которого клуба нет вовсе, — и оно ровно то же, что достаётся гостю.
      */
-    private val names: SeatNames = SeatNames.of(seats),
+    private val names: SeatNames = SeatNames.of(seats, unnamedTemplate = words.seatUnnamedTemplate),
 ) {
 
     private val roster: Map<RoleId, Int> = config.roster

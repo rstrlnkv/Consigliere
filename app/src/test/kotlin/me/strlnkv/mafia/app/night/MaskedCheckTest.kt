@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.factionVerdict
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.data.Gender
@@ -55,6 +56,7 @@ class MaskedCheckTest {
 
     private val catalog = RoleCatalog.builtIn()
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     /** Настоящая партия: места с ролями, ночь, живые все. */
     private fun table(roles: List<RoleId>): GameState = GameState(
@@ -64,7 +66,10 @@ class MaskedCheckTest {
     )
 
     private fun namesOf(state: GameState) =
-        SeatNames.of(state.players.map { Seat(it.seat, it.name) })
+        SeatNames.of(
+            state.players.map { Seat(it.seat, it.name) },
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
     /** Ночь, сведённая движком, а не собранная руками. */
     private fun night(
@@ -88,6 +93,7 @@ class MaskedCheckTest {
             names = namesOf(state),
             genders = genders,
             words = words,
+            factionWords = factionWords,
         )
         return sections.flatMap { section ->
             section.asides.toSortedMap().values.toList()
@@ -267,8 +273,8 @@ class MaskedCheckTest {
 
         for (faction in Faction.entries) {
             assertTrue(
-                factionVerdict(faction) !in aside,
-                "врезка повторила вывод проверки «${factionVerdict(faction)}»: $aside",
+                factionVerdict(faction, factionWords) !in aside,
+                "врезка повторила вывод проверки «${factionVerdict(faction, factionWords)}»: $aside",
             )
         }
         for (colour in listOf("Красн", "красн", "Чёрн", "чёрн", "Черн", "черн")) {

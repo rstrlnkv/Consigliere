@@ -37,6 +37,7 @@ import me.strlnkv.mafia.app.archive.archiveWords
 import me.strlnkv.mafia.app.archive.voteDayPhase
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.FactionHeadline
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.ReasonLine
@@ -209,12 +210,13 @@ fun NightBoard(
                     // после проверки — проверка станет снятой, и доска перепишет строку
                     // в ту же секунду. Это верно: доска показывает, что движок посчитает
                     // **сейчас**, а не что он посчитал бы, будь ночь закончена раньше.
-                    val verdicts = remember(state, draft, catalog, words) {
+                    val factionWords = factionWords()
+                    val verdicts = remember(state, draft, catalog, words, factionWords) {
                         NightResolver.resolve(state, catalog, draft.actions())
                             .checks
-                            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog, words) }
+                            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog, words, factionWords) }
                     }
-                    val stages = boardStages(state.players, steps, draft, catalog, names, words, verdicts)
+                    val stages = boardStages(state.players, steps, draft, catalog, names, words, factionWords, verdicts)
                     val pipeline = stages.onPipeline()
 
                     LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {

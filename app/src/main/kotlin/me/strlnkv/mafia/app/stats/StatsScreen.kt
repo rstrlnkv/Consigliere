@@ -46,6 +46,7 @@ import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.SectionTitle
 import me.strlnkv.mafia.app.common.factionLabel
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.app.main.MainMenu
 import me.strlnkv.mafia.app.R
@@ -535,7 +536,7 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
             ) {
                 FactionGlyph(faction = faction, modifier = Modifier.padding(end = 8.dp))
                 Text(
-                    text = factionLabel(faction),
+                    text = factionLabel(faction, factionWords()),
                     style = MafiaType.note,
                     color = colors.text,
                     modifier = Modifier.weight(1f),

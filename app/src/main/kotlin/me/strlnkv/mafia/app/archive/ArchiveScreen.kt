@@ -32,6 +32,7 @@ import java.time.ZoneId
 import me.strlnkv.mafia.app.common.BackArrow
 import me.strlnkv.mafia.app.common.bottomInsets
 import me.strlnkv.mafia.app.common.FactionGlyph
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.ListModeButton
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
@@ -204,7 +205,7 @@ private fun DeleteQuestion(
         title = { Text(deleteTitle(entry, words)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                deleteBody(entry, zone, words).forEach { line ->
+                deleteBody(entry, zone, words, factionWords()).forEach { line ->
                     Text(text = line, style = MafiaType.body, color = LocalMafiaColors.current.text)
                 }
             }
@@ -295,7 +296,7 @@ private fun ArchiveGameRow(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = gameLine(entry, zone, words),
+                text = gameLine(entry, zone, words, factionWords()),
                 style = MafiaType.body,
                 color = if (unreadable != null) LocalMafiaColors.current.textDim else LocalMafiaColors.current.text,
             )

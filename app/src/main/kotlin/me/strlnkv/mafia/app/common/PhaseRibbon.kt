@@ -116,9 +116,12 @@ fun ribbonRows(column: PhaseColumn, headsOnly: Boolean): List<WakeItem> =
 /**
  * Как шаг подписан в ленте. Коллективный — фракцией, а не ролью-представителем: она не
  * закреплена между ночами, и «Дон» сменялся бы на «Мафию» просто потому, что дон умер.
+ *
+ * Used to be a property, not a function: the faction dictionary moved onto `stringResource`
+ * (Task 19, Stage 3), and a composition needs a call, not a field.
  */
-val WakeItem.label: String
-    get() = faction?.let(::factionActorNoun) ?: roleName.orEmpty()
+internal fun wakeItemLabel(item: WakeItem, words: FactionWords): String =
+    item.faction?.let { factionActorNoun(it, words) } ?: item.roleName.orEmpty()
 
 /**
  * Фазы ночи не придуманы — они уже лежат в движке. У `wakeOrder` **десятки задают группу,
@@ -357,7 +360,7 @@ private fun PhaseColumnView(column: PhaseColumn, headsOnly: Boolean, rolesHeight
 private fun RoleLine(item: WakeItem) {
     val colors = LocalMafiaColors.current
     Text(
-        text = item.label,
+        text = wakeItemLabel(item, factionWords()),
         style = RibbonRoleStyle,
         fontWeight = if (item.status == WakeStatus.CURRENT) FontWeight.SemiBold else FontWeight.Medium,
         color = when (item.status) {

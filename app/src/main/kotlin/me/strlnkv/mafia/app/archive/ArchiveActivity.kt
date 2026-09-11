@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.common.factionWords
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.applyMafiaWindow
@@ -54,13 +55,15 @@ class ArchiveActivity : ComponentActivity() {
                     val words = archiveWords()
                     val fateWords = seatFateWords()
                     val gameNightWords = nightWords()
-                    val viewModel = remember(words, fateWords, gameNightWords) {
+                    val gameFactionWords = factionWords()
+                    val viewModel = remember(words, fateWords, gameNightWords, gameFactionWords) {
                         ArchiveViewModel(
                             data.archive,
                             data.players,
                             words = words,
                             fateWords = fateWords,
                             nightWords = gameNightWords,
+                            factionWords = gameFactionWords,
                         )
                     }
                     val state by viewModel.state.collectAsStateWithLifecycle()

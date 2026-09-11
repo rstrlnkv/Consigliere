@@ -127,7 +127,11 @@ internal object Drafts {
                 "m" -> manual[SeatNo(f[1].toInt())] = RoleId(f[2])
                 "a" -> app[SeatNo(f[1].toInt())] = RoleId(f[2])
                 "s" -> shown += SeatNo(f[1].toInt())
-                else -> throw IllegalArgumentException("незнакомая строка черновика раздачи: ${f[0]}")
+                // Task 19, Stage 3: this message never reaches a screen — `runCatching` right
+                // below swallows it and returns `null`, the same shape `decodeVote`'s own
+                // "unknown vote draft line" throw already uses, so it stays a plain English
+                // literal rather than a resource nobody can read.
+                else -> throw IllegalArgumentException("unknown deal draft line: ${f[0]}")
             }
         }
         DealSnapshot(saved[1].toInt(), saved[2].toInt(), manual, app, shown)

@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.RevealedInfo
@@ -21,9 +23,10 @@ class CheckAnswerTest {
     private val colors = MafiaPalette
     private val catalog = RoleCatalog.builtIn()
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun answer(faction: Faction) = CheckAnswer(
-        text = checkVerdict(RevealedInfo.OfFaction(faction), catalog, words),
+        text = checkVerdict(RevealedInfo.OfFaction(faction), catalog, words, factionWords),
         faction = faction,
     )
 
@@ -61,11 +64,17 @@ class CheckAnswerTest {
      */
     @Test
     fun `ответ не называет цвет`() {
-        assertEquals("Мафии нет", checkVerdict(RevealedInfo.OfFaction(Faction.RED), catalog, words))
-        assertEquals("Мафия", checkVerdict(RevealedInfo.OfFaction(Faction.BLACK), catalog, words))
+        assertEquals(
+            AppSourceTree.russianString("common_faction_verdict_red"),
+            checkVerdict(RevealedInfo.OfFaction(Faction.RED), catalog, words, factionWords),
+        )
+        assertEquals(
+            AppSourceTree.russianString("common_faction_verdict_black"),
+            checkVerdict(RevealedInfo.OfFaction(Faction.BLACK), catalog, words, factionWords),
+        )
 
         for (faction in Faction.entries) {
-            val said = checkVerdict(RevealedInfo.OfFaction(faction), catalog, words)
+            val said = checkVerdict(RevealedInfo.OfFaction(faction), catalog, words, factionWords)
             assertTrue(
                 listOf("Красн", "Чёрн", "Черн").none { it in said },
                 "ответ «$said» назвал цвет вместо вывода",
@@ -83,7 +92,7 @@ class CheckAnswerTest {
         val role = catalog.all.first()
         val prompt = RevealedInfo.OfRole(role.id)
 
-        assertEquals(role.name, checkVerdict(prompt, catalog, words))
+        assertEquals(role.name, checkVerdict(prompt, catalog, words, factionWords))
         assertNull((prompt as? RevealedInfo.OfFaction)?.faction)
     }
 }

@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.common.FactionWords
 import me.strlnkv.mafia.app.common.PhaseRibbon
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.ActionKind
@@ -97,6 +98,7 @@ internal fun boardStages(
     catalog: RoleCatalog,
     names: SeatNames,
     words: NightWords,
+    factionWords: FactionWords,
     /**
      * Что увидел проверяющий, по местам. Пусто у стадий, где проверок нет, и у мест,
      * чью заявку снял блок: снятая проверка ответа не даёт, и приписать ей его значило бы
@@ -107,7 +109,7 @@ internal fun boardStages(
     val vote = ActionKind.PROTECT_VOTE
     val kinds = if (players.any { it.carries(vote, catalog) }) PIPELINE + vote else PIPELINE
 
-    return kinds.map { kind -> stageOf(kind, players, steps, draft, catalog, names, verdicts, words) }
+    return kinds.map { kind -> stageOf(kind, players, steps, draft, catalog, names, verdicts, words, factionWords) }
 }
 
 /**
@@ -142,9 +144,12 @@ private fun stageOf(
     names: SeatNames,
     verdicts: Map<SeatNo, String>,
     words: NightWords,
+    factionWords: FactionWords,
 ): BoardStage {
     val ofKind = steps.withIndex().filter { (_, step) -> kind in actionsOf(step, catalog) }
-    val claims = ofKind.flatMap { (_, step) -> claimsOf(step, draft, catalog, names, verdicts, stage = kind, words = words) }
+    val claims = ofKind.flatMap { (_, step) ->
+        claimsOf(step, draft, catalog, names, verdicts, stage = kind, words = words, factionWords = factionWords)
+    }
 
     val nobody = nobodyFor(kind, words)
     val reason = when {
@@ -181,13 +186,19 @@ private fun claimsOf(
     verdicts: Map<SeatNo, String>,
     stage: ActionKind,
     words: NightWords,
+    factionWords: FactionWords,
 ): List<BoardClaim> = when (step.actor) {
     Actor.FACTION -> {
         val target = draft.choiceFor(step, step.actorSeats.first())
         if (target == null) {
             emptyList()
         } else {
-            listOf(BoardClaim(null, claimText(step.roleId, step.abilityIndex, target, catalog, names, words, only = stage)))
+            listOf(
+                BoardClaim(
+                    null,
+                    claimText(step.roleId, step.abilityIndex, target, catalog, names, words, factionWords, only = stage),
+                ),
+            )
         }
     }
 
@@ -199,7 +210,7 @@ private fun claimsOf(
     // у снятых блоком — по расчёту, и тире, ведущее в пустоту, соврало бы про обе.
     Actor.SOLO -> step.actorSeats.sorted().mapNotNull { seat ->
         val target = draft.choiceFor(step, seat) ?: return@mapNotNull null
-        val claim = claimText(step.roleId, step.abilityIndex, target, catalog, names, words, only = stage)
+        val claim = claimText(step.roleId, step.abilityIndex, target, catalog, names, words, factionWords, only = stage)
         val verdict = verdicts[seat]
         BoardClaim(seat, if (verdict == null) claim else words.dashJoinTemplate.format(claim, verdict))
     }

@@ -9,6 +9,7 @@ import me.strlnkv.mafia.app.archive.ArchiveWords
 import me.strlnkv.mafia.app.archive.voteDayPhase
 import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.night.nightAloud
@@ -66,6 +67,7 @@ class NicknameTest {
     // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
+    private val factionWords = testFactionWords()
 
     // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
     // VoteRhythmTest already draws.
@@ -238,6 +240,7 @@ class NicknameTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private val players = listOf(
@@ -257,10 +260,14 @@ class NicknameTest {
             Seat(SeatNo(4), "Лена", nickname = "Шум"),
             Seat(SeatNo(5), "Глеб", nickname = "Рысь"),
         ),
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     /** Тот же стол именами — контроль: без прозвищ ни одна строка не имеет права поменяться. */
-    private val plain = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val plain = SeatNames.of(
+        players.map { Seat(it.seat, it.name) },
+        unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+    )
 
     /**
      * Род всего стола — чтобы падежные ветки фраз были включены. Именно на включённых ветках
@@ -293,10 +300,10 @@ class NicknameTest {
     private val nicknames = listOf("Тень", "Док", "Крот", "Шум", "Рысь")
 
     private fun claims(names: SeatNames): List<String> =
-        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords) }
+        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords, factionWords) }
 
     private fun breakdown(names: SeatNames): List<String> =
-        buildSections(outcome, actions, players, catalog, names, genders, nightWords).flatMap { it.lines }
+        buildSections(outcome, actions, players, catalog, names, genders, nightWords, factionWords).flatMap { it.lines }
 
     private fun aloud(names: SeatNames): List<String> =
         nightAloud(outcome, players, names, genders, nightWords).let { listOf(it.headline, it.phrase) }
@@ -341,7 +348,7 @@ class NicknameTest {
         val seats = listOf(Seat(SeatNo(1), "Пётр", playerId = "p", nickname = "Крот"))
         val club = listOf(ClubPlayer(id = "p", name = "Пётр", accusative = "Петра", active = true))
 
-        val names = SeatNames.of(seats, club)
+        val names = SeatNames.of(seats, club, unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"))
 
         assertEquals("Крот", names.nominative(SeatNo(1)))
         assertNull(names.accusative(SeatNo(1)), "«Петра» — форма имени, а место названо прозвищем")
@@ -353,7 +360,10 @@ class NicknameTest {
      */
     @Test
     fun `место без прозвища живёт ровно как раньше`() {
-        val names = SeatNames.of(listOf(Seat(SeatNo(1), "Лена", nickname = "   ")))
+        val names = SeatNames.of(
+            listOf(Seat(SeatNo(1), "Лена", nickname = "   ")),
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
         assertEquals("Лена", names.nominative(SeatNo(1)))
         assertEquals("Лену", names.accusative(SeatNo(1)))
@@ -474,6 +484,7 @@ class NicknameTest {
                 Seat(SeatNo(3), "Вова"),
                 Seat(SeatNo(4), "Лена", nickname = "Шум"),
             ),
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
         )
         val twoDeaths = outcome.copy(
             deaths = listOf(Death(SeatNo(3), DeathCause.NIGHT_ATTACK), Death(SeatNo(4), DeathCause.NIGHT_ATTACK)),

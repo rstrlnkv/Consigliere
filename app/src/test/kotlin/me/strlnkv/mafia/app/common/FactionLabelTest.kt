@@ -20,8 +20,15 @@ import me.strlnkv.mafia.engine.Faction
  * ровно потому, что слова стояли двумя копиями: ничего другого и не бывает.
  *
  * Проверяется поэтому и слово, и то, что источник у него один.
+ *
+ * **Task 19, Stage 3.** `factionLabel`/`factionVerdict`/`factionActorNoun` read `FactionWords`
+ * now, resolved once by `factionWords()` — a plain-JVM test has no `Context` to resolve it with,
+ * so this file reads the same values from `values-ru/strings.xml` by key
+ * ([testFactionWords], the same shape `night/NightTestWords.kt`'s `testNightWords` already draws).
  */
 class FactionLabelTest {
+
+    private val words = testFactionWords()
 
     /**
      * Буквальные слова стоят один раз — здесь. Остальные проверки файла сверяются
@@ -36,7 +43,7 @@ class FactionLabelTest {
                 Faction.BLACK to "Чёрные",
                 Faction.NEUTRAL to "Нейтралы",
             ),
-            Faction.entries.associateWith(::factionLabel),
+            Faction.entries.associateWith { factionLabel(it, words) },
         )
     }
 
@@ -51,12 +58,13 @@ class FactionLabelTest {
      */
     @Test
     fun `ни одно из трёх слов не стоит в единственном числе`() {
-        val singular = Faction.entries.map(::factionLabel).filterNot { it.last() in "ые" }
+        val labels = Faction.entries.map { factionLabel(it, words) }
+        val singular = labels.filterNot { it.last() in "ые" }
 
         assertEquals(
             emptyList(),
             singular,
-            "из ряда ${Faction.entries.map(::factionLabel)} выпало значение: множественное " +
+            "из ряда $labels выпало значение: множественное " +
                 "число тут не украшение, а то, чем снято согласование по роду",
         )
     }
@@ -75,7 +83,7 @@ class FactionLabelTest {
 
             assertTrue("factionLabel(" in text, "$path не зовёт общий словарь фракций")
             for (faction in Faction.entries) {
-                val word = factionLabel(faction)
+                val word = factionLabel(faction, words)
                 assertTrue("\"$word\"" !in text, "$path снова пишет «$word» сам")
                 assertTrue(
                     "\"${word.lowercase()}\"" !in text,
@@ -110,38 +118,23 @@ class FactionLabelTest {
      *
      * Шестого быть не должно: именно так и разъехались первые три.
      *
-     * **Neither `GameOverScreen.kt` nor `ArchiveText.kt` land here as literals any more**
-     * (Task 19, Stage 3): `winnerLine` translates the faction through `WinnerWords`, `winnerText`
-     * through `ArchiveWords`, and both resolve the words with `stringResource` rather than a
-     * string in the `when` itself. The scanner below looks for Cyrillic inside quotes and knows
-     * nothing of the indirection — not because the dictionary is gone, but because it moved into
-     * `values-ru/strings.xml`. The separate checks below hold the same branch count the same way
-     * the rest of the project does after such a move — by the shape of the call, not by the
-     * literal.
+     * **Task 19, Stage 3: the literal scanner no longer sees these three dictionaries** — they
+     * read `FactionWords` instead of a string literal. The check below holds the same branch
+     * count the same way `winnerLine`/`winnerText` already do below: by the call `words.<field>`,
+     * not by the literal.
+     *
+     * Four `when`s, not three: [factionLabelMidSentence] is not a sixth dictionary but the
+     * mid-sentence form of the first, [factionLabel], and lives in the same file rather than
+     * drifting from it — exactly what this test guards against.
      */
     @Test
     fun `словарей фракции ровно пять и каждый на своём месте`() {
-        val dictionaries = sourceRoot.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .flatMap { file ->
-                DICTIONARY.findAll(file.readText())
-                    .filter { CYRILLIC.containsMatchIn(it.groupValues[3]) }
-                    .map { file.name }
-            }
-            .groupingBy { it }
-            .eachCount()
+        val fields = FIELD_DICTIONARY.findAll(source("common/FactionText.kt").readText())
+            .map { it.groupValues[2] }
+            .toList()
 
-        assertEquals(
-            mapOf(
-                // Три словаря: [factionLabel], [factionVerdict] и [factionActorNoun].
-                // Двое пришли из слов ночи — там их написали первыми, оттуда их звали
-                // список ролей, разбор способностей и лента фаз, то есть общий код
-                // импортировал экран.
-                "FactionText.kt" to Faction.entries.size * 3,
-            ),
-            dictionaries,
-            "перевод фракции в слово написан не там, где ему положено: $dictionaries",
-        )
+        assertEquals(Faction.entries.size * 4, fields.size, "the branches across the four `when`s in FactionText.kt are no longer twelve: $fields")
+        assertEquals(fields.size, fields.toSet().size, "two dictionary branches read the same field: $fields")
     }
 
     /**
@@ -153,7 +146,7 @@ class FactionLabelTest {
      */
     @Test
     fun `словарь конца партии называет три разных поля слов, по одному на фракцию`() {
-        val fields = WINNER_DICTIONARY.findAll(source("over/GameOverScreen.kt").readText())
+        val fields = FIELD_DICTIONARY.findAll(source("over/GameOverScreen.kt").readText())
             .map { it.groupValues[2] }
             .toList()
 
@@ -168,7 +161,7 @@ class FactionLabelTest {
      */
     @Test
     fun `the archive dictionary names three distinct word fields, one per faction`() {
-        val fields = WINNER_DICTIONARY.findAll(source("archive/ArchiveText.kt").readText())
+        val fields = FIELD_DICTIONARY.findAll(source("archive/ArchiveText.kt").readText())
             .map { it.groupValues[2] }
             .toList()
 
@@ -185,12 +178,7 @@ class FactionLabelTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
 
-        /** Значение `Faction`, переведённое в строку: `Faction.RED -> "…"` и `Faction.RED to "…"`. */
-        val DICTIONARY = Regex("""Faction\.(RED|BLACK|NEUTRAL)\s*(->|to)\s*"([^"]*)"""")
-
-        /** Ветка `winnerLine`: `Faction.RED -> words.wonRed` — поле, а не строка (Task 19, Stage 3). */
-        val WINNER_DICTIONARY = Regex("""Faction\.(RED|BLACK|NEUTRAL)\s*->\s*words\.(\w+)""")
-
-        val CYRILLIC = Regex("[А-Яа-яЁё]")
+        /** A branch shaped `Faction.RED -> words.field` — a field, not a string (Task 19, Stage 3). */
+        val FIELD_DICTIONARY = Regex("""Faction\.(RED|BLACK|NEUTRAL)\s*->\s*words\.(\w+)""")
     }
 }

@@ -158,16 +158,19 @@ fun briefingLabels(words: AbilityWords): List<String> =
  * в русскую карточку дона молча — здесь тому, кто забыл каталог, вместо этого не даёт
  * собраться компилятор. [words] обязателен по той же причине и тем же способом (Task 19,
  * Stage 3): язык карточки решает экран, а не эта функция.
+ *
+ * [factionWords] is required for the same reason: "Know" names the check's verdict through
+ * [factionVerdict], which moved onto `stringResource` the same way (Task 19, Stage 3).
  */
-fun roleBriefing(role: Role, catalog: RoleCatalog, words: AbilityWords): RoleBriefing {
+fun roleBriefing(role: Role, catalog: RoleCatalog, words: AbilityWords, factionWords: FactionWords): RoleBriefing {
     val claims = role.abilities.groupClaims()
     return RoleBriefing(
-        tonight = claims.firstOrNull()?.let { tonightLine(it, catalog, words) } ?: words.sleepNoWake,
+        tonight = claims.firstOrNull()?.let { tonightLine(it, catalog, words, factionWords) } ?: words.sleepNoWake,
         extra = claims.drop(1).takeIf { it.isNotEmpty() }
             ?.joinToString(" ") { claim ->
-                String.format(words.extraPrefix, sentences(claim, catalog, words).joinToString(" ").replaceFirstChar(Char::lowercase))
+                String.format(words.extraPrefix, sentences(claim, catalog, words, factionWords).joinToString(" ").replaceFirstChar(Char::lowercase))
             },
-        know = knowLine(role, words),
+        know = knowLine(role, words, factionWords),
     )
 }
 
@@ -197,19 +200,19 @@ private fun List<Ability>.groupClaims(): List<List<Ability>> {
  * в «Знай». Назвать её тут третий раз пришлось бы новым падежом, то есть шестым словарём
  * фракции, — а именно так разъехались первые три (`FactionLabelTest`).
  */
-private fun tonightLine(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords): String {
+private fun tonightLine(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords, factionWords: FactionWords): String {
     val opening = if (claim.first().actor == Actor.FACTION) {
         String.format(words.wakesWithFaction, claimPhrase(claim, words))
     } else {
-        sentences(claim, catalog, words).first()
+        sentences(claim, catalog, words, factionWords).first()
     }
-    return (listOf(opening) + sentences(claim, catalog, words).drop(1)).joinToString(" ")
+    return (listOf(opening) + sentences(claim, catalog, words, factionWords).drop(1)).joinToString(" ")
 }
 
 /** Заявка предложениями: что делаешь, что узнаёшь, как часто. */
-private fun sentences(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords): List<String> = listOfNotNull(
+private fun sentences(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords, factionWords: FactionWords): List<String> = listOfNotNull(
     claimPhrase(claim, words).replaceFirstChar(Char::uppercase) + ".",
-    revealsSentence(claim, catalog, words),
+    revealsSentence(claim, catalog, words, factionWords),
     cadenceSentence(claim.first(), words),
 )
 
@@ -246,7 +249,7 @@ fun abilityVerb(action: ActionKind, words: AbilityWords): String = when (action)
  * словаря, которым приложение отвечает на проверку (§8): игрок читает на карточке ровно
  * то слово, которое ведущий назовёт ему ночью.
  */
-private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords): String? {
+private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords, factionWords: FactionWords): String? {
     val check = claim.firstOrNull { it.action == ActionKind.CHECK } ?: return null
     return when (check.reveals) {
         Reveals.EXACT_ROLE -> words.revealsExactRole
@@ -257,7 +260,9 @@ private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: A
         // как назовёт ночь.
         Reveals.ROLE_MATCH -> check.seeks
             ?.let { String.format(words.revealsWhetherTemplate, catalog.role(it).name.lowercase()) }
-        Reveals.FACTION -> String.format(words.revealsWhetherTemplate, factionVerdict(Faction.BLACK).lowercase())
+        // The mid-sentence form, not `.lowercase()` over `factionVerdict` — the same rule
+        // as `RoleListScreen.describe()` (Task 19, Stage 3, CLAUDE.md).
+        Reveals.FACTION -> String.format(words.revealsWhetherTemplate, factionWords.verdictMidBlack)
         null -> null
     }
 }
@@ -282,8 +287,8 @@ private fun cadenceSentence(ability: Ability, words: AbilityWords): String? = wh
  * Пока строка про маскировку стояла добавкой к настоящей фракции, карточка крёстного
  * говорила про него две противоположные вещи подряд.
  */
-private fun knowLine(role: Role, words: AbilityWords): String = listOfNotNull(
-    String.format(words.checkShowsTemplate, factionVerdict(checkShowsFaction(role))),
+private fun knowLine(role: Role, words: AbilityWords, factionWords: FactionWords): String = listOfNotNull(
+    String.format(words.checkShowsTemplate, factionVerdict(checkShowsFaction(role), factionWords)),
     passiveSelfLabel(role.passive, words),
 ).joinToString(" ")
 

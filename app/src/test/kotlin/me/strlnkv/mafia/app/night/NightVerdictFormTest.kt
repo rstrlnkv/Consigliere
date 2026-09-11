@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -38,7 +39,7 @@ class NightVerdictFormTest {
         val english = testNightWords().copy(
             verdictNotTemplate = AppSourceTree.englishString("night_verdict_not_template"),
         )
-        val verdict = checkVerdict(miss, catalog, english)
+        val verdict = checkVerdict(miss, catalog, english, testFactionWords())
 
         assertTrue(
             sought in verdict && lowered !in verdict,
@@ -48,7 +49,7 @@ class NightVerdictFormTest {
 
     @Test
     fun `a Russian negative verdict names the sought role with its first letter lowered`() {
-        val verdict = checkVerdict(miss, catalog, testNightWords())
+        val verdict = checkVerdict(miss, catalog, testNightWords(), testFactionWords())
 
         assertTrue(
             lowered in verdict && sought !in verdict,

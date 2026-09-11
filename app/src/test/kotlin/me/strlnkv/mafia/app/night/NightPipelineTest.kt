@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.roles.priorityOf
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -39,7 +40,10 @@ class NightPipelineTest {
     )
 
     private fun namesOf(players: List<PlayerState>) =
-        SeatNames.of(players.map { Seat(it.seat, it.name) })
+        SeatNames.of(
+            players.map { Seat(it.seat, it.name) },
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
     private fun stagesOf(
         players: List<PlayerState>,
@@ -51,7 +55,7 @@ class NightPipelineTest {
             phase = Phase.Night(2),
         )
         val steps = NightPlanner.plan(state, catalog)
-        return boardStages(players, steps, draftOf(NightDraft(steps)), catalog, namesOf(players), testNightWords())
+        return boardStages(players, steps, draftOf(NightDraft(steps)), catalog, namesOf(players), testNightWords(), testFactionWords())
     }
 
     // ── Порядок ──────────────────────────────────────────────────────────────────
@@ -221,7 +225,7 @@ class NightPipelineTest {
 
         assertEquals(
             "Beauty блокирует и защищает Глеба",
-            claimText(BuiltInRoles.BEAUTY, index, SeatNo(3), catalog, names, testNightWords()),
+            claimText(BuiltInRoles.BEAUTY, index, SeatNo(3), catalog, names, testNightWords(), testFactionWords()),
         )
     }
 

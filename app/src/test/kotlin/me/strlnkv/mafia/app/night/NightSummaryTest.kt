@@ -1,6 +1,8 @@
 package me.strlnkv.mafia.app.night
 
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Death
 import me.strlnkv.mafia.engine.DeathCause
@@ -43,13 +45,19 @@ class NightSummaryTest {
 
     /** Имена стола по его же игрокам: карточек клуба у выдуманного стола нет. */
     private fun namesOf(players: List<PlayerState>) =
-        SeatNames.of(players.map { Seat(it.seat, it.name) })
+        SeatNames.of(
+            players.map { Seat(it.seat, it.name) },
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
 
     private fun deathLine(
         outcome: NightOutcome,
         actions: List<NightAction>,
         players: List<PlayerState>,
-    ): String = buildSections(outcome, actions, players, catalog, namesOf(players), genders = emptyMap(), words = testNightWords())
+    ): String = buildSections(
+        outcome, actions, players, catalog, namesOf(players),
+        genders = emptyMap(), words = testNightWords(), factionWords = testFactionWords(),
+    )
         .first { it.title == "Погибшие" }
         .lines
         .single()

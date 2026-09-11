@@ -14,6 +14,7 @@ import me.strlnkv.mafia.app.archive.ArchiveOutcome
 import me.strlnkv.mafia.app.archive.ArchiveWords
 import me.strlnkv.mafia.app.archive.gameCard
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.app.stats.tally
@@ -178,6 +179,7 @@ class ClubDeleteTest {
         voteOne = AppSourceTree.russianString("archive_vote_one"),
         voteFew = AppSourceTree.russianString("archive_vote_few"),
         voteMany = AppSourceTree.russianString("archive_vote_many"),
+        seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
     )
 
     private val cardFateWords = SeatFateWords(
@@ -216,6 +218,7 @@ class ClubDeleteTest {
     // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
     // testRoleWords already draws.
     private val cardNightWords = testNightWords()
+    private val cardFactionWords = testFactionWords()
 
     private val zone = ZoneId.of("Europe/Moscow")
     private val now = at(day = 31, hour = 1)
@@ -409,6 +412,7 @@ class ClubDeleteTest {
         val club = repository.observeAll().first()
         val card = gameCard(
             game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club, cardWords, cardFateWords, cardNightWords,
+            cardFactionWords,
         )
 
         val seating = card.phases.first { it.title == cardWords.phaseTitleSeating }

@@ -320,6 +320,25 @@
     <string name="common_rising_sheet_close">Закрыть доску</string>
     <string name="common_rising_sheet_drag_hint">Потяни лист вниз, чтобы закрыть доску</string>
 
+    <string name="common_faction_label_red">Красные</string>
+    <string name="common_faction_label_black">Чёрные</string>
+    <string name="common_faction_label_neutral">Нейтралы</string>
+    <string name="common_faction_label_mid_red">красные</string>
+    <string name="common_faction_label_mid_black">чёрные</string>
+    <string name="common_faction_label_mid_neutral">нейтралы</string>
+    <string name="common_faction_verdict_red">Мафии нет</string>
+    <string name="common_faction_verdict_black">Мафия</string>
+    <string name="common_faction_verdict_neutral">Нейтрал</string>
+    <string name="common_faction_verdict_mid_black">мафия</string>
+    <string name="common_faction_actor_red">Красные</string>
+    <string name="common_faction_actor_black">Мафия</string>
+    <string name="common_faction_actor_neutral">Нейтралы</string>
+
+    <string name="common_undo_vote">снять руку</string>
+    <string name="common_undo_day">переиграть день</string>
+
+    <string name="common_seat_unnamed">место %1$d</string>
+
     <string name="vote_error_closed">голосование уже закрыто</string>
     <string name="vote_error_input_locked">круг уже начат: способ ввода не меняют посреди него</string>
     <string name="vote_error_not_countable">за этим столом голос весит больше одного: счётом его не собрать</string>
@@ -1051,4 +1070,19 @@
     <string name="night_waiting_for_one">остался %1$d шаг</string>
     <string name="night_waiting_for_few">осталось %1$d шага</string>
     <string name="night_waiting_for_many">осталось %1$d шагов</string>
+
+    <!-- Verbatim, character for character, from the MafiaApp.kt/Drafts.kt literals this file
+         replaces (Task 19, Stage 3). -->
+    <string name="app_move_rejected_template">Ход отвергнут: %1$s</string>
+    <string name="app_move_not_recorded_template">Ход не записан: %1$s</string>
+    <string name="app_debug_guest_template">Гость %1$d</string>
+    <string name="app_game_gone_from_archive">Партии больше нет в архиве</string>
+    <string name="app_game_open_failed_template">Партию не удалось открыть: %1$s</string>
+    <string name="app_lost_session_title">Партия не открылась</string>
+    <string name="app_lost_session_note">Она цела и лежит в архиве. Открой её кнопкой «Продолжить партию».</string>
+    <string name="app_lost_session_over_title">Партия закрыта</string>
+    <string name="app_lost_session_over_note">Её итог лежит в архиве. Открой её оттуда.</string>
+    <string name="app_lost_session_go_main">На главный</string>
+    <string name="app_placeholder_ahead_template">%1$s — экран впереди</string>
+    <string name="app_move_error_dismiss">Понятно</string>
 </resources>

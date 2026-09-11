@@ -12,6 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GameTypeScale
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.engine.Ability
@@ -51,9 +52,10 @@ class NightLineWidthTest {
     // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
     // draws.
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
-        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words)
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words, factionWords)
 
     /**
      * Самая длинная подпись ночи приходит от **самодельной роли**: редактор ролей отдан
@@ -308,7 +310,7 @@ class NightLineWidthTest {
     private fun questions(): List<AnnotatedString> =
         prompts.map { prompt ->
             val copy = nightCopy(prompt, catalog, gameId = "тест", night = 1)
-            AnnotatedString(checkAnswer(prompt, copy, catalog, words)?.text ?: copy.question)
+            AnnotatedString(checkAnswer(prompt, copy, catalog, words, factionWords)?.text ?: copy.question)
         }.distinctBy { it.text }
 
     private fun widestAction(scale: GameTypeScale, fontScale: Float): Dp =

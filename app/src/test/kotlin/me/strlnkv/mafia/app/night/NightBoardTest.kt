@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -32,6 +33,7 @@ class NightBoardTest {
 
     private val catalog = RoleCatalog.builtIn()
     private val words = testNightWords()
+    private val factionWords = testFactionWords()
 
     @Test
     fun `a seat acting in two different steps the same night shows both claims`() {
@@ -54,8 +56,11 @@ class NightBoardTest {
             .choose(shot, SeatNo(1), target = SeatNo(3))
             .choose(check, SeatNo(1), target = SeatNo(4))
 
-        val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
-        val stages = boardStages(players, steps, draft, catalog, names, words)
+        val names = SeatNames.of(
+            players.map { Seat(it.seat, it.name) },
+            unnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
+        )
+        val stages = boardStages(players, steps, draft, catalog, names, words, factionWords)
 
         // Обе заявки на доске, и каждая — на своей стадии конвейера: проверка дона
         // считается раньше выстрела, и доска обязана показывать её раньше.
