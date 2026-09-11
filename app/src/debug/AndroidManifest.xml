@@ -16,7 +16,7 @@
         <activity
             android:name=".debug.DebugActivity"
             android:exported="false"
-            android:label="Мафия · Отладка"
+            android:label="@string/debug_app_label"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Mafia" />
     </application>

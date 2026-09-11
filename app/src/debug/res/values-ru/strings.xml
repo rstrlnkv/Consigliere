@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Task 19, Stage 3 — [values/strings.xml] holds this pair's English half and the reason
+     it lives in `app/src/debug/res` rather than the main pair. This file holds today's
+     Russian verbatim, character for character, copied from the Kotlin literal it replaces. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="debug_app_label">Мафия · Отладка</string>
+
+    <string name="debug_title">Отладка</string>
+    <string name="debug_summary_template">В клубе %1$d, в архиве %2$d. Пишет в тот же архив, что и приложение — «Убрать созданное» удаляет ровно то, что создано здесь.</string>
+
+    <string name="debug_section_data">Данные</string>
+    <string name="debug_button_add_players">+10 игроков</string>
+    <string name="debug_note_players_added">Добавлено десять игроков</string>
+    <string name="debug_button_add_games">+5 партий</string>
+    <string name="debug_note_games_added">Пять сыгранных партий в архиве</string>
+    <string name="debug_button_add_unfinished">+1 незакрытая</string>
+    <string name="debug_note_unfinished_added">Незакрытая партия в архиве</string>
+    <string name="debug_button_clear_generated">Убрать созданное</string>
+    <string name="debug_note_cleared_template">Убрано созданного: %1$d</string>
+
+    <string name="debug_section_reference">Справка</string>
+
+    <string name="debug_section_screens">Экраны</string>
+    <string name="debug_door_main">Главный</string>
+    <string name="debug_door_seating">Рассадка (из клуба)</string>
+    <string name="debug_door_table_setup">Состав стола</string>
+    <string name="debug_door_dealing">Раздача</string>
+    <string name="debug_door_night">Ночь (случайная партия, ночь 2)</string>
+    <string name="debug_door_night_summary">Разбор ночи</string>
+    <string name="debug_door_vote">Голосование</string>
+    <string name="debug_door_game_over">Итог партии</string>
+
+    <string name="debug_status_night_resolved_template">ночь %1$d сведена</string>
+    <string name="debug_status_day_voted_template">день %1$d проголосован</string>
+    <string name="debug_status_closed">закрыта</string>
+</resources>

@@ -33,11 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugRequest
 import me.strlnkv.mafia.app.MainActivity
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.SCREEN_NAMES
 import me.strlnkv.mafia.app.Screen
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
@@ -74,17 +76,17 @@ class DebugActivity : ComponentActivity() {
     }
 }
 
-private data class ScreenDoor(val screen: Screen, val title: String, val until: RandomData.Until? = null)
+private data class ScreenDoor(val screen: Screen, val titleRes: Int, val until: RandomData.Until? = null)
 
 private val DOORS = listOf(
-    ScreenDoor(Screen.Main, "Главный"),
-    ScreenDoor(Screen.Seating, "Рассадка (из клуба)"),
-    ScreenDoor(Screen.TableSetup, "Состав стола"),
-    ScreenDoor(Screen.Dealing, "Раздача"),
-    ScreenDoor(Screen.Night, "Ночь (случайная партия, ночь 2)", RandomData.Until.NIGHT),
-    ScreenDoor(Screen.NightSummary, "Разбор ночи", RandomData.Until.DEBRIEF),
-    ScreenDoor(Screen.Vote, "Голосование", RandomData.Until.DAY),
-    ScreenDoor(Screen.GameOver, "Итог партии", RandomData.Until.END),
+    ScreenDoor(Screen.Main, R.string.debug_door_main),
+    ScreenDoor(Screen.Seating, R.string.debug_door_seating),
+    ScreenDoor(Screen.TableSetup, R.string.debug_door_table_setup),
+    ScreenDoor(Screen.Dealing, R.string.debug_door_dealing),
+    ScreenDoor(Screen.Night, R.string.debug_door_night, RandomData.Until.NIGHT),
+    ScreenDoor(Screen.NightSummary, R.string.debug_door_night_summary, RandomData.Until.DEBRIEF),
+    ScreenDoor(Screen.Vote, R.string.debug_door_vote, RandomData.Until.DAY),
+    ScreenDoor(Screen.GameOver, R.string.debug_door_game_over, RandomData.Until.END),
 )
 
 @Composable
@@ -95,6 +97,14 @@ private fun DebugScreen(data: MafiaData) {
     val club by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val games by data.archive.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     var note by remember { mutableStateOf<String?>(null) }
+
+    // Resolved here, once, and read through the closures below (`scope.launch { }` runs
+    // outside composition, where `stringResource` cannot be called) — the same shape
+    // `MafiaApp.kt`'s own root-level resolutions already take.
+    val playersAddedNote = stringResource(R.string.debug_note_players_added)
+    val gamesAddedNote = stringResource(R.string.debug_note_games_added)
+    val unfinishedAddedNote = stringResource(R.string.debug_note_unfinished_added)
+    val clearedNoteTemplate = stringResource(R.string.debug_note_cleared_template)
 
     fun launch(screen: Screen, gameId: String? = null) {
         context.startActivity(
@@ -113,9 +123,9 @@ private fun DebugScreen(data: MafiaData) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp),
         ) {
-            Text(text = "Отладка", style = MafiaType.cue, color = colors.text)
+            Text(text = stringResource(R.string.debug_title), style = MafiaType.cue, color = colors.text)
             Text(
-                text = "В клубе ${club.size}, в архиве ${games.size}. Пишет в тот же архив, что и приложение — «Убрать созданное» удаляет ровно то, что создано здесь.",
+                text = stringResource(R.string.debug_summary_template).format(club.size, games.size),
                 style = MafiaType.note,
                 color = colors.textDim,
                 modifier = Modifier.padding(top = 4.dp),
@@ -124,26 +134,26 @@ private fun DebugScreen(data: MafiaData) {
                 Text(text = it, style = MafiaType.note, color = colors.factionNeutral, modifier = Modifier.padding(top = 8.dp))
             }
 
-            Section("Данные")
+            Section(stringResource(R.string.debug_section_data))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DoorButton("+10 игроков", onClick = {
-                    scope.launch { RandomData.addPlayers(data, context, 10); note = "Добавлено десять игроков" }
+                DoorButton(stringResource(R.string.debug_button_add_players), onClick = {
+                    scope.launch { RandomData.addPlayers(data, context, 10); note = playersAddedNote }
                 })
-                DoorButton("+5 партий", onClick = {
+                DoorButton(stringResource(R.string.debug_button_add_games), onClick = {
                     scope.launch {
                         repeat(5) { RandomData.addGame(data, context, RandomData.Until.END) }
-                        note = "Пять сыгранных партий в архиве"
+                        note = gamesAddedNote
                     }
                 })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                DoorButton("+1 незакрытая", onClick = {
+                DoorButton(stringResource(R.string.debug_button_add_unfinished), onClick = {
                     scope.launch {
                         RandomData.addGame(data, context, RandomData.Until.NIGHT)
-                        note = "Незакрытая партия в архиве"
+                        note = unfinishedAddedNote
                     }
                 })
-                DoorButton("Убрать созданное", onClick = {
+                DoorButton(stringResource(R.string.debug_button_clear_generated), onClick = {
                     scope.launch {
                         val made = RandomData.generated(context)
                         made.forEach { (kind, id) ->
@@ -153,7 +163,7 @@ private fun DebugScreen(data: MafiaData) {
                             }
                         }
                         RandomData.forget(context)
-                        note = "Убрано созданного: ${made.size}"
+                        note = clearedNoteTemplate.format(made.size)
                     }
                 })
             }
@@ -161,32 +171,32 @@ private fun DebugScreen(data: MafiaData) {
             // **Справочные экраны — отдельные активности**, и открываются они своим
             // `Intent`, а не через `DebugRequest`: у них нет `Screen`, потому что `Screen`
             // описывает экраны одной активности (`MOTION_SPEC.md` §10, `AppState`).
-            Section("Справка")
-            DoorRow("Игроки", onClick = {
+            Section(stringResource(R.string.debug_section_reference))
+            DoorRow(stringResource(R.string.club_title), onClick = {
                 context.startActivity(Intent(context, ClubActivity::class.java))
             })
-            DoorRow("Статистика", onClick = {
+            DoorRow(stringResource(R.string.stats_title), onClick = {
                 context.startActivity(Intent(context, StatsActivity::class.java))
             })
-            DoorRow("Роли", onClick = {
+            DoorRow(stringResource(R.string.roles_title), onClick = {
                 context.startActivity(Intent(context, RolesActivity::class.java))
             })
-            DoorRow("Архив", onClick = {
+            DoorRow(stringResource(R.string.archive_title), onClick = {
                 context.startActivity(Intent(context, ArchiveActivity::class.java))
             })
-            DoorRow("Настройки", onClick = {
+            DoorRow(stringResource(R.string.settings_title), onClick = {
                 context.startActivity(Intent(context, SettingsActivity::class.java))
             })
-            DoorRow("О приложении", onClick = {
+            DoorRow(stringResource(R.string.settings_about_title), onClick = {
                 context.startActivity(Intent(context, AboutActivity::class.java))
             })
-            DoorRow("Правила игры", onClick = {
+            DoorRow(stringResource(R.string.settings_rules_title), onClick = {
                 context.startActivity(Intent(context, RulesActivity::class.java))
             })
 
-            Section("Экраны")
+            Section(stringResource(R.string.debug_section_screens))
             DOORS.forEach { door ->
-                DoorRow(door.title, onClick = {
+                DoorRow(stringResource(door.titleRes), onClick = {
                     if (door.until == null) {
                         launch(door.screen)
                     } else {

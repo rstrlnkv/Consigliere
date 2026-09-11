@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Task 19, Stage 3: the debug screen's own words. This pair lives in `app/src/debug/res`
+     rather than the main `values`/`values-ru` pair — the resource merger folds it into a
+     debug build only, so a release build carries none of it, the same way `RandomData.kt`
+     and `DebugActivity.kt` themselves never reach a release build. A key here that duplicates
+     an existing screen's own title (`club_title`, `stats_title`, `roles_title`,
+     `archive_title`, `settings_title`, `settings_about_title`, `settings_rules_title`) is not
+     declared again — the debug screen's `debug_section_reference` group borrows those seven
+     words back by resource id instead, the same rule CLAUDE.md already states for a borrowed word in
+     Kotlin. The same is true of `RandomData.kt`'s guest seat name: it reads
+     `app_debug_guest_template` from the main pair, the exact template `MafiaApp.kt`'s own
+     debug-opened table already fills an unseated slot with, rather than declaring a second
+     copy of "Guest %1$d" here.
+
+     values/strings.xml holds English; values-ru/strings.xml holds today's Russian verbatim,
+     the same two conventions the main pair states in full. -->
+<resources>
+    <!-- AndroidManifest.xml's own android:label for DebugActivity — the task switcher and
+         Android's app-info screen read it, not the screen title above. Named after app_name
+         in the main pair, the same way that pair names the shipped app. -->
+    <string name="debug_app_label">Consigliere · Debug</string>
+
+    <string name="debug_title">Debug</string>
+    <string name="debug_summary_template">In the club %1$d, in the archive %2$d. Writes to the same archive as the app — \"Remove what was created\" deletes exactly what was created here.</string>
+
+    <string name="debug_section_data">Data</string>
+    <string name="debug_button_add_players">+10 players</string>
+    <string name="debug_note_players_added">Ten players added</string>
+    <string name="debug_button_add_games">+5 games</string>
+    <string name="debug_note_games_added">Five finished games in the archive</string>
+    <string name="debug_button_add_unfinished">+1 unfinished</string>
+    <string name="debug_note_unfinished_added">An unfinished game in the archive</string>
+    <string name="debug_button_clear_generated">Remove what was created</string>
+    <string name="debug_note_cleared_template">Removed: %1$d</string>
+
+    <string name="debug_section_reference">Reference</string>
+
+    <string name="debug_section_screens">Screens</string>
+    <string name="debug_door_main">Main</string>
+    <string name="debug_door_seating">Seating (from the club)</string>
+    <string name="debug_door_table_setup">Table setup</string>
+    <string name="debug_door_dealing">Dealing</string>
+    <string name="debug_door_night">Night (random game, night 2)</string>
+    <string name="debug_door_night_summary">Night summary</string>
+    <string name="debug_door_vote">Vote</string>
+    <string name="debug_door_game_over">Game over</string>
+
+    <!-- RandomData.describe(): a caption for the debug list, not yet called from anywhere
+         (Task 19, Stage 3) — moved off Cyrillic literals ahead of its first caller, the same
+         way the rest of this file's own screen moved. -->
+    <string name="debug_status_night_resolved_template">Night %1$d resolved</string>
+    <string name="debug_status_day_voted_template">Day %1$d voted</string>
+    <string name="debug_status_closed">Closed</string>
+</resources>

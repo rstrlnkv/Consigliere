@@ -5,6 +5,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.data.MafiaData
@@ -62,7 +63,13 @@ object RandomData {
         val club = data.players.observeActive().first().shuffled(random)
         val seats = List(playerCount) { i ->
             val member = club.getOrNull(i)
-            if (member != null) Seat(SeatNo(i + 1), member.shortName, member.id) else Seat(SeatNo(i + 1), "Гость ${i + 1}")
+            if (member != null) {
+                Seat(SeatNo(i + 1), member.shortName, member.id)
+            } else {
+                // Same template `MafiaApp.kt`'s own debug-opened table fills an unseated slot
+                // with (Task 19, Stage 3) — read from the main pair rather than declared again.
+                Seat(SeatNo(i + 1), context.getString(R.string.app_debug_guest_template, i + 1))
+            }
         }
         val roster = RosterSuggester.suggest(playerCount)
         val config = TableConfig(roster, dealMode = DealMode.APP_DEALS, raiseAllOnTie = random.nextBoolean())
@@ -139,10 +146,10 @@ object RandomData {
         }
 
     /** Последнее событие партии — для подписи в списке отладки. */
-    fun describe(game: Game): String = when (val last = game.events.lastOrNull()) {
-        is GameEvent.NightResolved -> "ночь ${last.night} сведена"
-        is GameEvent.VoteResolved -> "день ${last.day} проголосован"
-        is GameEvent.GameFinished -> "закрыта"
+    fun describe(context: Context, game: Game): String = when (val last = game.events.lastOrNull()) {
+        is GameEvent.NightResolved -> context.getString(R.string.debug_status_night_resolved_template, last.night)
+        is GameEvent.VoteResolved -> context.getString(R.string.debug_status_day_voted_template, last.day)
+        is GameEvent.GameFinished -> context.getString(R.string.debug_status_closed)
         else -> game.state.phase.toString()
     }
 }
