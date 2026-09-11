@@ -13,9 +13,9 @@ and no numbers, so those citations point at nothing:
 ```
 app/src/main/AndroidManifest.xml:35
 app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:6
-app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:77
+app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:80
 app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt:173
-app/src/test/kotlin/me/strlnkv/mafia/app/settings/AboutFactsTest.kt:125
+app/src/test/kotlin/me/strlnkv/mafia/app/settings/AboutFactsTest.kt:135
 app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:266
 app/src/main/kotlin/me/strlnkv/mafia/app/common/SpeechTimer.kt:64
 ```

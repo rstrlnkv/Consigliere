@@ -328,9 +328,16 @@
     <string name="common_speech_timer_stop">Остановить минуту</string>
     <string name="common_speech_timer_start">Пустить минуту</string>
     <string name="common_speech_timer_expired">минута вышла</string>
-    <string name="common_speech_timer_seconds_one">секунда</string>
-    <string name="common_speech_timer_seconds_few">секунды</string>
-    <string name="common_speech_timer_seconds_many">секунд</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+         common_speech_timer_seconds_* triplet this <plurals> replaces — today's Russian,
+         unchanged. tools:ignore: deliberately carries no %d — its own callers' templates
+         carry it (settings_speech_duration_template, common_speech_timer_remaining_seconds). -->
+    <plurals name="common_speech_timer_seconds">
+        <item tools:ignore="ImpliedQuantity" quantity="one">секунда</item>
+        <item quantity="few">секунды</item>
+        <item quantity="many">секунд</item>
+        <item quantity="other">секунд</item>
+    </plurals>
     <string name="common_speech_timer_remaining_seconds">осталось %1$d %2$s</string>
     <string name="common_speech_timer_remaining_minutes">осталось %1$d мин %2$d с</string>
 
@@ -403,9 +410,14 @@
     <string name="vote_score_not_voted_template">молчат %1$s</string>
     <string name="vote_question">Чьи руки поднялись?</string>
     <string name="vote_cast_line_template">Отдано %1$s из %2$s</string>
-    <string name="vote_hands_one">рука</string>
-    <string name="vote_hands_few">руки</string>
-    <string name="vote_hands_many">рук</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the vote_hands_*
+         triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="vote_hands_count">
+        <item quantity="one">%d рука</item>
+        <item quantity="few">%d руки</item>
+        <item quantity="many">%d рук</item>
+        <item quantity="other">%d рук</item>
+    </plurals>
     <string name="vote_missed_skip_template">Город не отказался голосовать: за пропуск %1$s из %2$s, нужно %3$s</string>
     <string name="vote_voter_picker_title_template">Кто голосует за %1$s</string>
     <string name="vote_voter_picker_title_nominal_template">Кто голосует, кандидат — %1$s</string>
@@ -612,9 +624,16 @@
     <string name="settings_speech_timer_title">Таймер речи</string>
     <string name="settings_speech_no_timer">часов на экране дня нет</string>
     <string name="settings_speech_duration_template">%1$d %2$s на речь</string>
-    <string name="settings_speech_minute_one">минута</string>
-    <string name="settings_speech_minute_few">минуты</string>
-    <string name="settings_speech_minute_many">минут</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+         settings_speech_minute_* triplet this <plurals> replaces — today's Russian, unchanged.
+         tools:ignore: deliberately carries no %d — settings_speech_duration_template's own
+         %1$d carries it. -->
+    <plurals name="settings_speech_minute">
+        <item tools:ignore="ImpliedQuantity" quantity="one">минута</item>
+        <item quantity="few">минуты</item>
+        <item quantity="many">минут</item>
+        <item quantity="other">минут</item>
+    </plurals>
 
     <string name="settings_export_success_template">Выгружено: %1$d знаков</string>
     <string name="settings_export_failed_template">Не выгрузилось: %1$s</string>
@@ -625,9 +644,15 @@
     <string name="settings_import_corrupted">файл повреждён</string>
     <string name="settings_import_added_template">Заведено %1$d %2$s</string>
     <string name="settings_import_failed_template">Не завелось: %1$s</string>
-    <string name="settings_record_one">запись</string>
-    <string name="settings_record_few">записи</string>
-    <string name="settings_record_many">записей</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the settings_record_*
+         triplet this <plurals> replaces — today's Russian, unchanged. tools:ignore:
+         deliberately carries no %d — settings_import_added_template's own %1$d carries it. -->
+    <plurals name="settings_record">
+        <item tools:ignore="ImpliedQuantity" quantity="one">запись</item>
+        <item quantity="few">записи</item>
+        <item quantity="many">записей</item>
+        <item quantity="other">записей</item>
+    </plurals>
 
     <string name="settings_about_tagline">Пульт ведущего: роли, ночь и голосование.</string>
     <string name="settings_rules_title">Правила игры</string>
@@ -638,9 +663,16 @@
     <string name="settings_about_build_mark">ОТЛАДКА</string>
     <string name="settings_about_figure_version">версия</string>
     <string name="settings_about_figure_build">сборка</string>
-    <string name="settings_about_figure_role_one">роль</string>
-    <string name="settings_about_figure_role_few">роли</string>
-    <string name="settings_about_figure_role_many">ролей</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+         settings_about_figure_role_* triplet this <plurals> replaces — today's Russian,
+         unchanged. tools:ignore: deliberately carries no %d on "one" — the digit stands in the
+         plate's own value cell, never here. -->
+    <plurals name="settings_about_figure_role">
+        <item tools:ignore="ImpliedQuantity" quantity="one">роль</item>
+        <item quantity="few">роли</item>
+        <item quantity="many">ролей</item>
+        <item quantity="other">ролей</item>
+    </plurals>
 
     <string name="settings_rules_who_title">Кто за столом</string>
     <string name="settings_rules_who_p1">Десять мест. Семеро мирных, они же красные, и среди них шериф. Трое чёрных: двое мафии и дон. Кто есть кто, знают только чёрные: их будят первыми и показывают друг другу.</string>
@@ -1124,9 +1156,14 @@
     <!-- The night wizard's view model (Task 19, Stage 3, part C). Verbatim, character for
          character, from the NightViewModel.kt literals this file replaces. -->
     <string name="night_wrong_phase_template">Мастер ночи открывают только ночью, сейчас %1$s</string>
-    <string name="night_waiting_for_one">остался %1$d шаг</string>
-    <string name="night_waiting_for_few">осталось %1$d шага</string>
-    <string name="night_waiting_for_many">осталось %1$d шагов</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+         night_waiting_for_* triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="night_waiting_for">
+        <item quantity="one">остался %d шаг</item>
+        <item quantity="few">осталось %d шага</item>
+        <item quantity="many">осталось %d шагов</item>
+        <item quantity="other">осталось %d шагов</item>
+    </plurals>
 
     <!-- Verbatim, character for character, from the MafiaApp.kt/Drafts.kt literals this file
          replaces (Task 19, Stage 3). -->

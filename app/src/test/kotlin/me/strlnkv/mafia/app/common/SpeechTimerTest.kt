@@ -16,13 +16,16 @@ class SpeechTimerTest {
 
     // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
+    //
+    // Task 19, Stage 4, part B: secondsWord is read a category at a time from a <plurals>
+    // element (AppSourceTree.russianPlural) rather than as three fixed strings —
+    // AppSourceTree.russianQuantity picks the category for a given count the same way the
+    // platform's own rule does.
     private val words = SpeechTimerWords(
         stop = AppSourceTree.russianString("common_speech_timer_stop"),
         start = AppSourceTree.russianString("common_speech_timer_start"),
         expired = AppSourceTree.russianString("common_speech_timer_expired"),
-        secondsOne = AppSourceTree.russianString("common_speech_timer_seconds_one"),
-        secondsFew = AppSourceTree.russianString("common_speech_timer_seconds_few"),
-        secondsMany = AppSourceTree.russianString("common_speech_timer_seconds_many"),
+        secondsWord = { n -> AppSourceTree.russianPlural("common_speech_timer_seconds", AppSourceTree.russianQuantity(n)) },
         remainingSecondsTemplate = AppSourceTree.russianString("common_speech_timer_remaining_seconds"),
         remainingMinutesTemplate = AppSourceTree.russianString("common_speech_timer_remaining_minutes"),
     )

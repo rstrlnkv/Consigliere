@@ -75,10 +75,10 @@ data class ArchiveWords(
     val draw: String,
     val markUnfinished: String,
     val markUnreadable: String,
-    // ── Counting (playersText/archiveCount/cardCounters/votesText), Task 19, Stage 4, part A:
-    // each is the whole "count + word" phrase, one `<plurals>` resource with `%d`, resolved
-    // through `Resources.getQuantityString` rather than the Kotlin word choice in
-    // `common/Plural.kt` that a `+` used to glue to the digit. ─────────────────────────────────
+    // ── Counting (playersText/archiveCount/cardCounters/votesText): each is the whole
+    // "count + word" phrase, one `<plurals>` resource with `%d`, resolved through
+    // `Resources.getQuantityString` so the device's own plural rule picks the form.
+    // ───────────────────────────────────────────────────────────────────────────────
     /** "14 players". */
     val playerCount: (Int) -> String,
     /** "18 games" — shared by [archiveCount] and [eveningHeading], the same word, the same count. */

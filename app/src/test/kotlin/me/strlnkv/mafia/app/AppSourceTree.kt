@@ -158,6 +158,21 @@ internal object AppSourceTree {
     }
 
     /**
+     * The CLDR Russian plural category for [n] — `one`/`few`/`many`, matching a `<plurals>`
+     * item's own `quantity` attribute — for a caller that must pick an item from [russianPlural]
+     * before it can read one. It is the one place this rule is written, so that a test checking
+     * a count against a fixed word — the hand-written table in `club/ClubRecordTest.kt:98-103`,
+     * or `settings/AboutFactsTest.kt`'s `roleOne`/`roleFew`/`roleMany` — reads the same category
+     * the production code resolves through `Resources.getQuantityString`.
+     */
+    fun russianQuantity(n: Int): String = when {
+        n % 100 in 11..14 -> "many"
+        n % 10 == 1 -> "one"
+        n % 10 in 2..4 -> "few"
+        else -> "many"
+    }
+
+    /**
      * Снимает кавычки Android-XML, как это делает aapt2.
      *
      * Значение, у которого краевой пробел значим, пишется в кавычках — `" и "` —

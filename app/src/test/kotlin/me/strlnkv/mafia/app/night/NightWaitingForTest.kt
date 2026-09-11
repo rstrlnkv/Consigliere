@@ -28,22 +28,23 @@ import me.strlnkv.mafia.engine.TargetRule
  * **`NightViewModel.waitingFor` speaks each language's own plural** (Task 19, Stage 3, part C,
  * tester).
  *
- * The count of steps left is fed through `common/Plural.kt`, which is Russian's rule: 1, 21, 31…
- * take the "one" form. English has one singular, at 1, and every other count is plural — so the
- * same rule applied to English copies prints "21 step left".
+ * The count of steps left is fed through a `<plurals>` resource (`night_waiting_for`,
+ * `Resources.getQuantityString`, Task 19, Stage 4, part B), which reads each locale's own rule:
+ * Russian's 1, 21, 31… take the "one" form, and English has one singular, at 1, with every other
+ * count plural — the platform resolves the category per locale rather than the tree choosing
+ * between three Russian-shaped literals by hand.
  *
  * The count is reachable: a role may carry two abilities (`RoleValidator`), each solo ability is
  * a step of its own (`NightPlanner.plan`), and eleven custom roles plus the mafia make a night of
  * twenty-three steps. The walk below goes through the real view model on such a table, so the
- * check reads the caller, not `plural` in isolation.
+ * check reads the caller, not the resource in isolation.
  *
  * The expectation is a shape, not a word: the phrase with its number replaced by `#`. The finding
  * itself — English above 1 wrongly speaking Russian's one/few/many split, printing "21 step
- * left" — is lead's, not this round's: the same rule reaches thirteen older triples and
- * `Plural.kt` is shared in `common/`, so a night-only fix would be a private variant of a family
- * fix Task 19, Stage 4's `<plurals>` rewrite owns. What stays here is the precondition (the walk
- * really reaches twenty-three steps) and the control: Russian, on the same walk, keeps three
- * shapes.
+ * left" — was lead's (Task 19, Stage 3, part C); `<plurals>`'s own per-locale category (Task 19,
+ * Stage 4) is what closes it, since the platform now resolves each locale's rule instead of the
+ * tree applying Russian's. What stays here is the precondition (the walk really reaches
+ * twenty-three steps) and the control: Russian, on the same walk, keeps three shapes.
  */
 class NightWaitingForTest {
 
@@ -112,10 +113,11 @@ class NightWaitingForTest {
     }
 
     // Task 19, Stage 3, part C: the English-plural pin this test once carried moved out of the
-    // tree deliberately red — English above 1 keeps `common/Plural.kt`'s Russian one/few/many
-    // split, and fixing it here would be a night-only patch to a family CLAUDE.md's plan (lead's
-    // "Not yours in this round") assigns to Task 19, Stage 4's `<plurals>` rewrite. Its full text
-    // is kept outside the tree, for that stage to pick back up.
+    // tree deliberately red — English above 1 kept Russian's one/few/many split before this
+    // resource existed. Task 19, Stage 4's `<plurals>` rewrite (`night_waiting_for` in
+    // `values/strings.xml`, resolved through `Resources.getQuantityString`) closes the finding:
+    // English's own one/other category is what the platform now reads, not the tree's Russian
+    // rule applied to every locale alike.
 
     /** The control: the same walk must not pass by collapsing Russian to one form too. */
     @Test

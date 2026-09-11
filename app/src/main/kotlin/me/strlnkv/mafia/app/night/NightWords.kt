@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.night
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -211,16 +212,19 @@ data class NightWords(
     // ── NightViewModel.kt's own words (Task 19, Stage 3, part C) ────────────────
     /** "The night wizard opens only at night, currently %1$s" */
     val wrongPhaseTemplate: String,
-    /** "%1$d step(s) left" — [waitingForFew] and [waitingForMany] read the same word in
-     * English; Russian's own verb ending splits on the same one/few/many boundary
-     * `common/Plural.kt` already draws for the noun. */
-    val waitingForOne: String,
-    val waitingForFew: String,
-    val waitingForMany: String,
+    /** "3 steps left" — the whole "count + word" phrase, one `<plurals>` resource with `%d`
+     * (Task 19, Stage 4, part B). Russian's own verb ending splits on the same category as
+     * the noun, which is why the phrase is one resource item and not two. */
+    val waitingForCount: (Int) -> String,
 )
 
 @Composable
-fun nightWords(): NightWords = NightWords(
+fun nightWords(): NightWords {
+    // Resources.getQuantityString needs a Context NightViewModel.kt's plain waitingFor
+    // getter does not have; grabbed once here and closed over, the same shape
+    // archive/ArchiveWords.kt's archiveWords() already draws (Task 19, Stage 4, part B).
+    val resources = LocalContext.current.resources
+    return NightWords(
     wakeVerbSingular = stringResource(R.string.night_wake_verb_singular),
     wakeVerbPlural = stringResource(R.string.night_wake_verb_plural),
     questionAttack = stringResource(R.string.night_question_attack),
@@ -528,7 +532,6 @@ fun nightWords(): NightWords = NightWords(
     summaryNothingChanged = stringResource(R.string.night_summary_nothing_changed),
     summaryCancelLabel = stringResource(R.string.night_summary_cancel_label),
     wrongPhaseTemplate = stringResource(R.string.night_wrong_phase_template),
-    waitingForOne = stringResource(R.string.night_waiting_for_one),
-    waitingForFew = stringResource(R.string.night_waiting_for_few),
-    waitingForMany = stringResource(R.string.night_waiting_for_many),
-)
+    waitingForCount = { n -> resources.getQuantityString(R.plurals.night_waiting_for, n, n) },
+    )
+}

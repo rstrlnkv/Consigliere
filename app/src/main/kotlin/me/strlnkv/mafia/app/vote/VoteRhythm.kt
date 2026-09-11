@@ -15,7 +15,6 @@ import me.strlnkv.mafia.app.common.SeatGridMetrics
 import me.strlnkv.mafia.app.common.SeatTileContent
 import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.pinnedHeaderSlot
-import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.engine.SeatNo
 
@@ -265,8 +264,7 @@ object VoteRhythm {
      * Отвечает на тот же вопрос, что и список, и **не растёт**: «10 рук» шире «6 рук»
      * ровно на один знак, а перечисление растёт на 11.9 dp за каждое место.
      */
-    fun handsNote(voters: Collection<SeatNo>, words: VoteWords): String =
-        "${voters.size} ${plural(voters.size, words.handsOne, words.handsFew, words.handsMany)}"
+    fun handsNote(voters: Collection<SeatNo>, words: VoteWords): String = words.handsCount(voters.size)
 
     /**
      * Рост ряда со снятием: **не ниже цели касания, но и не ниже собственной подписи**.

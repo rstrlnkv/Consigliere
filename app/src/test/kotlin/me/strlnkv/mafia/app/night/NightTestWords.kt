@@ -154,9 +154,7 @@ internal fun testNightWords(): NightWords = NightWords(
     summaryNothingChanged = AppSourceTree.russianString("night_summary_nothing_changed"),
     summaryCancelLabel = AppSourceTree.russianString("night_summary_cancel_label"),
     wrongPhaseTemplate = AppSourceTree.russianString("night_wrong_phase_template"),
-    waitingForOne = AppSourceTree.russianString("night_waiting_for_one"),
-    waitingForFew = AppSourceTree.russianString("night_waiting_for_few"),
-    waitingForMany = AppSourceTree.russianString("night_waiting_for_many"),
+    waitingForCount = { n -> AppSourceTree.russianPlural("night_waiting_for", AppSourceTree.russianQuantity(n)).format(n) },
 )
 
 /**

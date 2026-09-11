@@ -1,7 +1,6 @@
 package me.strlnkv.mafia.app.archive
 
 import me.strlnkv.mafia.app.AppSourceTree
-import me.strlnkv.mafia.app.common.plural
 
 /**
  * `ArchiveWords`, read from `values-ru/strings.xml` by key — the shared fixture
@@ -14,8 +13,9 @@ import me.strlnkv.mafia.app.common.plural
  * Task 19, Stage 4, part A: [ArchiveWords.playerCount]/[ArchiveWords.gameCount]/
  * [ArchiveWords.seatCount]/[ArchiveWords.nightCount]/[ArchiveWords.eventCount]/
  * [ArchiveWords.voteCount] are each read a category at a time from a `<plurals>` element
- * ([AppSourceTree.russianPlural]) rather than as three fixed strings — [ruQuantity] picks the
- * category for a given count the same way the platform's own rule does.
+ * ([AppSourceTree.russianPlural]) rather than as three fixed strings —
+ * [AppSourceTree.russianQuantity] picks the category for a given count the same way the
+ * platform's own rule does.
  */
 internal fun testArchiveWords(): ArchiveWords = ArchiveWords(
     title = AppSourceTree.russianString("archive_title"),
@@ -75,13 +75,13 @@ internal fun testArchiveWords(): ArchiveWords = ArchiveWords(
     draw = AppSourceTree.russianString("archive_draw"),
     markUnfinished = AppSourceTree.russianString("archive_mark_unfinished"),
     markUnreadable = AppSourceTree.russianString("archive_mark_unreadable"),
-    playerCount = { n -> AppSourceTree.russianPlural("archive_player_count", ruQuantity(n)).format(n) },
-    gameCount = { n -> AppSourceTree.russianPlural("archive_game_count", ruQuantity(n)).format(n) },
+    playerCount = { n -> AppSourceTree.russianPlural("archive_player_count", AppSourceTree.russianQuantity(n)).format(n) },
+    gameCount = { n -> AppSourceTree.russianPlural("archive_game_count", AppSourceTree.russianQuantity(n)).format(n) },
     oneUnreadableTemplate = AppSourceTree.russianString("archive_one_unreadable_template"),
     manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
-    seatCount = { n -> AppSourceTree.russianPlural("archive_seat_count", ruQuantity(n)).format(n) },
-    nightCount = { n -> AppSourceTree.russianPlural("archive_night_count", ruQuantity(n)).format(n) },
-    eventCount = { n -> AppSourceTree.russianPlural("archive_event_count", ruQuantity(n)).format(n) },
+    seatCount = { n -> AppSourceTree.russianPlural("archive_seat_count", AppSourceTree.russianQuantity(n)).format(n) },
+    nightCount = { n -> AppSourceTree.russianPlural("archive_night_count", AppSourceTree.russianQuantity(n)).format(n) },
+    eventCount = { n -> AppSourceTree.russianPlural("archive_event_count", AppSourceTree.russianQuantity(n)).format(n) },
     today = AppSourceTree.russianString("archive_today"),
     yesterday = AppSourceTree.russianString("archive_yesterday"),
     seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
@@ -114,10 +114,6 @@ internal fun testArchiveWords(): ArchiveWords = ArchiveWords(
     didNotRaiseAll = AppSourceTree.russianString("archive_did_not_raise_all"),
     firstDayNoVoteNote = AppSourceTree.russianString("archive_first_day_no_vote_note"),
     noVoteNote = AppSourceTree.russianString("archive_no_vote_note"),
-    voteCount = { n -> AppSourceTree.russianPlural("archive_vote_count", ruQuantity(n)).format(n) },
+    voteCount = { n -> AppSourceTree.russianPlural("archive_vote_count", AppSourceTree.russianQuantity(n)).format(n) },
     seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
 )
-
-/** Which of a `<plurals>` element's ru categories [n] selects — [plural] returns the category name itself when
- * handed the three category names in place of the three words it usually picks between. */
-private fun ruQuantity(n: Int): String = plural(n, one = "one", few = "few", many = "many")

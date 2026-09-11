@@ -111,42 +111,45 @@ internal fun speechTimerLine(left: Int): String = "${left / 60}:${(left % 60).to
 /**
  * Слова [speechTimerAloud] и подписей касания нужны, а `Context` у неё нет — Task 19,
  * Stage 3, тот же приём, что и `ClubWords`: снимаются один раз вызывающим composable
- * ([speechTimerWords]). `plural()` сам не тронут: только литералы, между которыми он
- * выбирает, переехали в ресурсы (Stage 4 — отдельная работа над `<plurals>`).
+ * ([speechTimerWords]). [secondsWord] reads the platform's own `<plurals>` resource —
+ * `Resources.getQuantityString` — so the noun's form follows the device's own plural rule;
+ * `settings/SettingsScreen.kt`'s own speech duration line borrows the same
+ * `common_speech_timer_seconds` resource back rather than declaring it again
+ * (CLAUDE.md: a word lives where it was first written).
  */
 data class SpeechTimerWords(
     val stop: String,
     val start: String,
     val expired: String,
-    val secondsOne: String,
-    val secondsFew: String,
-    val secondsMany: String,
-    /** «осталось %1$d %2$s» — секунды меньше минуты, второе место — слово [plural] выбрал. */
+    /** The Russian noun that agrees with the count, carrying no digit of its own —
+     * [remainingSecondsTemplate]'s own `%1$d` carries it. */
+    val secondsWord: (Int) -> String,
+    /** "left %1$d %2$s" — seconds under a minute; the second placeholder is [secondsWord]. */
     val remainingSecondsTemplate: String,
     /** «осталось %1$d мин %2$d с» — минута и более. */
     val remainingMinutesTemplate: String,
 )
 
 @Composable
-fun speechTimerWords(): SpeechTimerWords = SpeechTimerWords(
-    stop = stringResource(R.string.common_speech_timer_stop),
-    start = stringResource(R.string.common_speech_timer_start),
-    expired = stringResource(R.string.common_speech_timer_expired),
-    secondsOne = stringResource(R.string.common_speech_timer_seconds_one),
-    secondsFew = stringResource(R.string.common_speech_timer_seconds_few),
-    secondsMany = stringResource(R.string.common_speech_timer_seconds_many),
-    remainingSecondsTemplate = stringResource(R.string.common_speech_timer_remaining_seconds),
-    remainingMinutesTemplate = stringResource(R.string.common_speech_timer_remaining_minutes),
-)
+fun speechTimerWords(): SpeechTimerWords {
+    // Resources.getQuantityString needs a Context speechTimerAloud() does not have; grabbed
+    // once here and closed over, the same shape archive/ArchiveWords.kt's archiveWords()
+    // already draws (Task 19, Stage 4, part B).
+    val resources = LocalContext.current.resources
+    return SpeechTimerWords(
+        stop = stringResource(R.string.common_speech_timer_stop),
+        start = stringResource(R.string.common_speech_timer_start),
+        expired = stringResource(R.string.common_speech_timer_expired),
+        secondsWord = { n -> resources.getQuantityString(R.plurals.common_speech_timer_seconds, n) },
+        remainingSecondsTemplate = stringResource(R.string.common_speech_timer_remaining_seconds),
+        remainingMinutesTemplate = stringResource(R.string.common_speech_timer_remaining_minutes),
+    )
+}
 
 /** То же вслух: TalkBack прочёл бы «один двоеточие ноль ноль». */
 internal fun speechTimerAloud(left: Int, words: SpeechTimerWords): String = when {
     left <= 0 -> words.expired
-    left < 60 -> String.format(
-        words.remainingSecondsTemplate,
-        left,
-        plural(left, words.secondsOne, words.secondsFew, words.secondsMany),
-    )
+    left < 60 -> String.format(words.remainingSecondsTemplate, left, words.secondsWord(left))
     else -> String.format(words.remainingMinutesTemplate, left / 60, left % 60)
 }
 

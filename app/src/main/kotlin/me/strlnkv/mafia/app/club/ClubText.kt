@@ -22,9 +22,9 @@ import me.strlnkv.mafia.data.Gender
  * resolved once by the composable caller ([clubWords]) and handed down, the same shape
  * `StatsWords`/`MainViewModel.unreadable` already draw for a caller with no scope of its own.
  *
- * Task 19, Stage 4, part A: [personCount]/[gameCount]/[playedWord] read the platform's own
- * `<plurals>` resource — `Resources.getQuantityString` — rather than picking a literal between
- * three with `Plural.kt`. [personCount] and [gameCount] carry the count themselves, with `%d`:
+ * [personCount]/[gameCount]/[playedWord] read the platform's own `<plurals>` resource —
+ * `Resources.getQuantityString` — so the device's own plural rule picks the form. [personCount]
+ * and [gameCount] carry the count themselves, with `%d`:
  * one resolved phrase, not a number glued to a word by `+`. [playedWord] carries no count at
  * all — the verb it picks between agrees with the numeral but never names it. Each is a plain
  * function of the count rather than a fixed `String`, because the count is only known when

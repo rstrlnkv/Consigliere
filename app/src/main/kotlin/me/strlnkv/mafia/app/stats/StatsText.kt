@@ -23,9 +23,9 @@ import me.strlnkv.mafia.app.archive.eveningTitle
  * Task 19, Stage 3: resolved once by the composable caller ([statsWords]) and handed down, the
  * same shape `MainViewModel.unreadable` already draws for a caller with no scope of its own.
  *
- * Task 19, Stage 4, part A: [gameCount] reads the platform's own `<plurals>` resource —
- * `Resources.getQuantityString` — rather than picking a literal between three with `Plural.kt`;
- * it carries the count itself, with `%d`. [guestOnlyVerb]/[unfinishedVerb]/[unreadableVerb]
+ * [gameCount] reads the platform's own `<plurals>` resource — `Resources.getQuantityString` —
+ * so the device's own plural rule picks the form; it carries the count itself, with `%d`.
+ * [guestOnlyVerb]/[unfinishedVerb]/[unreadableVerb]
  * read a `<plurals>` too, but carry no count at all — the verb each picks between agrees with
  * the numeral but never names it, the same shape `club/ClubText.kt`'s `playedWord` already
  * draws — so [count] still glues the digit (or [one]) on in front by hand.

@@ -7,7 +7,6 @@ import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.app.common.WakeItem
 import me.strlnkv.mafia.app.common.WakeStatus
 import me.strlnkv.mafia.app.common.factionActorNoun
-import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.Cadence
@@ -128,7 +127,7 @@ class NightViewModel(private val session: GameSession, private val words: NightW
         get() {
             if (finished) return null
             val left = steps.size - draft.index
-            return plural(left, words.waitingForOne, words.waitingForFew, words.waitingForMany).format(left)
+            return words.waitingForCount(left)
         }
 
     /** Можно ли шагнуть назад — со самого первого носителя самого первого шага некуда. */

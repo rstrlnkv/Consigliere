@@ -299,10 +299,9 @@
     <string name="club_gender_female">Female</string>
     <!-- ClubText.kt: clubCount/clubRecord/clubDeleteWarning take these as a ClubWords
          parameter — plain functions with no Context, resolved once by the composable caller,
-         the same shape statsWords()/StatsWords already draw. Task 19, Stage 4, part A: the
-         count and the word it picks between are one `<plurals>` resource now, not a number
-         glued to a word by `+` — club_person_count/club_game_count carry the number themselves,
-         with %d, and the platform's own quantity rule picks the form Plural.kt used to. -->
+         the same shape statsWords()/StatsWords already draw. The count and the word it picks
+         between are one `<plurals>` resource — club_person_count/club_game_count carry the
+         number themselves, with %d, and the platform's own quantity rule picks the form. -->
     <plurals name="club_person_count">
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
@@ -425,9 +424,13 @@
     <string name="common_speech_timer_stop">Stop the minute</string>
     <string name="common_speech_timer_start">Start the minute</string>
     <string name="common_speech_timer_expired">the minute is up</string>
-    <string name="common_speech_timer_seconds_one">second</string>
-    <string name="common_speech_timer_seconds_few">seconds</string>
-    <string name="common_speech_timer_seconds_many">seconds</string>
+    <!-- Carries no %d: the noun agrees with the numeral that stands beside it in its own
+         template (settings_speech_duration_template, common_speech_timer_remaining_seconds),
+         never naming it here (Task 19, Stage 4, part B). -->
+    <plurals name="common_speech_timer_seconds">
+        <item quantity="one">second</item>
+        <item quantity="other">seconds</item>
+    </plurals>
     <string name="common_speech_timer_remaining_seconds">%1$d %2$s left</string>
     <string name="common_speech_timer_remaining_minutes">%1$d min %2$d s left</string>
 
@@ -538,9 +541,12 @@
     <string name="vote_score_not_voted_template">silent %1$s</string>
     <string name="vote_question">Whose hands went up?</string>
     <string name="vote_cast_line_template">Cast %1$s of %2$s</string>
-    <string name="vote_hands_one">hand</string>
-    <string name="vote_hands_few">hands</string>
-    <string name="vote_hands_many">hands</string>
+    <!-- Task 19, Stage 4, part B: one <plurals> resource with %d, replacing the count + word
+         string triplet handsNote used to glue by interpolation. -->
+    <plurals name="vote_hands_count">
+        <item quantity="one">%d hand</item>
+        <item quantity="other">%d hands</item>
+    </plurals>
     <string name="vote_missed_skip_template">The city did not decline to vote: %1$s of %2$s to skip, %3$s needed</string>
     <string name="vote_voter_picker_title_template">Who votes for %1$s</string>
     <string name="vote_voter_picker_title_nominal_template">Who votes — candidate %1$s</string>
@@ -781,11 +787,13 @@
     <string name="settings_speech_timer_title">Speech timer</string>
     <string name="settings_speech_no_timer">no clock on the day screen</string>
     <!-- speechSecondsHint: "%1$d %2$s for a speech" — %2$s is one of the minute or (borrowed)
-         common_speech_timer_seconds_one/_few/_many forms, picked by plural(). -->
+         common_speech_timer_seconds <plurals> items, carrying no %d of their own
+         (Task 19, Stage 4, part B). -->
     <string name="settings_speech_duration_template">%1$d %2$s for a speech</string>
-    <string name="settings_speech_minute_one">minute</string>
-    <string name="settings_speech_minute_few">minutes</string>
-    <string name="settings_speech_minute_many">minutes</string>
+    <plurals name="settings_speech_minute">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
 
     <!-- SettingsActivity.kt: export/import results. Task 19, Stage 3: each interpolated
          sentence becomes one template, and the fallback words the code names when a message
@@ -801,9 +809,12 @@
     <string name="settings_import_corrupted">the file is corrupted</string>
     <string name="settings_import_added_template">Added %1$d %2$s</string>
     <string name="settings_import_failed_template">Not added: %1$s</string>
-    <string name="settings_record_one">record</string>
-    <string name="settings_record_few">records</string>
-    <string name="settings_record_many">records</string>
+    <!-- Carries no %d: the noun agrees with the numeral settings_import_added_template's own
+         %1$d carries, never naming it here (Task 19, Stage 4, part B). -->
+    <plurals name="settings_record">
+        <item quantity="one">record</item>
+        <item quantity="other">records</item>
+    </plurals>
 
     <!-- AboutScreen.kt/AboutFacts.kt: "About" (Task 19, Stage 3). settings_rules_title is
          shared with RulesScreen.kt's own heading below — the same word, the same screen
@@ -817,9 +828,13 @@
     <string name="settings_about_build_mark">DEBUG</string>
     <string name="settings_about_figure_version">version</string>
     <string name="settings_about_figure_build">build</string>
-    <string name="settings_about_figure_role_one">role</string>
-    <string name="settings_about_figure_role_few">roles</string>
-    <string name="settings_about_figure_role_many">roles</string>
+    <!-- Carries no %d: the caption agrees with the numeral shown beside it in the plate's own
+         cell (aboutFigures' first list element), never naming it itself (Task 19, Stage 4,
+         part B). -->
+    <plurals name="settings_about_figure_role">
+        <item quantity="one">role</item>
+        <item quantity="other">roles</item>
+    </plurals>
 
     <!-- RulesScreen.kt: the rulebook (Task 19, Stage 3). Each paragraph was assembled from
          literal pieces with `+` across lines in Kotlin; each becomes one resource holding the
@@ -1326,12 +1341,13 @@
     <!-- The night wizard's view model (Task 19, Stage 3, part C): NightViewModel.kt only —
          a plain class with no Context, its words resolved once by its caller and passed in. -->
     <string name="night_wrong_phase_template">The night wizard opens only at night, currently %1$s</string>
-    <!-- "%1$d step(s) left" — the count of steps `NightBoard`'s "Finish" waits on, fed through
-         common/Plural.kt as a whole phrase rather than a bare noun: Russian's own verb ending
-         agrees with the same one/few/many count as the noun, not with the screen. -->
-    <string name="night_waiting_for_one">%1$d step left</string>
-    <string name="night_waiting_for_few">%1$d steps left</string>
-    <string name="night_waiting_for_many">%1$d steps left</string>
+    <!-- The count of steps `NightBoard`'s "Finish" waits on — one <plurals> resource with %d,
+         the whole phrase rather than a bare noun: Russian's own verb ending agrees with the
+         same count as the noun, not with the screen (Task 19, Stage 4, part B). -->
+    <plurals name="night_waiting_for">
+        <item quantity="one">%d step left</item>
+        <item quantity="other">%d steps left</item>
+    </plurals>
 
     <!-- MafiaApp.kt/Drafts.kt (Task 19, Stage 3): the root of the Compose tree, not any one
          screen — `move`'s refusal bar, the "session not open" fallback and its debug seeding

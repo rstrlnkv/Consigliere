@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -38,7 +39,6 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.brightnessPercent
-import me.strlnkv.mafia.app.common.plural
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.HostSettings
@@ -55,15 +55,14 @@ import me.strlnkv.mafia.engine.DealMode
  */
 internal data class SpeechDurationWords(
     val noTimer: String,
-    /** "%1$d %2$s for a speech" — %2$s is one of [minuteOne]/[minuteFew]/[minuteMany] or the
-     * (borrowed) `common_speech_timer_seconds_*` set, picked by `plural`. */
+    /** "%1$d %2$s for a speech" — %2$s is [minuteWord] or the (borrowed) [secondWord], each
+     * carrying no digit of its own (Task 19, Stage 4, part B). */
     val durationTemplate: String,
-    val minuteOne: String,
-    val minuteFew: String,
-    val minuteMany: String,
-    val secondOne: String,
-    val secondFew: String,
-    val secondMany: String,
+    val minuteWord: (Int) -> String,
+    /** Borrowed from `common/SpeechTimer.kt`'s own `common_speech_timer_seconds` `<plurals>` —
+     * the same resource, not a second copy of it (CLAUDE.md: a word lives where it was first
+     * written). */
+    val secondWord: (Int) -> String,
 )
 
 /**
@@ -108,45 +107,47 @@ internal data class SettingsWords(
 )
 
 @Composable
-private fun settingsWords(): SettingsWords = SettingsWords(
-    title = stringResource(R.string.settings_title),
-    groupInGameScreen = stringResource(R.string.settings_group_in_game_screen),
-    keepScreenOnTitle = stringResource(R.string.settings_keep_screen_on_title),
-    keepScreenOnReason = stringResource(R.string.settings_keep_screen_on_reason),
-    ignoreFontScaleTitle = stringResource(R.string.common_ignore_game_font_scale),
-    ignoreFontScaleReason = stringResource(R.string.settings_ignore_font_scale_reason),
-    groupTableDefaults = stringResource(R.string.settings_group_table_defaults),
-    dealModeTitle = stringResource(R.string.setup_toggle_app_deals),
-    dealModeReason = stringResource(R.string.settings_deal_mode_reason),
-    voteByCountTitle = stringResource(R.string.settings_vote_by_count_title),
-    voteByCountReason = stringResource(R.string.settings_vote_by_count_reason),
-    exportTitle = stringResource(R.string.settings_export_title),
-    exportReason = stringResource(R.string.settings_export_reason),
-    importTitle = stringResource(R.string.settings_import_title),
-    importReason = stringResource(R.string.settings_import_reason),
-    groupApp = stringResource(R.string.settings_group_app),
-    aboutTitle = stringResource(R.string.settings_about_title),
-    aboutReason = stringResource(R.string.settings_about_reason),
-    debugTitle = stringResource(R.string.settings_debug_title),
-    debugReason = stringResource(R.string.settings_debug_reason),
-    debugValue = stringResource(R.string.settings_debug_value),
-    importConfirmBody = stringResource(R.string.settings_import_confirm_body),
-    importConfirmAction = stringResource(R.string.settings_import_confirm_action),
-    cancel = stringResource(R.string.settings_cancel),
-    brightnessTitle = stringResource(R.string.settings_brightness_title),
-    brightnessReason = stringResource(R.string.settings_brightness_reason),
-    speechTimerTitle = stringResource(R.string.settings_speech_timer_title),
-    speech = SpeechDurationWords(
-        noTimer = stringResource(R.string.settings_speech_no_timer),
-        durationTemplate = stringResource(R.string.settings_speech_duration_template),
-        minuteOne = stringResource(R.string.settings_speech_minute_one),
-        minuteFew = stringResource(R.string.settings_speech_minute_few),
-        minuteMany = stringResource(R.string.settings_speech_minute_many),
-        secondOne = stringResource(R.string.common_speech_timer_seconds_one),
-        secondFew = stringResource(R.string.common_speech_timer_seconds_few),
-        secondMany = stringResource(R.string.common_speech_timer_seconds_many),
-    ),
-)
+private fun settingsWords(): SettingsWords {
+    // Resources.getQuantityString needs a Context SpeechDurationWords' plain functions do not
+    // have; grabbed once here and closed over (Task 19, Stage 4, part B), the same shape
+    // archive/ArchiveWords.kt's archiveWords() already draws.
+    val resources = LocalContext.current.resources
+    return SettingsWords(
+        title = stringResource(R.string.settings_title),
+        groupInGameScreen = stringResource(R.string.settings_group_in_game_screen),
+        keepScreenOnTitle = stringResource(R.string.settings_keep_screen_on_title),
+        keepScreenOnReason = stringResource(R.string.settings_keep_screen_on_reason),
+        ignoreFontScaleTitle = stringResource(R.string.common_ignore_game_font_scale),
+        ignoreFontScaleReason = stringResource(R.string.settings_ignore_font_scale_reason),
+        groupTableDefaults = stringResource(R.string.settings_group_table_defaults),
+        dealModeTitle = stringResource(R.string.setup_toggle_app_deals),
+        dealModeReason = stringResource(R.string.settings_deal_mode_reason),
+        voteByCountTitle = stringResource(R.string.settings_vote_by_count_title),
+        voteByCountReason = stringResource(R.string.settings_vote_by_count_reason),
+        exportTitle = stringResource(R.string.settings_export_title),
+        exportReason = stringResource(R.string.settings_export_reason),
+        importTitle = stringResource(R.string.settings_import_title),
+        importReason = stringResource(R.string.settings_import_reason),
+        groupApp = stringResource(R.string.settings_group_app),
+        aboutTitle = stringResource(R.string.settings_about_title),
+        aboutReason = stringResource(R.string.settings_about_reason),
+        debugTitle = stringResource(R.string.settings_debug_title),
+        debugReason = stringResource(R.string.settings_debug_reason),
+        debugValue = stringResource(R.string.settings_debug_value),
+        importConfirmBody = stringResource(R.string.settings_import_confirm_body),
+        importConfirmAction = stringResource(R.string.settings_import_confirm_action),
+        cancel = stringResource(R.string.settings_cancel),
+        brightnessTitle = stringResource(R.string.settings_brightness_title),
+        brightnessReason = stringResource(R.string.settings_brightness_reason),
+        speechTimerTitle = stringResource(R.string.settings_speech_timer_title),
+        speech = SpeechDurationWords(
+            noTimer = stringResource(R.string.settings_speech_no_timer),
+            durationTemplate = stringResource(R.string.settings_speech_duration_template),
+            minuteWord = { n -> resources.getQuantityString(R.plurals.settings_speech_minute, n) },
+            secondWord = { n -> resources.getQuantityString(R.plurals.common_speech_timer_seconds, n) },
+        ),
+    )
+}
 
 /**
  * Экран настроек: кнопка на главном была обещана с самого начала, экрана за ней не было,
@@ -482,16 +483,8 @@ private const val SPEECH_STEP = 10
 /** Что случится при этом числе — словами, а не цифрой рядом с цифрой. */
 internal fun speechSecondsHint(seconds: Int, words: SpeechDurationWords): String = when {
     seconds <= 0 -> words.noTimer
-    seconds % 60 == 0 -> String.format(
-        words.durationTemplate,
-        seconds / 60,
-        plural(seconds / 60, words.minuteOne, words.minuteFew, words.minuteMany),
-    )
-    else -> String.format(
-        words.durationTemplate,
-        seconds,
-        plural(seconds, words.secondOne, words.secondFew, words.secondMany),
-    )
+    seconds % 60 == 0 -> String.format(words.durationTemplate, seconds / 60, words.minuteWord(seconds / 60))
+    else -> String.format(words.durationTemplate, seconds, words.secondWord(seconds))
 }
 
 

@@ -1,11 +1,11 @@
 package me.strlnkv.mafia.app.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.R
-import me.strlnkv.mafia.app.common.plural
 
 /**
  * Что приложение знает про себя — и ничего сверх того.
@@ -39,19 +39,25 @@ data class AboutFigure(val value: String, val caption: String)
 data class AboutFigureWords(
     val version: String,
     val build: String,
-    val roleOne: String,
-    val roleFew: String,
-    val roleMany: String,
+    /** "role"/"roles" — the caption agrees with the numeral in the plate's own value cell,
+     * carrying no digit of its own. Read a category at a time from a `<plurals>` resource
+     * ([android.content.res.Resources.getQuantityString]), so the device's own plural rule
+     * picks the form. */
+    val roleWord: (Int) -> String,
 )
 
 @Composable
-fun aboutFigureWords(): AboutFigureWords = AboutFigureWords(
-    version = stringResource(R.string.settings_about_figure_version),
-    build = stringResource(R.string.settings_about_figure_build),
-    roleOne = stringResource(R.string.settings_about_figure_role_one),
-    roleFew = stringResource(R.string.settings_about_figure_role_few),
-    roleMany = stringResource(R.string.settings_about_figure_role_many),
-)
+fun aboutFigureWords(): AboutFigureWords {
+    // Resources.getQuantityString needs a Context the plain aboutFigures() does not have;
+    // grabbed once here and closed over, the same shape archive/ArchiveWords.kt's
+    // archiveWords() already draws (Task 19, Stage 4, part B).
+    val resources = LocalContext.current.resources
+    return AboutFigureWords(
+        version = stringResource(R.string.settings_about_figure_version),
+        build = stringResource(R.string.settings_about_figure_build),
+        roleWord = { n -> resources.getQuantityString(R.plurals.settings_about_figure_role, n) },
+    )
+}
 
 /**
  * Три числа плиты.
@@ -64,18 +70,26 @@ fun aboutFigureWords(): AboutFigureWords = AboutFigureWords(
 fun aboutFigures(version: String, build: Int, roles: Int?, words: AboutFigureWords): List<AboutFigure> = listOf(
     AboutFigure(version, words.version),
     AboutFigure(build.toString(), words.build),
-    // Подпись склоняется по числу над ней. Неподвижная метка «ролей» была компромиссом
-    // ради того, чтобы подпись не зависела от значения, — и на каталоге из двадцати одной
-    // роли давала «21 ролей»: ошибку, которую видно с первого взгляда. Склонение у
-    // приложения уже своё (`plural`), считать нечего.
+    // The caption agrees with the number above it. A fixed label was a compromise to keep the
+    // caption independent of the value — and on a catalogue of twenty-one roles it read the
+    // Russian genitive-plural form beside a number that wants the nominative singular, a
+    // mistake visible at a glance. The app's own agreement rule (`words.roleWord`) already
+    // covers this — nothing left to compute here.
     //
-    // Пока каталог не прочитан, число пусто, а подпись остаётся родительным множественным:
-    // метка держит место под значение и ни с чем не спорит.
+    // While the catalogue is still unread, the value is empty and the caption stays in its
+    // genitive-plural (Russian "many") form: the label holds the value's place and disagrees
+    // with nothing. UNKNOWN_ROLE_COUNT picks that same category deliberately — no real count
+    // names it, this one is only ever read for its plural bucket.
     AboutFigure(
         roles?.toString().orEmpty(),
-        roles?.let { plural(it, words.roleOne, words.roleFew, words.roleMany) } ?: words.roleMany,
+        words.roleWord(roles ?: UNKNOWN_ROLE_COUNT),
     ),
 )
+
+/** Russian: `i % 10 == 0` reads the genitive-plural "many" category; English: reads "other" —
+ * the bucket [aboutFigures] shows while [roles] is still unread, chosen for its category and
+ * never displayed as a count itself. */
+private const val UNKNOWN_ROLE_COUNT = 0
 
 /**
  * Встанет ли ряд из [parts] в ширину [available].

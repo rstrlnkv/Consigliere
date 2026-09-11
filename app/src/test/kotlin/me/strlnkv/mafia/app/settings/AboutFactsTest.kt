@@ -27,29 +27,39 @@ class AboutFactsTest {
      * already draw. Expected values come from `values-ru/strings.xml` by key rather than a
      * second, hand-typed copy of the word, so a resource-only wording change cannot leave
      * this test green over a discarded expectation.
+     *
+     * Task 19, Stage 4, part B: [AboutFigureWords.roleWord] is read a category at a time from
+     * a `<plurals>` element ([AppSourceTree.russianPlural]) rather than as three fixed
+     * strings — [AppSourceTree.russianQuantity] picks the category for a given count the same
+     * way the platform's own rule does.
      */
     private val words = AboutFigureWords(
         version = AppSourceTree.russianString("settings_about_figure_version"),
         build = AppSourceTree.russianString("settings_about_figure_build"),
-        roleOne = AppSourceTree.russianString("settings_about_figure_role_one"),
-        roleFew = AppSourceTree.russianString("settings_about_figure_role_few"),
-        roleMany = AppSourceTree.russianString("settings_about_figure_role_many"),
+        roleWord = { n -> AppSourceTree.russianPlural("settings_about_figure_role", AppSourceTree.russianQuantity(n)) },
     )
+
+    /** The three named categories, for constructing expectations below — [roleOne]/[roleFew]/
+     * [roleMany] name the exact ru form a given count reads, the same words the production
+     * code's [AboutFigureWords.roleWord] resolves through [AppSourceTree.russianQuantity]. */
+    private val roleOne = AppSourceTree.russianPlural("settings_about_figure_role", "one")
+    private val roleFew = AppSourceTree.russianPlural("settings_about_figure_role", "few")
+    private val roleMany = AppSourceTree.russianPlural("settings_about_figure_role", "many")
 
     @Test
     fun `плита называет версию, сборку и каталог`() {
         val figures = aboutFigures(version = "0.2.0", build = 2, roles = 21, words = words)
 
         assertEquals(listOf("0.2.0", "2", "21"), figures.map { it.value })
-        assertEquals(listOf(words.version, words.build, words.roleOne), figures.map { it.caption }, "21 роль, а не «21 ролей»")
+        assertEquals(listOf(words.version, words.build, roleOne), figures.map { it.caption }, "21 role, not the many-form")
 
         // **Подпись согласуется с числом.** Неподвижная метка держалась ровно до того
         // каталога, который у приложения сейчас и есть: двадцать одна роль давала на
         // экране «21 ролей». Ошибка видна с первого взгляда и стоит дешевле правила,
         // которое у приложения уже написано (`plural`).
         val expected = mapOf(
-            0 to words.roleMany, 1 to words.roleOne, 2 to words.roleFew, 4 to words.roleFew, 5 to words.roleMany,
-            11 to words.roleMany, 21 to words.roleOne, 22 to words.roleFew, 101 to words.roleOne, 111 to words.roleMany,
+            0 to roleMany, 1 to roleOne, 2 to roleFew, 4 to roleFew, 5 to roleMany,
+            11 to roleMany, 21 to roleOne, 22 to roleFew, 101 to roleOne, 111 to roleMany,
         )
         for ((n, caption) in expected) {
             assertEquals(caption, aboutFigures("0.2.0", 2, n, words).last().caption, "подпись при $n")
@@ -66,7 +76,7 @@ class AboutFactsTest {
 
         assertEquals("", figures.last().value)
         // Родительное множественное — та форма, которая ни с чем не спорит, пока числа нет.
-        assertEquals(words.roleMany, figures.last().caption, "подпись остаётся: слот не должен переехать")
+        assertEquals(roleMany, figures.last().caption, "caption stays put: the slot must not move")
     }
 
     @Test

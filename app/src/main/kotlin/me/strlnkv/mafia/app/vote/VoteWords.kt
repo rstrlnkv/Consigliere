@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.vote
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.engine.Faction
@@ -38,9 +39,9 @@ data class VoteWords(
     // ── Строка отданных голосов ──────────────────────────────────────────────
     /** "Cast %1$s of %2$s" */
     val castLineTemplate: String,
-    val handsOne: String,
-    val handsFew: String,
-    val handsMany: String,
+    /** "3 hands" — the whole "count + word" phrase, one `<plurals>` resource with `%d`
+     * (Task 19, Stage 4, part B). */
+    val handsCount: (Int) -> String,
     // ── Строка предупреждения круга ──────────────────────────────────────────
     /** "The city did not decline to vote: %1$s of %2$s to skip, %3$s needed." */
     val missedSkipTemplate: String,
@@ -123,62 +124,66 @@ data class VoteWords(
 )
 
 @Composable
-fun voteWords(): VoteWords = VoteWords(
-    roundOne = stringResource(R.string.vote_round_one),
-    runoff = stringResource(R.string.vote_runoff),
-    raiseAll = stringResource(R.string.vote_raise_all),
-    voting = stringResource(R.string.vote_voting),
-    runoffTitleTemplate = stringResource(R.string.vote_runoff_title_template),
-    scoreCastTemplate = stringResource(R.string.vote_score_cast_template),
-    scoreAliveTemplate = stringResource(R.string.vote_score_alive_template),
-    scoreNotVotedTemplate = stringResource(R.string.vote_score_not_voted_template),
-    question = stringResource(R.string.vote_question),
-    castLineTemplate = stringResource(R.string.vote_cast_line_template),
-    handsOne = stringResource(R.string.vote_hands_one),
-    handsFew = stringResource(R.string.vote_hands_few),
-    handsMany = stringResource(R.string.vote_hands_many),
-    missedSkipTemplate = stringResource(R.string.vote_missed_skip_template),
-    voterPickerTitleTemplate = stringResource(R.string.vote_voter_picker_title_template),
-    voterPickerTitleNominalTemplate = stringResource(R.string.vote_voter_picker_title_nominal_template),
-    markAllHandsHint = stringResource(R.string.vote_mark_all_hands_hint),
-    confirmCountTemplate = stringResource(R.string.vote_confirm_count_template),
-    skipScoreTemplate = stringResource(R.string.vote_skip_score_template),
-    skipRule = stringResource(R.string.vote_skip_rule),
-    skipQuestionTitle = stringResource(R.string.vote_skip_question_title),
-    finishRoundCountTemplate = stringResource(R.string.vote_finish_round_count_template),
-    dayLineTemplate = stringResource(R.string.vote_day_line_template),
-    finishRound = stringResource(R.string.vote_finish_round),
-    declineToVote = stringResource(R.string.vote_decline_to_vote),
-    cancel = stringResource(R.string.vote_cancel),
-    done = stringResource(R.string.vote_done),
-    scaleRefusalTitle = stringResource(R.string.vote_scale_refusal_title),
-    scaleRefusalFallback = stringResource(R.string.vote_scale_refusal_fallback),
-    scaleRefusalTitleSlotName = stringResource(R.string.vote_scale_refusal_title_slot_name),
-    scaleRefusalSeatTileName = stringResource(R.string.vote_scale_refusal_seat_tile_name),
-    tieAgainTitle = stringResource(R.string.vote_tie_again_title),
-    yes = stringResource(R.string.vote_yes),
-    no = stringResource(R.string.vote_no),
-    next = stringResource(R.string.vote_next),
-    andConjunction = stringResource(R.string.vote_and_conjunction),
-    raiseAllQuestionTemplate = stringResource(R.string.vote_raise_all_question_template),
-    skippedTitle = stringResource(R.string.vote_skipped_title),
-    leavesSingularTemplate = stringResource(R.string.vote_leaves_singular_template),
-    leavesPluralTemplate = stringResource(R.string.vote_leaves_plural_template),
-    nobodyRaisedHands = stringResource(R.string.vote_nobody_raised_hands),
-    tieUnresolvedTitle = stringResource(R.string.vote_tie_unresolved_title),
-    protectedTemplate = stringResource(R.string.vote_protected_template),
-    skippedAsideTemplate = stringResource(R.string.vote_skipped_aside_template),
-    asideProtected = stringResource(R.string.vote_aside_protected),
-    asideNobodyVoted = stringResource(R.string.vote_aside_nobody_voted),
-    asideTieUnresolved = stringResource(R.string.vote_aside_tie_unresolved),
-    closeSeatCard = stringResource(R.string.vote_close_seat_card),
-    roleNotAssigned = stringResource(R.string.vote_role_not_assigned),
-    giveFoul = stringResource(R.string.vote_give_foul),
-    factionRed = stringResource(R.string.vote_faction_red),
-    factionBlack = stringResource(R.string.vote_faction_black),
-    factionNeutral = stringResource(R.string.vote_faction_neutral),
-    handsRaisedHint = stringResource(R.string.vote_hands_raised_hint),
-)
+fun voteWords(): VoteWords {
+    // Resources.getQuantityString needs a Context the plain functions in VoteRhythm.kt do not
+    // have; grabbed once here and closed over (Task 19, Stage 4, part B), the same shape
+    // archive/ArchiveWords.kt's archiveWords() already draws.
+    val resources = LocalContext.current.resources
+    return VoteWords(
+        roundOne = stringResource(R.string.vote_round_one),
+        runoff = stringResource(R.string.vote_runoff),
+        raiseAll = stringResource(R.string.vote_raise_all),
+        voting = stringResource(R.string.vote_voting),
+        runoffTitleTemplate = stringResource(R.string.vote_runoff_title_template),
+        scoreCastTemplate = stringResource(R.string.vote_score_cast_template),
+        scoreAliveTemplate = stringResource(R.string.vote_score_alive_template),
+        scoreNotVotedTemplate = stringResource(R.string.vote_score_not_voted_template),
+        question = stringResource(R.string.vote_question),
+        castLineTemplate = stringResource(R.string.vote_cast_line_template),
+        handsCount = { n -> resources.getQuantityString(R.plurals.vote_hands_count, n, n) },
+        missedSkipTemplate = stringResource(R.string.vote_missed_skip_template),
+        voterPickerTitleTemplate = stringResource(R.string.vote_voter_picker_title_template),
+        voterPickerTitleNominalTemplate = stringResource(R.string.vote_voter_picker_title_nominal_template),
+        markAllHandsHint = stringResource(R.string.vote_mark_all_hands_hint),
+        confirmCountTemplate = stringResource(R.string.vote_confirm_count_template),
+        skipScoreTemplate = stringResource(R.string.vote_skip_score_template),
+        skipRule = stringResource(R.string.vote_skip_rule),
+        skipQuestionTitle = stringResource(R.string.vote_skip_question_title),
+        finishRoundCountTemplate = stringResource(R.string.vote_finish_round_count_template),
+        dayLineTemplate = stringResource(R.string.vote_day_line_template),
+        finishRound = stringResource(R.string.vote_finish_round),
+        declineToVote = stringResource(R.string.vote_decline_to_vote),
+        cancel = stringResource(R.string.vote_cancel),
+        done = stringResource(R.string.vote_done),
+        scaleRefusalTitle = stringResource(R.string.vote_scale_refusal_title),
+        scaleRefusalFallback = stringResource(R.string.vote_scale_refusal_fallback),
+        scaleRefusalTitleSlotName = stringResource(R.string.vote_scale_refusal_title_slot_name),
+        scaleRefusalSeatTileName = stringResource(R.string.vote_scale_refusal_seat_tile_name),
+        tieAgainTitle = stringResource(R.string.vote_tie_again_title),
+        yes = stringResource(R.string.vote_yes),
+        no = stringResource(R.string.vote_no),
+        next = stringResource(R.string.vote_next),
+        andConjunction = stringResource(R.string.vote_and_conjunction),
+        raiseAllQuestionTemplate = stringResource(R.string.vote_raise_all_question_template),
+        skippedTitle = stringResource(R.string.vote_skipped_title),
+        leavesSingularTemplate = stringResource(R.string.vote_leaves_singular_template),
+        leavesPluralTemplate = stringResource(R.string.vote_leaves_plural_template),
+        nobodyRaisedHands = stringResource(R.string.vote_nobody_raised_hands),
+        tieUnresolvedTitle = stringResource(R.string.vote_tie_unresolved_title),
+        protectedTemplate = stringResource(R.string.vote_protected_template),
+        skippedAsideTemplate = stringResource(R.string.vote_skipped_aside_template),
+        asideProtected = stringResource(R.string.vote_aside_protected),
+        asideNobodyVoted = stringResource(R.string.vote_aside_nobody_voted),
+        asideTieUnresolved = stringResource(R.string.vote_aside_tie_unresolved),
+        closeSeatCard = stringResource(R.string.vote_close_seat_card),
+        roleNotAssigned = stringResource(R.string.vote_role_not_assigned),
+        giveFoul = stringResource(R.string.vote_give_foul),
+        factionRed = stringResource(R.string.vote_faction_red),
+        factionBlack = stringResource(R.string.vote_faction_black),
+        factionNeutral = stringResource(R.string.vote_faction_neutral),
+        handsRaisedHint = stringResource(R.string.vote_hands_raised_hint),
+    )
+}
 
 /**
  * The faction word for [VoteWords.factionRed]/[VoteWords.factionBlack]/[VoteWords.factionNeutral]
