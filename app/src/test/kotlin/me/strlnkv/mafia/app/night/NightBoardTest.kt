@@ -54,7 +54,7 @@ class NightBoardTest {
             .choose(check, SeatNo(1), target = SeatNo(4))
 
         val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
-        val stages = boardStages(players, steps, draft, catalog, names)
+        val stages = boardStages(players, steps, draft, catalog, names, testNightWords())
 
         // Обе заявки на доске, и каждая — на своей стадии конвейера: проверка дона
         // считается раньше выстрела, и доска обязана показывать её раньше.

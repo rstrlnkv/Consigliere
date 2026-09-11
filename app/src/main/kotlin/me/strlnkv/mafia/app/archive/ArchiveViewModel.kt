@@ -14,6 +14,7 @@ import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.data.PlayerRepository
+import me.strlnkv.mafia.app.night.NightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEnding
@@ -131,6 +132,9 @@ internal class ArchiveViewModel(
      * written (CLAUDE.md: a word lives where it was first written) — the same phrases the
      * game-over screen already reads for "alive"/"gone"/"killed on night N". */
     private val fateWords: SeatFateWords,
+    /** [gameCard]'s `claimText`/`buildSections` words (Task 19, Stage 3, part A), borrowed back
+     * from `night/NightWords.kt` where they were first written. */
+    private val nightWords: NightWords,
 ) {
 
     private val _state = MutableStateFlow(ArchiveUiState())
@@ -194,7 +198,7 @@ internal class ArchiveViewModel(
             _state.value = _state.value.copy(error = words.gameNotFound)
             null
         } else {
-            gameCard(events, entry.outcome, club, words, fateWords)
+            gameCard(events, entry.outcome, club, words, fateWords, nightWords)
         }
     } catch (broken: IllegalArgumentException) {
         _state.value = _state.value.copy(error = words.readFailedTemplate.format(broken.message))

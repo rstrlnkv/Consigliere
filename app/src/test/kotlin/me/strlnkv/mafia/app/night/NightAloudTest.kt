@@ -35,6 +35,7 @@ class NightAloudTest {
     )
 
     private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val words = testNightWords()
 
     private val genders = mapOf(
         SeatNo(1) to Gender.FEMALE,
@@ -56,6 +57,7 @@ class NightAloudTest {
         players.map { if (it.seat.value in dead) it else it.copy(alive = true) },
         names,
         genders,
+        words,
     )
 
     /**
@@ -115,6 +117,7 @@ class NightAloudTest {
             players,
             nicknamed,
             genders,
+            words,
         )
 
         assertEquals("Ночь забрала: Шум", line.headline)

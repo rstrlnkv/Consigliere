@@ -4,6 +4,7 @@ import me.strlnkv.mafia.app.common.accusativeOf
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.vote.VoteOutcome
 import me.strlnkv.mafia.app.vote.VoteWords
 import me.strlnkv.mafia.app.vote.outcomeTitle
@@ -46,6 +47,10 @@ import kotlin.test.assertTrue
 class SeatNameTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // testRoleWords already draws.
+    private val nightWords = testNightWords()
 
     // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
     // VoteRhythmTest already draws.
@@ -148,10 +153,10 @@ class SeatNameTest {
     )
 
     private fun breakdown(names: SeatNames): List<String> =
-        buildSections(outcome, actions, players, catalog, names, genders).flatMap { it.lines }
+        buildSections(outcome, actions, players, catalog, names, genders, nightWords).flatMap { it.lines }
 
     private fun claims(names: SeatNames): List<String> =
-        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
+        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords) }
 
     private fun voteTitles(names: SeatNames): List<String> = listOf(
         outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names, voteWords),

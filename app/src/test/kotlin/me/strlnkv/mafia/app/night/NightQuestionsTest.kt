@@ -18,38 +18,42 @@ class NightQuestionsTest {
 
     private val id = "партия-1"
 
+    // Task 19, Stage 3, part A: the banks moved into NightWords.questionBanks — read from
+    // values-ru/strings.xml by key, the same shape testRoleWords already draws.
+    private val words = testNightWords()
+
     @Test
     fun `первая ночь говорит просто`() {
         assertEquals(
             "Кого лечишь?",
-            nightQuestion(BuiltInRoles.DOCTOR, ActionKind.PROTECT_NIGHT, night = 1, gameId = id, seat = 3),
+            nightQuestion(BuiltInRoles.DOCTOR, ActionKind.PROTECT_NIGHT, night = 1, gameId = id, seat = 3, words = words),
         )
     }
 
     /** Ночь переигрывают — и текст обязан вернуться тем же. */
     @Test
     fun `та же ночь той же партии даёт ту же фразу`() {
-        val once = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, night = 3, gameId = id, seat = 5)
-        val twice = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, night = 3, gameId = id, seat = 5)
+        val once = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, night = 3, gameId = id, seat = 5, words = words)
+        val twice = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, night = 3, gameId = id, seat = 5, words = words)
         assertEquals(once, twice, "переигранная ночь сменила текст — ведущий увидит поломку, а не откат")
     }
 
     /** Иначе за вечер из трёх партий ведущий услышит один и тот же порядок. */
     @Test
     fun `разные партии звучат по-разному`() {
-        val a = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, 3, "партия-1", seat = 5)
-        val b = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, 3, "партия-2", seat = 5)
+        val a = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, 3, "партия-1", seat = 5, words = words)
+        val b = nightQuestion(BuiltInRoles.SHERIFF, ActionKind.CHECK, 3, "партия-2", seat = 5, words = words)
         assertNotEquals(a, b, "две партии одного вечера дали одну фразу на той же ночи")
     }
 
     /** Вчерашняя фраза из выбора исключается. */
     @Test
     fun `вчерашняя фраза не повторяется`() {
-        val bank = NIGHT_QUESTION_BANKS.getValue(BuiltInRoles.DOCTOR)
+        val bank = words.questionBanks.getValue(BuiltInRoles.DOCTOR)
         bank.forEach { yesterday ->
             assertNotEquals(
                 yesterday,
-                nightQuestion(BuiltInRoles.DOCTOR, ActionKind.PROTECT_NIGHT, 5, id, 3, yesterday),
+                nightQuestion(BuiltInRoles.DOCTOR, ActionKind.PROTECT_NIGHT, 5, id, 3, words, yesterday),
                 "фраза повторилась две ночи подряд",
             )
         }
@@ -59,8 +63,8 @@ class NightQuestionsTest {
     @Test
     fun `роль без банка отвечает простым вопросом`() {
         assertEquals(
-            questionFor(ActionKind.CHECK),
-            nightQuestion(BuiltInRoles.DON, ActionKind.CHECK, night = 4, gameId = id, seat = 2),
+            questionFor(ActionKind.CHECK, words),
+            nightQuestion(BuiltInRoles.DON, ActionKind.CHECK, night = 4, gameId = id, seat = 2, words = words),
         )
     }
 
@@ -71,7 +75,7 @@ class NightQuestionsTest {
      */
     @Test
     fun `все фразы укладываются в слот`() {
-        NIGHT_QUESTION_BANKS.forEach { (role, bank) ->
+        words.questionBanks.forEach { (role, bank) ->
             bank.forEach { phrase ->
                 assertTrue(
                     phrase.length <= NIGHT_QUESTION_LIMIT,
@@ -84,14 +88,14 @@ class NightQuestionsTest {
     /** Нулевая фраза банка — тот самый простой вопрос, что стоял до банков. */
     @Test
     fun `нулевая фраза каждого банка — простой вопрос`() {
-        assertEquals("Кого лечишь?", NIGHT_QUESTION_BANKS.getValue(BuiltInRoles.DOCTOR).first())
-        assertEquals("Кого проверяешь?", NIGHT_QUESTION_BANKS.getValue(BuiltInRoles.SHERIFF).first())
-        assertEquals("К кому идёшь?", NIGHT_QUESTION_BANKS.getValue(BuiltInRoles.COURTESAN).first())
+        assertEquals("Кого лечишь?", words.questionBanks.getValue(BuiltInRoles.DOCTOR).first())
+        assertEquals("Кого проверяешь?", words.questionBanks.getValue(BuiltInRoles.SHERIFF).first())
+        assertEquals("К кому идёшь?", words.questionBanks.getValue(BuiltInRoles.COURTESAN).first())
     }
 
     @Test
     fun `банков пятнадцать и фраз сто пятьдесят две`() {
-        assertEquals(15, NIGHT_QUESTION_BANKS.size)
-        assertEquals(152, NIGHT_QUESTION_BANKS.values.sumOf { it.size })
+        assertEquals(15, words.questionBanks.size)
+        assertEquals(152, words.questionBanks.values.sumOf { it.size })
     }
 }

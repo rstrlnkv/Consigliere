@@ -74,10 +74,15 @@ fun NightSummaryScreen(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sections = remember(outcome, actions, players, names, genders) {
-        buildSections(outcome, actions, players, catalog, names, genders)
+    // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
+    // down to `buildSections`/`nightAloud` — the same shape `NightBoard` already draws. The
+    // summary screen's own literals ("Разбор ночи", "Вслух", "Себе"…) are part C's work and
+    // stay Russian here.
+    val words = nightWords()
+    val sections = remember(outcome, actions, players, names, genders, words) {
+        buildSections(outcome, actions, players, catalog, names, genders, words)
     }
-    val aloud = remember(outcome, players, names, genders) { nightAloud(outcome, players, names, genders) }
+    val aloud = remember(outcome, players, names, genders, words) { nightAloud(outcome, players, names, genders, words) }
     val colors = LocalMafiaColors.current
 
     Column(modifier = modifier.fillMaxSize()) {

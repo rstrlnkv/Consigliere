@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.archive
 
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
@@ -167,6 +168,9 @@ class GameCardTest {
         ),
     )
 
+    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // testRoleWords already draws.
+    private val nightWords = testNightWords()
 
     private fun game(
         roles: List<RoleId>,
@@ -206,11 +210,13 @@ class GameCardTest {
      * Клуб пуст: места стола здесь без `playerId`, то есть гости, и рода у них нет.
      * Раскрытие внизу карточки говорит о них формами без рода — см. `GameOverScreenTest`.
      */
-    private fun ended(game: Game) =
-        gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), emptyList(), words, fateWords)
+    private fun ended(game: Game) = gameCard(
+        game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), emptyList(), words, fateWords, nightWords,
+    )
 
-    private fun interrupted(game: Game) =
-        gameCard(game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), words, fateWords)
+    private fun interrupted(game: Game) = gameCard(
+        game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(), words, fateWords, nightWords,
+    )
 
     private fun phase(card: GameCard, title: String): CardPhase =
         card.phases.first { it.title == title }
@@ -383,7 +389,7 @@ class GameCardTest {
         game.finish()
 
         val outcome = ArchiveOutcome.Ended(checkNotNull(game.ending()))
-        val card = gameCard(game.events, outcome, emptyList(), words, fateWords)
+        val card = gameCard(game.events, outcome, emptyList(), words, fateWords, nightWords)
 
         assertEquals(outcomeLine(outcome, words), card.outcome)
         assertEquals(

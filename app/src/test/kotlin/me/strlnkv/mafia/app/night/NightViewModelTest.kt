@@ -29,11 +29,14 @@ class NightViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: nightCopy needs AbilityWords, which has no Context — read from
-    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws. This file
-    // asserts the actual cadence word ("один раз за партию"), so the fixture must be real.
+    // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
+    // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
+    // draws. This file asserts the actual cadence word ("один раз за партию"), so the fixture
+    // must be real.
+    private val words = testNightWords()
+
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
-        nightCopy(prompt, catalog, gameId, night, testAbilityWords())
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words)
 
     // 2 мафии (коллективный шаг), 1 шериф (проверка), 2 доктора (соло-шаг с двумя
     // носителями), 2 мирных — одного стола хватает на все три ловушки задачи.

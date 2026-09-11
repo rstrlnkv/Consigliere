@@ -109,6 +109,12 @@ fun NightBoard(
     waitingFor: String?,
     modifier: Modifier = Modifier,
 ) {
+    // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
+    // down to the plain functions this composable calls (`checkVerdict`, `boardStages`) — the
+    // same shape `ArchiveActivity` already draws. The board's own literals ("Ночь", segment
+    // names, "все шаги пройдены"…) are part B's work and stay Russian here.
+    val words = nightWords()
+
     // **Поверхность и подъём — работа листа, а не доски** (`RisingSheet`): фон доходит
     // до нижнего края экрана, скругление верхних углов и движение снизу живут там же.
     // Доске остаётся её содержимое.
@@ -197,12 +203,12 @@ fun NightBoard(
                     // после проверки — проверка станет снятой, и доска перепишет строку
                     // в ту же секунду. Это верно: доска показывает, что движок посчитает
                     // **сейчас**, а не что он посчитал бы, будь ночь закончена раньше.
-                    val verdicts = remember(state, draft, catalog) {
+                    val verdicts = remember(state, draft, catalog, words) {
                         NightResolver.resolve(state, catalog, draft.actions())
                             .checks
-                            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog) }
+                            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog, words) }
                     }
-                    val stages = boardStages(state.players, steps, draft, catalog, names, verdicts)
+                    val stages = boardStages(state.players, steps, draft, catalog, names, words, verdicts)
                     val pipeline = stages.onPipeline()
 
                     LazyColumn(modifier = Modifier.weight(1f).padding(top = 16.dp)) {

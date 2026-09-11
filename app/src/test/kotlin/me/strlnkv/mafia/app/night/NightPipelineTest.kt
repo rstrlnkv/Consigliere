@@ -51,7 +51,7 @@ class NightPipelineTest {
             phase = Phase.Night(2),
         )
         val steps = NightPlanner.plan(state, catalog)
-        return boardStages(players, steps, draftOf(NightDraft(steps)), catalog, namesOf(players))
+        return boardStages(players, steps, draftOf(NightDraft(steps)), catalog, namesOf(players), testNightWords())
     }
 
     // ── Порядок ──────────────────────────────────────────────────────────────────
@@ -221,7 +221,7 @@ class NightPipelineTest {
 
         assertEquals(
             "Beauty блокирует и защищает Глеба",
-            claimText(BuiltInRoles.BEAUTY, index, SeatNo(3), catalog, names),
+            claimText(BuiltInRoles.BEAUTY, index, SeatNo(3), catalog, names, testNightWords()),
         )
     }
 

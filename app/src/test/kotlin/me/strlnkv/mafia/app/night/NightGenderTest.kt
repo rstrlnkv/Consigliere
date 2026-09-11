@@ -48,6 +48,7 @@ class NightGenderTest {
     )
 
     private val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
+    private val words = testNightWords()
 
     private val genders = mapOf(
         SeatNo(1) to Gender.FEMALE,
@@ -75,7 +76,7 @@ class NightGenderTest {
     )
 
     private fun lines(outcome: NightOutcome, actions: List<NightAction> = emptyList(), title: String) =
-        buildSections(outcome, actions, players, catalog, names, genders)
+        buildSections(outcome, actions, players, catalog, names, genders, words)
             .first { it.title == title }
             .lines
 

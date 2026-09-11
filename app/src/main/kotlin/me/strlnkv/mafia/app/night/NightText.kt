@@ -10,15 +10,18 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
- * Русские подписи для ночи в одном месте — доска, мастер и разбор берут отсюда,
- * чтобы «Мафия стреляет» на шаге и «Мафия стреляет в Лену» на доске не разъехались
- * в двух независимо написанных строках.
+ * Night's own captions in one place — the board, the master and the breakdown all read from
+ * here, so that "Mafia shoots" on the step and "Mafia shoots at Lena" on the board never drift
+ * apart as two independently written strings.
+ *
+ * Every word below comes from [NightWords] (Task 19, Stage 3): these are plain functions with
+ * no `Context` of their own, so a caller resolves the words once and passes them down.
  */
 
 /**
- * Согласуется ли слово фракции с глаголом единственного числа. Публично, потому что реплика
- * мастера разнесена по двум строкам (§7): глагол пробуждения стоит отдельно от имени группы,
- * и согласовать их внутри одной функции больше нельзя.
+ * Does the faction word agree with a singular verb. Public because the master's line is split
+ * across two rows (§7): the wake verb stands apart from the group's own name, and agreeing them
+ * inside one function is no longer possible.
  */
 fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
     Faction.BLACK -> true
@@ -26,203 +29,195 @@ fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
 }
 
 /**
- * Верхняя строка реплики — та, что произносят первой. Тише и мельче имени группы под ней:
- * ведущий поднимает глаза на середине фразы и должен поймать именно имя (§7).
+ * The line's top row — spoken first. Quieter and smaller than the group's name below it: the
+ * host looks up mid-phrase and must catch the name, not this word (§7).
  */
-fun wakeVerb(singular: Boolean): String = if (singular) "Просыпается" else "Просыпаются"
+fun wakeVerb(singular: Boolean, words: NightWords): String =
+    if (singular) words.wakeVerbSingular else words.wakeVerbPlural
 
 /**
- * Подпись действия под репликой: «Стреляет», «Лечит». С заглавной и без цели — цель
- * спрашивает вопрос строкой ниже, а не эта подпись.
+ * The action label under the line: "Shoots", "Treats". Capitalised and with no target — the
+ * target is asked a row below, not by this label.
  */
-fun actionLabel(action: ActionKind, singular: Boolean): String {
-    val verb = if (singular) actionVerbSingular(action) else actionVerbPlural(action)
+fun actionLabel(action: ActionKind, singular: Boolean, words: NightWords): String {
+    val verb = if (singular) actionVerbSingular(action, words) else actionVerbPlural(action, words)
     return verb.replaceFirstChar { it.uppercase() }
 }
 
-/** Та же реплика с целью — строка коллективной заявки на доске. */
-fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: SeatNames): String =
-    factionClaim(faction, listOf(action), target, names)
+/** The same line with a target — the collective claim row on the board. */
+fun factionClaim(faction: Faction, action: ActionKind, target: SeatNo, names: SeatNames, words: NightWords): String =
+    factionClaim(faction, listOf(action), target, names, words)
 
-/** Та же строка, когда следствий у одной заявки несколько (см. `actionPhraseWithTargetSingular`). */
-fun factionClaim(faction: Faction, actions: List<ActionKind>, target: SeatNo, names: SeatNames): String {
+/** The same row, when one claim carries several consequences (see [actionPhraseWithTargetSingular]). */
+fun factionClaim(faction: Faction, actions: List<ActionKind>, target: SeatNo, names: SeatNames, words: NightWords): String {
     val phrase = if (factionActorIsSingular(faction)) {
-        actionPhraseWithTargetSingular(actions, target, names)
+        actionPhraseWithTargetSingular(actions, target, names, words)
     } else {
-        actionPhraseWithTargetPlural(actions, target, names)
+        actionPhraseWithTargetPlural(actions, target, names, words)
     }
-    return "${factionActorNoun(faction)} $phrase"
+    return words.claimFactionTemplate.format(factionActorNoun(faction), phrase)
 }
 
-/** Вопрос ведущему на шаге — единственное число, обращение к носителю. */
-fun questionFor(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "Кого стреляют?"
-    ActionKind.CHECK -> "Кого проверяешь?"
-    ActionKind.BLOCK -> "К кому идёшь?"
-    ActionKind.PROTECT_NIGHT -> "Кого лечишь?"
-    ActionKind.PROTECT_VOTE -> "Кого прикрываешь на голосовании?"
+/** The host's own question on the step — singular, addressed to the one holding the role. */
+fun questionFor(action: ActionKind, words: NightWords): String = when (action) {
+    ActionKind.ATTACK -> words.questionAttack
+    ActionKind.CHECK -> words.questionCheck
+    ActionKind.BLOCK -> words.questionBlock
+    ActionKind.PROTECT_NIGHT -> words.questionProtectNight
+    ActionKind.PROTECT_VOTE -> words.questionProtectVote
 }
 
-/** Реплика коллективного шага — множественное число, фракция плюс действие. */
-fun actionVerbPlural(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "стреляют"
-    ActionKind.CHECK -> "проверяют"
-    ActionKind.BLOCK -> "идут"
-    ActionKind.PROTECT_NIGHT -> "защищают"
-    ActionKind.PROTECT_VOTE -> "прикрывают"
+/** The collective step's own line — plural, faction plus action. */
+fun actionVerbPlural(action: ActionKind, words: NightWords): String = when (action) {
+    ActionKind.ATTACK -> words.verbPluralAttack
+    ActionKind.CHECK -> words.verbPluralCheck
+    ActionKind.BLOCK -> words.verbPluralBlock
+    ActionKind.PROTECT_NIGHT -> words.verbPluralProtectNight
+    ActionKind.PROTECT_VOTE -> words.verbPluralProtectVote
 }
 
-/** То же самое, единственное число — для фракции, названной словом в единственном. */
-fun actionVerbSingular(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "стреляет"
-    ActionKind.CHECK -> "проверяет"
-    ActionKind.BLOCK -> "идёт"
-    ActionKind.PROTECT_NIGHT -> "защищает"
-    ActionKind.PROTECT_VOTE -> "прикрывает"
+/** The same, singular — for a faction named by a singular word. */
+fun actionVerbSingular(action: ActionKind, words: NightWords): String = when (action) {
+    ActionKind.ATTACK -> words.verbSingularAttack
+    ActionKind.CHECK -> words.verbSingularCheck
+    ActionKind.BLOCK -> words.verbSingularBlock
+    ActionKind.PROTECT_NIGHT -> words.verbSingularProtectNight
+    ActionKind.PROTECT_VOTE -> words.verbSingularProtectVote
 }
 
 /**
- * Строка заявки на доске, множественное число — коллективный шаг с целью.
+ * The board's claim row, plural — a collective step with a target.
  *
- * Цель называется именем, а номер остаётся только там, где имени нет (§9г). Имя стоит
- * в винительном падеже, потому что четыре глагола из пяти им управляют.
+ * The target is named, not numbered, and the number stands only where a name does not (§9г).
+ * Russian's target sits in the accusative, since four of five verbs govern it.
  *
- * Пятый — `BLOCK`, и он единственный, кому пришлось сменить слово. «Идёт к месту 3» с именем
- * становится «идёт к Глебу», а это дательный падеж; третьей формы имени у игрока нет,
- * и вывести её на месте значит выдумать. Заявка говорит «блокирует» — тем самым словом,
- * которым приложение называет эту способность в списке ролей.
+ * The fifth, `BLOCK`, is the one whose verb had to change: "goes to seat 3" with a name becomes
+ * Russian's dative, and a player has no third form of a name to draw on the spot. The claim
+ * says "blocks" instead — the very word the role library uses for this ability.
  *
- * Реплика шага и вопрос ведущему при этом остались в прежнем «идёт»: они произносятся вслух
- * за столом, где «Путана идёт» — то, как эту роль зовут, и цели в себе не несут вовсе,
- * то есть падежа не требуют. Расходятся здесь не слова про одно и то же, а разговор
- * с игроком и запись для ведущего.
+ * The step's own line and the host's own question stay with "goes": spoken aloud at the table,
+ * where "the courtesan goes" is simply the role's name and carries no target at all, no case is
+ * needed. What differs here is not two words for one thing, but a conversation with a player
+ * against a record for the host.
  */
-fun actionPhraseWithTargetPlural(action: ActionKind, target: SeatNo, names: SeatNames): String =
-    actionPhraseWithTargetPlural(listOf(action), target, names)
+fun actionPhraseWithTargetPlural(action: ActionKind, target: SeatNo, names: SeatNames, words: NightWords): String =
+    actionPhraseWithTargetPlural(listOf(action), target, names, words)
 
-/** То же самое, единственное число — шаг `SOLO` с целью. */
-fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: SeatNames): String =
-    actionPhraseWithTargetSingular(listOf(action), target, names)
+/** The same, singular — a `SOLO` step with a target. */
+fun actionPhraseWithTargetSingular(action: ActionKind, target: SeatNo, names: SeatNames, words: NightWords): String =
+    actionPhraseWithTargetSingular(listOf(action), target, names, words)
 
 /**
- * **Одна заявка, несколько следствий — одна строка:** «блокирует и защищает Глеба».
+ * **One claim, several consequences — one line:** "blocks and protects Bob".
  *
- * Так ходит красотка: указывает на одного, и выбранный этой ночью не пользуется
- * способностями и не может быть убит. Двумя строками на одно и то же место ведущий
- * читал бы это как два совпавших хода, а ход один.
+ * This is how the beauty moves: she points at one player, and whoever is chosen that night
+ * neither uses their own ability nor can be killed. Two lines on the same seat would read as
+ * two coinciding moves, and there was only one.
  *
- * Имя стоит один раз и достаётся всем глаголам сразу — падеж у них общий, винительный.
- * Глагол с предлогом («стреляет в») уходит в конец: имя обязано стоять сразу за ним,
- * иначе собирается «стреляет в и проверяет Глеба». Порядок глаголов в строке ничего
- * не говорит об очерёдности стадий — её знает движок, а не эта фраза.
+ * The name stands once and serves every verb at once — their case is shared, the accusative.
+ * The verb with a preposition ("shoots at") goes last: the name must stand right after it, or
+ * the line collects as "shoots at and checks Bob". The order of the verbs in the line says
+ * nothing about the order the stages resolve in — the engine knows that, not this phrase.
  */
-fun actionPhraseWithTargetSingular(actions: List<ActionKind>, target: SeatNo, names: SeatNames): String =
-    phrase(actions, target, names, plural = false)
+fun actionPhraseWithTargetSingular(actions: List<ActionKind>, target: SeatNo, names: SeatNames, words: NightWords): String =
+    phrase(actions, target, names, plural = false, words = words)
 
-/** То же для множественного числа — коллективная заявка с несколькими следствиями. */
-fun actionPhraseWithTargetPlural(actions: List<ActionKind>, target: SeatNo, names: SeatNames): String =
-    phrase(actions, target, names, plural = true)
+/** The same for the plural — a collective claim with several consequences. */
+fun actionPhraseWithTargetPlural(actions: List<ActionKind>, target: SeatNo, names: SeatNames, words: NightWords): String =
+    phrase(actions, target, names, plural = true, words = words)
 
 /**
- * **Место, названное прозвищем, разворачивает строку в назывную:** «Мафия стреляет, цель — Шум».
+ * **A seat named by a nickname turns the line nominal:** "Mafia shoots, target: Noise".
  *
- * Второй формы у прозвища нет (`SeatNames.accusative` возвращает `null`), а придумать её здесь
- * значило бы придумать её везде. Приём тот же, которым разбор обходит неизвестный род
- * (`NightBreakdown.deed`): падежная связка уступает место назывной, и цель встаёт
- * в именительный.
+ * A nickname has no second form (`SeatNames.accusative` returns `null`), and inventing one here
+ * would mean inventing it everywhere. The trick is the same one the breakdown uses to sidestep
+ * an unknown gender (`NightBreakdown.deed`): the cased construction gives way to a nominal one,
+ * and the target stands in the nominative.
  *
- * Слово «цель» названо, а не подразумевается знаком: «Мафия стреляет — Шум» на доске, где
- * строки читают по одной и быстро, прочиталось бы как «Шум стреляет». Двоеточие после него —
- * подпись к значению, та же, что в «Под защитой: Лена»; тире на этом месте было бы двадцатым
- * в приложении и не сказало бы ничего сверх (§9г, `DashBudgetTest`). Глаголы при этом
- * остаются те же, и словарь у строки один.
+ * The word "target" is named, not implied by a mark: "Mafia shoots — Noise" on a board read one
+ * line at a time and fast would read as "Noise shoots". The verbs stay the same, and the
+ * dictionary of the line is one.
  */
 private fun phrase(
     actions: List<ActionKind>,
     target: SeatNo,
     names: SeatNames,
     plural: Boolean,
+    words: NightWords,
 ): String {
     val ordered = actions.sortedBy { needsPreposition(it) }
     val whom = names.accusative(target)
-        ?: return ordered.joinToString(" и ") { nominalVerb(it, plural) } +
-            ", цель: " + names.nominative(target)
-    return ordered.joinToString(" и ") { if (plural) verbPlural(it) else verbSingular(it) } + " " + whom
+        ?: return words.claimNoCaseTemplate.format(
+            ordered.joinToString(words.andConjunction) { nominalVerb(it, plural, words) },
+            names.nominative(target),
+        )
+    val verbs = ordered.joinToString(words.andConjunction) {
+        if (plural) claimVerbPlural(it, words) else claimVerbSingular(it, words)
+    }
+    return words.claimCasedTemplate.format(verbs, whom)
 }
 
 /**
- * Тот же глагол без предлога. Предлог управляет падежом, а в назывной конструкции падежа нет
- * вовсе: «стреляет в, цель — Шум» не собирается ни во что. Словарь при этом остаётся один —
- * предлог снимается тем же признаком, которым он и ставится.
+ * The same verb with no preposition. A preposition governs a case, and a nominal construction
+ * has no case at all: "shoots at, target: Noise" collects into nothing. The dictionary stays
+ * one — for the one verb that carries a preposition, the nominal form is exactly the step's own
+ * case-free verb ([actionVerbSingular]/[actionVerbPlural]); for the rest, the claim verb was
+ * already case-free.
  */
-private fun nominalVerb(action: ActionKind, plural: Boolean): String {
-    val verb = if (plural) verbPlural(action) else verbSingular(action)
-    return if (needsPreposition(action)) verb.removeSuffix(" в") else verb
-}
+private fun nominalVerb(action: ActionKind, plural: Boolean, words: NightWords): String =
+    if (needsPreposition(action)) {
+        if (plural) actionVerbPlural(action, words) else actionVerbSingular(action, words)
+    } else {
+        if (plural) claimVerbPlural(action, words) else claimVerbSingular(action, words)
+    }
 
-/** Единственный глагол заявки, которому мало винительного падежа: «стреляет **в** Глеба». */
+/** The one claim verb that needs more than the accusative: "shoots **at** Bob". */
 private fun needsPreposition(action: ActionKind): Boolean = action == ActionKind.ATTACK
 
-private fun verbSingular(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "стреляет в"
-    ActionKind.CHECK -> "проверяет"
-    ActionKind.BLOCK -> "блокирует"
-    ActionKind.PROTECT_NIGHT -> "защищает"
-    ActionKind.PROTECT_VOTE -> "прикрывает"
+private fun claimVerbSingular(action: ActionKind, words: NightWords): String = when (action) {
+    ActionKind.ATTACK -> words.claimVerbSingularAttack
+    ActionKind.CHECK -> words.claimVerbSingularCheck
+    ActionKind.BLOCK -> words.claimVerbSingularBlock
+    ActionKind.PROTECT_NIGHT -> words.claimVerbSingularProtectNight
+    ActionKind.PROTECT_VOTE -> words.claimVerbSingularProtectVote
 }
 
-private fun verbPlural(action: ActionKind): String = when (action) {
-    ActionKind.ATTACK -> "стреляют в"
-    ActionKind.CHECK -> "проверяют"
-    ActionKind.BLOCK -> "блокируют"
-    ActionKind.PROTECT_NIGHT -> "защищают"
-    ActionKind.PROTECT_VOTE -> "прикрывают"
+private fun claimVerbPlural(action: ActionKind, words: NightWords): String = when (action) {
+    ActionKind.ATTACK -> words.claimVerbPluralAttack
+    ActionKind.CHECK -> words.claimVerbPluralCheck
+    ActionKind.BLOCK -> words.claimVerbPluralBlock
+    ActionKind.PROTECT_NIGHT -> words.claimVerbPluralProtectNight
+    ActionKind.PROTECT_VOTE -> words.claimVerbPluralProtectVote
 }
 
 /**
- * **Как называется фракция игрока — одним словарём на всё приложение.** То, что видит шериф
- * или дон на шаге проверки, то же самое стоит в разборе ночи и в карточке партии.
+ * **How a player's faction is named — one dictionary for the whole app.** What the sheriff or
+ * the don sees on a check step is exactly what stands in the night's breakdown and the game
+ * card.
  *
- * Словарь **выводом, а не цветом** (§8): «Мафия», «Мафии нет», «Нейтрал».
+ * The dictionary answers **with a verdict, not a colour** (§8): "Mafia", "No mafia", "Neutral".
  *
- * Одного довода про «десять смотрящих» на это не хватало: он про мастера ночи, который
- * читают вслух и сразу, и к приватному разбору после факта не применяется. Решают два других.
+ * `checkVerdict` reaches [factionVerdict] (`common/FactionText.kt`) unchanged: that vocabulary
+ * is shared by three screens still unmigrated (archive, roles, night's own callers via this
+ * function) and is out of this commit's reach.
  *
- * Первый: **у одного факта одно имя.** Ведущий учит словарь один раз, и держать «Мафии нет»
- * в мастере, а «Красный» в разборе — значит заставить его сверять одно с другим в час ночи.
- *
- * Второй, и он арифметический: **цветовой словарь не покрывает предметную область.**
- * У нейтрала цвета, который надо переводить, нет вовсе, и на его месте всё равно стоял бы
- * вывод. «Мафия / Мафии нет / Нейтрал» отвечает на один вопрос тремя ответами;
- * «Чёрный / Красный / Нейтрал» смешивает два цвета и один вывод.
- *
- * Проверка на **точную роль** сюда не попадает: `RevealedInfo.OfRole` называет роль по имени
- * и цвета не касается вовсе — переводить там нечего.
- *
- * Для крёстного `revealed` уже `RevealedInfo.OfFaction(RED)` — движок посчитал маскировку
- * заранее (§6, момент 2), тут её не перепроверяют и не дописывают правду рядом.
+ * An exact-role check does not land here: `RevealedInfo.OfRole` names the role by its own name
+ * and never touches colour — there is nothing to translate there.
  */
-fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog): String = when (revealed) {
+fun checkVerdict(revealed: RevealedInfo, catalog: RoleCatalog, words: NightWords): String = when (revealed) {
     is RevealedInfo.OfFaction -> factionVerdict(revealed.faction)
     is RevealedInfo.OfRole -> catalog.role(revealed.roleId).name
-    // **Тот же словарь, что у шерифа, только про роль.** Дон спрашивает «шериф ли это»,
-    // и ведущий обязан прочитать ответ вслух не задумываясь: «Шериф» или «Шерифа нет».
-    // Имя роли берётся из каталога **той** партии — ведущий мог переименовать её с тех пор.
-    is RevealedInfo.Match -> roleVerdict(catalog.role(revealed.sought).name, revealed.matched)
+    is RevealedInfo.Match -> roleVerdict(catalog.role(revealed.sought).name, revealed.matched, words)
 }
 
 /**
- * Ответ на вопрос об одной роли: **«Шериф» или «Не шериф»**.
+ * The answer to a question about one role: **"Sheriff" or "Not sheriff"**.
  *
- * Форма выбрана отрицанием, а не родительным падежом, и это не вкус. У мафии пара
- * «Мафия / Мафии нет» написана руками и верна навсегда; у роли имя приходит **из каталога**,
- * в том числе самодельное, и склонять его в коде нечем: «Шерифа нет» получается приписыванием
- * буквы, а «Красоткаа нет» — тем же приписыванием. Отрицание работает с любым именем,
- * которое ведущий заведёт.
- *
- * «Да» и «нет» были бы ещё короче и хуже: они не называют, о чём вопрос, а вопрос
- * у разных ролей разный.
+ * The role's name is host data — possibly a custom role's own name — and English needs it
+ * verbatim while Russian needs it with its first letter lowered. Both forms are computed here,
+ * from the name itself rather than from a resource, and passed to the template in the same
+ * order always; the template is what picks the one its own grammar needs, never a branch on
+ * language.
  */
-fun roleVerdict(roleName: String, matched: Boolean): String =
-    if (matched) roleName else "Не ${roleName.replaceFirstChar(Char::lowercase)}"
-
+fun roleVerdict(roleName: String, matched: Boolean, words: NightWords): String =
+    if (matched) roleName else words.verdictNotTemplate.format(roleName, roleName.replaceFirstChar(Char::lowercase))

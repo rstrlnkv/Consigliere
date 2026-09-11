@@ -9,6 +9,7 @@ import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.club.FakePlayerRepository
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.plural
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.EndingCause
@@ -178,8 +179,19 @@ class ArchiveViewModelTest {
     private fun at(day: Int, hour: Int, minute: Int = 0): Long =
         LocalDateTime.of(2026, 8, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
 
-    private fun viewModel(archive: FakeArchive, club: FakePlayerRepository = FakePlayerRepository()) =
-        ArchiveViewModel(archive, club, zone = zone, now = { now }, words = words, fateWords = fateWords)
+    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // testRoleWords already draws.
+    private val nightWords = testNightWords()
+
+    private fun viewModel(archive: FakeArchive, club: FakePlayerRepository = FakePlayerRepository()) = ArchiveViewModel(
+        archive,
+        club,
+        zone = zone,
+        now = { now },
+        words = words,
+        fateWords = fateWords,
+        nightWords = nightWords,
+    )
 
     private fun game(roles: List<RoleId>): Game {
         val roster = roles.groupingBy { it }.eachCount()

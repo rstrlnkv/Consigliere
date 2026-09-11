@@ -14,6 +14,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.club.FakePlayerRepository
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
@@ -173,14 +174,25 @@ class ArchiveDeleteTest {
         ),
     )
 
+    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // testRoleWords already draws.
+    private val nightWords = testNightWords()
+
     private val zone = ZoneId.of("Europe/Moscow")
     private val now = at(day = 31, hour = 1)
 
     private fun at(day: Int, hour: Int): Long =
         LocalDateTime.of(2026, 8, day, hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private fun viewModel(archive: FakeArchive) =
-        ArchiveViewModel(archive, FakePlayerRepository(), zone = zone, now = { now }, words = words, fateWords = fateWords)
+    private fun viewModel(archive: FakeArchive) = ArchiveViewModel(
+        archive,
+        FakePlayerRepository(),
+        zone = zone,
+        now = { now },
+        words = words,
+        fateWords = fateWords,
+        nightWords = nightWords,
+    )
 
     private fun game(roles: List<RoleId>): Game {
         val roster = roles.groupingBy { it }.eachCount()

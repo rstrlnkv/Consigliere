@@ -46,6 +46,7 @@ class BoardVerdictTest {
     )
 
     private val names = SeatNames.of(table.map { Seat(it.seat, it.name) })
+    private val words = testNightWords()
 
     private fun board(vararg claims: Pair<Int, Int>): List<String> {
         val steps = NightPlanner.plan(state, catalog)
@@ -56,8 +57,8 @@ class BoardVerdictTest {
         }
         val verdicts = NightResolver.resolve(state, catalog, draft.actions())
             .checks
-            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog) }
-        return boardStages(table, steps, draft, catalog, names, verdicts)
+            .associate { it.checkerSeat to checkVerdict(it.revealed, catalog, words) }
+        return boardStages(table, steps, draft, catalog, names, words, verdicts)
             .flatMap { it.claims }
             .map { it.text }
     }
@@ -114,7 +115,7 @@ class BoardVerdictTest {
         assertEquals(1, resolved.checks.size)
         assertEquals(
             "Мафия",
-            checkVerdict(resolved.checks.single().revealed, catalog),
+            checkVerdict(resolved.checks.single().revealed, catalog, words),
             "словарь ответа проверки разошёлся с разбором",
         )
     }

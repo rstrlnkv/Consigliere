@@ -20,9 +20,10 @@ class CheckAnswerTest {
 
     private val colors = MafiaPalette
     private val catalog = RoleCatalog.builtIn()
+    private val words = testNightWords()
 
     private fun answer(faction: Faction) = CheckAnswer(
-        text = checkVerdict(RevealedInfo.OfFaction(faction), catalog),
+        text = checkVerdict(RevealedInfo.OfFaction(faction), catalog, words),
         faction = faction,
     )
 
@@ -60,11 +61,11 @@ class CheckAnswerTest {
      */
     @Test
     fun `ответ не называет цвет`() {
-        assertEquals("Мафии нет", checkVerdict(RevealedInfo.OfFaction(Faction.RED), catalog))
-        assertEquals("Мафия", checkVerdict(RevealedInfo.OfFaction(Faction.BLACK), catalog))
+        assertEquals("Мафии нет", checkVerdict(RevealedInfo.OfFaction(Faction.RED), catalog, words))
+        assertEquals("Мафия", checkVerdict(RevealedInfo.OfFaction(Faction.BLACK), catalog, words))
 
         for (faction in Faction.entries) {
-            val said = checkVerdict(RevealedInfo.OfFaction(faction), catalog)
+            val said = checkVerdict(RevealedInfo.OfFaction(faction), catalog, words)
             assertTrue(
                 listOf("Красн", "Чёрн", "Черн").none { it in said },
                 "ответ «$said» назвал цвет вместо вывода",
@@ -82,7 +83,7 @@ class CheckAnswerTest {
         val role = catalog.all.first()
         val prompt = RevealedInfo.OfRole(role.id)
 
-        assertEquals(role.name, checkVerdict(prompt, catalog))
+        assertEquals(role.name, checkVerdict(prompt, catalog, words))
         assertNull((prompt as? RevealedInfo.OfFaction)?.faction)
     }
 }

@@ -11,6 +11,7 @@ import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
 import me.strlnkv.mafia.app.night.nightAloud
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.vote.VoteOutcome
 import me.strlnkv.mafia.app.vote.VoteWords
 import me.strlnkv.mafia.app.vote.outcomeTitle
@@ -60,6 +61,10 @@ import me.strlnkv.mafia.engine.VoteStep
 class NicknameTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // testRoleWords already draws.
+    private val nightWords = testNightWords()
 
     // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
     // VoteRhythmTest already draws.
@@ -173,13 +178,13 @@ class NicknameTest {
     private val nicknames = listOf("Тень", "Док", "Крот", "Шум", "Рысь")
 
     private fun claims(names: SeatNames): List<String> =
-        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
+        actions.map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords) }
 
     private fun breakdown(names: SeatNames): List<String> =
-        buildSections(outcome, actions, players, catalog, names, genders).flatMap { it.lines }
+        buildSections(outcome, actions, players, catalog, names, genders, nightWords).flatMap { it.lines }
 
     private fun aloud(names: SeatNames): List<String> =
-        nightAloud(outcome, players, names, genders).let { listOf(it.headline, it.phrase) }
+        nightAloud(outcome, players, names, genders, nightWords).let { listOf(it.headline, it.phrase) }
 
     private fun voteLines(names: SeatNames): List<String> = listOf(
         outcomeTitle(VoteOutcome.Decided(VoteStep.Decided(listOf(SeatNo(4)), VoteEnd.ELIMINATED)), emptyList(), names, voteWords),
@@ -361,7 +366,7 @@ class NicknameTest {
 
         assertEquals(
             "Ночью город потерял: Вова и Шум.",
-            nightAloud(twoDeaths, players, mixed, genders).phrase,
+            nightAloud(twoDeaths, players, mixed, genders, nightWords).phrase,
         )
         assertEquals(
             "Город поднимает всех: Вова и Шум?",

@@ -47,10 +47,13 @@ import me.strlnkv.mafia.engine.TargetRule
  */
 class NightLineWidthTest {
 
-    // Task 19, Stage 3: nightCopy needs AbilityWords, which has no Context — read from
-    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
+    // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
+    // draws.
+    private val words = testNightWords()
+
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
-        nightCopy(prompt, catalog, gameId, night, testAbilityWords())
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words)
 
     /**
      * Самая длинная подпись ночи приходит от **самодельной роли**: редактор ролей отдан
@@ -305,7 +308,7 @@ class NightLineWidthTest {
     private fun questions(): List<AnnotatedString> =
         prompts.map { prompt ->
             val copy = nightCopy(prompt, catalog, gameId = "тест", night = 1)
-            AnnotatedString(checkAnswer(prompt, copy, catalog)?.text ?: copy.question)
+            AnnotatedString(checkAnswer(prompt, copy, catalog, words)?.text ?: copy.question)
         }.distinctBy { it.text }
 
     private fun widestAction(scale: GameTypeScale, fontScale: Float): Dp =

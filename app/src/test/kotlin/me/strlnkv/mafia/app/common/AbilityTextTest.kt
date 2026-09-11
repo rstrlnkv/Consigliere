@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.night.actionVerbPlural
 import me.strlnkv.mafia.app.night.actionVerbSingular
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.common.factionVerdict
 import me.strlnkv.mafia.app.roles.actionLabel
 import me.strlnkv.mafia.app.roles.testRoleWords
@@ -353,9 +354,14 @@ class AbilityTextTest {
      */
     @Test
     fun `глагол карточки делит корень с общим словарём`() {
+        val nightWords = testNightWords()
         val orphans = ActionKind.entries.filter { action ->
             val mine = abilityVerb(action).substringBefore(' ')
-            val witnesses = listOf(actionVerbSingular(action), actionVerbPlural(action), actionLabel(action, roleWords))
+            val witnesses = listOf(
+                actionVerbSingular(action, nightWords),
+                actionVerbPlural(action, nightWords),
+                actionLabel(action, roleWords),
+            )
             witnesses.none { commonPrefix(mine, it) >= 3 }
         }
         assertEquals(

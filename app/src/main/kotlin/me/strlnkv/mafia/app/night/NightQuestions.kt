@@ -1,250 +1,57 @@
 package me.strlnkv.mafia.app.night
 
 import me.strlnkv.mafia.engine.ActionKind
-import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.RoleId
 
 /**
- * Банки ночных вопросов.
+ * Night's phrase banks.
  *
- * **Реплика двухчастная, и части живут по разным законам.** «Просыпается Доктор» — сигнал:
- * по нему открывают глаза, и ошибиться в нём нельзя, поэтому он неизменен. Вторая строка —
- * то, что ведущий говорит, пока игрок садится и ищет глазами, — и есть место для игры.
+ * **The line is two parts, and the parts live by different rules.** "The doctor wakes up" is a
+ * signal: eyes open on it, and it must never be wrong, so it never changes. The second row is
+ * what the host says while the player sits up and looks for it — and that is where there is
+ * room to play.
  *
- * За вечер ведущий проходит около двадцати шагов ночи, и одна роль будится четырежды.
- * Приложение, выдающее «Кого проверяешь?» каждую ночь, заставляет ведущего играть
- * **вопреки** экрану, а не по нему.
+ * Over one evening the host walks through about twenty night steps, and one role wakes four
+ * times. An app that hands out "Who are you checking?" every night makes the host play
+ * **against** the screen rather than by it.
  *
- * Нулевая фраза каждого банка — простой вопрос: его получает первая ночь, когда стол ещё
- * учит, кто есть кто, и играть словами рано.
+ * Each bank's zeroth phrase is the plain question: the first night gets it, while the table is
+ * still learning who is who and playing with words would be too soon.
  *
- * Разбор — `docs/specs/2026-08-31-phrasebook.md` и визуальная система §9д.
+ * The banks themselves live in [NightWords.questionBanks] (Task 19, Stage 3) — the Russian
+ * column below is unchanged character for character; the English column is a free translation,
+ * not literal, since Stage 4 reshapes these prompts' gender agreement, not this commit.
+ *
+ * Analysis — `docs/specs/2026-08-31-phrasebook.md` and the visual system, §9д.
  */
-internal val NIGHT_QUESTION_BANKS: Map<RoleId, List<String>> = mapOf(
-    // Доктор · 12 фраз
-    BuiltInRoles.DOCTOR to listOf(
-        "Кого лечишь?",
-        "Кого сегодня лечишь?",
-        "К кому на ночной вызов?",
-        "Кому сегодня повезёт?",
-        "Чья очередь выздоравливать?",
-        "Кого выхаживаем?",
-        "К чьей постели идёшь?",
-        "Кому нужна твоя рука?",
-        "Покажи пациента.",
-        "Кого ставим на ноги?",
-        "Чьё имя в карте?",
-        "Кому дежуришь сегодня?",
-    ),
-    // Телохранитель · 11 фраз
-    BuiltInRoles.BODYGUARD to listOf(
-        "Кого закрываешь?",
-        "За кого встанешь?",
-        "Чью спину прикрываешь?",
-        "Кого бережём этой ночью?",
-        "Кто под твоей опекой?",
-        "Покажи, кого охраняешь.",
-        "Чьё плечо сегодня твоё?",
-        "Кого не отдашь?",
-        "За кем стоишь?",
-        "Кого прикроешь телом?",
-        "Чья жизнь на тебе?",
-    ),
-    // Красотка · 12 фраз
-    BuiltInRoles.BEAUTY to listOf(
-        "К кому идёшь?",
-        "С кем проводишь ночь?",
-        "Покажи счастливчика.",
-        "Кто сегодня не выспится?",
-        "Чья ночь занята тобой?",
-        "Кого уводишь до утра?",
-        "К кому в гости?",
-        "Кто сегодня твой?",
-        "Покажи, кому повезло.",
-        "Чью ночь забираешь?",
-        "Кого забираешь себе?",
-        "Чей вечер занят?",
-    ),
-    // Путана · 10 фраз
-    BuiltInRoles.COURTESAN to listOf(
-        "К кому идёшь?",
-        "Кого задержишь до утра?",
-        "Кто сегодня не работает?",
-        "Чью ночь забираешь?",
-        "Покажи, кто останется.",
-        "К кому в гости?",
-        "Кого выключаешь?",
-        "Чья ночь пропала?",
-        "Кого оставишь без ночи?",
-        "К кому на всю ночь?",
-    ),
-    // Вор · 10 фраз
-    BuiltInRoles.THIEF to listOf(
-        "К кому идёшь?",
-        "К кому наведаешься?",
-        "Чью ночь забираешь?",
-        "Кого обносим сегодня?",
-        "Покажи, к кому.",
-        "Кто останется ни с чем?",
-        "Чей карман сегодня?",
-        "Кого оставим без ночи?",
-        "К кому за добычей?",
-        "Кто не досчитается?",
-    ),
-    // Шериф · 12 фраз
-    BuiltInRoles.SHERIFF to listOf(
-        "Кого проверяешь?",
-        "Кто вызывает подозрения?",
-        "Чьё имя в твоём списке?",
-        "На кого падает взгляд?",
-        "Кого берём в разработку?",
-        "Чью сторону узнаём?",
-        "Покажи подозреваемого.",
-        "Кто не даёт тебе спать?",
-        "Чьё досье открываем?",
-        "За кем следишь?",
-        "Кто следующий в списке?",
-        "Чью сторону вскрываем?",
-    ),
-    // Ясновидящий · 10 фраз
-    BuiltInRoles.SEER to listOf(
-        "Кого смотришь?",
-        "В кого вглядываешься?",
-        "Чью судьбу читаешь?",
-        "Кто перед твоим взором?",
-        "Чьё лицо в тумане?",
-        "Единственный взгляд — куда?",
-        "Кого выбираешь для себя?",
-        "Кого разглядишь?",
-        "Чью маску снимаешь?",
-        "Один взгляд — на кого?",
-    ),
-    // Судья · 9 фраз
-    BuiltInRoles.JUDGE to listOf(
-        "Кого смотришь?",
-        "Кто предстанет перед тобой?",
-        "Чьё дело открываешь?",
-        "Кого вызываешь?",
-        "Чью правду узнаём?",
-        "Кого зовёшь на скамью?",
-        "Чью личность узнаёшь?",
-        "Кто перед судом?",
-        "Покажи, кого судим.",
-    ),
-    // Адвокат (проверяет) · 8 фраз
-    BuiltInRoles.LAWYER_CHECKER to listOf(
-        "Кого смотришь?",
-        "Чьё дело изучаешь?",
-        "Кого берёшь в клиенты?",
-        "Чью папку открываешь?",
-        "Кого проверяешь по делу?",
-        "Чью личность устанавливаем?",
-        "Кто у тебя на приёме?",
-        "Покажи, кем интересуешься.",
-    ),
-    // Мафия · 11 фраз
-    BuiltInRoles.MAFIA to listOf(
-        "Кого стреляют?",
-        "Чей номер сегодня?",
-        "Кого выбирает семья?",
-        "Пусть решат и покажут.",
-        "На ком сошлись?",
-        "Кто мешает больше всех?",
-        "Чьё имя называют?",
-        "Договорились? Показывают.",
-        "Кого вычёркиваем?",
-        "Кто уходит этой ночью?",
-        "Слово за семьёй.",
-    ),
-    // Маньяк · 11 фраз
-    BuiltInRoles.MANIAC to listOf(
-        "Кого убиваешь?",
-        "Кто сегодня не проснётся?",
-        "Твой выбор.",
-        "Кого выбрал?",
-        "Чья очередь?",
-        "Покажи, кто помешал.",
-        "Кто попался тебе на глаза?",
-        "К кому идёшь этой ночью?",
-        "Кому не повезло?",
-        "Чья ночь последняя?",
-        "Покажи и спи.",
-    ),
-    // Стрелок · 10 фраз
-    BuiltInRoles.GUNMAN to listOf(
-        "Кого стреляешь?",
-        "Тратишь свой выстрел?",
-        "В кого — единственный?",
-        "Пришло время? Покажи.",
-        "Кого берёшь на прицел?",
-        "Стреляешь или ждёшь?",
-        "Один патрон — чей?",
-        "Кто заслужил?",
-        "Держишь или тратишь?",
-        "Покажи цель.",
-    ),
-    // Шериф (стреляет) · 8 фраз
-    BuiltInRoles.SHERIFF_SHOOTER to listOf(
-        "Кого стреляешь?",
-        "Кого берёшь на прицел?",
-        "По кому работаешь?",
-        "Чьё имя на пуле?",
-        "Стреляешь? Покажи в кого.",
-        "Оружие на стол — в кого?",
-        "Кто под твоей пулей?",
-        "Чью ночь заканчиваешь?",
-    ),
-    // Адвокат · 9 фраз
-    BuiltInRoles.LAWYER to listOf(
-        "Кого прикрываешь?",
-        "Кого завтра не увести?",
-        "Чьё имя в твоей папке?",
-        "Кого берёшь под защиту?",
-        "За кого вступишься завтра?",
-        "Кого спасаем от суда?",
-        "Чью защиту берёшь?",
-        "За кем приходишь?",
-        "Кому нужен адвокат?",
-    ),
-    // Заступник · 9 фраз
-    BuiltInRoles.DEFENDER to listOf(
-        "За кого заступаешься?",
-        "Кого защищаешь на суде?",
-        "За кем встанешь завтра?",
-        "Кого не дашь увести?",
-        "Чьё место рядом с тобой?",
-        "Кого прикроешь на суде?",
-        "Чью сторону держишь?",
-        "За кого отвечаешь?",
-        "Покажи, за кем стоишь.",
-    ),
-)
 
 /**
- * Порог длины фразы: слот вопроса 20 sp при ширине 312 dp держит 27 знаков в ряд.
+ * The phrase length floor: the question slot, 20 sp at 312 dp wide, holds 27 characters in a row.
  *
- * Более длинная фраза не запрещена, но уходит во второй ряд и **стоит 26 dp высоты сетке
- * на всю ночь**: слот меряется по самой длинной фразе ночи, как и слот реплики (§7).
+ * A longer phrase is not forbidden, but wraps to a second row and **costs the grid 26 dp of
+ * height for the whole night**: the slot is measured by the night's longest phrase, exactly as
+ * the cue's slot is (§7).
  */
 const val NIGHT_QUESTION_LIMIT = 27
 
 /**
- * Вопрос ночного шага.
+ * The night step's question.
  *
- * **Первая ночь — нулевая фраза банка**, то есть простой вопрос. Со второй — выбор из банка,
- * посеянный партией, ночью, ролью и позицией носителя.
+ * **The first night gets the bank's zeroth phrase** — the plain question. From the second night
+ * on, a choice from the bank, seeded by the game, the night, the role and the holder's position.
  *
- * **Случайность посеяна, а не взята из воздуха**, и это не педантизм: ночь переигрывают.
- * «Отменить сведение» откатывает её целиком и рисует шаг заново — несеянная случайность
- * сменила бы текст, и ведущий увидел бы не откат, а поломку. Из того же зерна следует, что
- * разные партии дают разные фразы на той же ночи, а два носителя одной роли в одну ночь
- * получают разные: позиция входит в зерно.
+ * **The randomness is seeded, not drawn from the air**, and this is not pedantry: a night can be
+ * replayed. "Undo the resolution" rolls it back whole and redraws the step — an unseeded random
+ * would swap the text, and the host would see not a rollback but a glitch. The same seed means a
+ * different game gives a different phrase on the same night, and two holders of one role on one
+ * night get different phrases too: position feeds the seed.
  *
- * Роли без банка (и свои роли ведущего) отвечают простым вопросом по типу действия —
- * тем самым, что стоял здесь до банков.
+ * A role with no bank (and the host's own custom roles) answers with the plain question by
+ * action kind — the same one that stood here before the banks existed.
  *
- * @param yesterday фраза этой роли прошлой ночи; исключается из выбора. При банке в восемь
- *   фраз и партии в четыре ночи повтор и так невозможен — правило работает с пятой ночи.
+ * @param yesterday this role's phrase last night; excluded from the choice. With an eight-phrase
+ *   bank and a four-night game a repeat is impossible anyway — the rule only bites from the
+ *   fifth night on.
  */
 fun nightQuestion(
     role: RoleId,
@@ -252,9 +59,10 @@ fun nightQuestion(
     night: Int,
     gameId: String,
     seat: Int,
+    words: NightWords,
     yesterday: String? = null,
 ): String {
-    val bank = NIGHT_QUESTION_BANKS[role] ?: return questionFor(action)
+    val bank = words.questionBanks[role] ?: return questionFor(action, words)
     if (night <= 1) return bank.first()
 
     val choices = bank.filter { it != yesterday }.ifEmpty { bank }

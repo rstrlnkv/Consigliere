@@ -14,6 +14,7 @@ import me.strlnkv.mafia.app.archive.ArchiveOutcome
 import me.strlnkv.mafia.app.archive.ArchiveWords
 import me.strlnkv.mafia.app.archive.gameCard
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.night.testNightWords
 import me.strlnkv.mafia.app.over.SeatFateWords
 import me.strlnkv.mafia.app.stats.tally
 import me.strlnkv.mafia.data.Gender
@@ -193,6 +194,11 @@ class ClubDeleteTest {
             AppSourceTree.russianString("over_voted_out_at_genderless"),
         ),
     )
+
+    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // testRoleWords already draws.
+    private val cardNightWords = testNightWords()
+
     private val zone = ZoneId.of("Europe/Moscow")
     private val now = at(day = 31, hour = 1)
 
@@ -383,7 +389,9 @@ class ClubDeleteTest {
 
         repository.delete(glebId)
         val club = repository.observeAll().first()
-        val card = gameCard(game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club, cardWords, cardFateWords)
+        val card = gameCard(
+            game.events, ArchiveOutcome.Ended(checkNotNull(game.ending())), club, cardWords, cardFateWords, cardNightWords,
+        )
 
         val seating = card.phases.first { it.title == cardWords.phaseTitleSeating }
         assertEquals(

@@ -2,6 +2,7 @@ package me.strlnkv.mafia.app.archive
 
 import me.strlnkv.mafia.app.common.gendersBySeat
 import me.strlnkv.mafia.app.common.SeatNames
+import me.strlnkv.mafia.app.night.NightWords
 import me.strlnkv.mafia.app.night.Section
 import me.strlnkv.mafia.app.night.buildSections
 import me.strlnkv.mafia.app.night.claimText
@@ -78,6 +79,10 @@ internal fun gameCard(
      * "alive"/"gone"/"killed on night N" phrases, unchanged.
      */
     fateWords: SeatFateWords,
+    /** `claimText`/`buildSections`'s own words (Task 19, Stage 3, part A), borrowed back from
+     * `night/NightWords.kt` where they were first written — the same dictionary the night's
+     * own screens read from. */
+    nightWords: NightWords,
 ): GameCard {
     val game = Game.from(events)
     val table = events.filterIsInstance<GameEvent.TableSet>().first()
@@ -91,7 +96,9 @@ internal fun gameCard(
     // две карты рода на одну карточку разошлись бы молча.
     val genders = gendersBySeat(events, club)
 
-    val phases = events.mapNotNull { event -> phaseOf(event, table.config, players, catalog, names, genders, words) }
+    val phases = events.mapNotNull { event ->
+        phaseOf(event, table.config, players, catalog, names, genders, words, nightWords)
+    }
     val ended = outcome as? ArchiveOutcome.Ended
 
     return GameCard(
@@ -121,6 +128,7 @@ private fun phaseOf(
     names: SeatNames,
     genders: Map<SeatNo, Gender>,
     words: ArchiveWords,
+    nightWords: NightWords,
 ): CardPhase? = when (event) {
 
     is GameEvent.TableSet -> CardPhase(
@@ -147,12 +155,12 @@ private fun phaseOf(
                         // её ни подало. Три строки «Мафия стреляет в место 5» сказали бы
                         // о трёх выстрелах, которых не было.
                         event.actions
-                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names) }
+                            .map { claimText(it.roleId, it.abilityIndex, it.target, catalog, names, nightWords) }
                             .distinct(),
                     ),
                 )
             }
-            addAll(buildSections(event.outcome, event.actions, players, catalog, names, genders))
+            addAll(buildSections(event.outcome, event.actions, players, catalog, names, genders, nightWords))
         },
         gone = event.outcome.deaths.map { it.seat },
     )

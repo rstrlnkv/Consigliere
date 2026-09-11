@@ -54,6 +54,7 @@ import me.strlnkv.mafia.engine.TargetRule
 class MaskedCheckTest {
 
     private val catalog = RoleCatalog.builtIn()
+    private val words = testNightWords()
 
     /** Настоящая партия: места с ролями, ночь, живые все. */
     private fun table(roles: List<RoleId>): GameState = GameState(
@@ -86,6 +87,7 @@ class MaskedCheckTest {
             catalog = from,
             names = namesOf(state),
             genders = genders,
+            words = words,
         )
         return sections.flatMap { section ->
             section.asides.toSortedMap().values.toList()
@@ -364,6 +366,7 @@ class MaskedCheckTest {
                 catalog = catalog,
                 names = namesOf(state),
                 genders = emptyMap(),
+                words = words,
             ),
             "место без роли разбор обязан пережить молча",
         )

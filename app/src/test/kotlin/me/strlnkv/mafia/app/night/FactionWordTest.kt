@@ -38,10 +38,13 @@ class FactionWordTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: nightCopy needs AbilityWords, which has no Context — read from
-    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
+    // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
+    // draws.
+    private val words = testNightWords()
+
     private fun nightCopy(prompt: NightPrompt, catalog: RoleCatalog, gameId: String, night: Int) =
-        nightCopy(prompt, catalog, gameId, night, testAbilityWords())
+        nightCopy(prompt, catalog, gameId, night, testAbilityWords(), words)
 
     private val players = listOf(
         PlayerState(SeatNo(1), "Аня", roleId = BuiltInRoles.SHERIFF),
@@ -63,7 +66,7 @@ class FactionWordTest {
             checkResult = revealed,
         )
         val copy = nightCopy(prompt, catalog, gameId = "тест", night = 1)
-        return checkNotNull(checkAnswer(prompt, copy, catalog)) { "на шаге проверки ответу быть" }.text
+        return checkNotNull(checkAnswer(prompt, copy, catalog, words)) { "на шаге проверки ответу быть" }.text
     }
 
     /**
@@ -81,7 +84,9 @@ class FactionWordTest {
         )
         // Род шерифа известен — тест про словарь ответа, а не про конструкцию фразы,
         // и назывная форма только мешала бы читать, что именно проверяется.
-        return buildSections(outcome, actions = emptyList(), players, catalog, names, mapOf(SeatNo(1) to Gender.MALE))
+        return buildSections(
+            outcome, actions = emptyList(), players, catalog, names, mapOf(SeatNo(1) to Gender.MALE), words,
+        )
             .first { it.title == "Проверки" }
             .lines
             .single()
@@ -100,7 +105,7 @@ class FactionWordTest {
             val revealed = RevealedInfo.OfFaction(faction)
             val verdict = factionVerdict(faction)
 
-            assertEquals(verdict, checkVerdict(revealed, catalog), "словарь ответа разошёлся сам с собой")
+            assertEquals(verdict, checkVerdict(revealed, catalog, words), "словарь ответа разошёлся сам с собой")
             assertEquals(verdict, answerSlot(revealed), "слот ответа завёл свои слова про $faction")
             assertEquals(
                 "Sheriff проверил Борю: $verdict",
@@ -120,7 +125,7 @@ class FactionWordTest {
         val role = catalog.role(BuiltInRoles.DON)
         val revealed = RevealedInfo.OfRole(role.id)
 
-        assertEquals(role.name, checkVerdict(revealed, catalog))
+        assertEquals(role.name, checkVerdict(revealed, catalog, words))
         assertEquals(role.name, answerSlot(revealed))
         assertEquals("Sheriff проверил Борю: ${role.name}", breakdownLine(revealed))
     }

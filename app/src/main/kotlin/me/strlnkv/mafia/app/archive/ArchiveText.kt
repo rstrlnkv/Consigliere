@@ -172,7 +172,7 @@ fun cardCounters(seats: Int, nights: Int, events: Int, words: ArchiveWords): Str
  *
  * **Not migrated in this commit.** Its only caller, [voteDayPhase] in `GameCard.kt`, is
  * shared with `night/NightBoard.kt` (the night board's "Votes" segment calls it directly,
- * `night/NightBoard.kt:365`), and both sides depend on its three-parameter signature. Giving
+ * `night/NightBoard.kt:371`), and both sides depend on its three-parameter signature. Giving
  * this function words would mean changing `voteDayPhase`'s signature, and so the call in a
  * screen this commit does not otherwise touch — the "archive reaches into a neighbouring
  * screen" case the task names as a stopping point (see the report's Open section).

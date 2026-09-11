@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.night.nightWords
 import me.strlnkv.mafia.app.over.seatFateWords
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
@@ -52,8 +53,15 @@ class ArchiveActivity : ComponentActivity() {
                     // same shape `MainViewModel.unreadable` already draws in `MafiaApp.kt`.
                     val words = archiveWords()
                     val fateWords = seatFateWords()
-                    val viewModel = remember(words, fateWords) {
-                        ArchiveViewModel(data.archive, data.players, words = words, fateWords = fateWords)
+                    val gameNightWords = nightWords()
+                    val viewModel = remember(words, fateWords, gameNightWords) {
+                        ArchiveViewModel(
+                            data.archive,
+                            data.players,
+                            words = words,
+                            fateWords = fateWords,
+                            nightWords = gameNightWords,
+                        )
                     }
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val clubRoster by data.players.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
