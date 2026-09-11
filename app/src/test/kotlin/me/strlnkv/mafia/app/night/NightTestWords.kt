@@ -126,6 +126,14 @@ internal fun testNightWords(): NightWords = NightWords(
         BuiltInRoles.LAWYER to (1..9).map { AppSourceTree.russianString("night_bank_lawyer_%02d".format(it)) },
         BuiltInRoles.DEFENDER to (1..9).map { AppSourceTree.russianString("night_bank_defender_%02d".format(it)) },
     ),
+    boardTitleTemplate = AppSourceTree.russianString("night_board_title_template"),
+    boardAllStepsDone = AppSourceTree.russianString("night_board_all_steps_done"),
+    boardTabNight = AppSourceTree.russianString("night_board_tab_night"),
+    boardTabVotes = AppSourceTree.russianString("night_board_tab_votes"),
+    boardTabSeats = AppSourceTree.russianString("night_board_tab_seats"),
+    boardNoVotesYet = AppSourceTree.russianString("night_board_no_votes_yet"),
+    boardAsideNote = AppSourceTree.russianString("night_board_aside_note"),
+    aliveFractionTemplate = AppSourceTree.russianString("night_alive_fraction_template"),
 )
 
 /**

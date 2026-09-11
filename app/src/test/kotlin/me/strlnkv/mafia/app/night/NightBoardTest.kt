@@ -31,6 +31,7 @@ import me.strlnkv.mafia.engine.TableConfig
 class NightBoardTest {
 
     private val catalog = RoleCatalog.builtIn()
+    private val words = testNightWords()
 
     @Test
     fun `a seat acting in two different steps the same night shows both claims`() {
@@ -54,7 +55,7 @@ class NightBoardTest {
             .choose(check, SeatNo(1), target = SeatNo(4))
 
         val names = SeatNames.of(players.map { Seat(it.seat, it.name) })
-        val stages = boardStages(players, steps, draft, catalog, names, testNightWords())
+        val stages = boardStages(players, steps, draft, catalog, names, words)
 
         // Обе заявки на доске, и каждая — на своей стадии конвейера: проверка дона
         // считается раньше выстрела, и доска обязана показывать её раньше.
@@ -131,7 +132,9 @@ class NightBoardTest {
     fun `про выбывшее место сказано без рода`() {
         val text = board.readText()
 
-        assertTrue("вне игры" in text, "строка про выбывшее место пропала с доски вовсе")
+        // Same word as the pipeline's idle stage (night_out_of_game), read from values-ru
+        // rather than typed a second time here.
+        assertTrue("words.outOfGame" in text, "строка про выбывшее место пропала с доски вовсе")
         assertTrue("\"мёртв" !in text, "на доске снова зашитый мужской род")
     }
 
@@ -170,7 +173,7 @@ class NightBoardTest {
         val text = board.readText()
 
         assertTrue("waitingFor ?: " in text, "журнал снова молчит о незаполненных шагах")
-        assertTrue("все шаги пройдены" in text, "журнал перестал говорить, что ночь полна")
+        assertTrue("words.boardAllStepsDone" in text, "журнал перестал говорить, что ночь полна")
     }
 
     /**

@@ -14,7 +14,7 @@ import me.strlnkv.mafia.engine.RoleId
  * `checkVerdict`) — splitting the words by file would mean threading two or three parameters
  * everywhere one already goes.
  *
- * `NightScreen.kt:151`, `NightBoard.kt:116`, `NightSummaryScreen.kt:81` and
+ * `NightScreen.kt:151`, `NightBoard.kt:118`, `NightSummaryScreen.kt:81` and
  * `ArchiveActivity.kt:56` each resolve [nightWords] once themselves, where there is a
  * composition, and pass it down to the plain functions in these four files (`boardStages`,
  * `claimText`, `nightQuestion`, `buildSections`, `nightAloud`, `checkVerdict`) — that is the
@@ -165,6 +165,21 @@ data class NightWords(
     val dashJoinTemplate: String,
     // ── NightQuestions.kt's phrase banks, moved verbatim ────────────────────────
     val questionBanks: Map<RoleId, List<String>>,
+    // ── NightBoard.kt's own words (Task 19, Stage 3, part B) ────────────────────
+    /** "Night %1$d" — the sheet's own heading, above the segment row. */
+    val boardTitleTemplate: String,
+    /** The header's second line once every step of the night has an answer. */
+    val boardAllStepsDone: String,
+    val boardTabNight: String,
+    val boardTabVotes: String,
+    val boardTabSeats: String,
+    /** The "Votes" segment before the first day: printed, never a silent empty list. */
+    val boardNoVotesYet: String,
+    /** Why the protect-vote stage stands apart from the pipeline's spine. */
+    val boardAsideNote: String,
+    /** "Alive · %1$s" — %1$s is the seats fraction ([aliveOf]), which carries no language of
+     * its own. */
+    val aliveFractionTemplate: String,
 )
 
 @Composable
@@ -448,4 +463,12 @@ fun nightWords(): NightWords = NightWords(
             stringResource(R.string.night_bank_defender_09),
         ),
     ),
+    boardTitleTemplate = stringResource(R.string.night_board_title_template),
+    boardAllStepsDone = stringResource(R.string.night_board_all_steps_done),
+    boardTabNight = stringResource(R.string.night_board_tab_night),
+    boardTabVotes = stringResource(R.string.night_board_tab_votes),
+    boardTabSeats = stringResource(R.string.night_board_tab_seats),
+    boardNoVotesYet = stringResource(R.string.night_board_no_votes_yet),
+    boardAsideNote = stringResource(R.string.night_board_aside_note),
+    aliveFractionTemplate = stringResource(R.string.night_alive_fraction_template),
 )

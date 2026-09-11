@@ -614,11 +614,7 @@
     <string name="archive_yesterday_mid_sentence">yesterday</string>
     <!-- GameCard.kt's phases. seat_line_template is the dash join Task 19 named directly
          (was "${it.no.value} — ${it.name}"): one resource now, identical in both locales
-         since a seat number and a name join the same way regardless of language.
-         The day/vote phase itself (voteDayPhase/roundLines/raiseAllLines) stays out of this
-         commit's reach: `night/NightBoard.kt` calls voteDayPhase directly, and moving its
-         words would mean editing that screen's own call chain (see ArchiveText.kt's votesText
-         KDoc and the report's Open section). -->
+         since a seat number and a name join the same way regardless of language. -->
     <string name="archive_seat_line_template">%1$d — %2$s</string>
     <string name="archive_phase_title_seating">Seating</string>
     <string name="archive_phase_title_intro_night">Night 1 · getting acquainted</string>
@@ -637,6 +633,33 @@
     <string name="archive_no_winner_label">Game</string>
     <string name="archive_all_roles_section">all roles</string>
     <string name="archive_left_off_note">the game was left off here: it is not finished</string>
+
+    <!-- The day/vote phase (voteDayPhase/roundLines/raiseAllLines in GameCard.kt, Task 19,
+         Stage 3, part B) and votesText's own count words. `night/NightBoard.kt`'s "Votes"
+         segment borrows every field below back rather than declaring its own copy (CLAUDE.md: a
+         word lives where it was first written). archive_seat_votes_template is the dash join
+         roundLines builds between a name and its vote count; archive_round_template is the round
+         line itself, with archive_no_hands_raised as its own empty fallback. -->
+    <string name="archive_day_phase_title_template">Day %1$d</string>
+    <string name="archive_section_voting">Voting</string>
+    <string name="archive_section_day_outcome">Outcome of the day</string>
+    <string name="archive_nobody_eliminated">Nobody was eliminated</string>
+    <!-- "Eliminated %1$s" — %1$s is the accusative name (SeatNames.accusative). -->
+    <string name="archive_eliminated_template">Eliminated %1$s</string>
+    <!-- "Eliminated: %1$s" — the nominal fallback for a nicknamed seat with no accusative. -->
+    <string name="archive_eliminated_nominal_template">Eliminated: %1$s</string>
+    <string name="archive_city_refused_vote">The city refused to vote</string>
+    <string name="archive_refusal_votes_template">for the refusal — %1$s</string>
+    <string name="archive_round_template">round %1$d: %2$s</string>
+    <string name="archive_no_hands_raised">no hands went up</string>
+    <string name="archive_seat_votes_template">%1$s — %2$s</string>
+    <string name="archive_raised_all">the city raised everyone</string>
+    <string name="archive_did_not_raise_all">the city did not raise everyone</string>
+    <string name="archive_first_day_no_vote_note">first day, no vote: that\'s how the table was set</string>
+    <string name="archive_no_vote_note">there was no vote</string>
+    <string name="archive_vote_one">vote</string>
+    <string name="archive_vote_few">votes</string>
+    <string name="archive_vote_many">votes</string>
 
     <!-- The settings screen (Task 19, Stage 3): app/src/main/kotlin/.../app/settings/. One
          package holds three screens (settings, about, rules) and none of them had a resource
@@ -1165,4 +1188,19 @@
     <string name="night_bank_defender_07">Whose side are you holding?</string>
     <string name="night_bank_defender_08">Who are you answering for?</string>
     <string name="night_bank_defender_09">Show who you stand behind.</string>
+
+    <!-- The night board (Task 19, Stage 3, part B): NightBoard.kt only, added to the same
+         NightWords bundle above rather than a second object. night_out_of_game and
+         night_dash_join_template above are borrowed back for the board's own "out of the game"
+         seat label and its name-role join (CLAUDE.md: a word lives where it was first written);
+         the "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt instead,
+         since those words were first written there. -->
+    <string name="night_board_title_template">Night %1$d</string>
+    <string name="night_board_all_steps_done">all steps done</string>
+    <string name="night_board_tab_night">Night</string>
+    <string name="night_board_tab_votes">Votes</string>
+    <string name="night_board_tab_seats">All seats</string>
+    <string name="night_board_no_votes_yet">No votes yet</string>
+    <string name="night_board_aside_note">takes effect at tomorrow\'s vote</string>
+    <string name="night_alive_fraction_template">Alive · %1$s</string>
 </resources>

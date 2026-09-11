@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.strlnkv.mafia.app.archive.ArchiveWords
+import me.strlnkv.mafia.app.archive.archiveWords
 import me.strlnkv.mafia.app.archive.voteDayPhase
 import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.FactionHeadline
@@ -111,9 +113,13 @@ fun NightBoard(
 ) {
     // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
     // down to the plain functions this composable calls (`checkVerdict`, `boardStages`) — the
-    // same shape `ArchiveActivity` already draws. The board's own literals ("Ночь", segment
-    // names, "все шаги пройдены"…) are part B's work and stay Russian here.
+    // same shape `ArchiveActivity` already draws. Part B adds the board's own words (the
+    // heading, the segment names, the seat list) to the same bundle.
     val words = nightWords()
+    // The "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt (CLAUDE.md:
+    // a word lives where it was first written) — the same shape `ArchiveActivity` resolves for
+    // `GameCardScreen`.
+    val archiveWords = archiveWords()
 
     // **Поверхность и подъём — работа листа, а не доски** (`RisingSheet`): фон доходит
     // до нижнего края экрана, скругление верхних углов и движение снизу живут там же.
@@ -156,7 +162,7 @@ fun NightBoard(
                 verticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    text = "Ночь $night",
+                    text = words.boardTitleTemplate.format(night),
                     style = MafiaType.question,
                     color = LocalMafiaColors.current.text,
                     modifier = Modifier.weight(1f),
@@ -169,7 +175,7 @@ fun NightBoard(
                 // вовсе: параметр приходил и пропадал молча. Найдено на телефоне —
                 // журнал не отвечал на «а всё ли я ввёл».
                 Text(
-                    text = waitingFor ?: "все шаги пройдены",
+                    text = waitingFor ?: words.boardAllStepsDone,
                     style = MafiaType.micro,
                     color = LocalMafiaColors.current.textDim,
                 )
@@ -188,7 +194,7 @@ fun NightBoard(
             // ведущий обязан снова увидеть ночь. Доску открывают, чтобы свести ночь,
             // а не чтобы вернуться туда, где смотрели прошлый раз.
             var tab by remember { mutableStateOf(BoardTab.NIGHT) }
-            BoardSegment(selected = tab, onSelect = { tab = it })
+            BoardSegment(selected = tab, onSelect = { tab = it }, words = words)
 
             when (tab) {
                 BoardTab.NIGHT -> {
@@ -226,7 +232,7 @@ fun NightBoard(
                         }
 
                         stages.underPipeline()?.let { aside ->
-                            item(key = "под конвейером") { BoardAsideStage(aside, numberColumn) }
+                            item(key = "aside") { BoardAsideStage(aside, numberColumn, words) }
                         }
 
                     }
@@ -237,6 +243,8 @@ fun NightBoard(
                     events = events,
                     config = state.config,
                     names = names,
+                    words = words,
+                    archiveWords = archiveWords,
                     modifier = Modifier.padding(top = 16.dp),
                 )
 
@@ -263,7 +271,7 @@ fun NightBoard(
                             )
                         }
                         items(seats, key = { it.seat.value }) { player ->
-                            BoardSeatRow(player, catalog, numberColumn)
+                            BoardSeatRow(player, catalog, numberColumn, words)
                         }
                     }
 
@@ -273,7 +281,7 @@ fun NightBoard(
                     val roleless = byFaction[null].orEmpty()
                     if (roleless.isNotEmpty()) {
                         items(roleless, key = { it.seat.value }) { player ->
-                            BoardSeatRow(player, catalog, numberColumn)
+                            BoardSeatRow(player, catalog, numberColumn, words)
                         }
                     }
 
@@ -289,7 +297,7 @@ fun NightBoard(
                             horizontalArrangement = Arrangement.End,
                         ) {
                             Text(
-                                text = "Живых · " + aliveOf(state.players),
+                                text = words.aliveFractionTemplate.format(aliveOf(state.players)),
                                 style = MafiaType.label,
                                 color = LocalMafiaColors.current.text,
                             )
@@ -308,10 +316,18 @@ fun NightBoard(
  * вчерашний счёт, и совсем редко — чтобы посмотреть, кто за столом. Тот же порядок стоит
  * и в макете.
  */
-internal enum class BoardTab(val title: String) {
-    NIGHT("Ночь"),
-    VOTES("Голоса"),
-    SEATS("Все места"),
+internal enum class BoardTab {
+    NIGHT,
+    VOTES,
+    SEATS;
+
+    /** Resolved from [words] rather than held on the constant itself: an enum entry is built
+     * before there is any composition to call `stringResource` from. */
+    fun title(words: NightWords): String = when (this) {
+        NIGHT -> words.boardTabNight
+        VOTES -> words.boardTabVotes
+        SEATS -> words.boardTabSeats
+    }
 }
 
 /**
@@ -324,14 +340,14 @@ internal enum class BoardTab(val title: String) {
  * не ужимает и не переносит, а рисует за краем молча (`BoardSegmentTest`).
  */
 @Composable
-private fun BoardSegment(selected: BoardTab, onSelect: (BoardTab) -> Unit) {
+private fun BoardSegment(selected: BoardTab, onSelect: (BoardTab) -> Unit, words: NightWords) {
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(BoardSegmentMetrics.GAP),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         BoardTab.entries.forEach { tab ->
-            ChoicePill(text = tab.title, selected = tab == selected, onClick = { onSelect(tab) })
+            ChoicePill(text = tab.title(words), selected = tab == selected, onClick = { onSelect(tab) })
         }
     }
 }
@@ -364,17 +380,19 @@ private fun BoardVotes(
     events: List<GameEvent>,
     config: TableConfig,
     names: SeatNames,
+    words: NightWords,
+    archiveWords: ArchiveWords,
     modifier: Modifier = Modifier,
 ) {
     // Тот же разбор дня, что печатает карточку партии годы спустя (`voteDayPhase`). Свою
     // вторую копию доска не заводит — разойдясь, они разойдутся молча.
-    val days = remember(events, config, names) { events.mapNotNull { voteDayPhase(it, config, names) } }
+    val days = remember(events, config, names, archiveWords) { events.mapNotNull { voteDayPhase(it, config, names, archiveWords) } }
 
     LazyColumn(modifier = modifier) {
         if (days.isEmpty()) {
-            item(key = "голосований не было") {
+            item(key = "no-votes-yet") {
                 Text(
-                    text = "Голосований ещё не было",
+                    text = words.boardNoVotesYet,
                     style = MafiaType.label,
                     color = LocalMafiaColors.current.textDim,
                 )
@@ -465,7 +483,7 @@ private fun BoardStageItem(
  * остаётся так же, как стадии конвейера, и так же пишет, почему пуст.
  */
 @Composable
-private fun BoardAsideStage(stage: BoardStage, numberColumn: Dp) {
+private fun BoardAsideStage(stage: BoardStage, numberColumn: Dp, words: NightWords) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         HorizontalDivider(color = LocalMafiaColors.current.hairline)
 
@@ -478,7 +496,7 @@ private fun BoardAsideStage(stage: BoardStage, numberColumn: Dp) {
         // Почему блок стоит в стороне — словами и на экране, а не только в этом KDoc.
         // Без строки блок читался бы как стадия, которую забыли поставить в очередь.
         Text(
-            text = "сработает на голосовании назавтра",
+            text = words.boardAsideNote,
             style = MafiaType.label,
             color = LocalMafiaColors.current.textInert,
             modifier = Modifier.padding(top = 2.dp),
@@ -539,6 +557,7 @@ private fun BoardSeatRow(
     player: PlayerState,
     catalog: RoleCatalog,
     numberColumn: Dp,
+    words: NightWords,
 ) {
     val role = player.roleId?.let(catalog::role)
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -556,7 +575,9 @@ private fun BoardSeatRow(
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
-                text = player.name + (role?.let { " — ${it.name}" } ?: ""),
+                // Same dash join a pipeline claim uses (`dashJoinTemplate`): a second copy here
+                // would read as a second word for one name.
+                text = role?.let { words.dashJoinTemplate.format(player.name, it.name) } ?: player.name,
                 style = MafiaType.body,
                 color = if (player.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
             )
@@ -566,7 +587,8 @@ private fun BoardSeatRow(
                 // Мужская форма «на всякий случай» соврала бы на первом же женском имени,
                 // а «мёртв(а)» — это скобка вместо слова. Поэтому меняется не слово,
                 // а конструкция: назывное «вне игры» рода не требует вовсе.
-                Text(text = "вне игры", style = MafiaType.label, color = LocalMafiaColors.current.textInert)
+                // Same word the pipeline's idle stage uses (`words.outOfGame`), named once.
+                Text(text = words.outOfGame, style = MafiaType.label, color = LocalMafiaColors.current.textInert)
             }
         }
     }

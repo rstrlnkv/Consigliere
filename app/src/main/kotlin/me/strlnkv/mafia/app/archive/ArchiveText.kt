@@ -170,14 +170,13 @@ fun cardCounters(seats: Int, nights: Int, events: Int, words: ArchiveWords): Str
 /**
  * "3 votes" — in a voting round and in the city's refusal to vote.
  *
- * **Not migrated in this commit.** Its only caller, [voteDayPhase] in `GameCard.kt`, is
- * shared with `night/NightBoard.kt` (the night board's "Votes" segment calls it directly,
- * `night/NightBoard.kt:371`), and both sides depend on its three-parameter signature. Giving
- * this function words would mean changing `voteDayPhase`'s signature, and so the call in a
- * screen this commit does not otherwise touch — the "archive reaches into a neighbouring
- * screen" case the task names as a stopping point (see the report's Open section).
+ * Its only caller, [voteDayPhase] in `GameCard.kt`, is shared with `night/NightBoard.kt`'s
+ * "Votes" segment (Task 19, Stage 3, part B): both sides pass the same [ArchiveWords] they
+ * already resolve for the rest of the day/vote phase, so this function needed no signature
+ * change beyond the words parameter itself.
  */
-fun votesText(count: Int): String = "$count ${plural(count, "голос", "голоса", "голосов")}"
+fun votesText(count: Int, words: ArchiveWords): String =
+    "$count ${plural(count, words.voteOne, words.voteFew, words.voteMany)}"
 
 /**
  * An evening's heading in the list: when it was and how many games were played then.

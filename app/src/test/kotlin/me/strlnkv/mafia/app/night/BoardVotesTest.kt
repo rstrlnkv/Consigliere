@@ -6,7 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.archive.ArchiveWords
 import me.strlnkv.mafia.app.archive.voteDayPhase
+import me.strlnkv.mafia.app.archive.votesText
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
@@ -32,6 +34,120 @@ import me.strlnkv.mafia.engine.VoteRound
 class BoardVotesTest {
 
     private val catalog = RoleCatalog.builtIn()
+
+    // Task 19, Stage 3, part B: words read from values-ru/strings.xml by key, never a second,
+    // hand-typed copy (AppSourceTree.russianString) — the same shape GameCardTest already draws.
+    private val words = ArchiveWords(
+        title = AppSourceTree.russianString("archive_title"),
+        openCardLabel = AppSourceTree.russianString("archive_open_card_label"),
+        emptyTitle = AppSourceTree.russianString("archive_empty_title"),
+        emptyHint = AppSourceTree.russianString("archive_empty_hint"),
+        deleteAction = AppSourceTree.russianString("archive_delete_action"),
+        resumeAction = AppSourceTree.russianString("archive_resume_action"),
+        cancelAction = AppSourceTree.russianString("archive_cancel_action"),
+        interruptedTemplate = AppSourceTree.russianString("archive_interrupted_template"),
+        recordedNewerBuild = AppSourceTree.russianString("archive_recorded_newer_build"),
+        recordUnreadable = AppSourceTree.russianString("archive_record_unreadable"),
+        hintUpdateApp = AppSourceTree.russianString("archive_hint_update_app"),
+        hintDataIntact = AppSourceTree.russianString("archive_hint_data_intact"),
+        causeParityTemplate = AppSourceTree.russianString("archive_cause_parity_template"),
+        causeTableCleared = AppSourceTree.russianString("archive_cause_table_cleared"),
+        causeLastNeutral = AppSourceTree.russianString("archive_cause_last_neutral"),
+        causeNoOneAlive = AppSourceTree.russianString("archive_cause_no_one_alive"),
+        phaseSetup = AppSourceTree.russianString("archive_phase_setup"),
+        phaseRoleAssignment = AppSourceTree.russianString("archive_phase_role_assignment"),
+        atNightTemplate = AppSourceTree.russianString("archive_at_night_template"),
+        nightOrdinals = listOf(
+            AppSourceTree.russianString("archive_night_ordinal_1"),
+            AppSourceTree.russianString("archive_night_ordinal_2"),
+            AppSourceTree.russianString("archive_night_ordinal_3"),
+            AppSourceTree.russianString("archive_night_ordinal_4"),
+            AppSourceTree.russianString("archive_night_ordinal_5"),
+            AppSourceTree.russianString("archive_night_ordinal_6"),
+            AppSourceTree.russianString("archive_night_ordinal_7"),
+            AppSourceTree.russianString("archive_night_ordinal_8"),
+            AppSourceTree.russianString("archive_night_ordinal_9"),
+            AppSourceTree.russianString("archive_night_ordinal_10"),
+        ),
+        nightOrdinalOverflowTemplate = AppSourceTree.russianString("archive_night_ordinal_overflow"),
+        atDayTemplate = AppSourceTree.russianString("archive_at_day_template"),
+        dayOrdinals = listOf(
+            AppSourceTree.russianString("archive_day_ordinal_1"),
+            AppSourceTree.russianString("archive_day_ordinal_2"),
+            AppSourceTree.russianString("archive_day_ordinal_3"),
+            AppSourceTree.russianString("archive_day_ordinal_4"),
+            AppSourceTree.russianString("archive_day_ordinal_5"),
+            AppSourceTree.russianString("archive_day_ordinal_6"),
+            AppSourceTree.russianString("archive_day_ordinal_7"),
+            AppSourceTree.russianString("archive_day_ordinal_8"),
+            AppSourceTree.russianString("archive_day_ordinal_9"),
+            AppSourceTree.russianString("archive_day_ordinal_10"),
+        ),
+        dayOrdinalOverflowTemplate = AppSourceTree.russianString("archive_day_ordinal_overflow"),
+        phaseFinished = AppSourceTree.russianString("archive_phase_finished"),
+        deleteTitleUnfinished = AppSourceTree.russianString("archive_delete_title_unfinished"),
+        deleteTitle = AppSourceTree.russianString("archive_delete_title"),
+        deleteUnfinishedNote = AppSourceTree.russianString("archive_delete_unfinished_note"),
+        deleteFinalNote = AppSourceTree.russianString("archive_delete_final_note"),
+        winnerRed = AppSourceTree.russianString("archive_winner_red"),
+        winnerBlack = AppSourceTree.russianString("archive_winner_black"),
+        winnerNeutral = AppSourceTree.russianString("archive_winner_neutral"),
+        draw = AppSourceTree.russianString("archive_draw"),
+        markUnfinished = AppSourceTree.russianString("archive_mark_unfinished"),
+        markUnreadable = AppSourceTree.russianString("archive_mark_unreadable"),
+        playerOne = AppSourceTree.russianString("archive_player_one"),
+        playerFew = AppSourceTree.russianString("archive_player_few"),
+        playerMany = AppSourceTree.russianString("archive_player_many"),
+        gameOne = AppSourceTree.russianString("archive_game_one"),
+        gameFew = AppSourceTree.russianString("archive_game_few"),
+        gameMany = AppSourceTree.russianString("archive_game_many"),
+        oneUnreadableTemplate = AppSourceTree.russianString("archive_one_unreadable_template"),
+        manyUnreadableTemplate = AppSourceTree.russianString("archive_many_unreadable_template"),
+        seatOne = AppSourceTree.russianString("archive_seat_one"),
+        seatFew = AppSourceTree.russianString("archive_seat_few"),
+        seatMany = AppSourceTree.russianString("archive_seat_many"),
+        nightCountOne = AppSourceTree.russianString("archive_night_count_one"),
+        nightCountFew = AppSourceTree.russianString("archive_night_count_few"),
+        nightCountMany = AppSourceTree.russianString("archive_night_count_many"),
+        eventOne = AppSourceTree.russianString("archive_event_one"),
+        eventFew = AppSourceTree.russianString("archive_event_few"),
+        eventMany = AppSourceTree.russianString("archive_event_many"),
+        today = AppSourceTree.russianString("archive_today"),
+        yesterday = AppSourceTree.russianString("archive_yesterday"),
+        seatLineTemplate = AppSourceTree.russianString("archive_seat_line_template"),
+        phaseTitleSeating = AppSourceTree.russianString("archive_phase_title_seating"),
+        phaseTitleIntroNight = AppSourceTree.russianString("archive_phase_title_intro_night"),
+        phaseTitleNightTemplate = AppSourceTree.russianString("archive_phase_title_night_template"),
+        sectionClaims = AppSourceTree.russianString("archive_section_claims"),
+        phaseTitleRemoval = AppSourceTree.russianString("archive_phase_title_removal"),
+        phaseTitleFoul = AppSourceTree.russianString("archive_phase_title_foul"),
+        phaseTitleHostRemoved = AppSourceTree.russianString("archive_phase_title_host_removed"),
+        phaseTitleLeftTable = AppSourceTree.russianString("archive_phase_title_left_table"),
+        phaseTitleGameFinished = AppSourceTree.russianString("archive_phase_title_game_finished"),
+        readFailedTemplate = AppSourceTree.russianString("archive_read_failed_template"),
+        gameNotFound = AppSourceTree.russianString("archive_game_not_found"),
+        noWinnerLabel = AppSourceTree.russianString("archive_no_winner_label"),
+        allRolesSection = AppSourceTree.russianString("archive_all_roles_section"),
+        leftOffNote = AppSourceTree.russianString("archive_left_off_note"),
+        dayPhaseTitleTemplate = AppSourceTree.russianString("archive_day_phase_title_template"),
+        sectionVoting = AppSourceTree.russianString("archive_section_voting"),
+        sectionDayOutcome = AppSourceTree.russianString("archive_section_day_outcome"),
+        nobodyEliminated = AppSourceTree.russianString("archive_nobody_eliminated"),
+        eliminatedTemplate = AppSourceTree.russianString("archive_eliminated_template"),
+        eliminatedNominalTemplate = AppSourceTree.russianString("archive_eliminated_nominal_template"),
+        cityRefusedVote = AppSourceTree.russianString("archive_city_refused_vote"),
+        refusalVotesTemplate = AppSourceTree.russianString("archive_refusal_votes_template"),
+        roundTemplate = AppSourceTree.russianString("archive_round_template"),
+        noHandsRaised = AppSourceTree.russianString("archive_no_hands_raised"),
+        seatVotesTemplate = AppSourceTree.russianString("archive_seat_votes_template"),
+        raisedAll = AppSourceTree.russianString("archive_raised_all"),
+        didNotRaiseAll = AppSourceTree.russianString("archive_did_not_raise_all"),
+        firstDayNoVoteNote = AppSourceTree.russianString("archive_first_day_no_vote_note"),
+        noVoteNote = AppSourceTree.russianString("archive_no_vote_note"),
+        voteOne = AppSourceTree.russianString("archive_vote_one"),
+        voteFew = AppSourceTree.russianString("archive_vote_few"),
+        voteMany = AppSourceTree.russianString("archive_vote_many"),
+    )
 
     private val table = listOf(
         BuiltInRoles.DON,
@@ -74,7 +190,7 @@ class BoardVotesTest {
 
     /** Дни доски: ровно то, что показывает сегмент «Голоса» (см. `BoardVotes`). */
     private fun daysOf(game: Game) = game.events.mapNotNull {
-        voteDayPhase(it, game.state.config, namesOf(game))
+        voteDayPhase(it, game.state.config, namesOf(game), words)
     }
 
     private fun namesOf(game: Game) =
@@ -95,7 +211,10 @@ class BoardVotesTest {
         game.commitNight(actions = emptyList())
         game.commitVote(listOf(round(candidates = listOf(6), votes = mapOf(6 to 4))))
 
-        assertEquals(listOf("День 1", "День 2"), daysOf(game).map { it.title })
+        assertEquals(
+            listOf(words.dayPhaseTitleTemplate.format(1), words.dayPhaseTitleTemplate.format(2)),
+            daysOf(game).map { it.title },
+        )
 
         // Сам сегмент режет список ровно так же, то есть никак: `daysOf` здесь повторяет
         // строку доски, и без этой сверки подрезанный на экране список остался бы зелёным.
@@ -120,9 +239,20 @@ class BoardVotesTest {
 
         val day = daysOf(game).single()
 
-        assertEquals(listOf("Голосование", "Итог дня"), day.sections.map { it.title })
-        assertEquals(listOf("круг 1: Лена — 5 голосов, Олег — 2 голоса"), day.sections[0].lines)
-        assertEquals(listOf("Увели Лену"), day.sections[1].lines)
+        assertEquals(listOf(words.sectionVoting, words.sectionDayOutcome), day.sections.map { it.title })
+        assertEquals(
+            listOf(
+                words.roundTemplate.format(
+                    1,
+                    listOf(
+                        words.seatVotesTemplate.format("Лена", votesText(5, words)),
+                        words.seatVotesTemplate.format("Олег", votesText(2, words)),
+                    ).joinToString(", "),
+                ),
+            ),
+            day.sections[0].lines,
+        )
+        assertEquals(listOf(words.eliminatedTemplate.format("Лену")), day.sections[1].lines)
     }
 
     /** Отказ города — не голосование с пустым исходом, и на доске он выглядит иначе. */
@@ -133,7 +263,7 @@ class BoardVotesTest {
         game.skipVote(votesFor = 6)
 
         assertEquals(
-            listOf("Город отказался голосовать"),
+            listOf(words.cityRefusedVote),
             daysOf(game).single().sections.map { it.title },
         )
     }
@@ -149,7 +279,7 @@ class BoardVotesTest {
         game.endDay()
 
         assertEquals(
-            listOf("первый день без голосования: так собран стол"),
+            listOf(words.firstDayNoVoteNote),
             daysOf(game).single().lines,
         )
     }
@@ -165,8 +295,8 @@ class BoardVotesTest {
         val config = game.state.config
         val names = namesOf(game)
 
-        assertNull(voteDayPhase(game.events.first { it is GameEvent.TableSet }, config, names))
-        assertNull(voteDayPhase(game.events.first { it is GameEvent.NightResolved }, config, names))
+        assertNull(voteDayPhase(game.events.first { it is GameEvent.TableSet }, config, names, words))
+        assertNull(voteDayPhase(game.events.first { it is GameEvent.NightResolved }, config, names, words))
     }
 
     /**
@@ -177,7 +307,7 @@ class BoardVotesTest {
     fun `до первого дня сегмент пуст и подписан словами`() {
         assertEquals(emptyList(), daysOf(game()).map { it.title })
         assertTrue(
-            """text = "Голосований ещё не было",""" in source,
+            """text = words.boardNoVotesYet,""" in source,
             "пустой сегмент «Голоса» перестал говорить, почему он пуст",
         )
     }
@@ -192,8 +322,10 @@ class BoardVotesTest {
     fun `доска не заводит второй копии текста дня`() {
         assertTrue("voteDayPhase(" in source, "доска перестала звать разбор дня карточки")
         assertTrue("voteDayPhase(" in card, "карточка перестала звать общий разбор дня")
-        assertTrue("\"Увели " !in source, "фраза про изгнание переписана на доске второй раз")
-        assertTrue("круг " !in source, "строка круга переписана на доске второй раз")
+        // The words live in archive/ArchiveWords.kt (CLAUDE.md: a word lives where it was first
+        // written); the board reaches them only through voteDayPhase above, not a second read.
+        assertTrue("archiveWords.eliminatedTemplate" !in source, "фраза про изгнание переписана на доске второй раз")
+        assertTrue("archiveWords.roundTemplate" !in source, "строка круга переписана на доске второй раз")
     }
 
     private val root: File = run {

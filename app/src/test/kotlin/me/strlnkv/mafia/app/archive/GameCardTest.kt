@@ -133,6 +133,24 @@ class GameCardTest {
         noWinnerLabel = AppSourceTree.russianString("archive_no_winner_label"),
         allRolesSection = AppSourceTree.russianString("archive_all_roles_section"),
         leftOffNote = AppSourceTree.russianString("archive_left_off_note"),
+        dayPhaseTitleTemplate = AppSourceTree.russianString("archive_day_phase_title_template"),
+        sectionVoting = AppSourceTree.russianString("archive_section_voting"),
+        sectionDayOutcome = AppSourceTree.russianString("archive_section_day_outcome"),
+        nobodyEliminated = AppSourceTree.russianString("archive_nobody_eliminated"),
+        eliminatedTemplate = AppSourceTree.russianString("archive_eliminated_template"),
+        eliminatedNominalTemplate = AppSourceTree.russianString("archive_eliminated_nominal_template"),
+        cityRefusedVote = AppSourceTree.russianString("archive_city_refused_vote"),
+        refusalVotesTemplate = AppSourceTree.russianString("archive_refusal_votes_template"),
+        roundTemplate = AppSourceTree.russianString("archive_round_template"),
+        noHandsRaised = AppSourceTree.russianString("archive_no_hands_raised"),
+        seatVotesTemplate = AppSourceTree.russianString("archive_seat_votes_template"),
+        raisedAll = AppSourceTree.russianString("archive_raised_all"),
+        didNotRaiseAll = AppSourceTree.russianString("archive_did_not_raise_all"),
+        firstDayNoVoteNote = AppSourceTree.russianString("archive_first_day_no_vote_note"),
+        noVoteNote = AppSourceTree.russianString("archive_no_vote_note"),
+        voteOne = AppSourceTree.russianString("archive_vote_one"),
+        voteFew = AppSourceTree.russianString("archive_vote_few"),
+        voteMany = AppSourceTree.russianString("archive_vote_many"),
     )
 
     private val fateWords = SeatFateWords(
@@ -248,11 +266,11 @@ class GameCardTest {
             listOf(
                 words.phaseTitleSeating,
                 words.phaseTitleNightTemplate.format(1),
-                "День 1",
+                words.dayPhaseTitleTemplate.format(1),
                 words.phaseTitleNightTemplate.format(2),
-                "День 2",
+                words.dayPhaseTitleTemplate.format(2),
                 words.phaseTitleNightTemplate.format(3),
-                "День 3",
+                words.dayPhaseTitleTemplate.format(3),
                 words.phaseTitleGameFinished,
             ),
             card.phases.map { it.title },
@@ -267,8 +285,12 @@ class GameCardTest {
         val card = ended(tenSeatsThreeNights())
 
         assertEquals(listOf(SeatNo(1)), phase(card, words.phaseTitleNightTemplate.format(1)).gone)
-        assertEquals(listOf(SeatNo(2)), phase(card, "День 1").gone)
-        assertEquals(emptyList(), phase(card, "День 2").gone, "город отказался голосовать — никто не выбыл")
+        assertEquals(listOf(SeatNo(2)), phase(card, words.dayPhaseTitleTemplate.format(1)).gone)
+        assertEquals(
+            emptyList(),
+            phase(card, words.dayPhaseTitleTemplate.format(2)).gone,
+            "город отказался голосовать — никто не выбыл",
+        )
         assertEquals(emptyList(), phase(card, words.phaseTitleSeating).gone)
     }
 
@@ -326,16 +348,28 @@ class GameCardTest {
                 round(mapOf(2 to 3), candidates = listOf(2, 3)),
             ),
         )
-        val day = phase(interrupted(game), "День 1")
+        val day = phase(interrupted(game), words.dayPhaseTitleTemplate.format(1))
 
         assertEquals(
             listOf(
-                "круг 1: Боря — 2 голоса, Вова — 2 голоса",
-                "круг 2: Боря — 3 голоса, Вова — 0 голосов",
+                words.roundTemplate.format(
+                    1,
+                    listOf(
+                        words.seatVotesTemplate.format("Боря", votesText(2, words)),
+                        words.seatVotesTemplate.format("Вова", votesText(2, words)),
+                    ).joinToString(", "),
+                ),
+                words.roundTemplate.format(
+                    2,
+                    listOf(
+                        words.seatVotesTemplate.format("Боря", votesText(3, words)),
+                        words.seatVotesTemplate.format("Вова", votesText(0, words)),
+                    ).joinToString(", "),
+                ),
             ),
-            linesOf(day, "Голосование"),
+            linesOf(day, words.sectionVoting),
         )
-        assertEquals(listOf("Увели Борю"), linesOf(day, "Итог дня"))
+        assertEquals(listOf(words.eliminatedTemplate.format("Борю")), linesOf(day, words.sectionDayOutcome))
     }
 
     /**
@@ -352,14 +386,17 @@ class GameCardTest {
         voted.commitNight(listOf(act(6, BuiltInRoles.MAFIA, target = 5)))
         voted.commitVote(listOf(round(emptyMap())))
 
-        val skippedDay = phase(interrupted(skipped), "День 1")
-        val votedDay = phase(interrupted(voted), "День 1")
+        val skippedDay = phase(interrupted(skipped), words.dayPhaseTitleTemplate.format(1))
+        val votedDay = phase(interrupted(voted), words.dayPhaseTitleTemplate.format(1))
 
-        assertEquals(listOf("Город отказался голосовать"), skippedDay.sections.map { it.title })
-        assertEquals(listOf("за отказ — 3 голоса"), linesOf(skippedDay, "Город отказался голосовать"))
+        assertEquals(listOf(words.cityRefusedVote), skippedDay.sections.map { it.title })
+        assertEquals(
+            listOf(words.refusalVotesTemplate.format(votesText(3, words))),
+            linesOf(skippedDay, words.cityRefusedVote),
+        )
 
-        assertEquals(listOf("Голосование", "Итог дня"), votedDay.sections.map { it.title })
-        assertEquals(listOf("Никого не увели"), linesOf(votedDay, "Итог дня"))
+        assertEquals(listOf(words.sectionVoting, words.sectionDayOutcome), votedDay.sections.map { it.title })
+        assertEquals(listOf(words.nobodyEliminated), linesOf(votedDay, words.sectionDayOutcome))
     }
 
     /** Третий вид дня: голосования не было вовсе — так собран стол или так решил ведущий. */
@@ -369,9 +406,9 @@ class GameCardTest {
         game.commitNight(listOf(act(6, BuiltInRoles.MAFIA, target = 5)))
         game.endDay()
 
-        val day = phase(interrupted(game), "День 1")
+        val day = phase(interrupted(game), words.dayPhaseTitleTemplate.format(1))
         assertEquals(emptyList(), day.sections.map { it.title })
-        assertEquals(listOf("первый день без голосования: так собран стол"), day.lines)
+        assertEquals(listOf(words.firstDayNoVoteNote), day.lines)
     }
 
     /**
@@ -426,7 +463,7 @@ class GameCardTest {
         val card = interrupted(game)
 
         assertEquals(
-            listOf(words.phaseTitleSeating, words.phaseTitleNightTemplate.format(1), "День 1"),
+            listOf(words.phaseTitleSeating, words.phaseTitleNightTemplate.format(1), words.dayPhaseTitleTemplate.format(1)),
             card.phases.map { it.title },
         )
         assertFalse(card.finished, "партия не доиграна — карточка не имеет права это скрывать")

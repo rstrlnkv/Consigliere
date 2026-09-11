@@ -47,7 +47,7 @@ app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt
 ```
 
 The fifth is the board's own prediction: `NightBoard.kt` calls `NightResolver.resolve`
-(`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt:207`) to show what the
+(`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt:213`) to show what the
 engine would compute if the night ended now, with the same resolver that ends it — a
 second calculation on the board would be a second telling of the night's rules, diverging
 from the first exactly the day those rules change.

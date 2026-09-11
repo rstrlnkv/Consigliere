@@ -484,6 +484,27 @@
     <string name="archive_all_roles_section">все роли</string>
     <string name="archive_left_off_note">здесь партию оставили: она не доиграна</string>
 
+    <!-- The day/vote phase (Task 19, Stage 3, part B). Verbatim, character for character, from
+         the GameCard.kt literals this file replaces. -->
+    <string name="archive_day_phase_title_template">День %1$d</string>
+    <string name="archive_section_voting">Голосование</string>
+    <string name="archive_section_day_outcome">Итог дня</string>
+    <string name="archive_nobody_eliminated">Никого не увели</string>
+    <string name="archive_eliminated_template">Увели %1$s</string>
+    <string name="archive_eliminated_nominal_template">Увели: %1$s</string>
+    <string name="archive_city_refused_vote">Город отказался голосовать</string>
+    <string name="archive_refusal_votes_template">за отказ — %1$s</string>
+    <string name="archive_round_template">круг %1$d: %2$s</string>
+    <string name="archive_no_hands_raised">рук не подняли</string>
+    <string name="archive_seat_votes_template">%1$s — %2$s</string>
+    <string name="archive_raised_all">город поднял всех</string>
+    <string name="archive_did_not_raise_all">город не стал поднимать всех</string>
+    <string name="archive_first_day_no_vote_note">первый день без голосования: так собран стол</string>
+    <string name="archive_no_vote_note">голосования не было</string>
+    <string name="archive_vote_one">голос</string>
+    <string name="archive_vote_few">голоса</string>
+    <string name="archive_vote_many">голосов</string>
+
     <!-- The settings screen (Task 19, Stage 3). Verbatim, character for character, from the
          Kotlin literals this file replaces — today's Russian, unchanged. -->
     <string name="settings_title">Настройки</string>
@@ -976,4 +997,15 @@
     <string name="night_bank_defender_07">Чью сторону держишь?</string>
     <string name="night_bank_defender_08">За кого отвечаешь?</string>
     <string name="night_bank_defender_09">Покажи, за кем стоишь.</string>
+
+    <!-- The night board (Task 19, Stage 3, part B). Verbatim, character for character, from the
+         NightBoard.kt literals this file replaces. -->
+    <string name="night_board_title_template">Ночь %1$d</string>
+    <string name="night_board_all_steps_done">все шаги пройдены</string>
+    <string name="night_board_tab_night">Ночь</string>
+    <string name="night_board_tab_votes">Голоса</string>
+    <string name="night_board_tab_seats">Все места</string>
+    <string name="night_board_no_votes_yet">Голосований ещё не было</string>
+    <string name="night_board_aside_note">сработает на голосовании назавтра</string>
+    <string name="night_alive_fraction_template">Живых · %1$s</string>
 </resources>

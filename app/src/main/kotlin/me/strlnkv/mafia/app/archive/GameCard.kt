@@ -171,7 +171,7 @@ private fun phaseOf(
     is GameEvent.VoteResolved,
     is GameEvent.VoteSkipped,
     is GameEvent.DayEnded,
-    -> voteDayPhase(event, config, names)
+    -> voteDayPhase(event, config, names, words)
 
     /**
      * Фол — своя строка карточки, и это главное, зачем он записан событием.
@@ -213,83 +213,94 @@ private fun phaseOf(
  *
  * `null` — событие не про день. Ночь, рассадка и конец партии сюда не приходят.
  */
-internal fun voteDayPhase(event: GameEvent, config: TableConfig, names: SeatNames): CardPhase? = when (event) {
+internal fun voteDayPhase(event: GameEvent, config: TableConfig, names: SeatNames, words: ArchiveWords): CardPhase? =
+    when (event) {
 
-    is GameEvent.VoteResolved -> CardPhase(
-        title = "День ${event.day}",
-        sections = buildList {
-            add(
-                Section(
-                    "Голосование",
-                    roundLines(event.rounds, names) + raiseAllLines(event.raiseAllAnswer),
-                ),
-            )
-            add(
-                Section(
-                    "Итог дня",
-                    if (event.eliminated.isEmpty()) {
-                        listOf("Никого не увели")
-                    } else {
-                        // «Увели», а не «Изгнан 6 — Лена»: имя вместо номера (§9г), и глагол
-                        // тот же, что в соседней строке «Никого не увели», — а заодно без рода,
-                        // которого строка не знает.
-                        //
-                        // У места, названного прозвищем, второй формы нет, и строка переходит
-                        // на перечисление: «Увели: Шум». Двоеточие обещает перечисление —
-                        // и после него стоит именно оно, в именительном падеже.
-                        event.eliminated.map { seat ->
-                            names.accusative(seat)
-                                ?.let { "Увели $it" }
-                                ?: "Увели: ${names.nominative(seat)}"
-                        }
-                    },
-                ),
-            )
-        },
-        gone = event.eliminated,
-    )
-
-    /**
-     * Отказ города — не голосование с пустым исходом, и в карточке он выглядит иначе:
-     * ради этого различия и заведено отдельное событие. Круги, сыгранные до отказа,
-     * остаются на месте — они были.
-     */
-    is GameEvent.VoteSkipped -> CardPhase(
-        title = "День ${event.day}",
-        sections = buildList {
-            if (event.rounds.isNotEmpty()) add(Section("Голосование", roundLines(event.rounds, names)))
-            add(Section("Город отказался голосовать", listOf("за отказ — ${votesText(event.votesFor)}")))
-        },
-    )
-
-    is GameEvent.DayEnded -> CardPhase(
-        title = "День ${event.day}",
-        lines = listOf(
-            if (event.day == 1 && config.firstDayNoVote) {
-                "первый день без голосования: так собран стол"
-            } else {
-                "голосования не было"
+        is GameEvent.VoteResolved -> CardPhase(
+            title = words.dayPhaseTitleTemplate.format(event.day),
+            sections = buildList {
+                add(
+                    Section(
+                        words.sectionVoting,
+                        roundLines(event.rounds, names, words) + raiseAllLines(event.raiseAllAnswer, words),
+                    ),
+                )
+                add(
+                    Section(
+                        words.sectionDayOutcome,
+                        if (event.eliminated.isEmpty()) {
+                            listOf(words.nobodyEliminated)
+                        } else {
+                            // «Увели», а не «Изгнан 6 — Лена»: имя вместо номера (§9г), и глагол
+                            // тот же, что в соседней строке «Никого не увели», — а заодно без рода,
+                            // которого строка не знает.
+                            //
+                            // У места, названного прозвищем, второй формы нет, и строка переходит
+                            // на перечисление: «Увели: Шум». Двоеточие обещает перечисление —
+                            // и после него стоит именно оно, в именительном падеже.
+                            event.eliminated.map { seat ->
+                                names.accusative(seat)
+                                    ?.let { words.eliminatedTemplate.format(it) }
+                                    ?: words.eliminatedNominalTemplate.format(names.nominative(seat))
+                            }
+                        },
+                    ),
+                )
             },
-        ),
-    )
+            gone = event.eliminated,
+        )
 
-    else -> null
-}
+        /**
+         * Отказ города — не голосование с пустым исходом, и в карточке он выглядит иначе:
+         * ради этого различия и заведено отдельное событие. Круги, сыгранные до отказа,
+         * остаются на месте — они были.
+         */
+        is GameEvent.VoteSkipped -> CardPhase(
+            title = words.dayPhaseTitleTemplate.format(event.day),
+            sections = buildList {
+                if (event.rounds.isNotEmpty()) {
+                    add(Section(words.sectionVoting, roundLines(event.rounds, names, words)))
+                }
+                add(
+                    Section(
+                        words.cityRefusedVote,
+                        listOf(words.refusalVotesTemplate.format(votesText(event.votesFor, words))),
+                    ),
+                )
+            },
+        )
+
+        is GameEvent.DayEnded -> CardPhase(
+            title = words.dayPhaseTitleTemplate.format(event.day),
+            lines = listOf(
+                if (event.day == 1 && config.firstDayNoVote) {
+                    words.firstDayNoVoteNote
+                } else {
+                    words.noVoteNote
+                },
+            ),
+        )
+
+        else -> null
+    }
 
 /**
  * Круги голосования как они шли. В первом круге `candidates` пуст — так движок записывает
  * «выставлены все», — и порядок тогда берётся по номерам мест, за которые голосовали.
  * Кандидат без единого голоса печатается нулём: он стоял, и это часть расклада.
  */
-private fun roundLines(rounds: List<VoteRound>, names: SeatNames): List<String> = rounds.mapIndexed { index, round ->
-    val standing = round.candidates.ifEmpty { round.votes.keys.sortedBy { it.value } }
-    val counts = standing.joinToString(", ") { seat -> "${names.nominative(seat)} — ${votesText(round.votes[seat] ?: 0)}" }
-    "круг ${index + 1}: " + counts.ifEmpty { "рук не подняли" }
-}
+private fun roundLines(rounds: List<VoteRound>, names: SeatNames, words: ArchiveWords): List<String> =
+    rounds.mapIndexed { index, round ->
+        val standing = round.candidates.ifEmpty { round.votes.keys.sortedBy { it.value } }
+        val counts = standing.joinToString(", ") { seat ->
+            words.seatVotesTemplate.format(names.nominative(seat), votesText(round.votes[seat] ?: 0, words))
+        }
+        words.roundTemplate.format(index + 1, counts.ifEmpty { words.noHandsRaised })
+    }
 
 /** Ответ города на «поднимать всех» — только если до вопроса дошло. */
-private fun raiseAllLines(answer: Boolean?): List<String> = when (answer) {
+private fun raiseAllLines(answer: Boolean?, words: ArchiveWords): List<String> = when (answer) {
     null -> emptyList()
-    true -> listOf("город поднял всех")
-    false -> listOf("город не стал поднимать всех")
+    true -> listOf(words.raisedAll)
+    false -> listOf(words.didNotRaiseAll)
 }

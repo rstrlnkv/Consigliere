@@ -98,9 +98,6 @@ data class ArchiveWords(
     val today: String,
     val yesterday: String,
     // ── The game card's phases (GameCard.kt) ────────────────────────────────────
-    // Note: the day/vote phase (voteDayPhase/roundLines/raiseAllLines) is not here — it is
-    // shared with night/NightBoard.kt and out of this commit's reach (see ArchiveText.kt's
-    // votesText KDoc and the report's Open section).
     /** "%1$d — %2$s" — the seating phase's dash-joined seat number and name. */
     val seatLineTemplate: String,
     val phaseTitleSeating: String,
@@ -122,6 +119,33 @@ data class ArchiveWords(
     val noWinnerLabel: String,
     val allRolesSection: String,
     val leftOffNote: String,
+    // ── The day/vote phase (voteDayPhase/roundLines/raiseAllLines/votesText), Task 19, Stage 3,
+    // part B — borrowed back by night/NightBoard.kt's "Votes" segment (CLAUDE.md: a word lives
+    // where it was first written). ──────────────────────────────────────────────
+    /** "Day %1$d" */
+    val dayPhaseTitleTemplate: String,
+    val sectionVoting: String,
+    val sectionDayOutcome: String,
+    val nobodyEliminated: String,
+    /** "Eliminated %1$s" — %1$s is the accusative name. */
+    val eliminatedTemplate: String,
+    /** "Eliminated: %1$s" — the nominal fallback for a nicknamed seat with no accusative. */
+    val eliminatedNominalTemplate: String,
+    val cityRefusedVote: String,
+    /** "for the refusal — %1$s" — %1$s is [votesText]'s own count phrase. */
+    val refusalVotesTemplate: String,
+    /** "round %1$d: %2$s" — %2$s is the joined per-seat vote counts, or [noHandsRaised]. */
+    val roundTemplate: String,
+    val noHandsRaised: String,
+    /** "%1$s — %2$s" — a candidate's name and [votesText]'s count, dash-joined. */
+    val seatVotesTemplate: String,
+    val raisedAll: String,
+    val didNotRaiseAll: String,
+    val firstDayNoVoteNote: String,
+    val noVoteNote: String,
+    val voteOne: String,
+    val voteFew: String,
+    val voteMany: String,
 )
 
 @Composable
@@ -217,4 +241,22 @@ fun archiveWords(): ArchiveWords = ArchiveWords(
     noWinnerLabel = stringResource(R.string.archive_no_winner_label),
     allRolesSection = stringResource(R.string.archive_all_roles_section),
     leftOffNote = stringResource(R.string.archive_left_off_note),
+    dayPhaseTitleTemplate = stringResource(R.string.archive_day_phase_title_template),
+    sectionVoting = stringResource(R.string.archive_section_voting),
+    sectionDayOutcome = stringResource(R.string.archive_section_day_outcome),
+    nobodyEliminated = stringResource(R.string.archive_nobody_eliminated),
+    eliminatedTemplate = stringResource(R.string.archive_eliminated_template),
+    eliminatedNominalTemplate = stringResource(R.string.archive_eliminated_nominal_template),
+    cityRefusedVote = stringResource(R.string.archive_city_refused_vote),
+    refusalVotesTemplate = stringResource(R.string.archive_refusal_votes_template),
+    roundTemplate = stringResource(R.string.archive_round_template),
+    noHandsRaised = stringResource(R.string.archive_no_hands_raised),
+    seatVotesTemplate = stringResource(R.string.archive_seat_votes_template),
+    raisedAll = stringResource(R.string.archive_raised_all),
+    didNotRaiseAll = stringResource(R.string.archive_did_not_raise_all),
+    firstDayNoVoteNote = stringResource(R.string.archive_first_day_no_vote_note),
+    noVoteNote = stringResource(R.string.archive_no_vote_note),
+    voteOne = stringResource(R.string.archive_vote_one),
+    voteFew = stringResource(R.string.archive_vote_few),
+    voteMany = stringResource(R.string.archive_vote_many),
 )

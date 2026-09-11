@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.BuiltInRoles
 
@@ -25,7 +26,7 @@ class NightQuestionsTest {
     @Test
     fun `первая ночь говорит просто`() {
         assertEquals(
-            "Кого лечишь?",
+            AppSourceTree.russianString("night_bank_doctor_01"),
             nightQuestion(BuiltInRoles.DOCTOR, ActionKind.PROTECT_NIGHT, night = 1, gameId = id, seat = 3, words = words),
         )
     }
@@ -88,9 +89,18 @@ class NightQuestionsTest {
     /** Нулевая фраза банка — тот самый простой вопрос, что стоял до банков. */
     @Test
     fun `нулевая фраза каждого банка — простой вопрос`() {
-        assertEquals("Кого лечишь?", words.questionBanks.getValue(BuiltInRoles.DOCTOR).first())
-        assertEquals("Кого проверяешь?", words.questionBanks.getValue(BuiltInRoles.SHERIFF).first())
-        assertEquals("К кому идёшь?", words.questionBanks.getValue(BuiltInRoles.COURTESAN).first())
+        assertEquals(
+            AppSourceTree.russianString("night_bank_doctor_01"),
+            words.questionBanks.getValue(BuiltInRoles.DOCTOR).first(),
+        )
+        assertEquals(
+            AppSourceTree.russianString("night_bank_sheriff_01"),
+            words.questionBanks.getValue(BuiltInRoles.SHERIFF).first(),
+        )
+        assertEquals(
+            AppSourceTree.russianString("night_bank_courtesan_01"),
+            words.questionBanks.getValue(BuiltInRoles.COURTESAN).first(),
+        )
     }
 
     @Test

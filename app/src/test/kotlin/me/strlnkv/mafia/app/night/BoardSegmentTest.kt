@@ -18,6 +18,8 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class BoardSegmentTest {
 
+    private val words = testNightWords()
+
     // ── Три сегмента, названные макетом ──────────────────────────────────────────
 
     @Test
@@ -38,8 +40,12 @@ class BoardSegmentTest {
             "макет 09 перестал называть сегменты — сверьте подписи руками",
         )
         assertEquals(
-            listOf("Ночь", "Голоса", "Все места"),
-            BoardTab.entries.map { it.title },
+            listOf(
+                AppSourceTree.russianString("night_board_tab_night"),
+                AppSourceTree.russianString("night_board_tab_votes"),
+                AppSourceTree.russianString("night_board_tab_seats"),
+            ),
+            BoardTab.entries.map { it.title(words) },
             "сегменты доски разошлись с макетом 09 — подписью или порядком",
         )
     }
@@ -117,7 +123,7 @@ class BoardSegmentTest {
         TypeMetrics.width(text, MafiaType.label, fontScale).value + 2 * PILL_PAD
 
     private fun row(fontScale: Float = 1f): Float =
-        BoardTab.entries.sumOf { pill(it.title, fontScale).toDouble() }.toFloat() +
+        BoardTab.entries.sumOf { pill(it.title(words), fontScale).toDouble() }.toFloat() +
             (BoardTab.entries.size - 1) * BoardSegmentMetrics.GAP.value
 
     /** Что остаётся ряду внутри полей доски 24 dp. */
