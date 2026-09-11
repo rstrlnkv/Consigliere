@@ -43,25 +43,10 @@ import me.strlnkv.mafia.engine.TableConfig
  */
 class ClubDeleteTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
-    // hand-typed copy (AppSourceTree.russianString) — same shape as ClubRecordTest's.
-    private val words = ClubWords(
-        personOne = AppSourceTree.russianString("club_person_one"),
-        personFew = AppSourceTree.russianString("club_person_few"),
-        personMany = AppSourceTree.russianString("club_person_many"),
-        gameOne = AppSourceTree.russianString("club_game_one"),
-        gameFew = AppSourceTree.russianString("club_game_few"),
-        gameMany = AppSourceTree.russianString("club_game_many"),
-        noGames = AppSourceTree.russianString("club_delete_no_games"),
-        playedOne = AppSourceTree.russianString("club_played_one"),
-        playedFew = AppSourceTree.russianString("club_played_few"),
-        playedMany = AppSourceTree.russianString("club_played_many"),
-        statsWillGo = GenderedPhrase(
-            AppSourceTree.russianString("club_stats_will_go_m"),
-            AppSourceTree.russianString("club_stats_will_go_f"),
-            AppSourceTree.russianString("club_stats_will_go_genderless"),
-        ),
-    )
+    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key and
+    // category, never a second, hand-typed copy (ClubTestWords.testClubWords) — same shape as
+    // ClubRecordTest's.
+    private val words = testClubWords()
 
     private val catalog = RoleCatalog.builtIn()
 

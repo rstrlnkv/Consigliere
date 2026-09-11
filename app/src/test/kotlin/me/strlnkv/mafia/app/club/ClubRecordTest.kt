@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
-import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.NightAction
@@ -35,27 +34,9 @@ import me.strlnkv.mafia.engine.TableConfig
  */
 class ClubRecordTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key, never a second,
-    // hand-typed copy (AppSourceTree.russianString) — the same shape StatsTextTest already
-    // uses for StatsWords. plural() itself is untouched: only the literals it picks between
-    // moved into resources.
-    private val words = ClubWords(
-        personOne = AppSourceTree.russianString("club_person_one"),
-        personFew = AppSourceTree.russianString("club_person_few"),
-        personMany = AppSourceTree.russianString("club_person_many"),
-        gameOne = AppSourceTree.russianString("club_game_one"),
-        gameFew = AppSourceTree.russianString("club_game_few"),
-        gameMany = AppSourceTree.russianString("club_game_many"),
-        noGames = AppSourceTree.russianString("club_delete_no_games"),
-        playedOne = AppSourceTree.russianString("club_played_one"),
-        playedFew = AppSourceTree.russianString("club_played_few"),
-        playedMany = AppSourceTree.russianString("club_played_many"),
-        statsWillGo = GenderedPhrase(
-            AppSourceTree.russianString("club_stats_will_go_m"),
-            AppSourceTree.russianString("club_stats_will_go_f"),
-            AppSourceTree.russianString("club_stats_will_go_genderless"),
-        ),
-    )
+    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key and
+    // category, never a second, hand-typed copy (ClubTestWords.testClubWords).
+    private val words = testClubWords()
 
     private val catalog = RoleCatalog.builtIn()
     private val zone = ZoneId.of("Europe/Moscow")

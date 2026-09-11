@@ -286,19 +286,25 @@
     <string name="club_gender_female">Female</string>
     <!-- ClubText.kt: clubCount/clubRecord/clubDeleteWarning take these as a ClubWords
          parameter — plain functions with no Context, resolved once by the composable caller,
-         the same shape statsWords()/StatsWords already draw. Plural.kt itself is untouched:
-         only the literals it picks between move, per Task 19, Stage 3's boundary with Stage 4
-         (the verb+noun+clause `+` assembly in clubDeleteWarning stays exactly as assembled). -->
-    <string name="club_person_one">person</string>
-    <string name="club_person_few">people</string>
-    <string name="club_person_many">people</string>
-    <string name="club_game_one">game</string>
-    <string name="club_game_few">games</string>
-    <string name="club_game_many">games</string>
+         the same shape statsWords()/StatsWords already draw. Task 19, Stage 4, part A: the
+         count and the word it picks between are one `<plurals>` resource now, not a number
+         glued to a word by `+` — club_person_count/club_game_count carry the number themselves,
+         with %d, and the platform's own quantity rule picks the form Plural.kt used to. -->
+    <plurals name="club_person_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="club_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
     <string name="club_delete_no_games">No games played: nothing to lose</string>
-    <string name="club_played_one">Played</string>
-    <string name="club_played_few">@string/club_played_one</string>
-    <string name="club_played_many">@string/club_played_one</string>
+    <!-- club_played carries no %d: the verb it picks between agrees with the numeral but never
+         names it, the number stands beside it in club_game_count instead. -->
+    <plurals name="club_played">
+        <item quantity="one">Played</item>
+        <item quantity="other">Played</item>
+    </plurals>
     <!-- English does not inflect this clause by gender the way Russian does — _f aliases _m,
          the same pattern over_left_table_f already uses; no third, unreferenced key. -->
     <string name="club_stats_will_go_m">the stats for these games will go</string>

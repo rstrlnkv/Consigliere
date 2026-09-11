@@ -71,6 +71,27 @@ internal object AppSourceTree {
         RegexOption.DOT_MATCHES_ALL,
     )
 
+    /**
+     * `<plurals name="key">…</plurals>`, the whole element — [russianPlural]'s outer half.
+     * Task 19, Stage 4, part A: kept apart from the `<item>` reader below on purpose, the
+     * same two-pass shape [STRING_TAG] does not need because a `<string>` carries no nested
+     * tag of its own.
+     */
+    val PLURALS_TAG: Regex = Regex(
+        """<plurals\b[^>]*\bname="([^"]+)"[^>]*>(.*?)</plurals>""",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+
+    /**
+     * `<item quantity="…">value</item>`, wherever `quantity` sits among the tag's attributes —
+     * [STRING_TAG]'s own tolerance for `name` floating among a tag's attributes, applied to
+     * `quantity` here rather than assumed to sit first.
+     */
+    val ITEM_TAG: Regex = Regex(
+        """<item\b[^>]*\bquantity="([^"]+)"[^>]*>(.*?)</item>""",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+
     /** Strips `<!-- … -->` before [STRING_TAG] is applied — a commented-out tag is not a string. */
     fun withoutXmlComments(text: String): String {
         val out = StringBuilder()
@@ -106,6 +127,29 @@ internal object AppSourceTree {
         val text = withoutXmlComments(file(path).readText())
         val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }?.groupValues?.get(2)
             ?: error("$path has no $key")
+        return unquoted(raw)
+    }
+
+    /**
+     * One `<item quantity="…">` of a `<plurals name="key">` in `values-ru/strings.xml` —
+     * [russianString]'s plural counterpart (Task 19, Stage 4, part A). `quantity` is one of
+     * `one`/`few`/`many`/`other`, matching a `<plurals>` element's own attribute name exactly —
+     * a call site asking for `"two"` or a misspelt `"feww"` is a canary of its own, since
+     * [error] fails loudly rather than falling back to an empty string a diff would not show.
+     */
+    fun russianPlural(key: String, quantity: String): String =
+        pluralByKey("app/src/main/res/values-ru/strings.xml", key, quantity)
+
+    /** [russianPlural]'s twin for `values/strings.xml`. */
+    fun englishPlural(key: String, quantity: String): String =
+        pluralByKey("app/src/main/res/values/strings.xml", key, quantity)
+
+    private fun pluralByKey(path: String, key: String, quantity: String): String {
+        val text = withoutXmlComments(file(path).readText())
+        val plural = PLURALS_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }
+            ?: error("$path has no <plurals name=\"$key\">")
+        val raw = ITEM_TAG.findAll(plural.groupValues[2]).firstOrNull { it.groupValues[1] == quantity }?.groupValues?.get(2)
+            ?: error("$path's <plurals name=\"$key\"> has no quantity=\"$quantity\"")
         return unquoted(raw)
     }
 
