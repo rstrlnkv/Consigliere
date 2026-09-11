@@ -75,9 +75,12 @@ data class ArchiveWords(
     val draw: String,
     val markUnfinished: String,
     val markUnreadable: String,
-    // ── Counting (playersText/archiveCount/cardCounters/votesText): each is the whole
-    // "count + word" phrase, one `<plurals>` resource with `%d`, resolved through
-    // `Resources.getQuantityString` so the device's own plural rule picks the form.
+    // ── Counting (playersText/archiveCount/cardCounters/votesText): [playerCount], [gameCount],
+    // [seatCount], [nightCount] and [eventCount] are each the whole "count + word" phrase, one
+    // `<plurals>` resource with `%d`, resolved through `Resources.getQuantityString` so the
+    // device's own plural rule picks the form. [oneUnreadableTemplate] and
+    // [manyUnreadableTemplate] are plain string templates instead — the count they carry has
+    // already picked its plural form inside [gameCount], and these two only wrap that phrase.
     // ───────────────────────────────────────────────────────────────────────────────
     /** "14 players". */
     val playerCount: (Int) -> String,

@@ -121,8 +121,9 @@ data class SpeechTimerWords(
     val stop: String,
     val start: String,
     val expired: String,
-    /** The Russian noun that agrees with the count, carrying no digit of its own —
-     * [remainingSecondsTemplate]'s own `%1$d` carries it. */
+    /** The noun that agrees with the count in whichever locale resolves it — English's own
+     * copy reads "second"/"seconds" — carrying no digit of its own: [remainingSecondsTemplate]'s
+     * own `%1$d` carries that. */
     val secondsWord: (Int) -> String,
     /** "left %1$d %2$s" — seconds under a minute; the second placeholder is [secondsWord]. */
     val remainingSecondsTemplate: String,

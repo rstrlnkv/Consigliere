@@ -13,9 +13,11 @@ import me.strlnkv.mafia.app.archive.eveningTitle
  * Русские слова к тому, что [StatsTally] знает числами. Тот же приём, что в `ArchiveText`
  * и `NightText`: считающий код про язык не знает и знать не должен.
  *
- * Склонение числительных и календарные подписи берутся из `ArchiveText` целиком, а не
- * переписываются здесь: правило одно на приложение, и вторая его копия разошлась бы
- * с первой молча.
+ * The calendar caption ([eveningTitle], imported below) is borrowed from `ArchiveText.kt`
+ * whole rather than rewritten here: the rule is one per app, and a second copy of it would
+ * drift from the first silently. Numeral agreement is not borrowed from there — it reads
+ * the platform's own `<plurals>` resources directly through [StatsWords], the same way
+ * `archive/ArchiveWords.kt` and `club/ClubText.kt` each resolve their own.
  */
 
 /**
@@ -81,10 +83,12 @@ fun statsWords(): StatsWords {
  * нечитаемые значит показать «в счёт: 4 из 14» без единого слова о том, что стало с
  * десятью, — и ведущий будет думать, что приложение потеряло его партии.
  *
- * Сказуемое согласуется с числом через тот же [plural], что и всё остальное, а не через
- * «одна или все прочие»: двадцать первая незакрытая партия — одна партия, и «21 не закрыты»
- * сломалось бы ровно тогда, когда архив дорастает до обычного своего размера. У владельца
- * архива незакрытые партии составляют большинство, так что это не край, а рабочее число.
+ * The predicate agrees with the count through the same `<plurals>` resource as everything
+ * else ([StatsWords]'s [guestOnlyVerb]/[unfinishedVerb]/[unreadableVerb]), not through
+ * "one or all the rest": the twenty-first unfinished game is still one game, and treating
+ * 21 as "many" would break exactly when the archive grows to its ordinary size. For the
+ * owner's own archive unfinished games are the majority, so this is not an edge — it is
+ * the working number.
  */
 fun statsScope(
     counted: Int,

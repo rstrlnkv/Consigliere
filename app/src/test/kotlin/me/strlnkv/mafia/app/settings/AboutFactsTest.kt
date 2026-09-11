@@ -53,10 +53,10 @@ class AboutFactsTest {
         assertEquals(listOf("0.2.0", "2", "21"), figures.map { it.value })
         assertEquals(listOf(words.version, words.build, roleOne), figures.map { it.caption }, "21 role, not the many-form")
 
-        // **Подпись согласуется с числом.** Неподвижная метка держалась ровно до того
-        // каталога, который у приложения сейчас и есть: двадцать одна роль давала на
-        // экране «21 ролей». Ошибка видна с первого взгляда и стоит дешевле правила,
-        // которое у приложения уже написано (`plural`).
+        // **The caption agrees with the count.** A fixed label held up exactly until the
+        // catalogue the app has today: twenty-one roles read the wrong Russian plural category
+        // on screen. The mistake is visible at a glance and cheaper than the rule the app
+        // already has written — the same `<plurals>` resource [words.roleWord] reads above.
         val expected = mapOf(
             0 to roleMany, 1 to roleOne, 2 to roleFew, 4 to roleFew, 5 to roleMany,
             11 to roleMany, 21 to roleOne, 22 to roleFew, 101 to roleOne, 111 to roleMany,

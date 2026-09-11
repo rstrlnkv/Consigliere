@@ -146,7 +146,9 @@
     <!-- The reveal's ledger column never inflects by the player's gender — GenderedPhrase
          still carries all three forms because the type does not allow leaving one out, but
          SeatFate.fate always reads .genderless (Reveal.kt, seatFates). English needs no such
-         agreement either way, so the masculine and feminine forms below alias the one word. -->
+         agreement either way, so the masculine and feminine forms below alias the one word.
+         .genderless is its own, shorter word in every case but one — "left the table" is the
+         same word read either way, so that one alias too (GenderedAliasTest). -->
     <string name="over_alive_m">alive</string>
     <string name="over_alive_f">@string/over_alive_m</string>
     <string name="over_alive_genderless">in the game</string>
@@ -158,7 +160,7 @@
     <string name="over_host_removed_genderless">the host\'s decision</string>
     <string name="over_left_table_m">left the table</string>
     <string name="over_left_table_f">@string/over_left_table_m</string>
-    <string name="over_left_table_genderless">left the table</string>
+    <string name="over_left_table_genderless">@string/over_left_table_m</string>
     <string name="over_killed_at_m">killed on night %1$d</string>
     <string name="over_killed_at_f">@string/over_killed_at_m</string>
     <string name="over_killed_at_genderless">shot, night %1$d</string>
@@ -317,11 +319,12 @@
         <item quantity="one">Played</item>
         <item quantity="other">Played</item>
     </plurals>
-    <!-- English does not inflect this clause by gender the way Russian does — _f aliases _m,
-         the same pattern over_left_table_f already uses; no third, unreferenced key. -->
+    <!-- English does not inflect this clause by gender the way Russian does, and the genderless
+         reading is the same clause too — _f and _genderless both alias _m, the same pattern
+         over_left_table_f/_genderless already use; no third, distinct value. -->
     <string name="club_stats_will_go_m">the stats for these games will go</string>
     <string name="club_stats_will_go_f">@string/club_stats_will_go_m</string>
-    <string name="club_stats_will_go_genderless">the stats for these games will go</string>
+    <string name="club_stats_will_go_genderless">@string/club_stats_will_go_m</string>
 
     <!-- setup/: seating, then table composition. "Table composition" itself is not a new key —
          both screens name it with the word `deal/DealScreen.kt` already claimed as
@@ -1048,18 +1051,20 @@
     <string name="night_section_spent_immortality">Spent immortality</string>
 
     <!-- deed()'s three forms per kind of action — masculine, feminine, and a noun for the
-     nominal fallback when gender is not known at all. -->
+     nominal fallback when gender is not known at all. English does not inflect a verb by the
+     agent's gender, so _f aliases _m here (GenderedAliasTest), the same pattern over_alive_f
+     already uses; values-ru/ keeps its own, genuinely different, word for each. -->
     <string name="night_deed_check_m">checked</string>
-    <string name="night_deed_check_f">checked</string>
+    <string name="night_deed_check_f">@string/night_deed_check_m</string>
     <string name="night_deed_check_noun">check</string>
     <string name="night_deed_absorb_m">covered</string>
-    <string name="night_deed_absorb_f">covered</string>
+    <string name="night_deed_absorb_f">@string/night_deed_absorb_m</string>
     <string name="night_deed_absorb_noun">protection</string>
     <string name="night_deed_block_m">blocked</string>
-    <string name="night_deed_block_f">blocked</string>
+    <string name="night_deed_block_f">@string/night_deed_block_m</string>
     <string name="night_deed_block_noun">block</string>
     <string name="night_deed_shield_m">shielded</string>
-    <string name="night_deed_shield_f">shielded</string>
+    <string name="night_deed_shield_f">@string/night_deed_shield_m</string>
     <string name="night_deed_shield_noun">shield</string>
     <!-- Edge space significant: the tail is appended directly onto the noun or the target's
      accusative name, and the space belongs to the tail, not to the template — quoted so aapt2
