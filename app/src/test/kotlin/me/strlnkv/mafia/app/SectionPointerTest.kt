@@ -34,15 +34,20 @@ import kotlin.test.assertTrue
  * `docs/` alone, and it does not attempt what the quarantine list already does better.
  *
  * **The leading-zero family is excluded by form, not by a list.** `docs/design/icon.html §02`
- * and `foundations.html §07` are the HTML mock-ups' own numbering, and no markdown in this tree
- * ever writes a heading `## 02.` — a leading zero is not a shape any real heading takes here.
- * [TOKEN] therefore never extracts one: its digit group is `\d+`, which happily reads `07`, but
- * [isMockupNumbering] turns every token beginning with `0` away from the pass/fail assertion
- * before it is judged, while still counting it in the canary below — a token read and set aside
- * is a fact this test knows about itself, not a token the reader silently never saw. Every site
- * behind these tokens (`command grep -rn '§0[0-9]' app/src engine/src data/src --include='*.kt'
- * --include='*.xml'`) was read by hand: each one names its mock-up in words or by an `.html`
- * file name, and they return to scope only when the mock-ups are numbered again, which is the
+ * and `foundations.html §07` are the HTML mock-ups' own numbering, zero-padded to two digits,
+ * and no markdown in this tree ever writes a heading `## 02.` — a leading zero followed by
+ * another digit is not a shape any real heading takes here. [TOKEN] therefore never extracts
+ * one: its digit group is `\d+`, which happily reads `07`, but [isMockupNumbering] turns every
+ * *zero-padded* token away from the pass/fail assertion before it is judged, while still
+ * counting it in the canary below — a token read and set aside is a fact this test knows about
+ * itself, not a token the reader silently never saw. The bare token `0` is not this shape and is
+ * not excluded: `docs/reviews/2026-08-31-doska-ui-ux-2.md` genuinely has a heading numbered `0`
+ * for it to mean, and hiding a one-digit token behind the same exclusion as a two-digit one
+ * would have hidden that citation from judgement too, correct or not. Every site behind the
+ * zero-padded tokens (`command grep -rn '§02\|§07\|§08' app/src engine/src data/src
+ * --include='*.kt' --include='*.xml'`) was read by hand: each one names its mock-up in words or
+ * by an `.html` file name, and they return to scope only when the mock-ups are numbered again,
+ * which is the
  * owner's decision and not a check's.
  *
  * **`SourceLexer` is deliberately not used here.** It offers `codeView` (comments blanked) and
@@ -167,11 +172,20 @@ class SectionPointerTest {
 
     /** Every numbered heading `docs`' own markdown files write, one entry per heading line —
      * not deduplicated, so the canary above counts what was actually read rather than the
-     * smaller set of distinct numbers a duplicate heading number would otherwise hide behind. */
+     * smaller set of distinct numbers a duplicate heading number would otherwise hide behind.
+     * A fenced block is skipped, as `DocAddresses.addresses` and `DocLineTest`'s own reader
+     * skip one: a `# 99.` written inside a ``` fence as an example is not a heading `docs/` has,
+     * and reading through the fence would revive whatever dead pointer names it. */
     private fun headingNumbers(docs: List<java.io.File>): List<String> {
         val out = mutableListOf<String>()
         for (file in docs) {
+            var fenced = false
             for (raw in file.readLines()) {
+                if (raw.trimStart().startsWith("```")) {
+                    fenced = !fenced
+                    continue
+                }
+                if (fenced) continue
                 val trimmed = raw.trimStart()
                 if (!trimmed.startsWith("#")) continue
                 val text = trimmed.trimStart('#').trim()
@@ -182,20 +196,29 @@ class SectionPointerTest {
         return out
     }
 
-    /** A token beginning with `0` is the HTML mock-ups' own numbering (`§02`, `§07`, `§08`) —
-     * see this file's own doc comment for why the exclusion is a shape and not a list. */
-    private fun isMockupNumbering(token: String): Boolean = token.startsWith("0")
+    /** A *zero-padded* token — a leading `0` followed by another digit — is the HTML mock-ups'
+     * own numbering (`§02`, `§07`, `§08`); see this file's own doc comment for why the exclusion
+     * is a shape and not a list. The bare token `0` is not this shape: it is one digit, not a
+     * pad, and `docs/reviews/2026-08-31-doska-ui-ux-2.md:22` genuinely has a heading `## 0.` for
+     * it to mean. */
+    private fun isMockupNumbering(token: String): Boolean = token.length >= 2 && token[0] == '0'
 
     private companion object {
 
         /** `§` followed immediately by a digit — no whitespace allowed between them, which is
          * exactly what keeps the `§\s?\d+` regex literal in `DocAddressTest.kt` from reading as
          * a pointer of its own (its `§` is followed by a backslash). The digit group may carry
-         * one trailing letter, Cyrillic or Latin, the shape every real heading sub-number in
+         * *one* trailing letter, Cyrillic or Latin, the shape every real heading sub-number in
          * this tree takes (`7а`, `9г`, `10а`) — and the token `10a`'s own Latin letter still
          * matches this shape, which is exactly what lets it fail against a Cyrillic heading
-         * rather than never being read at all. */
-        val TOKEN = Regex("""§(\d+[а-яёА-ЯЁa-zA-Z]*)""")
+         * rather than never being read at all. The letter class is `?`, not `*`: [HEADING_NUMBER]
+         * reads at most one trailing letter off a heading too, so a token asking for two or more
+         * trailing letters would be unsatisfiable by any heading this reader could ever produce —
+         * red forever rather than a real dead pointer, and this tree writes none. This comment
+         * does not spell such a token out with its own leading `§`, for the reason the class doc
+         * above gives for not spelling out the three real dead ones either: writing one here
+         * would make this file itself a source [pointers] reads it from. */
+        val TOKEN = Regex("""§(\d+[а-яёА-ЯЁa-zA-Z]?)""")
 
         /** A markdown heading's own leading number, at the very start of its text after the
          * `#` markers and surrounding space are stripped — a heading beginning `"7а. …"` yields
