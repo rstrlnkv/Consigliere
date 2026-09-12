@@ -32,18 +32,20 @@ class LocaleParityTest {
     /**
      * The canary of the pack scan itself, which since Task 19, Stage 5, part B-1 reads the
      * `values…` directories rather than naming them: a root that yields nothing fails inside
-     * [AppSourceTree.RESOURCE_PACKS] itself, and here the derived paths are held against the
-     * two the fixtures still name by hand, so a scan that found *other* files than the packs
-     * every check below reads is not merely non-empty but wrong, and says so.
+     * [AppSourceTree.RESOURCE_PACKS] itself, and here the derived directories are held against
+     * the two the fixtures still name by hand, so a scan that found *other* directories than the
+     * packs every check below reads is not merely non-empty but wrong, and says so. Which pack
+     * *files* each directory is supposed to hold is [ResourcePackTest]'s question, not this
+     * file's.
      */
     @Test
     fun `every resource pack exists and holds entries`() {
         for (pack in AppSourceTree.RESOURCE_PACKS) {
-            assertTrue(AppSourceTree.file(pack.path).isFile, "no file at ${pack.path}")
-            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.path}")
+            assertTrue(AppSourceTree.file(pack.dir).isDirectory, "no directory at ${pack.dir}")
+            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.dir}")
         }
-        val found = AppSourceTree.RESOURCE_PACKS.map { it.path }
-        for (named in listOf(AppSourceTree.ENGLISH_STRINGS, AppSourceTree.RUSSIAN_STRINGS)) {
+        val found = AppSourceTree.RESOURCE_PACKS.map { it.dir }
+        for (named in listOf(AppSourceTree.ENGLISH_PACK_DIR, AppSourceTree.RUSSIAN_PACK_DIR)) {
             assertTrue(named in found, "the pack scan found $found, which does not include $named")
         }
     }
@@ -70,16 +72,16 @@ class LocaleParityTest {
         val (en, ru) = packsOf(sourceSet)
         val enKeys = keysOf(en, quantity = null)
         val ruKeys = keysOf(ru, quantity = null)
-        return (enKeys - ruKeys).map { "$sourceSet: \"$it\" is in ${en.path} and not in ${ru.path}" } +
-            (ruKeys - enKeys).map { "$sourceSet: \"$it\" is in ${ru.path} and not in ${en.path}" }
+        return (enKeys - ruKeys).map { "$sourceSet: \"$it\" is in ${en.dir} and not in ${ru.dir}" } +
+            (ruKeys - enKeys).map { "$sourceSet: \"$it\" is in ${ru.dir} and not in ${en.dir}" }
     }
 
     private fun pluralsKeyMismatches(sourceSet: String): List<String> {
         val (en, ru) = packsOf(sourceSet)
         val enKeys = pluralsKeysOf(en)
         val ruKeys = pluralsKeysOf(ru)
-        return (enKeys - ruKeys).map { "$sourceSet: <plurals name=\"$it\"> is in ${en.path} and not in ${ru.path}" } +
-            (ruKeys - enKeys).map { "$sourceSet: <plurals name=\"$it\"> is in ${ru.path} and not in ${en.path}" }
+        return (enKeys - ruKeys).map { "$sourceSet: <plurals name=\"$it\"> is in ${en.dir} and not in ${ru.dir}" } +
+            (ruKeys - enKeys).map { "$sourceSet: <plurals name=\"$it\"> is in ${ru.dir} and not in ${en.dir}" }
     }
 
     private fun quantityMismatches(sourceSet: String): List<String> {
@@ -90,8 +92,8 @@ class LocaleParityTest {
         return commonKeys.flatMap { key ->
             val enQuantities = quantitiesOf(en, key)
             val ruQuantities = quantitiesOf(ru, key)
-            (requiredEn - enQuantities).map { "$sourceSet: <plurals name=\"$key\"> of ${en.path} has no quantity=\"$it\"" } +
-                (requiredRu - ruQuantities).map { "$sourceSet: <plurals name=\"$key\"> of ${ru.path} has no quantity=\"$it\"" }
+            (requiredEn - enQuantities).map { "$sourceSet: <plurals name=\"$key\"> of ${en.dir} has no quantity=\"$it\"" } +
+                (requiredRu - ruQuantities).map { "$sourceSet: <plurals name=\"$key\"> of ${ru.dir} has no quantity=\"$it\"" }
         }
     }
 

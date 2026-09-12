@@ -23,7 +23,7 @@ class VoteControllerTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words. The shadow
     // `VoteController` below keeps every existing two-argument call site unchanged: it takes
     // the same shape AbilityTextTest's `roleBriefing(role, catalog)` already draws for a

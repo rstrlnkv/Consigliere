@@ -36,7 +36,7 @@ class MainMenuFitTest {
     //
     // `MainMenu` больше не хранит сами слова, только id ресурса — измерять ширину и считать
     // слова здесь можно только настоящим текстом, а resolve ресурса нужен `stringResource`,
-    // которого у голого JVM-теста нет. Читается напрямую из `values-ru/strings.xml`, тем же
+    // которого у голого JVM-теста нет. Читается напрямую из `values-ru/`, тем же
     // способом, каким уже читает этот файл `AppIdentityTest`.
     private val RESUME = AppSourceTree.russianString("main_resume")
     private val CLUB = AppSourceTree.russianString("main_club")

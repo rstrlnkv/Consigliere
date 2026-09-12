@@ -21,12 +21,12 @@ internal data class AppString(val file: String, val line: Int, val text: String)
  * литерал в шаблоне в `:app` встречается один раз.
  *
  * **Task 19, Stage 3: два источника, а не один, на всё время миграции.** Экран, переехавший
- * на `values-ru/strings.xml`, перестаёт быть виден Kotlin-литералам — и без второго источника
+ * на пакет `values-ru/`, перестаёт быть виден Kotlin-литералам — и без второго источника
  * [all] и [russian] не краснеют, а тихо худеют вместе с ним, что для проверок, само существование
  * которых спорит с исчезающим предметом (`AddressTest`, `DashBudgetTest`, `FactionWordTest`),
  * есть тот самый запрещённый исход: «проверка, не нашедшая исходников, зеленеет на всём»
  * (`CLAUDE.md`). Поэтому здесь читаются оба: Kotlin-литералы `:app`, как и прежде, и строки
- * `values-ru/strings.xml` — тем же способом, каким уже читает этот файл `AppIdentityTest`, то
+ * пакета `values-ru/` целиком — тем же способом, каким уже читает его `AppIdentityTest`, то
  * есть регулярным выражением по тегу `<string>`, без `Context`, которого у JVM-теста нет.
  * В день, когда последний литерал переедет, второй источник просто останется единственным
  * растущим — менять здесь будет нечего.
@@ -40,14 +40,19 @@ internal object AppStrings {
      */
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
-    /** Русский пакет ресурсов — второй источник (см. KDoc класса). Тот же приём поиска корня. */
-    private val resourceFile: File = AppSourceTree.file(RESOURCE_PATH)
+    /**
+     * Русский пакет ресурсов — второй источник (см. KDoc класса). Читается целиком, всеми
+     * своими файлами: Task 20 разложил его по экранам, и читатель одного файла видел бы
+     * двенадцатую часть слов, оставаясь зелёным на остальных.
+     */
+    private val resourceFiles: List<File>
+        get() = AppSourceTree.MAIN_RUSSIAN_PACK.files.map { AppSourceTree.file(it) }
 
     /**
      * И Kotlin-литералы, и ресурсы должны быть на месте: канарейка одна на оба источника,
      * потому что проверки ниже читают оба разом и не умеют сказать, какого из двух не хватило.
      */
-    val sourcesFound: Boolean get() = sourceRoot.isDirectory && resourceFile.isFile
+    val sourcesFound: Boolean get() = sourceRoot.isDirectory && resourceFiles.all { it.isFile }
 
     val fileCount: Int get() = files.size
 
@@ -63,7 +68,7 @@ internal object AppStrings {
     val russian: List<AppString> by lazy { all.filter { CYRILLIC.containsMatchIn(it.text) } }
 
     /**
-     * `<string name="…">значение</string>` из `values-ru/strings.xml`, один элемент на тег.
+     * `<string name="…">значение</string>` из пакета `values-ru/`, один элемент на тег.
      *
      * The tag is parsed by the same [AppSourceTree.STRING_TAG] both keyed readers use
      * ([AppSourceTree.russianString], [AppSourceTree.englishString]) — one tag shape for the
@@ -77,20 +82,9 @@ internal object AppStrings {
      * [AppStringsCoverageTest] and its siblings as the `<string>` it replaced.
      */
     private fun resourceStrings(): List<AppString> {
-        if (!resourceFile.isFile) return emptyList()
-        val text = AppSourceTree.withoutXmlComments(resourceFile.readText())
-        val strings = AppSourceTree.STRING_TAG.findAll(text).map { match ->
-            val line = text.substring(0, match.range.first).count { it == '\n' } + 1
-            AppString(resourceFile.name, line, match.groupValues[2])
-        }
-        val plurals = AppSourceTree.PLURALS_TAG.findAll(text).flatMap { plural ->
-            val body = plural.groups[2]!!
-            AppSourceTree.ITEM_TAG.findAll(body.value).map { item ->
-                val line = text.substring(0, body.range.first + item.range.first).count { it == '\n' } + 1
-                AppString(resourceFile.name, line, item.groupValues[2])
-            }
-        }
-        return (strings + plurals).toList()
+        if (resourceFiles.none { it.isFile }) return emptyList()
+        return AppSourceTree.entriesOf(AppSourceTree.MAIN_RUSSIAN_PACK)
+            .map { AppString(it.file.substringAfterLast('/'), it.line, it.raw) }
     }
 
     private fun literalsOf(text: String): List<Pair<Int, String>> {
@@ -160,7 +154,6 @@ internal object AppStrings {
     }
 
     private const val SOURCE_PATH = "app/src/main/kotlin"
-    private const val RESOURCE_PATH = "app/src/main/res/values-ru/strings.xml"
     private const val RAW = "\"\"\""
     private val CYRILLIC = Regex("[а-яёА-ЯЁ]")
 }

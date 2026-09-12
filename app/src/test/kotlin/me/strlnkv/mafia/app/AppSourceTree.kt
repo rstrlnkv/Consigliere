@@ -94,7 +94,7 @@ internal object AppSourceTree {
 
     /**
      * `<string name="key">value</string>`, wherever `name` sits among the tag's attributes —
-     * `tools:ignore` may stand before it as well as after, and five keys in `values/strings.xml`
+     * `tools:ignore` may stand before it as well as after, and five keys of the `values/` pack
      * write it first (Task 19, Stage 3, part C, tester's finding 1). The one pattern every
      * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
      * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
@@ -143,64 +143,92 @@ internal object AppSourceTree {
     }
 
     /**
-     * One entry of `values-ru/strings.xml`, read by key.
+     * One entry of the `values-ru/` pack, read by key.
      *
      * For a check that needs today's actual Russian word — a text width, a word count — and
      * not merely the resource id that names it: a plain-JVM test has no `Context` to ask
-     * `stringResource` to resolve an id for, so it reads the file the same way production
-     * resolves the id, minus the indirection. `AppIdentityTest` reads this same file the same
+     * `stringResource` to resolve an id for, so it reads the files the same way production
+     * resolves the id, minus the indirection. `AppIdentityTest` reads the same pack the same
      * way, inline, because it came first (Task 19, Stage 1); this is the one place a check
      * added afterwards borrows the reader from instead of writing the loop again.
      */
-    fun russianString(key: String): String = stringByKey(RUSSIAN_STRINGS, key)
+    fun russianString(key: String): String = stringOf(MAIN_RUSSIAN_PACK, key)
 
-    /** The Russian pack, from the repository root — one declaration for [russianString],
-     * [russianPlural] and `RussianPluralsMirrorTest`, rather than the path written again. */
-    const val RUSSIAN_STRINGS = "app/src/main/res/values-ru/strings.xml"
-
-    /** [russianString]'s twin for `values/strings.xml` — the default locale a check reads to
+    /** [russianString]'s twin for the `values/` pack — the default locale a check reads to
      * confirm what an English phone shows, rather than assuming the same word for both. */
-    fun englishString(key: String): String = stringByKey(ENGLISH_STRINGS, key)
+    fun englishString(key: String): String = stringOf(MAIN_ENGLISH_PACK, key)
 
-    /** The English pack, from the repository root — [englishString]'s twin to [RUSSIAN_STRINGS]. */
-    const val ENGLISH_STRINGS = "app/src/main/res/values/strings.xml"
-
-    private fun stringByKey(path: String, key: String): String {
-        val text = withoutXmlComments(file(path).readText())
-        val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }?.groupValues?.get(2)
-            ?: error("$path has no $key")
-        return aapt2Value(raw)
+    /**
+     * One `<string>` of a [pack], read by key across every pack file that locale directory
+     * holds — the resource merger folds them into one table, so which file the key sits in is
+     * not something a caller should have to know, and a caller that did would have to be
+     * edited every time a key moved between packs.
+     */
+    fun stringOf(pack: ResourcePack, key: String): String {
+        for (path in pack.files) {
+            val text = withoutXmlComments(file(path).readText())
+            val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }?.groupValues?.get(2)
+            if (raw != null) return aapt2Value(raw)
+        }
+        error("${pack.dir} has no $key in any of its ${pack.files.size} pack files")
     }
 
     /**
-     * One `<item quantity="…">` of a `<plurals name="key">` in `values-ru/strings.xml` —
+     * Every pack file of a [pack], comment-stripped and joined — for a reader that scans a
+     * locale's whole vocabulary with a regex instead of asking for one key by name.
+     *
+     * Joining is what the resource merger does anyway, and it is what keeps such a reader from
+     * having to know the split at all: before the pack files existed these readers read one
+     * file, and after them a reader that picked one file would silently see a twelfth of the
+     * words and stay green on the rest.
+     */
+    fun packText(pack: ResourcePack): String =
+        pack.files.joinToString("\n") { withoutXmlComments(file(it).readText()) }
+
+    /**
+     * One `<item quantity="…">` of a `<plurals name="key">` in the `values-ru/` pack —
      * [russianString]'s plural counterpart (Task 19, Stage 4, part A). `quantity` is one of
      * `one`/`few`/`many`/`other`, matching a `<plurals>` element's own attribute name exactly —
      * a call site asking for `"two"` or a misspelt `"feww"` is a canary of its own, since
      * [error] fails loudly rather than falling back to an empty string a diff would not show.
      */
     fun russianPlural(key: String, quantity: String): String =
-        pluralByKey(RUSSIAN_STRINGS, key, quantity)
+        pluralOf(MAIN_RUSSIAN_PACK, key, quantity)
 
-    /** [russianPlural]'s twin for `values/strings.xml`. */
+    /** [russianPlural]'s twin for the `values/` pack. */
     fun englishPlural(key: String, quantity: String): String =
-        pluralByKey(ENGLISH_STRINGS, key, quantity)
+        pluralOf(MAIN_ENGLISH_PACK, key, quantity)
 
-    private fun pluralByKey(path: String, key: String, quantity: String): String {
-        val text = withoutXmlComments(file(path).readText())
-        val plural = PLURALS_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }
-            ?: error("$path has no <plurals name=\"$key\">")
-        val raw = ITEM_TAG.findAll(plural.groupValues[2]).firstOrNull { it.groupValues[1] == quantity }?.groupValues?.get(2)
-            ?: error("$path's <plurals name=\"$key\"> has no quantity=\"$quantity\"")
-        return aapt2Value(raw)
+    /** [stringOf]'s counterpart for one `<item quantity="…">` of a `<plurals>` in a [pack]. */
+    fun pluralOf(pack: ResourcePack, key: String, quantity: String): String {
+        for (path in pack.files) {
+            val text = withoutXmlComments(file(path).readText())
+            val plural = PLURALS_TAG.findAll(text).firstOrNull { it.groupValues[1] == key } ?: continue
+            val raw = ITEM_TAG.findAll(plural.groupValues[2]).firstOrNull { it.groupValues[1] == quantity }
+                ?.groupValues?.get(2)
+                ?: error("$path's <plurals name=\"$key\"> has no quantity=\"$quantity\"")
+            return aapt2Value(raw)
+        }
+        error("${pack.dir} has no <plurals name=\"$key\"> in any of its ${pack.files.size} pack files")
     }
 
     /**
      * One resource pack: a locale in a source set. [locale] is the pack's own directory
      * qualifier, so a guard can say what language a file is supposed to hold without asking
-     * the file.
+     * the file. [dir] is that directory, and [files] the pack files it holds, in the order
+     * [PACK_FILES] declares them.
+     *
+     * A pack is the directory and not one file in it: Android's resource merger folds every
+     * `strings*.xml` of a `values…` directory into one table, so the pack is what a phone
+     * resolves a key against, and a guard asking "does this locale hold that key" must ask all
+     * of them or it is asking about storage rather than about the language.
      */
-    data class ResourcePack(val locale: String, val sourceSet: String, val path: String)
+    data class ResourcePack(
+        val locale: String,
+        val sourceSet: String,
+        val dir: String,
+        val files: List<String>,
+    )
 
     /** Where each source set keeps its resources — the roots [RESOURCE_PACKS] is read out of. */
     val RESOURCE_ROOTS: Map<String, String> = mapOf(
@@ -227,25 +255,100 @@ internal object AppSourceTree {
      * guard that walks this list, including the one about a pack naming its own language,
      * and nothing went red about a pack nobody had entered here.
      *
-     * A root holding no `values…` directory with a `strings.xml` in it, or not there at all,
+     * A root holding no `values…` directory with a [STRINGS_FILE] in it, or not there at all,
      * fails loudly instead of reading as "no packs": a guard walking an empty list is green
-     * on everything.
+     * on everything. The pack files inside a directory are checked against [PACK_FILES] by
+     * `ResourcePackTest`, which is where a file added or deleted is named.
      */
     val RESOURCE_PACKS: List<ResourcePack> by lazy {
         RESOURCE_ROOTS.flatMap { (sourceSet, resRoot) ->
+            val declared = PACK_FILES[sourceSet]
+                ?: error("no pack files declared for the \"$sourceSet\" source set")
             val dir = file(resRoot)
             val packs = (dir.listFiles() ?: emptyArray())
                 .filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
                 .filter { File(it, STRINGS_FILE).isFile }
-                .map { ResourcePack(localeOfValuesDir(it.name), sourceSet, "$resRoot/${it.name}/$STRINGS_FILE") }
-                .sortedBy { it.path }
+                .map { values ->
+                    ResourcePack(
+                        localeOfValuesDir(values.name),
+                        sourceSet,
+                        "$resRoot/${values.name}",
+                        declared.map { "$resRoot/${values.name}/$it" },
+                    )
+                }
+                .sortedBy { it.dir }
             if (packs.isEmpty()) error("no values*/$STRINGS_FILE under $resRoot — the pack scan is looking at nothing")
             packs
         }
     }
 
-    /** The file name every pack is found by — a `values…` directory holding no strings is not a pack. */
-    private const val STRINGS_FILE = "strings.xml"
+    /**
+     * The file a `values…` directory is recognised as a pack by — the shared pack, the one
+     * holding what belongs to no single screen. A directory without it is not a locale of this
+     * app, and a pack file named after a screen cannot stand alone in one: the conventions
+     * header and `resources_language` live here.
+     */
+    const val STRINGS_FILE = "strings.xml"
+
+    /**
+     * **The one declaration of the string split**: which pack file each key prefix is written
+     * in, per source set.
+     *
+     * Until Task 20 every screen's words stood in one `values/strings.xml` and one
+     * `values-ru/strings.xml`, 1480 and 1249 lines of them, and every screen's migration edited
+     * both — two of them collided by construction and two branches conflicted on merge over
+     * words that had nothing to do with each other. The resource merger folds every file of a
+     * `values…` directory into one table, so a pack file per screen costs a phone nothing and
+     * gives each screen a file of its own.
+     *
+     * Written as prefix → file rather than as a list of files, so that the list of files
+     * ([PACK_FILES]) is derived from it and the two cannot drift: a file deleted while its
+     * prefix stands here is a red canary naming the file, and a file added without a prefix
+     * entered here is a red canary naming that. `ResourcePackTest` is both, and it also holds
+     * every key to the file its own prefix names — a `night_` key dropped into the club's pack
+     * resolves exactly the same on the phone, which is precisely why nothing but a check can
+     * notice it.
+     */
+    val PACK_OF_PREFIX: Map<String, Map<String, String>> = mapOf(
+        "main" to mapOf(
+            // What belongs to no one screen stays in the shared pack: `app_` (the root of the
+            // Compose tree), `common_` and `ability_` (shared vocabulary), and the pack's own
+            // language tag.
+            "resources" to STRINGS_FILE,
+            "app" to STRINGS_FILE,
+            "common" to STRINGS_FILE,
+            "ability" to STRINGS_FILE,
+            "main" to "strings_main.xml",
+            "over" to "strings_over.xml",
+            "deal" to "strings_deal.xml",
+            "stats" to "strings_stats.xml",
+            "club" to "strings_club.xml",
+            "setup" to "strings_setup.xml",
+            "vote" to "strings_vote.xml",
+            "archive" to "strings_archive.xml",
+            "settings" to "strings_settings.xml",
+            // `role_` and `roles_` are two prefixes and one screen package: `role_` is the
+            // shipped catalogue's own names, read by `roles.roleNamePack`, and `roles_` is the
+            // role editor around it. The pack is the screen package a word was written in, not
+            // the spelling of its prefix, so both live in the roles pack — splitting them would
+            // give one package two files and the next editor two places to look.
+            "role" to "strings_roles.xml",
+            "roles" to "strings_roles.xml",
+            "night" to "strings_night.xml",
+        ),
+        // The debug source set holds one screen's words and only ever has: a pack file per
+        // screen would name the same file twice over, and the `debug_` keys are the shared
+        // pack of a source set whose whole content is that one screen.
+        "debug" to mapOf("debug" to STRINGS_FILE),
+    )
+
+    /**
+     * Every pack file a locale directory of a source set holds, derived from [PACK_OF_PREFIX]
+     * so that the split is declared exactly once. Sorted, which is the order `ResourcePack.files`
+     * and every message built from it reads in.
+     */
+    val PACK_FILES: Map<String, List<String>> =
+        PACK_OF_PREFIX.mapValues { (_, prefixes) -> prefixes.values.distinct().sorted() }
 
     /**
      * The locale a `values*` directory name stands for: the qualifier, in the BCP 47 spelling
@@ -280,7 +383,7 @@ internal object AppSourceTree {
      * the words around it came from somewhere else, which is the very defect the key exists to
      * close.
      */
-    fun packLocale(pack: ResourcePack): Locale = Locale.forLanguageTag(stringByKey(pack.path, RESOURCE_LANGUAGE))
+    fun packLocale(pack: ResourcePack): Locale = Locale.forLanguageTag(stringOf(pack, RESOURCE_LANGUAGE))
 
     /**
      * [packLocale] for a pack that may legitimately not declare the key at all — `null` then,
@@ -290,11 +393,28 @@ internal object AppSourceTree {
      * key kills the test first.
      */
     fun declaredLocale(pack: ResourcePack): Locale? {
-        val text = withoutXmlComments(file(pack.path).readText())
-        val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == RESOURCE_LANGUAGE }
-            ?.groupValues?.get(2) ?: return null
-        return Locale.forLanguageTag(aapt2Value(raw))
+        for (path in pack.files) {
+            val text = withoutXmlComments(file(path).readText())
+            val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == RESOURCE_LANGUAGE }
+                ?.groupValues?.get(2) ?: continue
+            return Locale.forLanguageTag(aapt2Value(raw))
+        }
+        return null
     }
+
+    /**
+     * The two locale directories of the main source set, written by hand — the anchor
+     * [LocaleParityTest] and [EachLanguageTest] hold the scan against.
+     *
+     * Deliberately not derived from [RESOURCE_PACKS]: a scan checked against itself is a scan
+     * that cannot be wrong, and these two guards exist to say that the directories every other
+     * check reads are among the ones the scan found. Which *files* a directory holds is
+     * [PACK_FILES]'s statement and [ResourcePackTest]'s check, and is not repeated here.
+     */
+    const val ENGLISH_PACK_DIR = "app/src/main/res/values"
+
+    /** [ENGLISH_PACK_DIR]'s Russian twin. */
+    const val RUSSIAN_PACK_DIR = "app/src/main/res/values-ru"
 
     /** The main source set's Russian pack — what [russianString] and [russianPlural] read. */
     val MAIN_RUSSIAN_PACK: ResourcePack get() = RESOURCE_PACKS.first { it.locale == "ru" && it.sourceSet == "main" }
@@ -306,7 +426,7 @@ internal object AppSourceTree {
      * takes its words from, rather than name that language a second time itself. */
     val russianLocale: Locale get() = packLocale(MAIN_RUSSIAN_PACK)
 
-    /** [russianLocale]'s twin for `values/strings.xml`. */
+    /** [russianLocale]'s twin for the `values/` pack. */
     val englishLocale: Locale get() = packLocale(MAIN_ENGLISH_PACK)
 
     /**
@@ -320,27 +440,38 @@ internal object AppSourceTree {
      */
     data class ResourceEntry(
         val pack: ResourcePack,
+        val file: String,
         val key: String,
         val quantity: String?,
         val raw: String,
         val line: Int,
-    )
+    ) {
+        /** Where a reader is to look for this entry — the pack file and the line in it. */
+        val where: String get() = "$file:$line"
+    }
 
-    /** Every [ResourceEntry] a [pack] holds — `<string>` values and `<plurals>` items alike. */
-    fun entriesOf(pack: ResourcePack): List<ResourceEntry> {
-        val text = withoutXmlComments(file(pack.path).readText())
+    /**
+     * Every [ResourceEntry] a [pack] holds — `<string>` values and `<plurals>` items alike,
+     * across every pack file of the directory, in the order [PACK_FILES] declares the files
+     * and the line order inside each.
+     */
+    fun entriesOf(pack: ResourcePack): List<ResourceEntry> = pack.files.flatMap { path ->
+        val text = withoutXmlComments(file(path).readText())
         fun lineOf(offset: Int): Int = 1 + text.substring(0, offset).count { it == '\n' }
         val strings = STRING_TAG.findAll(text).map { match ->
-            ResourceEntry(pack, match.groupValues[1], null, match.groupValues[2], lineOf(match.range.first))
+            ResourceEntry(pack, path, match.groupValues[1], null, match.groupValues[2], lineOf(match.range.first))
         }.toList()
         val plurals = PLURALS_TAG.findAll(text).flatMap { plural ->
             val key = plural.groupValues[1]
             val bodyOffset = plural.range.first
             ITEM_TAG.findAll(plural.groupValues[2]).map { item ->
-                ResourceEntry(pack, key, item.groupValues[1], item.groupValues[2], lineOf(bodyOffset + item.range.first))
+                ResourceEntry(
+                    pack, path, key, item.groupValues[1], item.groupValues[2],
+                    lineOf(bodyOffset + item.range.first),
+                )
             }
         }.toList()
-        return (strings + plurals).sortedBy { it.line }
+        (strings + plurals).sortedBy { it.line }
     }
 
     /**
@@ -393,10 +524,10 @@ internal object AppSourceTree {
         val tag: String get() = locale.toLanguageTag()
 
         /** One `<string>` of this pack, decoded as aapt2 decodes it. */
-        fun string(key: String): String = stringByKey(pack.path, key)
+        fun string(key: String): String = stringOf(pack, key)
 
         /** One `<item quantity="…">` of one `<plurals>` of this pack. */
-        fun plural(key: String, quantity: String): String = pluralByKey(pack.path, key, quantity)
+        fun plural(key: String, quantity: String): String = pluralOf(pack, key, quantity)
 
         /**
          * The CLDR category [n] selects in this language — the `quantity` attribute of the
@@ -409,7 +540,7 @@ internal object AppSourceTree {
          * the very defect `common/ResourceLanguage.kt` exists to close, moved into the checks.
          */
         fun quantity(n: Int): String = (QUANTITY_RULES[locale.language]
-            ?: error("no CLDR plural rule is written for \"${locale.language}\" (${pack.path}) — " +
+            ?: error("no CLDR plural rule is written for \"${locale.language}\" (${pack.dir}) — " +
                 "add one beside russianQuantity/englishQuantity rather than letting a check " +
                 "select this pack's items by another language's rule"))(n)
 
@@ -474,7 +605,7 @@ internal object AppSourceTree {
                 // Every failure and not only an `AssertionError`: a key absent from one pack
                 // leaves `stringByKey` with an `IllegalStateException`, and that is a statement
                 // about this language exactly as a failed assertion is.
-                throw AssertionError("in ${language.tag} (${language.pack.path}): ${failure.message}", failure)
+                throw AssertionError("in ${language.tag} (${language.pack.dir}): ${failure.message}", failure)
             }
         }
     }

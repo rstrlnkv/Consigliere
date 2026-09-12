@@ -44,8 +44,8 @@ class EachLanguageTest {
         // scan: a pack added to the tree must be walked by this loop, which is the whole point,
         // while the two the fixtures still name by hand must never fall out of it — a scan that
         // found *other* files than those is not merely non-empty but wrong.
-        val walked = visited.map { it.pack.path }
-        for (named in listOf(AppSourceTree.ENGLISH_STRINGS, AppSourceTree.RUSSIAN_STRINGS)) {
+        val walked = visited.map { it.pack.dir }
+        for (named in listOf(AppSourceTree.ENGLISH_PACK_DIR, AppSourceTree.RUSSIAN_PACK_DIR)) {
             assertTrue(named in walked, "eachLanguage walked $walked, which does not include $named")
         }
     }
@@ -95,9 +95,9 @@ class EachLanguageTest {
         val message = failure.message.orEmpty()
         val language = AppSourceTree.LANGUAGES.first()
         assertTrue(
-            language.tag in message && language.pack.path in message,
+            language.tag in message && language.pack.dir in message,
             "a body's failure came back as \"$message\", naming neither ${language.tag} nor " +
-                "${language.pack.path} — the reader cannot tell which language it is about",
+                "${language.pack.dir} — the reader cannot tell which language it is about",
         )
         assertTrue(
             PLANTED in message,

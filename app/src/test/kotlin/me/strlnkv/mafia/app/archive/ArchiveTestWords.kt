@@ -4,7 +4,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.engine.FoulReason
 
 /**
- * `ArchiveWords`, read from `values-ru/strings.xml` by key — the shared fixture
+ * `ArchiveWords`, read from `values-ru/` by key — the shared fixture
  * `ArchiveDeleteTest`, `GameCardTest`, `ArchiveViewModelTest`, `ArchiveRowTest`,
  * `night/BoardVotesTest` and the root `NicknameTest` all need, since a plain-JVM test has no
  * `Context` to resolve `archiveWords()` with. One object, not six copies of the same

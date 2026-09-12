@@ -42,7 +42,7 @@ class VoteRhythmTest {
     private val measure: (String) -> Dp = layout::height
 
     // Task 19, Stage 3: phaseTitle needs PhaseWords, which has no Context — read from
-    // values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    // values-ru/ by key, the same shape ClubRecordTest already draws.
     private val phaseWords = PhaseWords(
         block = AppSourceTree.russianString("common_phase_block"),
         black = AppSourceTree.russianString("common_phase_black"),
@@ -55,7 +55,7 @@ class VoteRhythmTest {
 
     private fun phaseTitle(decade: Int) = phaseTitle(decade, phaseWords)
 
-    // Task 19, Stage 3: every word VoteRhythm's functions need, read from values-ru/strings.xml
+    // Task 19, Stage 3: every word VoteRhythm's functions need, read from values-ru/
     // by key — the same shape ClubRecordTest already draws, never a second, hand-typed copy.
     private val words = VoteWords(
         roundOne = AppSourceTree.russianString("vote_round_one"),
@@ -313,7 +313,7 @@ class VoteRhythmTest {
     @Test
     fun `две отмены не делят ни одного слова`() {
         // Task 19, Stage 3: `UndoWords` no longer holds constants — read the same words
-        // from values-ru/strings.xml by key, like the rest of this file's words.
+        // from values-ru/ by key, like the rest of this file's words.
         val undoVote = AppSourceTree.russianString("common_undo_vote")
         val undoDay = AppSourceTree.russianString("common_undo_day")
         assertEquals("снять руку", undoVote)

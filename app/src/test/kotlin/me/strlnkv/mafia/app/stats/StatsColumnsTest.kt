@@ -32,7 +32,7 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class StatsColumnsTest {
 
-    // Task 19, Stage 3: read from values-ru/strings.xml by key — the same word the column
+    // Task 19, Stage 3: read from values-ru/ by key — the same word the column
     // measures in production once `stats_column_games`/etc. are resolved there, never a
     // second, hand-typed copy (AppSourceTree.russianString). Without this, an English literal
     // in the Kotlin source would have kept this suite green while measuring the wrong

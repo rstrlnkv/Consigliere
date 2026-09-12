@@ -42,8 +42,8 @@ class UntranslatedStringTest {
     @Test
     fun `every resource pack exists and holds entries`() {
         for (pack in AppSourceTree.RESOURCE_PACKS) {
-            assertTrue(AppSourceTree.file(pack.path).isFile, "no file at ${pack.path}")
-            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.path}")
+            assertTrue(AppSourceTree.file(pack.dir).isDirectory, "no directory at ${pack.dir}")
+            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.dir}")
         }
     }
 
@@ -77,7 +77,7 @@ class UntranslatedStringTest {
                 val ruEmpty = AppSourceTree.aapt2Value(ru.raw).isEmpty()
                 if (enEmpty == ruEmpty) return@mapNotNull null
                 "$sourceSet: ${describe(en)} is ${if (enEmpty) "empty" else "filled"} in " +
-                    "${en.pack.path} and ${if (ruEmpty) "empty" else "filled"} in ${ru.pack.path}"
+                    "${en.where} and ${if (ruEmpty) "empty" else "filled"} in ${ru.where}"
             }
         assertTrue(violations.isEmpty(), violations.joinToString("\n"))
     }
@@ -93,7 +93,7 @@ class UntranslatedStringTest {
                 if (isBuildTypeName(en.key, enCooked)) return@mapNotNull null
                 val withoutPlaceholders = enCooked.replace(POSITIONAL_SPECIFIER, "").replace(BARE_SPECIFIER, "")
                 if (withoutPlaceholders.none { it.isLetter() }) return@mapNotNull null
-                "$sourceSet: ${describe(en)} reads `$enCooked` in both ${en.pack.path} and ${ru.pack.path}"
+                "$sourceSet: ${describe(en)} reads `$enCooked` in both ${en.where} and ${ru.where}"
             }
         assertTrue(violations.isEmpty(), violations.joinToString("\n"))
     }

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Every English alias inside `values/strings.xml` — a value written as `@string/<key>` rather
+ * Every English alias inside the `values/` pack — a value written as `@string/<key>` rather
  * than as its own literal text — names the sibling it stands for, and not merely some other key
  * whose reference happens to resolve (Task 19, Stage 4, part A, decision 3).
  *
@@ -70,7 +70,7 @@ class GenderedAliasTest {
     }
 
     private fun englishValues(): Map<String, String> {
-        val xml = AppSourceTree.withoutXmlComments(AppSourceTree.file(ENGLISH_STRINGS).readText())
+        val xml = AppSourceTree.packText(AppSourceTree.MAIN_ENGLISH_PACK)
         return AppSourceTree.STRING_TAG.findAll(xml).associate { it.groupValues[1] to it.groupValues[2] }
     }
 
@@ -90,7 +90,12 @@ class GenderedAliasTest {
     }
 
     private companion object {
-        const val ENGLISH_STRINGS = "app/src/main/res/values/strings.xml"
+        /**
+         * The pack this check reads, named for its messages — the files under it are
+         * `AppSourceTree.PACK_FILES`'s statement and are read through the pack, never listed
+         * here: a second list of them would be the copy that drifts.
+         */
+        val ENGLISH_STRINGS = AppSourceTree.ENGLISH_PACK_DIR
 
         /** Anchored on the key's own suffix, not on a hand-kept list of which keys alias today. */
         val ALIAS_SUFFIX = Regex("""_(f|genderless)(_template)?$""")

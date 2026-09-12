@@ -31,7 +31,7 @@ class NightViewModelTest {
     private val catalog = RoleCatalog.builtIn()
 
     // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
-    // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
+    // Context — read from values-ru/ by key, the same shape ClubRecordTest already
     // draws. This file asserts the actual cadence word, so the fixture must be real.
     private val words = testNightWords()
     private val factionWords = testFactionWords()

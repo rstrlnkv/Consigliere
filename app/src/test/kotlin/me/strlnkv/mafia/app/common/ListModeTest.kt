@@ -42,7 +42,7 @@ class ListModeTest {
     private val active = ClubPlayer(id = "1", name = "Глеб", active = true)
     private val retired = ClubPlayer(id = "2", name = "Лена", active = false)
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     private val doneLabel = AppSourceTree.russianString("common_list_mode_done")
     private val editLabel = AppSourceTree.russianString("common_list_mode_edit")

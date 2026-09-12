@@ -7,8 +7,8 @@ package me.strlnkv.mafia.app
  * three literals, and a rename would have had to happen three times — and a miss would surface
  * on the store listing, where the name is seen first.
  *
- * The words themselves live in `res/values/strings.xml` (English, the shipped default) and
- * `res/values-ru/strings.xml` (today's Russian, verbatim) — the resource system picks the file
+ * The words themselves live in `res/values/` (English, the shipped default) and
+ * `res/values-ru/` (today's Russian, verbatim) — the resource system picks the pack
  * for the device's language, and this object only names which key to ask for.
  *
  * **The tagline answers a question the screen does not ask on its own.** "Consigliere" is the

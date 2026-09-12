@@ -49,7 +49,7 @@ class FullGameTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape the
+    // Task 19, Stage 3: words read from values-ru/ by key, the same shape the
     // `DealWords` above already draws.
     private val voteViewModelWords = VoteViewModelWords(
         dayOnly = AppSourceTree.russianString("vote_view_model_day_only"),

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The game-over screen (Task 19, Stage 3). Verbatim, character for character, from the
+         GameOverScreen.kt/Reveal.kt Kotlin literals this file replaces — today's wording,
+         unchanged. -->
+    <string name="over_title">Партия окончена</string>
+    <string name="over_archive">В архив</string>
+    <string name="over_new_game">Ещё партия</string>
+    <string name="over_won_red">Победили красные</string>
+    <string name="over_won_black">Победили чёрные</string>
+    <string name="over_won_neutral">Победил нейтрал</string>
+    <string name="over_draw">Ничья</string>
+    <string name="over_not_finished">Партия не окончена</string>
+    <string name="over_alive_m">жив</string>
+    <string name="over_alive_f">жива</string>
+    <string name="over_alive_genderless">в игре</string>
+    <string name="over_gone_m">выбыл</string>
+    <string name="over_gone_f">выбыла</string>
+    <string name="over_gone_genderless">вне игры</string>
+    <string name="over_host_removed_m">снят ведущим</string>
+    <string name="over_host_removed_f">снята ведущим</string>
+    <string name="over_host_removed_genderless">решение ведущего</string>
+    <string name="over_left_table_m">ушёл со стола</string>
+    <string name="over_left_table_f">ушла со стола</string>
+    <string name="over_left_table_genderless">уход со стола</string>
+    <string name="over_killed_at_m">убит в ночь %1$d</string>
+    <string name="over_killed_at_f">убита в ночь %1$d</string>
+    <string name="over_killed_at_genderless">выстрел, ночь %1$d</string>
+    <string name="over_voted_out_at_m">изгнан в день %1$d</string>
+    <string name="over_voted_out_at_f">изгнана в день %1$d</string>
+    <string name="over_voted_out_at_genderless">голосование, день %1$d</string>
+    <string name="over_no_role">без роли</string>
+    <string name="over_col_number">№</string>
+    <string name="over_col_player">игрок</string>
+    <string name="over_col_role">роль</string>
+    <string name="over_col_fate">судьба</string>
+</resources>

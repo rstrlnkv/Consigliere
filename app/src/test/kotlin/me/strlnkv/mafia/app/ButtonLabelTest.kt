@@ -522,7 +522,9 @@ class ButtonLabelTest {
 
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin"
-        const val RESOURCE_PATH = "app/src/main/res/values-ru/strings.xml"
+        /** The pack a label's word is resolved from — which file of it holds the key is
+         * `AppSourceTree.PACK_FILES`'s statement and not this check's business. */
+        val RESOURCE_PATH = AppSourceTree.RUSSIAN_PACK_DIR
         val BUTTON_CALL = Regex("\\b(?:Mafia)?(?:Outlined|Text|FilledTonal|Elevated)?Button\\s*\\(")
         val LABEL = Regex("(?:Text\\(|text\\s*=\\s*)\"([^\"\\n]*)\"")
         /** Same call shape as [LABEL], a resource id in place of a literal. */

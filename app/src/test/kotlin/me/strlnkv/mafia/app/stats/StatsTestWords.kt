@@ -3,7 +3,7 @@ package me.strlnkv.mafia.app.stats
 import me.strlnkv.mafia.app.AppSourceTree
 
 /**
- * `StatsWords`, read from `values-ru/strings.xml` by key — the shared fixture this package's
+ * `StatsWords`, read from `values-ru/` by key — the shared fixture this package's
  * tests need for `StatsText.kt`, since a plain-JVM test has no `Context` to resolve
  * `statsWords()`/`Resources.getQuantityString` with. The same shape `club/ClubTestWords.kt`'s
  * `testClubWords` already draws.

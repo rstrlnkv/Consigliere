@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- setup/: seating, then table composition. "Table composition" itself is not a new key —
+         both screens name it with the word `deal/DealScreen.kt` already claimed as
+         `deal_table_setup` (its "back to table setup" label), and this pair borrows it back
+         rather than declaring a second copy of the same word (CLAUDE.md: a word lives where
+         it was first written). -->
+    <string name="setup_min_players_below_floor">The table has %1$d seats; seating should not have let fewer than four through</string>
+    <string name="setup_seating_title">Seating</string>
+    <string name="setup_seat_count_label">Seats</string>
+    <string name="setup_fill_from_club">Fill from the club</string>
+    <string name="setup_seated_of_required">%1$d of %2$d seated</string>
+    <string name="setup_remove_seat_action">Remove a seat</string>
+    <string name="setup_add_seat_action">Add a seat</string>
+    <!-- Table form and table seating: shared between `formTitle`/`seatingTitle`/`shapeTitle`
+         via `ShapeWords` — one key per word, not one per function, since `TableForm.SQUARE`
+         and `TableShape.SQUARE` name the same square. -->
+    <string name="setup_form_circle">Circle</string>
+    <string name="setup_form_square">Square</string>
+    <string name="setup_form_oblong">Oblong</string>
+    <string name="setup_seating_whole">Around the whole table</string>
+    <string name="setup_seating_facing">Facing each other</string>
+    <string name="setup_shape_with_heads">With the heads</string>
+    <string name="setup_shape_facing_only">Facing only</string>
+    <string name="setup_name_or_guest_placeholder">Name or a guest</string>
+    <string name="setup_nickname_placeholder">Nickname</string>
+    <string name="setup_seat_move_up">Seat %1$d up</string>
+    <string name="setup_seat_move_down">Seat %1$d down</string>
+    <string name="setup_seat_already_taken">\"%1$s\" is already seated at this table</string>
+    <!-- Twins.kt: each clashing name is quoted by `setup_twins_name_quoted`, and the quoted,
+         comma-joined list fills `setup_twins_note`'s one placeholder — the same split
+         `deal_role_full` already draws between a quoted name and the sentence around it. -->
+    <string name="setup_twins_name_quoted">\"%1$s\"</string>
+    <string name="setup_twins_note">Called the same at the table: %1$s. Give a nickname</string>
+    <string name="setup_players_label">Players</string>
+    <string name="setup_reset_to_suggestion">Default</string>
+    <string name="setup_toggle_app_deals">The app deals</string>
+    <string name="setup_toggle_first_night_intro">First night is introductions</string>
+    <string name="setup_toggle_first_day_no_vote">First day has no vote</string>
+    <string name="setup_toggle_raise_on_tie">Raise the city on a new tie</string>
+    <string name="setup_toggle_skip_vote_on_majority">The city may decline to vote</string>
+    <string name="setup_toggle_faction_may_shoot_own">A faction may shoot its own</string>
+    <string name="setup_foul_limit_label">Fouls before removal</string>
+    <string name="setup_deal_roles">Deal roles</string>
+    <string name="setup_foul_limit_zero">fouls aren\'t counted, but a gross one removes at once</string>
+    <string name="setup_foul_limit_standard">as in the rulebook</string>
+    <string name="setup_foul_limit_custom">the club\'s own rule; the rulebook says four</string>
+    <string name="setup_error_count_mismatch">%1$d roles for %2$d players</string>
+    <string name="setup_error_no_black">The roster has no black role at all</string>
+    <string name="setup_error_no_red">The roster has no red role at all</string>
+    <string name="setup_error_unknown_role">The roster has a role outside the catalogue</string>
+    <string name="setup_error_unusable_role">The roster has a role that cannot be played</string>
+    <string name="setup_error_empty_role">The roster has a role with no seats at all</string>
+    <!-- Spelled out, not "40%": a literal '%' followed by "of" reads to lint as the format
+         conversion `%o`, an inconsistency with the Russian value's plain "%", and it would be
+         a real one if this string were ever fed a formatting argument. -->
+    <string name="setup_warning_black_too_strong">Blacks are over 40 percent of the table. Mafia almost never loses with a roster like that.</string>
+    <string name="setup_warning_black_too_weak">Blacks are under a quarter of the table. The city will work them out before the second night.</string>
+    <string name="setup_warning_too_many_neutrals">There are more neutrals than blacks. They will decide the game, not the standoff of the two sides.</string>
+</resources>

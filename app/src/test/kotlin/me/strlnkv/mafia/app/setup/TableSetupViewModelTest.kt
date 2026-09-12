@@ -31,7 +31,7 @@ class TableSetupViewModelTest {
     private val catalog = RoleCatalog.builtIn()
 
     // Task 19, Stage 3: the require() message has no default (a view model has no Context) —
-    // read from values-ru/strings.xml by key, the same shape ClubRecordTest already draws.
+    // read from values-ru/ by key, the same shape ClubRecordTest already draws.
     private val minPlayersMessage = AppSourceTree.russianString("setup_min_players_below_floor")
 
     /** Число игроков приходит с рассадки — этот экран его получает и больше не меняет. */

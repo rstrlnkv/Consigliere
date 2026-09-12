@@ -162,7 +162,7 @@ class DealCardTest {
 
     /**
      * Метки — то самое поле `AbilityWords`, а не их копии, набранные на экране заново.
-     * Task 19, Stage 3: словарь читается из значений values-ru/strings.xml, а не из
+     * Task 19, Stage 3: словарь читается из значений values-ru/, а не из
      * бывших констант `BRIEFING_TONIGHT`/`BRIEFING_EXTRA`/`BRIEFING_KNOW`.
      */
     @Test

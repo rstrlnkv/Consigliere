@@ -12,8 +12,13 @@
      debug-opened table already fills an unseated slot with, rather than declaring a second
      copy of "Guest %1$d" here.
 
-     values/strings.xml holds English; values-ru/strings.xml holds today's Russian verbatim,
-     the same two conventions the main pair states in full. -->
+     values/ holds English; values-ru/ holds today's Russian verbatim, the same two conventions
+     the main pair states in full — in `values/strings.xml`'s own header, which Task 20's split
+     of that pair into a pack file per screen left standing as the one place they are written.
+
+     This pair is not split with it: a pack file per screen separates the screens that edit one
+     file, and this source set holds one screen and only ever has, so the split would rename a
+     file and separate nothing. -->
 <resources>
     <!-- AndroidManifest.xml's own android:label for DebugActivity — the task switcher and
          Android's app-info screen read it, not the screen title above. Named after app_name

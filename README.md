@@ -76,9 +76,9 @@ vibration half of the gong at the end of a speech; it is granted with the instal
 asks nothing.
 
 The interface speaks Russian. English is the project's primary language and the
-shipped default: `app/src/main/res/values/strings.xml` holds the English strings and
-`app/src/main/res/values-ru/strings.xml` the Russian ones, and the migration of the
-remaining screens onto that mechanism is under way.
+shipped default: `app/src/main/res/values/` holds the English strings and
+`app/src/main/res/values-ru/` the Russian ones, a pack file per screen in each, and the
+migration of the remaining screens onto that mechanism is under way.
 
 ## Build from source
 

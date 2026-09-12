@@ -115,7 +115,7 @@ class NightWaitingForTest {
     // Task 19, Stage 3, part C: the English-plural pin this test once carried moved out of the
     // tree deliberately red — English above 1 kept Russian's one/few/many split before this
     // resource existed. Task 19, Stage 4's `<plurals>` rewrite (`night_waiting_for` in
-    // `values/strings.xml`, resolved through `Resources.getQuantityString`) closes the finding:
+    // `values/`, resolved through `Resources.getQuantityString`) closes the finding:
     // English's own one/other category is what the platform now reads, not the tree's Russian
     // rule applied to every locale alike.
 

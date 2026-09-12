@@ -43,14 +43,14 @@ import me.strlnkv.mafia.engine.TableConfig
  */
 class ClubDeleteTest {
 
-    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key and
+    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key and
     // category, never a second, hand-typed copy (ClubTestWords.testClubWords) — same shape as
     // ClubRecordTest's.
     private val words = testClubWords()
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 4, part A: gameCard's words, read from values-ru/strings.xml's <plurals>
+    // Task 19, Stage 4, part A: gameCard's words, read from values-ru/'s <plurals>
     // by key and category, never a second, hand-typed copy (ArchiveTestWords.testArchiveWords)
     // — the same shape GameCardTest already draws. Named apart from `words` above (`ClubWords`):
     // this test needs both dictionaries at once.
@@ -89,7 +89,7 @@ class ClubDeleteTest {
         ),
     )
 
-    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // Task 19, Stage 3, part A: words read from values-ru/ by key, the same shape
     // testRoleWords already draws.
     private val cardNightWords = testNightWords()
     private val cardFactionWords = testFactionWords()

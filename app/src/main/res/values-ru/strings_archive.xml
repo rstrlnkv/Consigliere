@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <string name="archive_title">Архив</string>
+    <string name="archive_open_card_label">Карточка партии</string>
+    <string name="archive_empty_title">Партий пока нет</string>
+    <string name="archive_empty_hint">Сыгранные партии собираются здесь по вечерам. Сыграй первую.</string>
+    <string name="archive_delete_action">Удалить</string>
+    <string name="archive_resume_action">Продолжить</string>
+    <string name="archive_cancel_action">Отмена</string>
+    <string name="archive_interrupted_template">прервана %1$s</string>
+    <string name="archive_recorded_newer_build">записана более новой версией приложения</string>
+    <string name="archive_record_unreadable">запись не читается</string>
+    <string name="archive_hint_update_app">обнови приложение — она откроется, данные целы</string>
+    <string name="archive_hint_data_intact">данные на месте, разобрать их эта сборка не смогла</string>
+    <string name="archive_cause_parity_template">паритет %1$s</string>
+    <string name="archive_cause_table_cleared">мафии не осталось</string>
+    <string name="archive_cause_last_neutral">остался последним</string>
+    <string name="archive_cause_no_one_alive">живых не осталось</string>
+    <string name="archive_phase_setup">до раздачи</string>
+    <string name="archive_phase_role_assignment">на раздаче</string>
+    <string name="archive_at_night_template">на %1$s ночи</string>
+    <string name="archive_night_ordinal_1">первой</string>
+    <string name="archive_night_ordinal_2">второй</string>
+    <string name="archive_night_ordinal_3">третьей</string>
+    <string name="archive_night_ordinal_4">четвёртой</string>
+    <string name="archive_night_ordinal_5">пятой</string>
+    <string name="archive_night_ordinal_6">шестой</string>
+    <string name="archive_night_ordinal_7">седьмой</string>
+    <string name="archive_night_ordinal_8">восьмой</string>
+    <string name="archive_night_ordinal_9">девятой</string>
+    <string name="archive_night_ordinal_10">десятой</string>
+    <string name="archive_night_ordinal_overflow">%1$d-й</string>
+    <string name="archive_at_day_template">%1$s день</string>
+    <string name="archive_day_ordinal_1">в первый</string>
+    <string name="archive_day_ordinal_2">во второй</string>
+    <string name="archive_day_ordinal_3">в третий</string>
+    <string name="archive_day_ordinal_4">в четвёртый</string>
+    <string name="archive_day_ordinal_5">в пятый</string>
+    <string name="archive_day_ordinal_6">в шестой</string>
+    <string name="archive_day_ordinal_7">в седьмой</string>
+    <string name="archive_day_ordinal_8">в восьмой</string>
+    <string name="archive_day_ordinal_9">в девятый</string>
+    <string name="archive_day_ordinal_10">в десятый</string>
+    <string name="archive_day_ordinal_overflow">в %1$d-й</string>
+    <string name="archive_phase_finished">в конце партии</string>
+    <string name="archive_delete_title_unfinished">Удалить незакрытую партию?</string>
+    <string name="archive_delete_title">Удалить партию?</string>
+    <string name="archive_delete_unfinished_note">Она не доиграна, и это её предлагает «Продолжить». После удаления доигрывать будет нечего.</string>
+    <string name="archive_delete_final_note">Партия исчезнет из архива и из статистики. Отменить это нельзя.</string>
+    <string name="archive_winner_red">победил город</string>
+    <string name="archive_winner_black">победила мафия</string>
+    <string name="archive_winner_neutral">победил нейтрал</string>
+    <string name="archive_draw">ничья</string>
+    <string name="archive_mark_unfinished">не доиграна</string>
+    <string name="archive_mark_unreadable">не открывается</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the string triplets
+         these <plurals> replace — today's Russian, unchanged. -->
+    <plurals name="archive_player_count">
+        <item quantity="one">%d игрок</item>
+        <item quantity="few">%d игрока</item>
+        <item quantity="many">%d игроков</item>
+        <item quantity="other">%d игроков</item>
+    </plurals>
+    <plurals name="archive_game_count">
+        <item quantity="one">%d партия</item>
+        <item quantity="few">%d партии</item>
+        <item quantity="many">%d партий</item>
+        <item quantity="other">%d партий</item>
+    </plurals>
+    <string name="archive_one_unreadable_template">%1$s · одна не читается</string>
+    <!-- The whole phrase, not a count glued to a fixed verb: stats_unreadable already says
+         «не читается» for one and «не читаются» from two on (stats_unreadable), and this
+         template said «не читаются» for every count including one, matching neither. -->
+    <plurals name="archive_unreadable">
+        <item quantity="one">%d не читается</item>
+        <item quantity="few">%d не читаются</item>
+        <item quantity="many">%d не читаются</item>
+        <item quantity="other">%d не читаются</item>
+    </plurals>
+    <plurals name="archive_seat_count">
+        <item quantity="one">%d место</item>
+        <item quantity="few">%d места</item>
+        <item quantity="many">%d мест</item>
+        <item quantity="other">%d мест</item>
+    </plurals>
+    <plurals name="archive_night_count">
+        <item quantity="one">%d ночь</item>
+        <item quantity="few">%d ночи</item>
+        <item quantity="many">%d ночей</item>
+        <item quantity="other">%d ночей</item>
+    </plurals>
+    <plurals name="archive_event_count">
+        <item quantity="one">%d событие</item>
+        <item quantity="few">%d события</item>
+        <item quantity="many">%d событий</item>
+        <item quantity="other">%d событий</item>
+    </plurals>
+    <string name="archive_today">Сегодня</string>
+    <string name="archive_yesterday">Вчера</string>
+    <string name="archive_today_mid_sentence">сегодня</string>
+    <string name="archive_yesterday_mid_sentence">вчера</string>
+    <string name="archive_seat_line_template">%1$d — %2$s</string>
+    <string name="archive_phase_title_seating">Рассадка</string>
+    <string name="archive_phase_title_intro_night">Ночь 1 · знакомство</string>
+    <string name="archive_phase_title_night_template">Ночь %1$d</string>
+    <string name="archive_section_claims">Заявки</string>
+    <string name="archive_phase_title_removal">Удаление</string>
+    <string name="archive_phase_title_foul">Фол</string>
+    <string name="archive_phase_title_host_removed">Снят ведущим</string>
+    <string name="archive_phase_title_left_table">Ушёл со стола</string>
+    <string name="archive_phase_title_game_finished">Конец партии</string>
+    <string name="archive_read_failed_template">Партию не удалось прочитать: %1$s</string>
+    <string name="archive_game_not_found">Партия не найдена в архиве</string>
+    <string name="archive_no_winner_label">Партия</string>
+    <string name="archive_all_roles_section">все роли</string>
+    <string name="archive_left_off_note">здесь партию оставили: она не доиграна</string>
+
+    <!-- The day/vote phase (Task 19, Stage 3, part B). Verbatim, character for character, from
+         the GameCard.kt literals this file replaces. -->
+    <string name="archive_day_phase_title_template">День %1$d</string>
+    <string name="archive_section_voting">Голосование</string>
+    <string name="archive_section_day_outcome">Итог дня</string>
+    <string name="archive_nobody_eliminated">Никого не увели</string>
+    <!-- tools:ignore: reads %2$s (the accusative) and not %1$s on purpose — see the comment
+         on this key in values/strings_archive.xml. -->
+    <string tools:ignore="StringFormatCount" name="archive_eliminated_template">Увели %2$s</string>
+    <string name="archive_eliminated_nominal_template">Увели: %1$s</string>
+    <string name="archive_city_refused_vote">Город отказался голосовать</string>
+    <string name="archive_refusal_votes_template">за отказ — %1$s</string>
+    <string name="archive_round_template">круг %1$d: %2$s</string>
+    <string name="archive_no_hands_raised">рук не подняли</string>
+    <string name="archive_seat_votes_template">%1$s — %2$s</string>
+    <string name="archive_raised_all">город поднял всех</string>
+    <string name="archive_did_not_raise_all">город не стал поднимать всех</string>
+    <string name="archive_first_day_no_vote_note">первый день без голосования: так собран стол</string>
+    <string name="archive_no_vote_note">голосования не было</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the archive_vote_*
+         triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="archive_vote_count">
+        <item quantity="one">%d голос</item>
+        <item quantity="few">%d голоса</item>
+        <item quantity="many">%d голосов</item>
+        <item quantity="other">%d голосов</item>
+    </plurals>
+</resources>

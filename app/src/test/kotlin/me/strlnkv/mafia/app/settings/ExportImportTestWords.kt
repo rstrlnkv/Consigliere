@@ -39,13 +39,13 @@ internal fun testExportImportWords(
     importDuplicateKindRole = words("settings_import_duplicate_kind_role"),
 )
 
-/** The words a Russian phone resolves — `values-ru/strings.xml`, read by key. */
+/** The words a Russian phone resolves — `values-ru/`, read by key. */
 internal fun russianExportImportWords(): ExportImportWords = testExportImportWords(
     words = AppSourceTree::russianString,
     plural = { key, n -> AppSourceTree.russianPlural(key, AppSourceTree.russianQuantity(n)).format(n) },
 )
 
-/** The words every other phone resolves — the default pack, `values/strings.xml`. */
+/** The words every other phone resolves — the default pack, `values/`. */
 internal fun englishExportImportWords(): ExportImportWords = testExportImportWords(
     words = AppSourceTree::englishString,
     plural = { key, n -> AppSourceTree.englishPlural(key, AppSourceTree.englishQuantity(n)).format(n) },

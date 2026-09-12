@@ -65,7 +65,7 @@ import kotlin.test.assertTrue
  * a leading `§` at `NightViewModel.kt:24,33`) and the token `8б` (likewise at
  * `GameOverScreen.kt:51`, `NightSummaryScreen.kt:59`, `NightBoard.kt:61`) cite a letter a
  * heading in `docs/specs/2026-08-29-app-design.md` never grew, its own section 8 carrying no
- * sub-letter at all; the token `10a` (`values/strings.xml:414`) spells its letter in the Latin
+ * sub-letter at all; the token `10a` (`app/src/main/res/values/strings.xml:86`) spells its letter in the Latin
  * alphabet where the heading it means, `## 10а.` in `docs/specs/2026-08-30-visual-system.md`,
  * spells it in Cyrillic — two characters that look identical and are not. All six are fixed in
  * the same commit this guard lands in, because a guard proving itself on its own tree's real

@@ -17,7 +17,7 @@ import me.strlnkv.mafia.engine.BuiltInRoles
 /** Правила формы: что она даёт собрать, что подставляет и чего не спрашивает вовсе. */
 class RoleDraftTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — `problem`/
+    // Task 19, Stage 3: words read from values-ru/ by key — `problem`/
     // `consequenceOf`/`nightChain` take them from the caller now, and the expected values
     // below come from the resource file rather than a second, hand-typed copy.
     private val words = testRoleWords()

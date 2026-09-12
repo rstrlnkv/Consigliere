@@ -18,7 +18,7 @@ class StatsTextTest {
 
     private val zone = ZoneId.of("Europe/Moscow")
 
-    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key and
+    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key and
     // category, never a second, hand-typed copy (StatsTestWords.testStatsWords).
     private val words = testStatsWords()
 

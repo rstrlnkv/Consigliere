@@ -40,7 +40,7 @@ import me.strlnkv.mafia.data.MafiaData
  * already draw for a value not known until the callback runs.
  *
  * `internal`, not `private`: `ExportImportWordsTest` needs the type to build a fixture from
- * `values-ru/strings.xml` by key, the same shape `archive/ArchiveTestWords.kt`'s `testArchiveWords`
+ * `values-ru/` by key, the same shape `archive/ArchiveTestWords.kt`'s `testArchiveWords`
  * already draws for `ArchiveWords`.
  */
 internal data class ExportImportWords(

@@ -14,7 +14,7 @@ import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
  */
 class SpeechTimerTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     //
     // remainingSecondsTemplate is read a category at a time from a <plurals> element

@@ -49,7 +49,7 @@ import me.strlnkv.mafia.engine.TargetRule
 class NightLineWidthTest {
 
     // Task 19, Stage 3: nightCopy needs AbilityWords and NightWords, neither of which has a
-    // Context — read from values-ru/strings.xml by key, the same shape ClubRecordTest already
+    // Context — read from values-ru/ by key, the same shape ClubRecordTest already
     // draws.
     private val words = testNightWords()
     private val factionWords = testFactionWords()

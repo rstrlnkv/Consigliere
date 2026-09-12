@@ -233,7 +233,7 @@ object MainMenu {
     // id that holds the word, exactly as `AppIdentity.nameRes` already does for the app's own
     // name. A composable resolves it with `stringResource(...)`; a plain-JVM test that needs
     // the actual Russian word — a text width, a word count — reads it out of
-    // `values-ru/strings.xml` by key instead, the way `AbilityTextTest` already reads a role's
+    // `values-ru/` by key instead, the way `AbilityTextTest` already reads a role's
     // name: there is no `Context` on the JVM to ask `stringResource` to resolve an id for.
 
     val resumeRes: Int = R.string.main_resume

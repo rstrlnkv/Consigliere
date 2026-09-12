@@ -116,7 +116,7 @@ internal fun seatFates(
  * whole set down, the same shape `MainViewModel.unreadable` already draws for a caller with
  * no scope of its own. The `*Template` fields keep their `%1$d` placeholder unresolved:
  * [killedAt] and [votedOutAt] format it with the night or the day, neither of which is known
- * until the events are read. A test builds the same shape from `values-ru/strings.xml` by key
+ * until the events are read. A test builds the same shape from `values-ru/` by key
  * rather than keeping a second, hand-typed copy of the word.
  */
 internal data class SeatFateWords(

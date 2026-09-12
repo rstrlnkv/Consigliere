@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The night package (Task 19, Stage 3, part A): NightText.kt, NightBreakdown.kt,
+     NightPipeline.kt and NightQuestions.kt only — NightWords.kt bundles every field below
+     plus the question banks. NightBoard.kt, NightScreen.kt, NightSummaryScreen.kt and
+     NightViewModel.kt keep their own Russian literals for parts B and C; the conjunction is
+     borrowed back from ability_and_conjunction rather than declared twice (CLAUDE.md: a word
+     lives where it was first written). -->
+    <string name="night_wake_verb_singular">Просыпается</string>
+    <string name="night_wake_verb_plural">Просыпаются</string>
+    <string name="night_question_attack">Кого стреляют?</string>
+    <string name="night_question_check">Кого проверяешь?</string>
+    <string name="night_question_block">К кому идёшь?</string>
+    <string name="night_question_protect_night">Кого лечишь?</string>
+    <string name="night_question_protect_vote">Кого прикрываешь на голосовании?</string>
+
+    <!-- The step's own verb, no case — the word the table hears out loud, e.g. "the doctor
+     protects". Kept apart from the claim verbs below: BLOCK reads "idyot" (goes) here and
+     "blokiruyet" (blocks) on the board's claim line — the same step named two different
+     ways on purpose (see night/NightText.kt's own KDoc on actionPhraseWithTargetPlural). -->
+    <string name="night_verb_singular_attack">стреляет</string>
+    <string name="night_verb_singular_check">проверяет</string>
+    <string name="night_verb_singular_block">идёт</string>
+    <string name="night_verb_singular_protect_night">защищает</string>
+    <string name="night_verb_singular_protect_vote">прикрывает</string>
+    <string name="night_verb_plural_attack">стреляют</string>
+    <string name="night_verb_plural_check">проверяют</string>
+    <string name="night_verb_plural_block">идут</string>
+    <string name="night_verb_plural_protect_night">защищают</string>
+    <string name="night_verb_plural_protect_vote">прикрывают</string>
+
+    <!-- The claim verb printed on the board and in the breakdown, with whatever case the
+     language's target name needs — Russian's ATTACK takes a preposition ("strelyayet v",
+     shoots at) that the nominal fallback below must drop again. -->
+    <string name="night_claim_verb_singular_attack">стреляет в</string>
+    <string name="night_claim_verb_singular_check">проверяет</string>
+    <string name="night_claim_verb_singular_block">блокирует</string>
+    <string name="night_claim_verb_singular_protect_night">защищает</string>
+    <string name="night_claim_verb_singular_protect_vote">прикрывает</string>
+    <string name="night_claim_verb_plural_attack">стреляют в</string>
+    <string name="night_claim_verb_plural_check">проверяют</string>
+    <string name="night_claim_verb_plural_block">блокируют</string>
+    <string name="night_claim_verb_plural_protect_night">защищают</string>
+    <string name="night_claim_verb_plural_protect_vote">прикрывают</string>
+
+    <!-- A nicknamed target has no accusative at all (SeatNames.accusative returns null): the
+     claim line drops its case entirely and names the target instead — "shoots, target:
+     Noise". The nominal verb needing no preposition is exactly night_verb_singular/plural_
+     attack above, reused rather than derived by stripping a suffix off the cased form. -->
+    <string name="night_claim_no_case_template">%1$s, цель: %2$s</string>
+
+    <!-- claimText's SOLO line: a role's own name plus its claim phrase ("Beauty blocks and
+     protects Bob") — one template now, word order fixed by a plus before this commit. -->
+    <string name="night_claim_solo_template">%1$s %2$s</string>
+
+    <!-- factionClaim's own line, the FACTION twin of night_claim_solo_template above: the
+     faction's own noun plus its claim phrase ("Mafia shoots at Bob") — one template, word
+     order fixed by a plus before this commit. -->
+    <string name="night_claim_faction_template">%1$s %2$s</string>
+
+    <!-- phrase()'s cased branch: the claim's verbs plus both forms of the target's name, where it
+     has an accusative at all — the counterpart of night_claim_no_case_template above for a seat
+     that is named, not a nickname. %2$s nominative, %3$s accusative, always both, in that order;
+     English reads %2$s, Russian's own copy reads %3$s.
+     tools:ignore: reads %3$s only, on purpose — see the comment on this key in
+     values/strings_night.xml. -->
+    <string tools:ignore="StringFormatCount" name="night_claim_cased_template">%1$s %3$s</string>
+
+    <!-- roleVerdict's negative answer: "Not Sheriff". English needs the role name verbatim;
+     Russian needs it with its first letter lowered — both forms are host data (a role's own
+     name, possibly custom), passed in the same order always, and each locale's template picks
+     the one its grammar needs.
+     tools:ignore: reads %2$s only, on purpose — see the comment on this key in
+     values/strings_night.xml. -->
+    <string tools:ignore="StringFormatCount" name="night_verdict_not_template">Не %2$s</string>
+
+    <!-- night/NightBreakdown.kt: the night's breakdown, read once right after the night and
+     again from a game card in the archive months later. Some section titles are the same
+     word the board's stage titles use (night_stage_block/check/protect_vote below) — one
+     fact, one name, per the file's own KDoc. -->
+    <string name="night_section_deaths">Погибшие</string>
+    <string name="night_section_absorbed_attacks">Поглощённые атаки</string>
+    <string name="night_section_spent_immortality">Потраченное бессмертие</string>
+
+    <!-- deed()'s three forms per kind of action — masculine, feminine, and a noun for the
+     nominal fallback when gender is not known at all. -->
+    <string name="night_deed_check_m">проверил</string>
+    <string name="night_deed_check_f">проверила</string>
+    <string name="night_deed_check_noun">проверка</string>
+    <string name="night_deed_absorb_m">закрыл</string>
+    <string name="night_deed_absorb_f">закрыла</string>
+    <string name="night_deed_absorb_noun">защита</string>
+    <string name="night_deed_block_m">блокировал</string>
+    <string name="night_deed_block_f">блокировала</string>
+    <string name="night_deed_block_noun">блокировка</string>
+    <string name="night_deed_shield_m">прикрыл</string>
+    <string name="night_deed_shield_f">прикрыла</string>
+    <string name="night_deed_shield_noun">прикрытие</string>
+    <!-- Edge space significant: the tail is appended directly onto the noun or the target's
+     accusative name, and the space belongs to the tail, not to the template — quoted so aapt2
+     keeps it. -->
+    <string name="night_shield_tail">" на завтра"</string>
+    <string name="night_someone">Кто-то</string>
+
+    <!-- deed()'s own glue, moved out of a plain string join: the nominal fallback ("who, noun,
+     tail — target") and the gendered cased line ("who verb target tail"). %4$s is the tail
+     itself, appended directly after %2$s/%3$s with no space in the template — the caller who
+     wants no tail passes "", and the caller who wants one (only the shield deed,
+     night_shield_tail) supplies its own leading space. The order of the parts is fixed by the
+     function, not by either language, so one pair of templates serves both locales unchanged.
+     tools:ignore: reads %4$s and not %3$s, on purpose — see the comment on this key in
+     values/strings_night.xml. -->
+    <string tools:ignore="StringFormatCount" name="night_deed_cased_template">%1$s %2$s %4$s%5$s</string>
+    <string name="night_deed_nominal_template">%1$s, %2$s%4$s — %3$s</string>
+
+    <string name="night_shot_by_template">выстрел: %1$s</string>
+    <string name="night_shots_by_template">выстрелы: %1$s</string>
+
+    <!-- buildSections' check line: the claim (deed()) and the verdict (checkVerdict) side by
+     side, "Sheriff checked Bob: No mafia" — moved out of a plain string join. -->
+    <string name="night_check_line_template">%1$s: %2$s</string>
+
+    <string name="night_masked_check_aside_template">%1$s — %2$s. Проверка показала не то, что есть.</string>
+    <string name="night_headline_quiet">Эта ночь прошла тихо</string>
+    <string name="night_headline_died_m_template">Погиб %1$s</string>
+    <string name="night_headline_died_f_template">Погибла %1$s</string>
+    <!-- tools:ignore: reads %2$s (the accusative) and not %1$s on purpose — see the comment
+         on this key in values/strings_night.xml, and NightCaseFormTest. -->
+    <string tools:ignore="StringFormatCount" name="night_took_template">Ночь забрала %2$s</string>
+    <string name="night_took_nominal_template">Ночь забрала: %1$s</string>
+
+    <!-- Collective numerals, nominative — "dvoye" (a twosome), "troye" (a threesome)... the
+     Russian headline's own word for a joint death toll from 2 to 10; English has no such
+     word class and reads the plain figure instead, byte-identical to the old COLLECTIVE
+     array in Russian, freely chosen in English. -->
+    <string name="night_collective_2">двое</string>
+    <string name="night_collective_3">трое</string>
+    <string name="night_collective_4">четверо</string>
+    <string name="night_collective_5">пятеро</string>
+    <string name="night_collective_6">шестеро</string>
+    <string name="night_collective_7">семеро</string>
+    <string name="night_collective_8">восьмеро</string>
+    <string name="night_collective_9">девятеро</string>
+    <string name="night_collective_10">десятеро</string>
+    <string name="night_headline_died_collective_template">Погибли %1$s</string>
+    <string name="night_headline_died_overflow_template">Погибших %1$d</string>
+    <string name="night_aloud_no_deaths">Ночью город никого не потерял.</string>
+    <string name="night_aloud_lost_template">Ночью город потерял %1$s.</string>
+    <string name="night_aloud_lost_nominal_template">Ночью город потерял: %1$s.</string>
+    <string name="night_counts_template">погибших %1$d · живых %2$d</string>
+
+    <!-- night/NightPipeline.kt: the board's conveyor. night_stage_block/check/protect_vote are
+     shared with NightBreakdown's section titles above — one fact, one name.
+     night_dash_join_template is claimsOf's own "claim — verdict" join; NightBoard.kt's seat
+     list reads the same key back once that file is migrated (part B), rather than declaring
+     its own copy. -->
+    <string name="night_stage_block">Блокировки</string>
+    <string name="night_stage_check">Проверки</string>
+    <string name="night_stage_protect_night">Защита ночью</string>
+    <string name="night_stage_protect_vote">Защита от изгнания</string>
+    <string name="night_stage_attack">Выстрелы</string>
+    <string name="night_nobody_block">Блокировать некому</string>
+    <string name="night_nobody_check">Проверять некому</string>
+    <string name="night_nobody_protect_night">Защищать некому</string>
+    <string name="night_nobody_protect_vote">Прикрывать некому</string>
+    <string name="night_nobody_attack">Стрелять некому</string>
+    <string name="night_step_not_reached">Шаг ещё не прошли</string>
+    <string name="night_step_no_claim">Шаг прошли, заявки нет</string>
+    <string name="night_out_of_game">вне игры</string>
+    <string name="night_idle_seat_template">%1$d · %2$s · %3$s</string>
+    <string name="night_ability_spent">способность потрачена</string>
+    <string name="night_not_acting_tonight">этой ночью не ходит</string>
+    <string name="night_dash_join_template">%1$s — %2$s</string>
+
+    <!-- night/NightQuestions.kt's question banks, moved verbatim (Stage 4 reshapes their gender
+     agreement, not this commit) — 152 English lines are free translations, not literal;
+     the Russian column is unchanged character for character. -->
+
+    <string name="night_bank_doctor_01">Кого лечишь?</string>
+    <string name="night_bank_doctor_02">Кого сегодня лечишь?</string>
+    <string name="night_bank_doctor_03">К кому на ночной вызов?</string>
+    <string name="night_bank_doctor_04">Кому сегодня повезёт?</string>
+    <string name="night_bank_doctor_05">Чья очередь выздоравливать?</string>
+    <string name="night_bank_doctor_06">Кого выхаживаем?</string>
+    <string name="night_bank_doctor_07">К чьей постели идёшь?</string>
+    <string name="night_bank_doctor_08">Кому нужна твоя рука?</string>
+    <string name="night_bank_doctor_09">Покажи пациента.</string>
+    <string name="night_bank_doctor_10">Кого ставим на ноги?</string>
+    <string name="night_bank_doctor_11">Чьё имя в карте?</string>
+    <string name="night_bank_doctor_12">Кому дежуришь сегодня?</string>
+    <string name="night_bank_bodyguard_01">Кого закрываешь?</string>
+    <string name="night_bank_bodyguard_02">За кого встанешь?</string>
+    <string name="night_bank_bodyguard_03">Чью спину прикрываешь?</string>
+    <string name="night_bank_bodyguard_04">Кого бережём этой ночью?</string>
+    <string name="night_bank_bodyguard_05">Кто под твоей опекой?</string>
+    <string name="night_bank_bodyguard_06">Покажи, кого охраняешь.</string>
+    <string name="night_bank_bodyguard_07">Чьё плечо сегодня твоё?</string>
+    <string name="night_bank_bodyguard_08">Кого не отдашь?</string>
+    <string name="night_bank_bodyguard_09">За кем стоишь?</string>
+    <string name="night_bank_bodyguard_10">Кого прикроешь телом?</string>
+    <string name="night_bank_bodyguard_11">Чья жизнь на тебе?</string>
+    <string name="night_bank_beauty_01">К кому идёшь?</string>
+    <string name="night_bank_beauty_02">С кем проводишь ночь?</string>
+    <string name="night_bank_beauty_03">Покажи счастливчика.</string>
+    <string name="night_bank_beauty_04">Кто сегодня не выспится?</string>
+    <string name="night_bank_beauty_05">Чья ночь занята тобой?</string>
+    <string name="night_bank_beauty_06">Кого уводишь до утра?</string>
+    <string name="night_bank_beauty_07">К кому в гости?</string>
+    <string name="night_bank_beauty_08">Кто сегодня твой?</string>
+    <string name="night_bank_beauty_09">Покажи, кому повезло.</string>
+    <string name="night_bank_beauty_10">Чью ночь забираешь?</string>
+    <string name="night_bank_beauty_11">Кого забираешь себе?</string>
+    <string name="night_bank_beauty_12">Чей вечер занят?</string>
+    <string name="night_bank_courtesan_01">К кому идёшь?</string>
+    <string name="night_bank_courtesan_02">Кого задержишь до утра?</string>
+    <string name="night_bank_courtesan_03">Кто сегодня не работает?</string>
+    <string name="night_bank_courtesan_04">Чью ночь забираешь?</string>
+    <string name="night_bank_courtesan_05">Покажи, кто останется.</string>
+    <string name="night_bank_courtesan_06">К кому в гости?</string>
+    <string name="night_bank_courtesan_07">Кого выключаешь?</string>
+    <string name="night_bank_courtesan_08">Чья ночь пропала?</string>
+    <string name="night_bank_courtesan_09">Кого оставишь без ночи?</string>
+    <string name="night_bank_courtesan_10">К кому на всю ночь?</string>
+    <string name="night_bank_thief_01">К кому идёшь?</string>
+    <string name="night_bank_thief_02">К кому наведаешься?</string>
+    <string name="night_bank_thief_03">Чью ночь забираешь?</string>
+    <string name="night_bank_thief_04">Кого обносим сегодня?</string>
+    <string name="night_bank_thief_05">Покажи, к кому.</string>
+    <string name="night_bank_thief_06">Кто останется ни с чем?</string>
+    <string name="night_bank_thief_07">Чей карман сегодня?</string>
+    <string name="night_bank_thief_08">Кого оставим без ночи?</string>
+    <string name="night_bank_thief_09">К кому за добычей?</string>
+    <string name="night_bank_thief_10">Кто не досчитается?</string>
+    <string name="night_bank_sheriff_01">Кого проверяешь?</string>
+    <string name="night_bank_sheriff_02">Кто вызывает подозрения?</string>
+    <string name="night_bank_sheriff_03">Чьё имя в твоём списке?</string>
+    <string name="night_bank_sheriff_04">На кого падает взгляд?</string>
+    <string name="night_bank_sheriff_05">Кого берём в разработку?</string>
+    <string name="night_bank_sheriff_06">Чью сторону узнаём?</string>
+    <string name="night_bank_sheriff_07">Покажи подозреваемого.</string>
+    <string name="night_bank_sheriff_08">Кто не даёт тебе спать?</string>
+    <string name="night_bank_sheriff_09">Чьё досье открываем?</string>
+    <string name="night_bank_sheriff_10">За кем следишь?</string>
+    <string name="night_bank_sheriff_11">Кто следующий в списке?</string>
+    <string name="night_bank_sheriff_12">Чью сторону вскрываем?</string>
+    <string name="night_bank_seer_01">Кого смотришь?</string>
+    <string name="night_bank_seer_02">В кого вглядываешься?</string>
+    <string name="night_bank_seer_03">Чью судьбу читаешь?</string>
+    <string name="night_bank_seer_04">Кто перед твоим взором?</string>
+    <string name="night_bank_seer_05">Чьё лицо в тумане?</string>
+    <string name="night_bank_seer_06">Единственный взгляд — куда?</string>
+    <string name="night_bank_seer_07">Кого выбираешь для себя?</string>
+    <string name="night_bank_seer_08">Кого разглядишь?</string>
+    <string name="night_bank_seer_09">Чью маску снимаешь?</string>
+    <string name="night_bank_seer_10">Один взгляд — на кого?</string>
+    <string name="night_bank_judge_01">Кого смотришь?</string>
+    <string name="night_bank_judge_02">Кто предстанет перед тобой?</string>
+    <string name="night_bank_judge_03">Чьё дело открываешь?</string>
+    <string name="night_bank_judge_04">Кого вызываешь?</string>
+    <string name="night_bank_judge_05">Чью правду узнаём?</string>
+    <string name="night_bank_judge_06">Кого зовёшь на скамью?</string>
+    <string name="night_bank_judge_07">Чью личность узнаёшь?</string>
+    <string name="night_bank_judge_08">Кто перед судом?</string>
+    <string name="night_bank_judge_09">Покажи, кого судим.</string>
+    <string name="night_bank_lawyer_checker_01">Кого смотришь?</string>
+    <string name="night_bank_lawyer_checker_02">Чьё дело изучаешь?</string>
+    <string name="night_bank_lawyer_checker_03">Кого берёшь в клиенты?</string>
+    <string name="night_bank_lawyer_checker_04">Чью папку открываешь?</string>
+    <string name="night_bank_lawyer_checker_05">Кого проверяешь по делу?</string>
+    <string name="night_bank_lawyer_checker_06">Чью личность устанавливаем?</string>
+    <string name="night_bank_lawyer_checker_07">Кто у тебя на приёме?</string>
+    <string name="night_bank_lawyer_checker_08">Покажи, кем интересуешься.</string>
+    <string name="night_bank_mafia_01">Кого стреляют?</string>
+    <string name="night_bank_mafia_02">Чей номер сегодня?</string>
+    <string name="night_bank_mafia_03">Кого выбирает семья?</string>
+    <string name="night_bank_mafia_04">Пусть решат и покажут.</string>
+    <string name="night_bank_mafia_05">На ком сошлись?</string>
+    <string name="night_bank_mafia_06">Кто мешает больше всех?</string>
+    <string name="night_bank_mafia_07">Чьё имя называют?</string>
+    <string name="night_bank_mafia_08">Договорились? Показывают.</string>
+    <string name="night_bank_mafia_09">Кого вычёркиваем?</string>
+    <string name="night_bank_mafia_10">Кто уходит этой ночью?</string>
+    <string name="night_bank_mafia_11">Слово за семьёй.</string>
+    <string name="night_bank_maniac_01">Кого убиваешь?</string>
+    <string name="night_bank_maniac_02">Кто сегодня не проснётся?</string>
+    <string name="night_bank_maniac_03">Твой выбор.</string>
+    <string name="night_bank_maniac_04">Кого выбрал?</string>
+    <string name="night_bank_maniac_05">Чья очередь?</string>
+    <string name="night_bank_maniac_06">Покажи, кто помешал.</string>
+    <string name="night_bank_maniac_07">Кто попался тебе на глаза?</string>
+    <string name="night_bank_maniac_08">К кому идёшь этой ночью?</string>
+    <string name="night_bank_maniac_09">Кому не повезло?</string>
+    <string name="night_bank_maniac_10">Чья ночь последняя?</string>
+    <string name="night_bank_maniac_11">Покажи и спи.</string>
+    <string name="night_bank_gunman_01">Кого стреляешь?</string>
+    <string name="night_bank_gunman_02">Тратишь свой выстрел?</string>
+    <string name="night_bank_gunman_03">В кого — единственный?</string>
+    <string name="night_bank_gunman_04">Пришло время? Покажи.</string>
+    <string name="night_bank_gunman_05">Кого берёшь на прицел?</string>
+    <string name="night_bank_gunman_06">Стреляешь или ждёшь?</string>
+    <string name="night_bank_gunman_07">Один патрон — чей?</string>
+    <string name="night_bank_gunman_08">Кто заслужил?</string>
+    <string name="night_bank_gunman_09">Держишь или тратишь?</string>
+    <string name="night_bank_gunman_10">Покажи цель.</string>
+    <string name="night_bank_sheriff_shooter_01">Кого стреляешь?</string>
+    <string name="night_bank_sheriff_shooter_02">Кого берёшь на прицел?</string>
+    <string name="night_bank_sheriff_shooter_03">По кому работаешь?</string>
+    <string name="night_bank_sheriff_shooter_04">Чьё имя на пуле?</string>
+    <string name="night_bank_sheriff_shooter_05">Стреляешь? Покажи в кого.</string>
+    <string name="night_bank_sheriff_shooter_06">Оружие на стол — в кого?</string>
+    <string name="night_bank_sheriff_shooter_07">Кто под твоей пулей?</string>
+    <string name="night_bank_sheriff_shooter_08">Чью ночь заканчиваешь?</string>
+    <string name="night_bank_lawyer_01">Кого прикрываешь?</string>
+    <string name="night_bank_lawyer_02">Кого завтра не увести?</string>
+    <string name="night_bank_lawyer_03">Чьё имя в твоей папке?</string>
+    <string name="night_bank_lawyer_04">Кого берёшь под защиту?</string>
+    <string name="night_bank_lawyer_05">За кого вступишься завтра?</string>
+    <string name="night_bank_lawyer_06">Кого спасаем от суда?</string>
+    <string name="night_bank_lawyer_07">Чью защиту берёшь?</string>
+    <string name="night_bank_lawyer_08">За кем приходишь?</string>
+    <string name="night_bank_lawyer_09">Кому нужен адвокат?</string>
+    <string name="night_bank_defender_01">За кого заступаешься?</string>
+    <string name="night_bank_defender_02">Кого защищаешь на суде?</string>
+    <string name="night_bank_defender_03">За кем встанешь завтра?</string>
+    <string name="night_bank_defender_04">Кого не дашь увести?</string>
+    <string name="night_bank_defender_05">Чьё место рядом с тобой?</string>
+    <string name="night_bank_defender_06">Кого прикроешь на суде?</string>
+    <string name="night_bank_defender_07">Чью сторону держишь?</string>
+    <string name="night_bank_defender_08">За кого отвечаешь?</string>
+    <string name="night_bank_defender_09">Покажи, за кем стоишь.</string>
+
+    <!-- The night board (Task 19, Stage 3, part B). Verbatim, character for character, from the
+         NightBoard.kt literals this file replaces. -->
+    <string name="night_board_title_template">Ночь %1$d</string>
+    <string name="night_board_all_steps_done">все шаги пройдены</string>
+    <string name="night_board_tab_night">Ночь</string>
+    <string name="night_board_tab_votes">Голоса</string>
+    <string name="night_board_tab_seats">Все места</string>
+    <string name="night_board_no_votes_yet">Голосований ещё не было</string>
+    <string name="night_board_aside_note">сработает на голосовании назавтра</string>
+    <string name="night_alive_fraction_template">Живых · %1$s</string>
+
+    <!-- The night wizard's own screen (Task 19, Stage 3, part C). Verbatim, character for
+         character, from the NightScreen.kt literals this file replaces. -->
+    <string name="night_scale_refusal_title">Мастер ночи не помещается</string>
+    <string name="night_scale_refusal_fallback">Системный шрифт вырос настолько, что сетке мест не осталось высоты.</string>
+    <string name="night_scale_refusal_cue_slot_name">реплика</string>
+    <string name="night_scale_refusal_action_slot_name">подпись действия</string>
+    <string name="night_scale_refusal_question_slot_name">вопрос</string>
+    <string name="night_open_board_label">Доска</string>
+    <string name="night_next">Дальше</string>
+    <string name="night_finish">Закончить</string>
+    <string name="night_position_of_template">%1$d из %2$d</string>
+    <string name="night_empty_who">Действий этой ночью нет</string>
+    <string name="night_empty_question">Ночь можно заканчивать</string>
+    <string name="night_done_who">Заявки собраны</string>
+    <string name="night_done_question">Все заявки на месте, можно заканчивать ночь</string>
+
+    <!-- The night breakdown screen (Task 19, Stage 3, part C). Verbatim, character for
+         character, from the NightSummaryScreen.kt literals this file replaces. -->
+    <string name="night_summary_title_template">Разбор ночи · Ночь %1$d</string>
+    <string name="night_summary_aloud_caption">Вслух</string>
+    <string name="night_summary_aloud_end">Больше вслух ничего.</string>
+    <string name="night_summary_private_caption">Себе</string>
+    <string name="night_summary_nothing_changed">Ночь ничего не изменила</string>
+    <string name="night_summary_cancel_label">Отменить сведение ночи</string>
+
+    <!-- The night wizard's view model (Task 19, Stage 3, part C). Verbatim, character for
+         character, from the NightViewModel.kt literals this file replaces. -->
+    <string name="night_wrong_phase_template">Мастер ночи открывают только ночью, сейчас %1$s</string>
+    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+         night_waiting_for_* triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="night_waiting_for">
+        <item quantity="one">остался %d шаг</item>
+        <item quantity="few">осталось %d шага</item>
+        <item quantity="many">осталось %d шагов</item>
+        <item quantity="other">осталось %d шагов</item>
+    </plurals>
+</resources>

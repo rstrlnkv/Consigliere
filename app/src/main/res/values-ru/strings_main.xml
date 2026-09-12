@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The main screen (Task 19, Stage 3). Verbatim, character for character, from the
+         MainMenu/MainStanding/MainViewModel Kotlin literals this file replaces — today's
+         wording, unchanged. -->
+    <string name="main_resume">Продолжить партию</string>
+    <string name="main_new_game">Новая партия</string>
+    <string name="main_club">Игроки клуба</string>
+    <string name="main_club_short">Игроки</string>
+    <string name="main_archive">Архив партий</string>
+    <string name="main_archive_short">Архив</string>
+    <string name="main_stats">Статистика</string>
+    <string name="main_roles">Роли</string>
+    <string name="main_settings">Настройки</string>
+    <string name="main_unreadable">Недоигранную партию не удалось прочитать</string>
+    <string name="main_unreadable_template">Недоигранную партию не удалось прочитать: %1$s</string>
+    <string name="main_standing_setup">Стол собирается</string>
+    <string name="main_standing_role_assignment">Раздача ролей</string>
+    <string name="main_standing_night">Ночь %1$d</string>
+    <string name="main_standing_day">День %1$d</string>
+    <string name="main_standing_finished">Партия окончена</string>
+    <string name="main_standing_alive">живых %1$d из %2$d</string>
+    <string name="main_card_in_progress">Партия идёт</string>
+    <string name="main_card_started_at">начата в %1$s</string>
+</resources>

@@ -30,7 +30,7 @@ class ArchiveRowTest {
     private val zone = ZoneId.of("Europe/Moscow")
     private val today = LocalDate.of(2026, 8, 30)
 
-    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key
+    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key
     // and category, never a second, hand-typed copy (ArchiveTestWords.testArchiveWords).
     private val words = testArchiveWords()
 

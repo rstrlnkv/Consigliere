@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The club screen (Task 19, Stage 3). Verbatim, character for character, from the
+         ClubScreen.kt/ClubText.kt Kotlin literals this file replaces — today's wording,
+         unchanged. -->
+    <string name="club_title">Игроки</string>
+    <string name="club_search_placeholder">Найти игрока</string>
+    <string name="club_in_club_count">В клубе · %1$s</string>
+    <string name="club_fab_add">Добавить игрока</string>
+    <string name="club_new_player_title">Новый игрок</string>
+    <string name="club_player_card_title">Карточка игрока</string>
+    <string name="club_delete_dialog_title">Удалить из клуба</string>
+    <string name="club_delete_action">Удалить</string>
+    <string name="club_cancel">Отмена</string>
+    <string name="club_empty_title">В клубе пока никого</string>
+    <string name="club_empty_hint">Заведи тех, кто играет у тебя за столом. Один раз. Дальше они будут в каждой партии: рассадка предложит их по именам, а статистика начнёт считать, кого давно не звали.</string>
+    <string name="club_guests_header_title">Играли гостями сегодня</string>
+    <string name="club_guests_header_hint">Считать начнём с новых партий: в сыгранных приложение не знало, кто это</string>
+    <string name="club_admit_label">В клуб: %1$s</string>
+    <string name="club_retire_label">В отставку: %1$s</string>
+    <string name="club_unretire_label">Вернуть в клуб: %1$s</string>
+    <string name="club_retired_note">в отставке</string>
+    <string name="club_field_name">Имя</string>
+    <string name="club_field_surname">Фамилия</string>
+    <string name="club_field_short_name">Как зовут за столом</string>
+    <string name="club_field_accusative">Потерял кого</string>
+    <string name="club_done">Готово</string>
+    <string name="club_gender_label">Род</string>
+    <string name="club_gender_male">Мужской</string>
+    <string name="club_gender_female">Женский</string>
+    <string name="club_save_failed_template">Игрока сохранить не удалось: %1$s</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the club_person_*/
+         club_game_*/club_played_* string triplets this pair of <plurals> replaces — today's
+         Russian, unchanged; "other" only exists to satisfy the platform, since one/few/many
+         already cover every integer the CLDR ru rule can produce. -->
+    <plurals name="club_person_count">
+        <item quantity="one">%d человек</item>
+        <item quantity="few">%d человека</item>
+        <item quantity="many">%d человек</item>
+        <item quantity="other">%d человек</item>
+    </plurals>
+    <plurals name="club_game_count">
+        <item quantity="one">%d партия</item>
+        <item quantity="few">%d партии</item>
+        <item quantity="many">%d партий</item>
+        <item quantity="other">%d партий</item>
+    </plurals>
+    <string name="club_delete_no_games">Сыгранных партий нет: терять нечего</string>
+    <!-- tools:ignore: deliberately carries no %d — quantity "one" matches 1, 21, 31, … in
+         Russian, and lint reads a bare word under it as a forgotten number, but the number
+         itself is never here: it sits beside the verb, in club_game_count, always together. -->
+    <plurals name="club_played">
+        <item tools:ignore="ImpliedQuantity" quantity="one">Сыграна</item>
+        <item quantity="few">Сыграно</item>
+        <item quantity="many">Сыграно</item>
+        <item quantity="other">Сыграно</item>
+    </plurals>
+    <string name="club_stats_will_go_m">статистика по нему пропадёт</string>
+    <string name="club_stats_will_go_f">статистика по ней пропадёт</string>
+    <string name="club_stats_will_go_genderless">статистика этих партий пропадёт</string>
+</resources>

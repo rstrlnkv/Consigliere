@@ -64,12 +64,12 @@ class NicknameTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3, part A: words read from values-ru/strings.xml by key, the same shape
+    // Task 19, Stage 3, part A: words read from values-ru/ by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
     private val factionWords = testFactionWords()
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
+    // Task 19, Stage 3: words read from values-ru/ by key, the same shape
     // VoteRhythmTest already draws.
     private val voteWords = VoteWords(
         roundOne = AppSourceTree.russianString("vote_round_one"),
@@ -126,7 +126,7 @@ class NicknameTest {
         handsRaisedHint = AppSourceTree.russianString("vote_hands_raised_hint"),
     )
 
-    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key
+    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key
     // and category, never a second, hand-typed copy (ArchiveTestWords.testArchiveWords).
     private val archiveWords = testArchiveWords()
 

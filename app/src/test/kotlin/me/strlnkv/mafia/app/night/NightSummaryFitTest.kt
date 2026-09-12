@@ -50,7 +50,7 @@ class NightSummaryFitTest {
     private val gaps = 8.dp + 8.dp + 20.dp + 1.dp + 16.dp + 9.dp + 8.dp + 18.dp + 1.dp + 14.dp + 10.dp
 
     /**
-     * The header's own words, read from `values-ru/strings.xml` rather than a hand-typed copy
+     * The header's own words, read from `values-ru/` rather than a hand-typed copy
      * (Task 19, Stage 3, part C, tester's finding 5): lengthening any of the four words below
      * now lengthens the measurement too, exactly as it would on the phone. `.uppercase()` gives
      * the caps the same way `NightSummaryScreen`'s `Caps` does.

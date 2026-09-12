@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The club screen (Task 19, Stage 3): app/src/main/kotlin/.../app/club/. -->
+    <string name="club_title">Players</string>
+    <string name="club_search_placeholder">Find a player</string>
+    <!-- Task 19, Stage 3: was `"В клубе · " + clubCount(...)}"` glued by a template — one
+         resource with %1$s taking clubCount's own already-resolved words now. -->
+    <string name="club_in_club_count">In the club · %1$s</string>
+    <string name="club_fab_add">Add a player</string>
+    <string name="club_new_player_title">New player</string>
+    <string name="club_player_card_title">Player card</string>
+    <string name="club_delete_dialog_title">Remove from the club</string>
+    <string name="club_delete_action">Remove</string>
+    <string name="club_cancel">Cancel</string>
+    <string name="club_empty_title">Nobody in the club yet</string>
+    <!-- Task 19, Stage 3: was three literals glued by `+` across line breaks — one string now. -->
+    <string name="club_empty_hint">Add the people who play at your table. Once. From then on they will be in every game: seating will suggest them by name, and statistics will start counting who hasn\'t been called in a while.</string>
+    <string name="club_guests_header_title">Played as guests today</string>
+    <string name="club_guests_header_hint">Counting starts with new games: for games already played, the app did not know who this was</string>
+    <string name="club_admit_label">To the club: %1$s</string>
+    <string name="club_retire_label">Retire: %1$s</string>
+    <string name="club_unretire_label">Return to the club: %1$s</string>
+    <string name="club_retired_note">retired</string>
+    <string name="club_field_name">Name</string>
+    <string name="club_field_surname">Surname</string>
+    <string name="club_field_short_name">What they\'re called at the table</string>
+    <string name="club_field_accusative">Lost whom</string>
+    <string name="club_done">Done</string>
+    <string name="club_gender_label">Gender</string>
+    <string name="club_gender_male">Male</string>
+    <string name="club_gender_female">Female</string>
+    <string name="club_save_failed_template">Could not save the player: %1$s</string>
+    <!-- ClubText.kt: clubCount/clubRecord/clubDeleteWarning take these as a ClubWords
+         parameter — plain functions with no Context, resolved once by the composable caller,
+         the same shape statsWords()/StatsWords already draw. The count and the word it picks
+         between are one `<plurals>` resource — club_person_count/club_game_count carry the
+         number themselves, with %d, and the platform's own quantity rule picks the form. -->
+    <plurals name="club_person_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="club_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
+    <string name="club_delete_no_games">No games played: nothing to lose</string>
+    <!-- club_played carries no %d: the verb it picks between agrees with the numeral but never
+         names it, the number stands beside it in club_game_count instead. -->
+    <plurals name="club_played">
+        <item quantity="one">Played</item>
+        <item quantity="other">Played</item>
+    </plurals>
+    <!-- English does not inflect this clause by gender the way Russian does, and the genderless
+         reading is the same clause too — _f and _genderless both alias _m, the same pattern
+         over_left_table_f/_genderless already use; no third, distinct value. -->
+    <string name="club_stats_will_go_m">the stats for these games will go</string>
+    <string name="club_stats_will_go_f">@string/club_stats_will_go_m</string>
+    <string name="club_stats_will_go_genderless">@string/club_stats_will_go_m</string>
+</resources>

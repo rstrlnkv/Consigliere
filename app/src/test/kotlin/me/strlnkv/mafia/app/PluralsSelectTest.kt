@@ -32,7 +32,7 @@ class PluralsSelectTest {
         val entries = russianPlurals()
         assertTrue(
             entries.isNotEmpty(),
-            "no <plurals> read from ${AppSourceTree.RUSSIAN_STRINGS} — the scan sees no resource",
+            "no <plurals> read from ${AppSourceTree.RUSSIAN_PACK_DIR} — the scan sees no resource",
         )
         val fixed = entries.filter { (_, items) -> items.values.toSet().size < 2 }.keys.sorted()
         assertEquals(
@@ -64,7 +64,7 @@ class PluralsSelectTest {
             val name = call.groupValues[1]
             val quantity = call.groupValues[2].trim()
             val filled = call.groupValues[3].split(',').map { it.trim() }.firstOrNull { it.isNotEmpty() }
-            val items = entries[name] ?: return@mapNotNull "$file: $name is not a <plurals> of ${AppSourceTree.RUSSIAN_STRINGS}"
+            val items = entries[name] ?: return@mapNotNull "$file: $name is not a <plurals> of ${AppSourceTree.RUSSIAN_PACK_DIR}"
             val carriesCount = items.values.any { COUNT_PLACEHOLDER.containsMatchIn(it) }
             when {
                 carriesCount && filled == null ->
@@ -83,7 +83,7 @@ class PluralsSelectTest {
     }
 
     private fun russianPlurals(): Map<String, Map<String, String>> {
-        val xml = AppSourceTree.withoutXmlComments(AppSourceTree.file(AppSourceTree.RUSSIAN_STRINGS).readText())
+        val xml = AppSourceTree.packText(AppSourceTree.MAIN_RUSSIAN_PACK)
         return AppSourceTree.PLURALS_TAG.findAll(xml).associate { plural ->
             plural.groupValues[1] to AppSourceTree.ITEM_TAG.findAll(plural.groupValues[2])
                 .associate { item -> item.groupValues[1] to item.groupValues[2] }

@@ -27,7 +27,7 @@ import me.strlnkv.mafia.engine.RoleId
  */
 class RoleEditorViewModelTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the view model takes
+    // Task 19, Stage 3: words read from values-ru/ by key — the view model takes
     // them from the caller now, the same shape `ArchiveViewModelTest`'s `words` already draws.
     private val words = testRoleWords()
 

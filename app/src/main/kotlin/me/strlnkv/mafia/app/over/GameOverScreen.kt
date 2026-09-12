@@ -215,7 +215,7 @@ internal fun winnerLine(win: WinState, words: WinnerWords): String = when (win) 
  * Words [winnerLine] needs — Task 19, Stage 3: a plain function has no `Context` of its own,
  * so the composable caller resolves each once via `stringResource` and hands the whole set
  * down, the same shape `MainViewModel.unreadable` already draws for a caller with no scope.
- * A test builds the same shape from `values-ru/strings.xml` by key instead of keeping a
+ * A test builds the same shape from `values-ru/` by key instead of keeping a
  * second, hand-typed copy of the word.
  */
 internal data class WinnerWords(

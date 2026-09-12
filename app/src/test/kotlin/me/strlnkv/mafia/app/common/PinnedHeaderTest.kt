@@ -245,7 +245,7 @@ class PinnedHeaderTest {
         /** Стол, на котором меряется голосование: десять мест — стол этого приложения по умолчанию. */
         const val SEATS = 10
 
-        // Task 19, Stage 3: words read from values-ru/strings.xml by key, the same shape
+        // Task 19, Stage 3: words read from values-ru/ by key, the same shape
         // VoteRhythmTest already draws.
         val words = VoteWords(
             roundOne = AppSourceTree.russianString("vote_round_one"),

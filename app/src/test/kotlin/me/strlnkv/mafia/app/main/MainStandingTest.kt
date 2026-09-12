@@ -10,8 +10,8 @@ import me.strlnkv.mafia.engine.Phase
 /**
  * Which resource [standingPhase] names for a phase, and the number it carries.
  *
- * Task 19, Stage 3 moved the rendered words to `values/strings.xml` and
- * `values-ru/strings.xml`, and `standingPhase` itself no longer holds any — resolving a
+ * Task 19, Stage 3 moved the rendered words to `values/` and
+ * `values-ru/`, and `standingPhase` itself no longer holds any — resolving a
  * resource id needs `stringResource`, which needs a composable scope this plain-JVM test does
  * not have. So the assertion below is about structure, not a value: which resource, and which
  * number, exactly the rule this tree already applies elsewhere (CLAUDE.md: assert structure,
@@ -33,7 +33,7 @@ class MainStandingTest {
      * [standingAliveRes] does not branch — every language takes the same two numbers in the
      * same order — so there is nothing left to assert about it beyond the wiring: the card
      * passes `alive` before `total`, the order `main_standing_alive`'s `%1$d`/`%2$d` declares.
-     * The word itself is not repeated here a second time; `values-ru/strings.xml` already holds
+     * The word itself is not repeated here a second time; `values-ru/` already holds
      * it verbatim, character for character, from the Kotlin literal it replaced.
      */
     @Test

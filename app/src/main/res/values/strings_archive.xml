@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The archive screen (Task 19, Stage 3): app/src/main/kotlin/.../app/archive/. -->
+    <string name="archive_title">Archive</string>
+    <string name="archive_open_card_label">Game card</string>
+    <string name="archive_empty_title">No games yet</string>
+    <string name="archive_empty_hint">Games played gather here by evening. Play your first one.</string>
+    <string name="archive_delete_action">Delete</string>
+    <string name="archive_resume_action">Continue</string>
+    <string name="archive_cancel_action">Cancel</string>
+    <string name="archive_interrupted_template">interrupted %1$s</string>
+    <string name="archive_recorded_newer_build">recorded by a newer version of the app</string>
+    <string name="archive_record_unreadable">the record cannot be read</string>
+    <string name="archive_hint_update_app">update the app — it will open, the data is intact</string>
+    <string name="archive_hint_data_intact">the data is in place, this build could not parse it</string>
+    <string name="archive_cause_parity_template">parity %1$s</string>
+    <string name="archive_cause_table_cleared">no mafia left</string>
+    <string name="archive_cause_last_neutral">remained the last one</string>
+    <string name="archive_cause_no_one_alive">no one left alive</string>
+    <!-- phasePhrase/nightOrdinal/dayOrdinal: where in the game a game was interrupted or a
+         parity was reached. English needs no case agreement, so both ordinal lists below
+         carry the same plain word; the Russian pair carries a feminine locative ("на
+         четвёртой ночи") and a masculine accusative with its own preposition baked in
+         ("во второй день") — CLAUDE.md's no-branch-on-language rule kept whole by making the
+         choice of preposition a fact of the resource, not of the code. -->
+    <string name="archive_phase_setup">before dealing</string>
+    <string name="archive_phase_role_assignment">while dealing</string>
+    <string name="archive_at_night_template">on the %1$s night</string>
+    <string name="archive_night_ordinal_1">first</string>
+    <string name="archive_night_ordinal_2">second</string>
+    <string name="archive_night_ordinal_3">third</string>
+    <string name="archive_night_ordinal_4">fourth</string>
+    <string name="archive_night_ordinal_5">fifth</string>
+    <string name="archive_night_ordinal_6">sixth</string>
+    <string name="archive_night_ordinal_7">seventh</string>
+    <string name="archive_night_ordinal_8">eighth</string>
+    <string name="archive_night_ordinal_9">ninth</string>
+    <string name="archive_night_ordinal_10">tenth</string>
+    <string name="archive_night_ordinal_overflow">%1$dth</string>
+    <string name="archive_at_day_template">%1$s day</string>
+    <string name="archive_day_ordinal_1">the first</string>
+    <string name="archive_day_ordinal_2">the second</string>
+    <string name="archive_day_ordinal_3">the third</string>
+    <string name="archive_day_ordinal_4">the fourth</string>
+    <string name="archive_day_ordinal_5">the fifth</string>
+    <string name="archive_day_ordinal_6">the sixth</string>
+    <string name="archive_day_ordinal_7">the seventh</string>
+    <string name="archive_day_ordinal_8">the eighth</string>
+    <string name="archive_day_ordinal_9">the ninth</string>
+    <string name="archive_day_ordinal_10">the tenth</string>
+    <string name="archive_day_ordinal_overflow">the %1$dth</string>
+    <string name="archive_phase_finished">at the end of the game</string>
+    <string name="archive_delete_title_unfinished">Delete the unfinished game?</string>
+    <string name="archive_delete_title">Delete the game?</string>
+    <string name="archive_delete_unfinished_note">It is not finished, and this is what \"Continue\" offers. After deletion there will be nothing left to continue.</string>
+    <string name="archive_delete_final_note">The game will disappear from the archive and from the statistics. This cannot be undone.</string>
+    <string name="archive_winner_red">the city won</string>
+    <string name="archive_winner_black">the mafia won</string>
+    <string name="archive_winner_neutral">the neutral won</string>
+    <string name="archive_draw">draw</string>
+    <string name="archive_mark_unfinished">not finished</string>
+    <string name="archive_mark_unreadable">cannot be opened</string>
+    <!-- Task 19, Stage 4, part A: the count and the word it picks between are one <plurals>
+         resource now, not a number glued to a word by string interpolation — each carries the
+         number itself, with %d. -->
+    <plurals name="archive_player_count">
+        <item quantity="one">%d player</item>
+        <item quantity="other">%d players</item>
+    </plurals>
+    <!-- Shared by archiveCount and eveningHeading: the same word, the same count. -->
+    <plurals name="archive_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
+    <string name="archive_one_unreadable_template">%1$s · one cannot be read</string>
+    <!-- The whole phrase: Russian's own copy carries a verb that agrees with the count, which
+         the count-and-word template this <plurals> replaces held fixed at plural for every
+         count. English reads the same either way. -->
+    <plurals name="archive_unreadable">
+        <item quantity="one">%d cannot be read</item>
+        <item quantity="other">%d cannot be read</item>
+    </plurals>
+    <plurals name="archive_seat_count">
+        <item quantity="one">%d seat</item>
+        <item quantity="other">%d seats</item>
+    </plurals>
+    <plurals name="archive_night_count">
+        <item quantity="one">%d night</item>
+        <item quantity="other">%d nights</item>
+    </plurals>
+    <plurals name="archive_event_count">
+        <item quantity="one">%d event</item>
+        <item quantity="other">%d events</item>
+    </plurals>
+    <!-- eveningTitle's heading pair, sentence-initial. -->
+    <string name="archive_today">Today</string>
+    <string name="archive_yesterday">Yesterday</string>
+    <!-- Borrowed back by stats/StatsText.kt's lastCalledText, mid-sentence: its own words rather
+         than archive_today/archive_yesterday lower-cased, since a language may need a different
+         word there and not only a different case. -->
+    <string name="archive_today_mid_sentence">today</string>
+    <string name="archive_yesterday_mid_sentence">yesterday</string>
+    <!-- GameCard.kt's phases. seat_line_template is the dash join Task 19 named directly
+         (was "${it.no.value} — ${it.name}"): one resource now, identical in both locales
+         since a seat number and a name join the same way regardless of language. -->
+    <string name="archive_seat_line_template">%1$d — %2$s</string>
+    <string name="archive_phase_title_seating">Seating</string>
+    <string name="archive_phase_title_intro_night">Night 1 · getting acquainted</string>
+    <string name="archive_phase_title_night_template">Night %1$d</string>
+    <string name="archive_section_claims">Claims</string>
+    <string name="archive_phase_title_removal">Removal</string>
+    <string name="archive_phase_title_foul">Foul</string>
+    <string name="archive_phase_title_host_removed">Removed by the host</string>
+    <string name="archive_phase_title_left_table">Left the table</string>
+    <string name="archive_phase_title_game_finished">End of the game</string>
+    <!-- ArchiveViewModel: the prefix is archive's own, %1$s is the engine's own refusal message,
+         reaching the screen verbatim — that message becoming English is Stage 5's work, not
+         this commit's (CLAUDE.md: an engine refusal stays engine text). -->
+    <string name="archive_read_failed_template">Could not read the game: %1$s</string>
+    <string name="archive_game_not_found">Game not found in the archive</string>
+    <string name="archive_no_winner_label">Game</string>
+    <string name="archive_all_roles_section">all roles</string>
+    <string name="archive_left_off_note">the game was left off here: it is not finished</string>
+
+    <!-- The day/vote phase (voteDayPhase/roundLines/raiseAllLines in GameCard.kt, Task 19,
+         Stage 3, part B) and votesText's own count words. `night/NightBoard.kt`'s "Votes"
+         segment borrows every field below back rather than declaring its own copy (CLAUDE.md: a
+         word lives where it was first written). archive_seat_votes_template is the dash join
+         roundLines builds between a name and its vote count; archive_round_template is the round
+         line itself, with archive_no_hands_raised as its own empty fallback. -->
+    <string name="archive_day_phase_title_template">Day %1$d</string>
+    <string name="archive_section_voting">Voting</string>
+    <string name="archive_section_day_outcome">Outcome of the day</string>
+    <string name="archive_nobody_eliminated">Nobody was eliminated</string>
+    <!-- "Eliminated %1$s" — both forms of the name are passed, in the same order, always:
+         %1$s nominative, %2$s accusative (SeatNames.accusative, never null at this call site).
+         English reads the nominative; Russian's own copy reads the accusative instead.
+         tools:ignore: each locale reading only one of the two passed forms is the design, not
+         a missed translation — StringFormatCount would otherwise flag every cased template
+         this migration writes. -->
+    <string tools:ignore="StringFormatCount" name="archive_eliminated_template">Eliminated %1$s</string>
+    <!-- "Eliminated: %1$s" — the nominal fallback for a nicknamed seat with no accusative. -->
+    <string name="archive_eliminated_nominal_template">Eliminated: %1$s</string>
+    <string name="archive_city_refused_vote">The city refused to vote</string>
+    <string name="archive_refusal_votes_template">for the refusal — %1$s</string>
+    <string name="archive_round_template">round %1$d: %2$s</string>
+    <string name="archive_no_hands_raised">no hands went up</string>
+    <string name="archive_seat_votes_template">%1$s — %2$s</string>
+    <string name="archive_raised_all">the city raised everyone</string>
+    <string name="archive_did_not_raise_all">the city did not raise everyone</string>
+    <string name="archive_first_day_no_vote_note">first day, no vote: that\'s how the table was set</string>
+    <string name="archive_no_vote_note">there was no vote</string>
+    <!-- Task 19, Stage 4, part A: one <plurals> resource with %d, replacing the count + word
+         string triplet votesText used to glue by interpolation. -->
+    <plurals name="archive_vote_count">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
+</resources>

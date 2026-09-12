@@ -26,8 +26,8 @@ class RussianPluralsMirrorTest {
 
     @Test
     fun `every Russian plurals entry keeps other as a copy of many`() {
-        val path = AppSourceTree.RUSSIAN_STRINGS
-        val xml = AppSourceTree.withoutXmlComments(AppSourceTree.file(path).readText())
+        val path = AppSourceTree.RUSSIAN_PACK_DIR
+        val xml = AppSourceTree.packText(AppSourceTree.MAIN_RUSSIAN_PACK)
         val entries: Map<String, Map<String, String>> = AppSourceTree.PLURALS_TAG.findAll(xml).associate { plural ->
             plural.groupValues[1] to AppSourceTree.ITEM_TAG.findAll(plural.groupValues[2])
                 .associate { item -> item.groupValues[1] to item.groupValues[2] }

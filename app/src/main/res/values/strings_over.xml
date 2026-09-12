@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The game-over screen (Task 19, Stage 3): app/src/main/kotlin/.../app/over/. -->
+    <string name="over_title">Game over</string>
+    <string name="over_archive">To archive</string>
+    <string name="over_new_game">One more game</string>
+    <string name="over_won_red">Reds won</string>
+    <string name="over_won_black">Blacks won</string>
+    <string name="over_won_neutral">The neutral won</string>
+    <string name="over_draw">Draw</string>
+    <!-- The game should never reach this screen unfinished — `Game.finish` refuses to close
+         an undecided game — but lying about the winner is worse than telling the host the
+         app led him somewhere it should not have (GameOverScreen.kt, winnerLine). -->
+    <string name="over_not_finished">Game not finished</string>
+    <!-- The reveal's ledger column never inflects by the player's gender — GenderedPhrase
+         still carries all three forms because the type does not allow leaving one out, but
+         SeatFate.fate always reads .genderless (Reveal.kt, seatFates). English needs no such
+         agreement either way, so the masculine and feminine forms below alias the one word.
+         .genderless is its own, shorter word in every case but one — "left the table" is the
+         same word read either way, so that one alias too (GenderedAliasTest). -->
+    <string name="over_alive_m">alive</string>
+    <string name="over_alive_f">@string/over_alive_m</string>
+    <string name="over_alive_genderless">in the game</string>
+    <string name="over_gone_m">dropped out</string>
+    <string name="over_gone_f">@string/over_gone_m</string>
+    <string name="over_gone_genderless">out of the game</string>
+    <string name="over_host_removed_m">removed by the host</string>
+    <string name="over_host_removed_f">@string/over_host_removed_m</string>
+    <string name="over_host_removed_genderless">the host\'s decision</string>
+    <string name="over_left_table_m">left the table</string>
+    <string name="over_left_table_f">@string/over_left_table_m</string>
+    <string name="over_left_table_genderless">@string/over_left_table_m</string>
+    <string name="over_killed_at_m">killed on night %1$d</string>
+    <string name="over_killed_at_f">@string/over_killed_at_m</string>
+    <string name="over_killed_at_genderless">shot, night %1$d</string>
+    <string name="over_voted_out_at_m">voted out on day %1$d</string>
+    <string name="over_voted_out_at_f">@string/over_voted_out_at_m</string>
+    <string name="over_voted_out_at_genderless">vote, day %1$d</string>
+    <string name="over_no_role">no role</string>
+    <string name="over_col_number">#</string>
+    <string name="over_col_player">player</string>
+    <string name="over_col_role">role</string>
+    <string name="over_col_fate">fate</string>
+</resources>

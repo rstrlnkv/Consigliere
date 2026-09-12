@@ -263,7 +263,7 @@ whole; nothing from it reaches the database.
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
-(`app/build.gradle.kts:58,54,59`).
+(`app/build.gradle.kts:69,65,70`).
 
 There are no icon assets inside the interface. `app/src/main/res/drawable/` holds three
 files and all three are launcher layers; every sign inside the application is either
@@ -279,10 +279,12 @@ app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt
 ```
 
 Two font families ship in `app/src/main/res/font/`: Golos Text and IBM Plex Mono in two
-weights. `ls app/src/main/res/values/` lists colors.xml, strings.xml and themes.xml —
-the English pack the language migration put there, alongside its Russian counterpart in
-`values-ru/`, and the two now hold every visible string of the app; what stays in Kotlin
-beside a screen is the machinery that shapes a word rather than the word itself —
+weights. `ls app/src/main/res/values/` lists colors.xml, themes.xml and a string pack
+per screen — strings.xml for what belongs to no screen, strings_<area>.xml for each
+one — with a Russian counterpart of every pack in `values-ru/`, and together they hold
+every visible string of the app; the resource merger folds the packs of a directory into
+one table, so the split is about who edits which file and nothing else. What stays in
+Kotlin beside a screen is the machinery that shapes a word rather than the word itself —
 declension, transliteration, and the samples the type metrics are measured on.
 
 **Ripple is extinguished whole.**

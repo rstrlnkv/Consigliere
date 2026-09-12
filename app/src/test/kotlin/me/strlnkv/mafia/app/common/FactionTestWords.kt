@@ -3,7 +3,7 @@ package me.strlnkv.mafia.app.common
 import me.strlnkv.mafia.app.AppSourceTree
 
 /**
- * `FactionWords`, read from `values-ru/strings.xml` by key — the shared fixture every package
+ * `FactionWords`, read from `values-ru/` by key — the shared fixture every package
  * that reads `factionLabel`/`factionVerdict`/`factionActorNoun` needs (Task 19, Stage 3), since
  * a plain-JVM test has no `Context` to resolve `factionWords()` with. One object, not one copy
  * per test file: the same shape `night/NightTestWords.kt`'s `testNightWords` already draws.

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **The language checks see every string `values-ru/strings.xml` holds** (Task 19, Stage 3,
+ * **The language checks see every string the `values-ru/` pack holds** (Task 19, Stage 3,
  * part C, tester) — **and every `<plurals>` item too** (Task 19, Stage 4, part A).
  *
  * `AddressTest`, `DashBudgetTest` and `FactionWordTest` read the Russian pack through
@@ -21,9 +21,12 @@ class AppStringsCoverageTest {
 
     @Test
     fun `every string element of the Russian pack reaches AppStrings`() {
-        assertTrue(AppStrings.sourcesFound, "sources or values-ru/strings.xml not found — nothing to compare")
+        assertTrue(AppStrings.sourcesFound, "sources or the values-ru/ pack not found — nothing to compare")
 
-        val xml = AppSourceTree.file(RESOURCE_PATH).readText()
+        // Every pack file of the locale, joined: since Task 20 the words are split by screen, and
+        // a reader of one file would compare a twelfth of them and pass on the rest.
+        val xml = AppSourceTree.MAIN_RUSSIAN_PACK.files
+            .joinToString("\n") { AppSourceTree.file(it).readText() }
             .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
         assertTrue(
             !Regex("""<string\b[^>]*/>""").containsMatchIn(xml),
@@ -49,21 +52,23 @@ class AppStringsCoverageTest {
         val held = heldStrings + heldPlurals
         assertTrue(
             held.isNotEmpty(),
-            "no <string> or <plurals> item read from $RESOURCE_PATH — the check looks at nothing",
+            "no <string> or <plurals> item read from $RESOURCE_PACK — the check looks at nothing",
         )
 
-        val seen = AppStrings.all.filter { it.file == "strings.xml" }.map { it.text }.toMutableList()
+        val packFiles = AppSourceTree.MAIN_RUSSIAN_PACK.files.map { it.substringAfterLast('/') }.toSet()
+        val seen = AppStrings.all.filter { it.file in packFiles }.map { it.text }.toMutableList()
         val unseen = held.filterNot { (_, value) -> seen.remove(value) }.map { it.first }
 
         assertEquals(
             emptyList(),
             unseen,
-            "values-ru/strings.xml holds ${held.size} strings/plural items and AppStrings sees " +
+            "$RESOURCE_PACK holds ${held.size} strings/plural items and AppStrings sees " +
                 "${held.size - unseen.size}: these are checked by no language test",
         )
     }
 
     private companion object {
-        const val RESOURCE_PATH = "app/src/main/res/values-ru/strings.xml"
+        /** The pack, not one file of it — which files it holds is `AppSourceTree.PACK_FILES`. */
+        val RESOURCE_PACK = AppSourceTree.RUSSIAN_PACK_DIR
     }
 }

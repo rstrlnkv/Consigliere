@@ -23,7 +23,7 @@ import me.strlnkv.mafia.engine.Faction
  *
  * **Task 19, Stage 3.** `factionLabel`/`factionVerdict`/`factionActorNoun` read `FactionWords`
  * now, resolved once by `factionWords()` — a plain-JVM test has no `Context` to resolve it with,
- * so this file reads the same values from `values-ru/strings.xml` by key
+ * so this file reads the same values from `values-ru/` by key
  * ([testFactionWords], the same shape `night/NightTestWords.kt`'s `testNightWords` already draws).
  */
 class FactionLabelTest {

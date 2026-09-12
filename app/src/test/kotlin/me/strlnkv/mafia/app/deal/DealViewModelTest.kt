@@ -40,7 +40,7 @@ class DealViewModelTest {
     /**
      * Task 19, Stage 3: `DealViewModel` has no `Context` of its own, so the words `markSeat`/
      * `finish` write into `state.error` come from the caller — read here from
-     * `values-ru/strings.xml` by key, the way the rest of this migration's tests do, and
+     * `values-ru/` by key, the way the rest of this migration's tests do, and
      * never as a second, hand-typed copy.
      */
     private val words = DealWords(

@@ -9,9 +9,10 @@ import kotlin.test.assertTrue
  *
  * `Turn on "Do not disturb"?` compiles to `Turn on Do not disturb?`: the two quotes toggle
  * quoted mode and are silently dropped. The visible defect this guard closes was exactly that,
- * in seven values of `values/strings.xml` (`app_lost_session_note`, at `:1458`, is the one place
- * in the tree that already wrote the fix — `\"Continue the game\"` — and every other quoted
- * value there is [AppSourceTree.aapt2Value]'s model).
+ * in seven values of the `values/` pack (`app_lost_session_note`, at
+ * `app/src/main/res/values/strings.xml:260`, is the one place in the tree that already wrote the
+ * fix — `\"Continue the game\"` — and every other quoted value there is
+ * [AppSourceTree.aapt2Value]'s model).
  *
  * The one legitimate use of a bare quote is the wrapper idiom that buys an edge space aapt2
  * would otherwise trim — `" and "`, `" · retired"`, `" for tomorrow"` — where the whole value,
@@ -28,8 +29,8 @@ class ResourceQuoteTest {
     @Test
     fun `every resource pack exists and holds entries`() {
         for (pack in AppSourceTree.RESOURCE_PACKS) {
-            assertTrue(AppSourceTree.file(pack.path).isFile, "no file at ${pack.path}")
-            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.path}")
+            assertTrue(AppSourceTree.file(pack.dir).isDirectory, "no directory at ${pack.dir}")
+            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.dir}")
         }
     }
 
@@ -62,7 +63,7 @@ class ResourceQuoteTest {
         if (isWrapperShape && boughtAnEdgeSpace) return null
 
         val quantitySuffix = entry.quantity?.let { " quantity=\"$it\"" } ?: ""
-        return "${entry.pack.path}:${entry.line} ${entry.key}$quantitySuffix — " +
+        return "${entry.where} ${entry.key}$quantitySuffix — " +
             "raw=`$raw` cooked=`$cooked` — a bare quote in this value is markup aapt2 drops, " +
             "not a wrapper that needs the edge space it buys"
     }

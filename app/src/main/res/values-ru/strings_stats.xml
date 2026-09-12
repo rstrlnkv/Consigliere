@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
+         value whose edge space matters, the Russian-verbatim rule: the header of
+         values/strings.xml, which holds them once for all of them. -->
+    <!-- The statistics screen (Task 19, Stage 3). Verbatim, character for character, from the
+         StatsScreen.kt/StatsColumns.kt/StatsText.kt/StatsViewModel.kt Kotlin literals this file
+         replaces — today's wording, unchanged. -->
+    <string name="stats_title">Статистика</string>
+    <string name="stats_empty_club_title">В клубе пока нет игроков</string>
+    <string name="stats_empty_club_hint">Статистика считается по игрокам клуба. Заведи их на экране «%1$s».</string>
+    <string name="stats_empty_counted_title">Считать пока нечего</string>
+    <string name="stats_empty_counted_hint">В счёт идут только доигранные партии: у незакрытой нет победителя, и записать её кому-то в победу или в поражение было бы выдумкой.</string>
+    <string name="stats_not_called_title">Давно не звали</string>
+    <string name="stats_column_player">игрок</string>
+    <string name="stats_column_games">партий</string>
+    <string name="stats_column_wins">побед</string>
+    <string name="stats_column_share">доля</string>
+    <string name="stats_row_a11y">Как играет: %1$s</string>
+    <string name="stats_card_no_games">партий пока нет</string>
+    <string name="stats_card_breakdown_hint">Разбивка появится после первой доигранной партии.</string>
+    <string name="stats_card_partial_prefix">"В счёт идут только доигранные: "</string>
+    <string name="stats_card_summary">партий %1$d · побед %2$d · %3$s</string>
+    <string name="stats_card_retired_suffix">" · в отставке"</string>
+    <string name="stats_section_roles">Роли</string>
+    <string name="stats_counted_template">в счёт: %1$s из %2$d</string>
+    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the stats_game_*
+         triplet this <plurals> replaces — today's Russian, unchanged. -->
+    <plurals name="stats_game_count">
+        <item quantity="one">%d партия</item>
+        <item quantity="few">%d партии</item>
+        <item quantity="many">%d партий</item>
+        <item quantity="other">%d партий</item>
+    </plurals>
+    <string name="stats_one">одна</string>
+    <!-- tools:ignore: deliberately carries no %d on "one" — the number stands beside it in the
+         caller's own "$n " prefix (see count() in StatsText.kt), never here. -->
+    <plurals name="stats_guest_only">
+        <item tools:ignore="ImpliedQuantity" quantity="one">гостевая</item>
+        <item quantity="few">гостевые</item>
+        <item quantity="many">гостевые</item>
+        <item quantity="other">гостевые</item>
+    </plurals>
+    <plurals name="stats_unfinished">
+        <item tools:ignore="ImpliedQuantity" quantity="one">не закрыта</item>
+        <item quantity="few">не закрыты</item>
+        <item quantity="many">не закрыты</item>
+        <item quantity="other">не закрыты</item>
+    </plurals>
+    <plurals name="stats_unreadable">
+        <item tools:ignore="ImpliedQuantity" quantity="one">не читается</item>
+        <item quantity="few">не читаются</item>
+        <item quantity="many">не читаются</item>
+        <item quantity="other">не читаются</item>
+    </plurals>
+    <string name="stats_never">ни разу</string>
+    <string name="stats_last_called_prefix">"последняя — "</string>
+    <string name="stats_club_read_failed_template">Клуб не удалось прочитать: %1$s</string>
+    <string name="stats_archive_read_failed_template">Архив не удалось прочитать: %1$s</string>
+</resources>

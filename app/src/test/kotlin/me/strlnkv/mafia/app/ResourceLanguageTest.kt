@@ -74,8 +74,8 @@ class ResourceLanguageTest {
             .mapNotNull { pack ->
                 val tag = AppSourceTree.declaredLocale(pack)?.toLanguageTag()
                 when {
-                    tag == null -> "${pack.path} fills no \"${AppSourceTree.RESOURCE_LANGUAGE}\" at all"
-                    tag != pack.locale -> "${pack.path} declares \"$tag\" and is the \"${pack.locale}\" pack"
+                    tag == null -> "${pack.dir} fills no \"${AppSourceTree.RESOURCE_LANGUAGE}\" at all"
+                    tag != pack.locale -> "${pack.dir} declares \"$tag\" and is the \"${pack.locale}\" pack"
                     else -> null
                 }
             }
@@ -99,7 +99,7 @@ class ResourceLanguageTest {
             .filter { it.sourceSet != MAIN }
             .mapNotNull { pack ->
                 val tag = AppSourceTree.declaredLocale(pack)?.toLanguageTag() ?: return@mapNotNull null
-                "${pack.path} declares \"$tag\", overriding the \"${pack.locale}\" pack of $MAIN"
+                "${pack.dir} declares \"$tag\", overriding the \"${pack.locale}\" pack of $MAIN"
             }
         assertEquals(
             emptyList(),
@@ -119,7 +119,7 @@ class ResourceLanguageTest {
         val mainLocales = AppSourceTree.RESOURCE_PACKS.filter { it.sourceSet == MAIN }.map { it.locale }.toSet()
         val orphans = AppSourceTree.RESOURCE_PACKS
             .filter { it.sourceSet != MAIN && it.locale !in mainLocales }
-            .map { "${it.path} ships the \"${it.locale}\" locale, which $MAIN has no pack for" }
+            .map { "${it.dir} ships the \"${it.locale}\" locale, which $MAIN has no pack for" }
         assertEquals(
             emptyList(),
             orphans,

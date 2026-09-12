@@ -20,7 +20,7 @@ class NightQuestionsTest {
     private val id = "партия-1"
 
     // Task 19, Stage 3, part A: the banks moved into NightWords.questionBanks — read from
-    // values-ru/strings.xml by key, the same shape testRoleWords already draws.
+    // values-ru/ by key, the same shape testRoleWords already draws.
     private val words = testNightWords()
 
     @Test

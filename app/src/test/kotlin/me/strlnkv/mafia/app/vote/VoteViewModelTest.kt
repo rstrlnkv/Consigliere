@@ -25,7 +25,7 @@ class VoteViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key, and a shadow
+    // Task 19, Stage 3: words read from values-ru/ by key, and a shadow
     // `VoteViewModel` keeping every existing one-argument call site unchanged — the same
     // shape AbilityTextTest's `roleBriefing(role, catalog)` already draws.
     private val controllerWords = VoteControllerWords(

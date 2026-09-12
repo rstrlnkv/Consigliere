@@ -34,7 +34,7 @@ import me.strlnkv.mafia.engine.TableConfig
  */
 class ClubRecordTest {
 
-    // Task 19, Stage 4, part A: words read from values-ru/strings.xml's <plurals> by key and
+    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key and
     // category, never a second, hand-typed copy (ClubTestWords.testClubWords).
     private val words = testClubWords()
 

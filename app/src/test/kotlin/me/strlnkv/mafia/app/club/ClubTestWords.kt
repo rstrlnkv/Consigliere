@@ -4,7 +4,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.common.GenderedPhrase
 
 /**
- * `ClubWords`, read from `values-ru/strings.xml` by key — the shared fixture this package's
+ * `ClubWords`, read from `values-ru/` by key — the shared fixture this package's
  * tests need for `ClubText.kt`, since a plain-JVM test has no `Context` to resolve
  * `clubWords()`/`Resources.getQuantityString` with. One object, not one copy per test file:
  * the same shape `night/NightTestWords.kt`'s `testNightWords` already draws.

@@ -316,7 +316,7 @@ class NightFitTest {
         val nightText = night.readText()
         assertTrue(
             "title = nightScreenWords.scaleRefusalTitle" in nightText,
-            "the refusal no longer reads its title from values-ru/strings.xml",
+            "the refusal no longer reads its title from values-ru/",
         )
         assertFalse(
             AppSourceTree.russianString("night_scale_refusal_title") in nightText,

@@ -14,7 +14,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  */
 class ViewToggleTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     private val listLabel = AppSourceTree.russianString("common_view_list")
     private val tableLabel = AppSourceTree.russianString("common_view_table")

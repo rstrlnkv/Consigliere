@@ -31,7 +31,7 @@ class NightControlsTest {
     private val row = 320.dp - NightRhythm.SIDE_PAD * 2
 
     /**
-     * The row's own labels, read from `values-ru/strings.xml` rather than a hand-typed copy
+     * The row's own labels, read from `values-ru/` rather than a hand-typed copy
      * (Task 19, Stage 3, part C, tester's finding 6): changing the resource word now changes
      * the measurement too.
      */

@@ -26,11 +26,11 @@ class AppIdentityTest {
 
     @Test
     fun `name and tagline are not blank, in every locale that ships one`() {
-        for (values in listOf("values", "values-ru")) {
-            val strings = AppSourceTree.file("app/src/main/res/$values/strings.xml").readText()
+        for (pack in listOf(AppSourceTree.MAIN_ENGLISH_PACK, AppSourceTree.MAIN_RUSSIAN_PACK)) {
+            val strings = packText(pack)
             for (key in listOf("app_name", "app_tagline")) {
                 val value = Regex("""name="$key">([^<]*)<""").find(strings)?.groupValues?.get(1)
-                assertTrue(!value.isNullOrBlank(), "$values/strings.xml has no $key, or it is blank")
+                assertTrue(!value.isNullOrBlank(), "${pack.dir} has no $key, or it is blank")
             }
         }
     }
@@ -52,9 +52,9 @@ class AppIdentityTest {
     @Test
     fun `name is not scattered as a literal`() {
         val russianName = Regex("""name="app_name">([^<]*)<""")
-            .find(AppSourceTree.file("app/src/main/res/values-ru/strings.xml").readText())
+            .find(packText(AppSourceTree.MAIN_RUSSIAN_PACK))
             ?.groupValues?.get(1)
-        checkNotNull(russianName) { "could not read app_name out of values-ru/strings.xml" }
+        checkNotNull(russianName) { "could not read app_name out of ${AppSourceTree.RUSSIAN_PACK_DIR}" }
 
         val offenders = AppSourceTree.files()
             .filter { it.readText().contains("\"$russianName\"") }
@@ -67,15 +67,24 @@ class AppIdentityTest {
      * most common way to accidentally rename the faction too.
      *
      * **Task 19, Stage 3.** `FactionText.kt` no longer holds the word as a Kotlin literal —
-     * it reads `FactionWords`, resolved from `values-ru/strings.xml` — so the check moved
+     * it reads `FactionWords`, resolved from the `values-ru/` pack — so the check moved
      * with it, to the two resource keys the faction's own verdict and actor-noun forms read.
      */
     @Test
     fun `the faction is still called Мафия`() {
-        val russian = AppSourceTree.file("app/src/main/res/values-ru/strings.xml").readText()
+        val russian = packText(AppSourceTree.MAIN_RUSSIAN_PACK)
         for (key in listOf("common_faction_verdict_black", "common_faction_actor_black")) {
             val value = Regex("""name="$key">([^<]*)<""").find(russian)?.groupValues?.get(1)
             assertEquals("Мафия", value, "the faction lost its name along with the app's ($key)")
         }
     }
+
+    /**
+     * Every file of a pack, joined and read raw — this file keeps a reader and a pattern of its
+     * own (it came first, Task 19, Stage 1) rather than borrowing `AppSourceTree`'s keyed one:
+     * a check of what a pack holds that asks the shared reader agrees with it by construction.
+     * Comments are not stripped, and need not be: the patterns below are anchored on a key.
+     */
+    private fun packText(pack: AppSourceTree.ResourcePack): String =
+        pack.files.joinToString("\n") { AppSourceTree.file(it).readText() }
 }

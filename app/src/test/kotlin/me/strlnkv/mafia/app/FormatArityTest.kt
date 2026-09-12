@@ -149,7 +149,7 @@ class FormatArityTest {
             for ((key, group) in entries) {
                 val slots = group.maxOf { entry -> slotsOf(entry, entries) }
                 val standing = deepest[key]
-                if (standing == null || slots > standing.second) deepest[key] = pack.path to slots
+                if (standing == null || slots > standing.second) deepest[key] = pack.dir to slots
             }
         }
         deepest.mapValues { it.value.first }

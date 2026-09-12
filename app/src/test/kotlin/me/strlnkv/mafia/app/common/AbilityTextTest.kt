@@ -47,12 +47,12 @@ import me.strlnkv.mafia.engine.TableConfig
  * **Каталог здесь русский, а не встроенный английский сборки.** На телефоне ведущего
  * `roleBriefing` всегда получает язык интерфейса (Task 19, Stage 2 repair) — тест смотрит
  * на карточку тем же каталогом, каким её увидит игрок, а не каталогом, которого никто
- * не покажет. Имена читаются из `values-ru/strings.xml` напрямую, как уже делает
+ * не покажет. Имена читаются из `values-ru/` напрямую, как уже делает
  * `AppIdentityTest`: у голого JVM-теста нет `Resources`, которых просит `roleNamePack`.
  */
 class AbilityTextTest {
 
-    // Task 19, Stage 3: words read from values-ru/strings.xml by key — the same shape
+    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     private val abilityWords = AbilityWords(
         cadenceEveryNight = AppSourceTree.russianString("ability_cadence_every_night"),
@@ -94,7 +94,7 @@ class AbilityTextTest {
     private fun passiveSelfLabel(passive: Passive) = passiveSelfLabel(passive, abilityWords)
 
     // Task 19, Stage 3: `roles.actionLabel` takes its words from the caller now — read from
-    // values-ru/strings.xml by key via the roles package's own test fixture, not a second,
+    // values-ru/ by key via the roles package's own test fixture, not a second,
     // hand-typed copy (`RoleTestWords.kt`).
     private val roleWords = testRoleWords()
 
@@ -401,7 +401,7 @@ class AbilityTextTest {
 }
 
 /**
- * Русский пакет имён, прочитанный прямо из `values-ru/strings.xml`, а не через
+ * Русский пакет имён, прочитанный прямо из пакета `values-ru/`, а не через
  * `me.strlnkv.mafia.app.common.roleNamePack` — той функции нужны Android `Resources`,
  * которых у голого JVM-теста нет (`AppIdentityTest` уже читает файлы ресурсов тем же
  * способом, `AppSourceTree.file`).
@@ -412,10 +412,11 @@ class AbilityTextTest {
  * роняет тест на `error`, а не молча остаётся безымянной.
  */
 private fun russianRoleNames(): Map<RoleId, RoleName> {
-    val xml = AppSourceTree.file("app/src/main/res/values-ru/strings.xml").readText()
+    val xml = AppSourceTree.MAIN_RUSSIAN_PACK.files
+        .joinToString("\n") { AppSourceTree.file(it).readText() }
     fun string(key: String): String =
         Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)
-            ?: error("values-ru/strings.xml has no $key")
+            ?: error("${AppSourceTree.RUSSIAN_PACK_DIR} has no $key")
 
     return RoleCatalog.builtIn().all.associate { role ->
         val stem = role.id.value.replace('-', '_')
