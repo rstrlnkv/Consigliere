@@ -19,12 +19,29 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * em dash joins clauses of one sentence in this style on purpose and is not a boundary here —
  * only `.`, `!`, `?` (followed by space or the sentence just ending) and a blank line are.
  *
- * **The tolerance is ±1, not ±0 and not ±2.** At ±0, `ARCHITECTURE.md:341` → `MafiaApp.kt:425`
- * reads red for pointing at the line a `rememberLauncherForActivityResult` call opens rather
- * than the line inside it that reads `EXTRA_RESUME_GAME` — a real citation, wrongly failed. At
- * ±2, a stale `DataModule.kt:45` (blank) would have read green by accident, next to the two
- * lines that actually carry the comment. ±1 is the point with no false red and no pardoned lie
- * this tree could be measured to have.
+ * **The tolerance is ±1, not ±0 and not ±2.** At ±0, `ARCHITECTURE.md:341`'s own sentence
+ * names two entities at its top level — `ArchiveActivity` and `MainActivity` — so the address
+ * `MafiaApp.kt:425` is checked against both under the multi-entity rule below, and neither
+ * name sits on line 425 itself: it opens the `rememberLauncherForActivityResult` call, and
+ * `ArchiveActivity` (inside `ArchiveActivity.EXTRA_RESUME_GAME`) is one line lower, on 426 —
+ * a real citation, wrongly failed at ±0. At ±2, a stale `DataModule.kt:45` (blank) would have
+ * read green by accident, next to the two lines that actually carry the comment. ±1 is the
+ * point with no false red and no pardoned lie this tree could be measured to have.
+ *
+ * **A scope naming more than one entity is checked too, against all of them at once, not
+ * skipped.** Requiring one specific entity to pair with one specific address invents a
+ * pairing nobody wrote when a scope names several — the layer-cost table's `Game`/`nightRaw`/
+ * `claimRaw` beside three addresses is exactly such a sentence. What every one of those
+ * addresses' own sentences actually claims, though, is weaker and checkable without a guess:
+ * *the cited line carries at least one entity of the scope*. An address failing that — none of
+ * the scope's names anywhere near it — is a citation into the wrong place regardless of which
+ * name it was "supposed" to be about, so the check holds without inventing which one.
+ *
+ * **A dash range is checked the same way, against every line it spans.** `N-M` names a block
+ * rather than one line, so tolerance is not added past its own ends — the claim is "the entity
+ * is somewhere in these lines", and widening the window would check lines the citation never
+ * named. `DocAddressTest` already proves the range itself exists; this test asks whether the
+ * entity beside it is actually inside it.
  *
  * **An entity, not any word.** Unrestricted identifier extraction turns `app/build.gradle.kts`
  * into the bare word `build` and calls that a match at distance one to `app/build.gradle.kts:172`
@@ -58,7 +75,7 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  *
  * **What this test does not hold, and says so rather than papering over it:** three of the
  * addresses this tree's `CLAUDE.md`/`ARCHITECTURE.md` cite for the packaging task
- * (`app/build.gradle.kts:206`, `:212`, `:215-216`) sit in a sentence naming no backticked entity
+ * (`app/build.gradle.kts:220`, `:226`, `:229-230`) sit in a sentence naming no backticked entity
  * at all — `builds/`, `` `consigliere-<version>-<build>-<variant>.apk` `` and `` `assemble*` ``
  * are paths and a glob, not an entity any of the three shapes above admits. Their correctness is
  * `DocAddressTest`'s to prove (the lines exist) and a reader's to have checked by hand; this test
@@ -73,9 +90,10 @@ class DocLineTest {
 
     @Test
     fun `the test is actually looking at the documents`() {
+        val missing = DocAddresses.documents.filter { it.second.isEmpty() }.map { it.first }
         assertTrue(
-            DocAddresses.documents.all { it.second.isNotEmpty() },
-            "at least one of the four documents was not read — the test is looking at nothing",
+            missing.isEmpty(),
+            "missing or empty: ${missing.joinToString(", ")} — the test is looking at nothing",
         )
         assertTrue(
             DocAddresses.addresses.count {
@@ -84,7 +102,10 @@ class DocLineTest {
             "found ${DocAddresses.addresses.size} supervised addresses",
         )
         assertTrue(
-            underContentCheck.size >= 8,
+            // 8 single-entity + 12 multi-entity + 2 dash-range, measured on this tree with no
+            // exception list needed for any of the three — the floor this guard should reach,
+            // not the 8 the first cut of it happened to.
+            underContentCheck.size >= 22,
             "found ${underContentCheck.size} addresses paired with a checkable entity",
         )
     }
@@ -116,13 +137,15 @@ class DocLineTest {
             for ((lineRange, sentence) in sentencesOf(doc)) {
                 val (byScope, entitiesByScope) = scopedAddressesAndEntities(sentence)
                 for ((scope, addrs) in byScope) {
-                    val entity = soleEntityOf(entitiesByScope[scope]) ?: continue
+                    val entities = entitiesByScope[scope]?.distinct().orEmpty()
+                    if (entities.isEmpty()) continue
                     for (addr in addrs) {
-                        if (entity == File(addr.path).nameWithoutExtension) continue
-                        if (!allCitedLinesHave(entity, addr.path, addr.spec)) {
+                        val candidates = checkableEntities(entities, addr) ?: continue
+                        if (!specSatisfied(candidates, addr.path, addr.spec)) {
                             out += Finding(
-                                doc, lineRange.first, "${addr.path}:${addr.spec}", entity,
-                                "not within ±$TOLERANCE of ${addr.spec} in ${addr.path}",
+                                doc, lineRange.first, "${addr.path}:${addr.spec}",
+                                candidates.joinToString("/"),
+                                "none of ${candidates.joinToString("/") { "`$it`" }} within ±$TOLERANCE of ${addr.spec} in ${addr.path}",
                             )
                         }
                     }
@@ -133,15 +156,23 @@ class DocLineTest {
     }
 
     /**
-     * The one entity a scope's addresses are checked against — `null` when the scope names no
+     * The entities a scope's addresses are checked against — `null` when the scope names no
      * entity at all (an honest boundary: `` `builds/` ``, `` `consigliere-<version>-…` ``,
-     * `` `assemble*` `` beside `app/build.gradle.kts:206`/`:212`/`:215-216` name none) or more
-     * than one, which this test declines to guess a pairing for rather than cross-multiplying
-     * every entity against every address in the scope — the layer-cost table's
-     * `` `Game` ``/`` `nightRaw` ``/`` `claimRaw` `` beside three addresses is exactly the
-     * sentence a cross product would have invented three wrong pairings out of.
+     * `` `assemble*` `` beside `app/build.gradle.kts:220`/`:226`/`:229-230` name none), or when
+     * the only entity the scope names beside [addr] is the base name of the very file [addr]
+     * points into — that is a fact about every address into that file, not about this one.
+     *
+     * A scope naming more than one entity is not skipped: rather than inventing which of several
+     * names one particular address is "about", every address in the scope is checked against all
+     * of them at once — the layer-cost table's `` `Game` ``/`` `nightRaw` ``/`` `claimRaw` ``
+     * beside three addresses is exactly such a sentence, and each of those three addresses does
+     * carry at least one of the three names nearby, which is the weaker, honest claim their
+     * shared sentence actually makes.
      */
-    private fun soleEntityOf(entities: List<String>?): String? = entities?.distinct()?.singleOrNull()
+    private fun checkableEntities(entities: List<String>, addr: AddrRef): List<String>? {
+        val candidates = entities.filterNot { it == File(addr.path).nameWithoutExtension }
+        return candidates.ifEmpty { null }
+    }
 
     /** [mismatches] with no distinction of *which* entity failed — the population `DocLineTest`
      * actually holds an opinion about, for the canary. */
@@ -151,9 +182,10 @@ class DocLineTest {
             for ((_, sentence) in sentencesOf(doc)) {
                 val (byScope, entitiesByScope) = scopedAddressesAndEntities(sentence)
                 for ((scope, addrs) in byScope) {
-                    val entity = soleEntityOf(entitiesByScope[scope]) ?: continue
+                    val entities = entitiesByScope[scope]?.distinct().orEmpty()
+                    if (entities.isEmpty()) continue
                     for (addr in addrs) {
-                        if (entity != File(addr.path).nameWithoutExtension) out += doc to addr
+                        if (checkableEntities(entities, addr) != null) out += doc to addr
                     }
                 }
             }
@@ -161,15 +193,30 @@ class DocLineTest {
         out
     }
 
-    private fun allCitedLinesHave(entity: String, path: String, spec: String): Boolean =
-        DocAddresses.lineNumbers(spec).all { occursNear(entity, path, it) }
+    /**
+     * Every comma-joined part of [spec] must be satisfied on its own — a comma names several
+     * independent citations sharing one sentence (`MafiaApp.kt:583,598`), each of which the
+     * entity must be found beside. A dash-joined part inside it names a block instead: the
+     * entity must occur somewhere within the block's own lines, with no tolerance added past
+     * either end, since widening the window there would check lines the citation never named.
+     */
+    private fun specSatisfied(entities: List<String>, path: String, spec: String): Boolean =
+        spec.split(",").all { part ->
+            if ('-' in part) {
+                val (a, b) = part.split("-").map { it.trim().toInt() }
+                (a..b).any { line -> entities.any { entityOnLine(it, path, line, tolerance = 0) } }
+            } else {
+                val line = part.trim().toInt()
+                entities.any { entityOnLine(it, path, line, tolerance = TOLERANCE) }
+            }
+        }
 
-    private fun occursNear(entity: String, path: String, line: Int): Boolean {
+    private fun entityOnLine(entity: String, path: String, line: Int, tolerance: Int): Boolean {
         val file = AppSourceTree.file(path)
         if (!file.isFile) return false // DocAddressTest already names a dead path; not this test's finding
         val lines = file.readLines()
         val word = Regex("""\b${Regex.escape(entity)}\b""")
-        for (l in (line - TOLERANCE)..(line + TOLERANCE)) {
+        for (l in (line - tolerance)..(line + tolerance)) {
             val idx = l - 1
             if (idx in lines.indices && word.containsMatchIn(lines[idx])) return true
         }
@@ -284,10 +331,9 @@ class DocLineTest {
     /**
      * [scopedSpans], classified into the addresses and the entities each scope names.
      *
-     * A dash range (`25-34`) is not read here as a line to check content against: it names a
-     * block, and "the entity is somewhere in these ten lines" is not the claim `±1` tolerance
-     * was measured for. `DocAddressTest` already proves the range exists inside its file; this
-     * test stays silent about what is on which of its lines.
+     * A dash range (`25-34`) is kept as an address here, not dropped: [specSatisfied] checks it
+     * against its own block of lines rather than against one line, so a range is a citation this
+     * test can be wrong about too, not a silent boundary.
      */
     private fun scopedAddressesAndEntities(
         sentence: String,
@@ -296,7 +342,6 @@ class DocLineTest {
         val entities = mutableMapOf<Int, MutableList<String>>()
         var lastPath: String? = null
         fun addAddr(scope: Int, path: String, spec: String, span: String) {
-            if ('-' in spec) return
             addrs.getOrPut(scope) { mutableListOf() } += AddrRef(path, spec, span)
         }
         for ((scope, span) in scopedSpans(sentence)) {
