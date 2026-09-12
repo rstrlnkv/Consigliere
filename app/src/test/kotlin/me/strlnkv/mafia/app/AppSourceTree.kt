@@ -52,6 +52,19 @@ internal object AppSourceTree {
     /** Both source sets together — for checks that speak of `:app`, not of one of them. */
     fun appFiles(): List<File> = files(MODULE) + files(DEBUG_MODULE)
 
+    /**
+     * Every file under the three modules' `src/`, any extension — what a `MOTION_SPEC`
+     * citation is read from, and a document address is resolved by base name against.
+     *
+     * Moved here from a private `allProjectFiles` in `DocAddressTest`, which was its only
+     * reader — a second one (`DocAddresses`, `DocLineTest`'s registry check) is why it now
+     * lives on the tree rather than inside one test.
+     */
+    fun projectFiles(): List<File> =
+        listOf("engine/src", "data/src", "app/src").map { file(it) }.filter { it.isDirectory }
+            .flatMap { it.walkTopDown().filter { f -> f.isFile } }
+            .sortedBy { it.path }
+
     /** Корень репозитория: ближайший вверх каталог, под которым лежит [PACKAGE]. */
     fun repoRoot(): File {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

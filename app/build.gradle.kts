@@ -167,10 +167,15 @@ tasks.withType<Test> {
     // The four standing documents are an input, since DocAddressTest reads them off disk.
     // `dependsOn` would set an order and say nothing about freshness: an edit to CLAUDE.md would
     // not invalidate the cache, and DocAddressTest would stay green without having run.
+    // `app/build.gradle.kts` and `data/build.gradle.kts` are input files here for the same
+    // reason: the documents cite a line of the first eleven times and of the second once
+    // (DocLineTest), and neither was declared, so a line moving in either would have left this
+    // task UP-TO-DATE at the exact moment the target it is checked against moved.
     inputs.files(
         rootProject.layout.projectDirectory.files(
             "CLAUDE.md", "ARCHITECTURE.md", "README.md", "MOTION_SPEC.md",
             "settings.gradle.kts", "engine/build.gradle.kts", ".gitignore",
+            "app/build.gradle.kts", "data/build.gradle.kts",
         ),
     ).withPropertyName("standingDocuments")
     // :engine's and :data's tests are not on :app's classpath, and the documents name their
@@ -186,6 +191,11 @@ tasks.withType<Test> {
     // manifest and res/ lines above already closed for what those checks read.
     inputs.dir("src/main/kotlin").withPropertyName("appMainKotlinSources")
     inputs.dir("src/debug/kotlin").withPropertyName("appDebugKotlinSources")
+    // `DocAddressTest` and `DocLineTest` read `:app`'s own test sources straight off disk too
+    // (`AppSourceTree.projectFiles()`, the member-declaration scan) — an edit to a test's own
+    // comment or KDoc does not change the compiled bytecode, so without this line the task
+    // stayed UP-TO-DATE and green without having read the edit at all.
+    inputs.dir("src/test/kotlin").withPropertyName("appTestKotlinSources")
 }
 
 /**

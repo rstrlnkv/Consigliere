@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.DocAddresses.Kind
 
 /**
  * Every backtick address the four documents give, checked against the tree that actually exists.
@@ -17,6 +18,10 @@ import kotlin.test.assertTrue
  * somewhere" — it classifies each span first, by what shape it is, and checks only the shapes
  * that name one fixed place: a path, a `path:line`, a bare `Name.kt:line`, a `Type.member`, a
  * module, an `:engine` task, or a directory under `<module>/src/`.
+ *
+ * The classification machine ([DocAddresses]) is shared with `DocLineTest`, which asks a
+ * different question of the same addresses: not *does the line exist* but *is it the line the
+ * document says it is*.
  *
  * What stays deliberately unchecked, each for a stated reason:
  * 1. A bare name with no path and no type — `wakeOrder`, `NightPlanner` alone — because a
@@ -39,8 +44,8 @@ class DocAddressTest {
     @Test
     fun `the test is actually looking at the documents`() {
         assertEquals(
-            DOCS,
-            documents.filter { it.second.isNotEmpty() }.map { it.first },
+            DocAddresses.DOCS,
+            DocAddresses.documents.filter { it.second.isNotEmpty() }.map { it.first },
             "at least one of the four documents was not read — the test is looking at nothing",
         )
         assertTrue(
@@ -60,7 +65,7 @@ class DocAddressTest {
 
     @Test
     fun `every path the documents name as a file exists`() {
-        val dead = addresses.filter { it.kind == Kind.FILE }.filterNot { existsAsFile(it.text) }
+        val dead = addresses.filter { it.kind == Kind.FILE }.filterNot { DocAddresses.existsAsFile(it.text) }
         assertEquals(
             emptyList(),
             dead,
@@ -78,15 +83,22 @@ class DocAddressTest {
         )
     }
 
+    /**
+     * [Kind.CONTINUATION] joins this population — a bare `:178` inherits the path of the
+     * block's last full address, and it is exactly as checkable against the file it resolved to
+     * as a `path:line` written out in full.
+     */
     @Test
     fun `every cited line is inside the file it names`() {
-        val dead = addresses.filter { it.kind == Kind.FILE_LINE || it.kind == Kind.BASE_LINE }.mapNotNull { a ->
+        val dead = addresses.filter {
+            it.kind == Kind.FILE_LINE || it.kind == Kind.BASE_LINE || it.kind == Kind.CONTINUATION
+        }.mapNotNull { a ->
             val path = a.text.substringBeforeLast(":")
             val spec = a.text.substringAfterLast(":")
-            val length = lineCountOf(path)
+            val length = DocAddresses.lineCountOf(path)
             when {
                 length == null -> "$a — the file does not exist, or its bare name is not unique in the tree"
-                maxLineOf(spec) > length -> "$a — the file has only $length lines"
+                DocAddresses.maxLineOf(spec) > length -> "$a — the file has only $length lines"
                 else -> null
             }
         }
@@ -140,7 +152,7 @@ class DocAddressTest {
 
     @Test
     fun `the sources citing MOTION_SPEC by a number are exactly the ones the document lists`() {
-        val cited = allProjectFiles.filter { it.extension == "kt" || it.extension == "xml" }
+        val cited = AppSourceTree.projectFiles().filter { it.extension == "kt" || it.extension == "xml" }
             .flatMap { f ->
                 f.readLines().withIndex()
                     .filter { (_, line) -> CITATION.containsMatchIn(line) }
@@ -157,105 +169,8 @@ class DocAddressTest {
         )
     }
 
-    private enum class Kind { FILE, DIR, FILE_LINE, BASE_LINE, MEMBER, MODULE, ENGINE_TASK }
-
-    private data class Addr(val doc: String, val line: Int, val text: String, val kind: Kind) {
-        override fun toString(): String = "$doc:$line `$text`"
-    }
-
-    private val documents: List<Pair<String, List<String>>> by lazy {
-        DOCS.map { name ->
-            val f = AppSourceTree.file(name)
-            name to if (f.isFile) f.readLines() else emptyList()
-        }
-    }
-
-    /**
-     * Spans in backticks — except those inside a triple-backtick fence. A fence holds addresses
-     * the document names *because they are gone*: `MOTION_SPEC.md` lists deleted files there, and
-     * an existence check would have been red from the day that paragraph was written.
-     */
-    private val addresses: List<Addr> by lazy {
-        val out = mutableListOf<Addr>()
-        for ((doc, lines) in documents) {
-            var fenced = false
-            lines.forEachIndexed { i, line ->
-                if (line.startsWith("```")) {
-                    fenced = !fenced
-                    return@forEachIndexed
-                }
-                if (fenced) return@forEachIndexed
-                SPAN.findAll(line).forEach { m ->
-                    kindOf(m.groupValues[1])?.let { out += Addr(doc, i + 1, m.groupValues[1], it) }
-                }
-            }
-        }
-        out
-    }
-
-    /** `FILE` and `FILE_LINE` must be tried before `DIR`, or every `.kt` path lands in the directory bucket. */
-    private fun kindOf(s: String): Kind? = when {
-        MODULE.matches(s) -> Kind.MODULE
-        ENGINE_TASK.matches(s) -> Kind.ENGINE_TASK
-        FILE_LINE.matches(s) && rooted(s) -> Kind.FILE_LINE
-        BASE_LINE.matches(s) -> Kind.BASE_LINE
-        FILE.matches(s) && rooted(s) -> Kind.FILE
-        SRC_DIR.matches(s) -> Kind.DIR
-        MEMBER.matches(s) -> Kind.MEMBER
-        else -> null // not an address: prose, a bare name, a command
-    }
-
-    /**
-     * A genuine repository path's first segment names something that actually sits at the
-     * repository root — `app`, `engine`, `data`, `docs`, `settings.gradle.kts`. This is what
-     * tells `context.filesDir/debug-generated.txt` (a runtime path on the phone, not a path in
-     * this tree) apart from an address, without an exception list naming that one span: the root
-     * is read, not enumerated. A span with no `/` at all has nothing to check here.
-     */
-    private fun rooted(s: String): Boolean {
-        val path = s.substringBefore(':')
-        if ('/' !in path) return true
-        return AppSourceTree.file(path.substringBefore('/')).exists()
-    }
-
-    /**
-     * A file address is checked against its literal path first — that is what covers the four
-     * documents naming one another and the build files at the repository root. Only when no
-     * literal path exists does a bare name (`NightBoard.kt`, `screens.html`) fall back to a
-     * search of the whole tree by basename, and only a *unique* match counts: two files sharing a
-     * name make the address ambiguous, which is a dead address by another name.
-     */
-    private fun existsAsFile(path: String): Boolean {
-        if (AppSourceTree.file(path).isFile) return true
-        if ('/' in path) return false
-        return repoFiles.count { it.name == path } == 1
-    }
-
-    private fun lineCountOf(path: String): Int? {
-        val direct = AppSourceTree.file(path)
-        if (direct.isFile) return direct.readLines().size
-        if ('/' in path) return null
-        return repoFiles.filter { it.name == path }.singleOrNull()?.readLines()?.size
-    }
-
-    private fun maxLineOf(spec: String): Int =
-        spec.split(",").flatMap { it.split("-") }.maxOf { it.trim().toInt() }
-
-    private fun uncommented(text: String): String =
-        text.replace(BLOCK_COMMENT, " ").replace(LINE_COMMENT, "")
-
-    private fun fencedLines(doc: String): List<String> {
-        val out = mutableListOf<String>()
-        var fenced = false
-        for (line in AppSourceTree.file(doc).readLines()) {
-            if (line.startsWith("```")) {
-                fenced = !fenced
-                continue
-            }
-            if (fenced) out += line.trim()
-        }
-        return out
-    }
+    /** This test's own view of [DocAddresses.addresses] — a `val` and not a re-read per test. */
+    private val addresses get() = DocAddresses.addresses
 
     /** Every source directory a `Type.member` or a `path:line` address might resolve against. */
     private val moduleSourceDirs = listOf(
@@ -277,55 +192,36 @@ class DocAddressTest {
             .groupBy({ it.first }, { it.second })
     }
 
-    /** All files under the three modules' `src/`, every extension — what `MOTION_SPEC` citations are read from. */
-    private val allProjectFiles: List<File> by lazy {
-        listOf("engine/src", "data/src", "app/src").map { AppSourceTree.file(it) }.filter { it.isDirectory }
-            .flatMap { it.walkTopDown().filter { f -> f.isFile } }
-            .sortedBy { it.path }
-    }
+    private fun uncommented(text: String): String =
+        text.replace(BLOCK_COMMENT, " ").replace(LINE_COMMENT, "")
 
-    /**
-     * The whole tree, for resolving a bare filename by basename. `.claude` and `build` are
-     * excluded by name at any depth for the same reason `CLAUDE.md:12` gives: several whole
-     * copies of the tree live under the first, and the second holds nothing a fresh clone has.
-     */
-    private val repoFiles: List<File> by lazy {
-        AppSourceTree.repoRoot().walkTopDown()
-            .onEnter { it.name !in EXCLUDED_DIRS }
-            .filter { it.isFile }
-            .toList()
+    private fun fencedLines(doc: String): List<String> {
+        val out = mutableListOf<String>()
+        var fenced = false
+        for (line in AppSourceTree.file(doc).readLines()) {
+            if (line.startsWith("```")) {
+                fenced = !fenced
+                continue
+            }
+            if (fenced) out += line.trim()
+        }
+        return out
     }
 
     private val includedModules: Set<String> by lazy {
-        INCLUDE.findAll(AppSourceTree.file("settings.gradle.kts").readText()).map { it.groupValues[1] }.toSet()
+        DocAddresses.INCLUDE.findAll(AppSourceTree.file("settings.gradle.kts").readText()).map { it.groupValues[1] }.toSet()
     }
 
     private val engineTasks: Set<String> by lazy {
-        REGISTERED_TASK.findAll(AppSourceTree.file("engine/build.gradle.kts").readText())
+        DocAddresses.REGISTERED_TASK.findAll(AppSourceTree.file("engine/build.gradle.kts").readText())
             .map { it.groupValues[1] }.toSet()
     }
 
     private companion object {
-        val DOCS = listOf("CLAUDE.md", "ARCHITECTURE.md", "README.md", "MOTION_SPEC.md")
-        val EXCLUDED_DIRS = setOf(".claude", "build", ".git", ".gradle", ".idea", ".kotlin", ".superpowers")
-
-        val SPAN = Regex("`([^`\n]+)`")
-        const val EXT = "kt|kts|md|xml|txt|json|html|properties|pro"
-        val MODULE = Regex("""^(?:\./gradlew )?:(app|data|engine)$""")
-        val ENGINE_TASK = Regex("""^(?:\./gradlew )?:engine:([a-z]+)$""")
-        val FILE_LINE = Regex("""^([\w./-]+/[\w.-]+\.($EXT)):(\d+(?:[-,]\d+)*)$""")
-        val BASE_LINE = Regex("""^(\.?[\w-]+(?:\.\w+)?):(\d+(?:[-,]\d+)*)$""")
-        val FILE = Regex("""^[\w./-]+\.($EXT)$""")
-
-        /** A directory is checked only under `src/`: everything else is a build product, absent from a fresh clone. */
-        val SRC_DIR = Regex("""^(app|data|engine)/src/[\w./-]*$""")
-        val MEMBER = Regex("""^[A-Z]\w*\.[A-Za-z_]\w*(\(\))?$""")
         val BLOCK_COMMENT = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
         val LINE_COMMENT = Regex("""//[^\n]*""")
         val DECL = Regex("""\b(?:class|object|interface)\s+([A-Z]\w*)""")
         val CITATION = Regex("""MOTION_SPEC(\.md)?.{0,4}§\s?\d+|MOTION_SPEC [A-Z]\d+""")
         val PATH_LINE_ONLY = Regex("""^[\w./-]+\.\w+:\d+$""")
-        val INCLUDE = Regex("""include\(":(\w+)"\)""")
-        val REGISTERED_TASK = Regex("""tasks\.register<JavaExec>\("(\w+)"\)""")
     }
 }
