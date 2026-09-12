@@ -1,6 +1,8 @@
 package me.strlnkv.mafia.app
 
 import java.io.File
+import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Дерево исходников `:app` — одно на все проверки, которые читают текст программы, а не
@@ -168,26 +170,119 @@ internal object AppSourceTree {
         return aapt2Value(raw)
     }
 
-    /** The debug source set's English pack — the same file a debug build shows a person,
-     * read by the guards [RESOURCE_PACKS] widens onto it. */
-    const val DEBUG_ENGLISH_STRINGS = "app/src/debug/res/values/strings.xml"
-
-    /** [DEBUG_ENGLISH_STRINGS]'s Russian twin. */
-    const val DEBUG_RUSSIAN_STRINGS = "app/src/debug/res/values-ru/strings.xml"
-
     /**
-     * One resource pack: a locale in a source set. Written once, so a fifth pack or a moved
-     * file is one edit here rather than one in every guard that walks all of them.
+     * One resource pack: a locale in a source set. [locale] is the pack's own directory
+     * qualifier, so a guard can say what language a file is supposed to hold without asking
+     * the file.
      */
     data class ResourcePack(val locale: String, val sourceSet: String, val path: String)
 
-    /** Every resource pack this tree ships — main and debug, English and Russian. */
-    val RESOURCE_PACKS: List<ResourcePack> = listOf(
-        ResourcePack(locale = "en", sourceSet = "main", path = ENGLISH_STRINGS),
-        ResourcePack(locale = "ru", sourceSet = "main", path = RUSSIAN_STRINGS),
-        ResourcePack(locale = "en", sourceSet = "debug", path = DEBUG_ENGLISH_STRINGS),
-        ResourcePack(locale = "ru", sourceSet = "debug", path = DEBUG_RUSSIAN_STRINGS),
+    /** Where each source set keeps its resources — the roots [RESOURCE_PACKS] is read out of. */
+    val RESOURCE_ROOTS: Map<String, String> = mapOf(
+        "main" to "app/src/main/res",
+        "debug" to "app/src/debug/res",
     )
+
+    /**
+     * The language `values/` holds. It is the one pack whose directory name carries no
+     * qualifier, and the tree declares its language nowhere else: there is no `resConfigs`
+     * and no `tools:locale` in the build, and reading it out of the pack's own
+     * [RESOURCE_LANGUAGE] key would leave the guard that checks that key comparing the key
+     * with itself.
+     */
+    const val DEFAULT_LOCALE = "en"
+
+    /**
+     * Every resource pack this tree ships, **read off the two source sets' `res/` directories**
+     * rather than written down.
+     *
+     * It was four literals until Task 19, Stage 5, part B-1 (tester's finding 5), and a hand-led
+     * list of what exists is a registry that has stopped being a rule: a fifth pack — a
+     * `values-fr/` somebody adds, a `values-ru/` in another build type — stood outside every
+     * guard that walks this list, including the one about a pack naming its own language,
+     * and nothing went red about a pack nobody had entered here.
+     *
+     * A root holding no `values…` directory with a `strings.xml` in it, or not there at all,
+     * fails loudly instead of reading as "no packs": a guard walking an empty list is green
+     * on everything.
+     */
+    val RESOURCE_PACKS: List<ResourcePack> by lazy {
+        RESOURCE_ROOTS.flatMap { (sourceSet, resRoot) ->
+            val dir = file(resRoot)
+            val packs = (dir.listFiles() ?: emptyArray())
+                .filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
+                .filter { File(it, STRINGS_FILE).isFile }
+                .map { ResourcePack(localeOfValuesDir(it.name), sourceSet, "$resRoot/${it.name}/$STRINGS_FILE") }
+                .sortedBy { it.path }
+            if (packs.isEmpty()) error("no values*/$STRINGS_FILE under $resRoot — the pack scan is looking at nothing")
+            packs
+        }
+    }
+
+    /** The file name every pack is found by — a `values…` directory holding no strings is not a pack. */
+    private const val STRINGS_FILE = "strings.xml"
+
+    /**
+     * The locale a `values*` directory name stands for: the qualifier, in the BCP 47 spelling
+     * the pack's own [RESOURCE_LANGUAGE] key is written in, so the two can be compared. The
+     * resource qualifier's own dialects are folded here — `values-ru-rRU` and `values-b+ru+RU`
+     * both name `ru-RU` — because a pack added in either spelling must still be the pack the
+     * guards read, and not a locale nothing recognises.
+     */
+    fun localeOfValuesDir(name: String): String {
+        val qualifier = name.removePrefix("values").removePrefix("-")
+        return when {
+            qualifier.isEmpty() -> DEFAULT_LOCALE
+            qualifier.startsWith("b+") -> qualifier.removePrefix("b+").replace('+', '-')
+            else -> qualifier.replace(Regex("-r([A-Z]{2})\\b"), "-$1")
+        }
+    }
+
+    /**
+     * The key every locale pack fills with its own BCP 47 tag — the one `<string>` in the tree
+     * that is not visible text. Written here once because three readers share it: the two word
+     * fixtures, which must speak the language of the pack they read their words from, and
+     * [ResourceLanguageTest], which is about the key itself.
+     */
+    const val RESOURCE_LANGUAGE = "resources_language"
+
+    /**
+     * The [Locale] a [pack] declares itself to be in, read the way `common/ResourceLanguage.kt`
+     * reads it in production — `Locale.forLanguageTag` over [RESOURCE_LANGUAGE].
+     *
+     * A pack with no such key fails loudly here rather than falling back to a default: a silent
+     * [Locale.ROOT] would format a date in English and select a plural by English's rule while
+     * the words around it came from somewhere else, which is the very defect the key exists to
+     * close.
+     */
+    fun packLocale(pack: ResourcePack): Locale = Locale.forLanguageTag(stringByKey(pack.path, RESOURCE_LANGUAGE))
+
+    /**
+     * [packLocale] for a pack that may legitimately not declare the key at all — `null` then,
+     * rather than a throw. A build-type pack is merged over the main pack of the same locale,
+     * so it inherits that pack's tag by not writing one; whether it is allowed to write one is
+     * [ResourceLanguageTest]'s statement to make, and it cannot make it if reading the absent
+     * key kills the test first.
+     */
+    fun declaredLocale(pack: ResourcePack): Locale? {
+        val text = withoutXmlComments(file(pack.path).readText())
+        val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == RESOURCE_LANGUAGE }
+            ?.groupValues?.get(2) ?: return null
+        return Locale.forLanguageTag(aapt2Value(raw))
+    }
+
+    /** The main source set's Russian pack — what [russianString] and [russianPlural] read. */
+    val MAIN_RUSSIAN_PACK: ResourcePack get() = RESOURCE_PACKS.first { it.locale == "ru" && it.sourceSet == "main" }
+
+    /** [MAIN_RUSSIAN_PACK]'s English twin — what [englishString] and [englishPlural] read. */
+    val MAIN_ENGLISH_PACK: ResourcePack get() = RESOURCE_PACKS.first { it.locale == "en" && it.sourceSet == "main" }
+
+    /** [russianString]'s counterpart for a fixture that must speak the language of the pack it
+     * takes its words from, rather than name that language a second time itself. */
+    val russianLocale: Locale get() = packLocale(MAIN_RUSSIAN_PACK)
+
+    /** [russianLocale]'s twin for `values/strings.xml`. */
+    val englishLocale: Locale get() = packLocale(MAIN_ENGLISH_PACK)
 
     /**
      * One `<string>` value or one `<plurals>` item, as [entriesOf] reads it from a [pack] —
@@ -230,12 +325,21 @@ internal object AppSourceTree {
      * a count against a fixed word — the hand-written table in `club/ClubRecordTest.kt:98-103`,
      * or `settings/AboutFactsTest.kt`'s `roleOne`/`roleFew`/`roleMany` — reads the same category
      * the production code resolves through `Resources.getQuantityString`.
+     *
+     * CLDR reads its operands off the *absolute* value — `i` is the integer digits, sign
+     * discarded — so −1 selects `one` exactly as 1 does, in both languages. No counter in the
+     * app can go negative today (`common/SpeechTimer.kt` answers `expired` at or below zero,
+     * every other count is a collection size), but a fixture that answers a question wrongly
+     * for an input nobody passes yet is a trap laid for the first caller who does.
      */
-    fun russianQuantity(n: Int): String = when {
-        n % 100 in 11..14 -> "many"
-        n % 10 == 1 -> "one"
-        n % 10 in 2..4 -> "few"
-        else -> "many"
+    fun russianQuantity(n: Int): String {
+        val i = abs(n)
+        return when {
+            i % 100 in 11..14 -> "many"
+            i % 10 == 1 -> "one"
+            i % 10 in 2..4 -> "few"
+            else -> "many"
+        }
     }
 
     /**
@@ -244,7 +348,7 @@ internal object AppSourceTree {
      * same reason its Russian neighbour is: a check that resolves a `<plurals>` item by hand
      * resolves it by a rule nobody else reads.
      */
-    fun englishQuantity(n: Int): String = if (n == 1) "one" else "other"
+    fun englishQuantity(n: Int): String = if (abs(n) == 1) "one" else "other"
 
     /**
      * Reads a `<string>`/`<item>` value the way aapt2 reads it, not the way a naive quote-strip

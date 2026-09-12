@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugDoor
 import me.strlnkv.mafia.app.common.REASON_LENGTH_CAP
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
@@ -96,7 +97,10 @@ private fun exportImportWords(): ExportImportWords {
     // Resources.getQuantityString needs a Context this composable's own callbacks do not have
     // (LocalContextGetResourceValueCall) — grabbed once here and closed over, the same shape
     // the rest of this class already reads Context by (Task 19, Stage 4, part B).
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return ExportImportWords(
         exportWriteFailed = stringResource(R.string.settings_export_write_failed),
         exportSuccess = { n -> resources.getQuantityString(R.plurals.settings_export_success, n, n) },

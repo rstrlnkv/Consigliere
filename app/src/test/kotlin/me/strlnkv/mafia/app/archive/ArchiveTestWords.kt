@@ -19,6 +19,7 @@ import me.strlnkv.mafia.engine.FoulReason
  * platform's own rule does.
  */
 internal fun testArchiveWords(): ArchiveWords = ArchiveWords(
+    locale = AppSourceTree.russianLocale,
     title = AppSourceTree.russianString("archive_title"),
     openCardLabel = AppSourceTree.russianString("archive_open_card_label"),
     emptyTitle = AppSourceTree.russianString("archive_empty_title"),

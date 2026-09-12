@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -39,6 +38,7 @@ import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.Stepper
 import me.strlnkv.mafia.app.common.brightnessPercent
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.data.HostSettings
@@ -111,7 +111,10 @@ private fun settingsWords(): SettingsWords {
     // Resources.getQuantityString needs a Context SpeechDurationWords' plain functions do not
     // have; grabbed once here and closed over (Task 19, Stage 4, part B), the same shape
     // archive/ArchiveWords.kt's archiveWords() already draws.
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return SettingsWords(
         title = stringResource(R.string.settings_title),
         groupInGameScreen = stringResource(R.string.settings_group_in_game_screen),

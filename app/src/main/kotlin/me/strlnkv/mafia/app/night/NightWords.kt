@@ -1,9 +1,9 @@
 package me.strlnkv.mafia.app.night
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.RoleId
 
@@ -223,7 +223,10 @@ fun nightWords(): NightWords {
     // Resources.getQuantityString needs a Context NightViewModel.kt's plain waitingFor
     // getter does not have; grabbed once here and closed over, the same shape
     // archive/ArchiveWords.kt's archiveWords() already draws (Task 19, Stage 4, part B).
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return NightWords(
     wakeVerbSingular = stringResource(R.string.night_wake_verb_singular),
     wakeVerbPlural = stringResource(R.string.night_wake_verb_plural),

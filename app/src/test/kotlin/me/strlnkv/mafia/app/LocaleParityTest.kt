@@ -29,11 +29,22 @@ import kotlin.test.assertTrue
  */
 class LocaleParityTest {
 
+    /**
+     * The canary of the pack scan itself, which since Task 19, Stage 5, part B-1 reads the
+     * `values…` directories rather than naming them: a root that yields nothing fails inside
+     * [AppSourceTree.RESOURCE_PACKS] itself, and here the derived paths are held against the
+     * two the fixtures still name by hand, so a scan that found *other* files than the packs
+     * every check below reads is not merely non-empty but wrong, and says so.
+     */
     @Test
     fun `every resource pack exists and holds entries`() {
         for (pack in AppSourceTree.RESOURCE_PACKS) {
             assertTrue(AppSourceTree.file(pack.path).isFile, "no file at ${pack.path}")
             assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.path}")
+        }
+        val found = AppSourceTree.RESOURCE_PACKS.map { it.path }
+        for (named in listOf(AppSourceTree.ENGLISH_STRINGS, AppSourceTree.RUSSIAN_STRINGS)) {
+            assertTrue(named in found, "the pack scan found $found, which does not include $named")
         }
     }
 

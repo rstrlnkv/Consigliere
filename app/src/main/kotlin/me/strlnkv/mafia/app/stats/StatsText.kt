@@ -1,13 +1,15 @@
 package me.strlnkv.mafia.app.stats
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.archive.eveningTitle
+import me.strlnkv.mafia.app.common.countingResources
+import me.strlnkv.mafia.app.common.resourceLocale
 
 /**
  * Русские слова к тому, что [StatsTally] знает числами. Тот же приём, что в `ArchiveText`
@@ -25,14 +27,23 @@ import me.strlnkv.mafia.app.archive.eveningTitle
  * Task 19, Stage 3: resolved once by the composable caller ([statsWords]) and handed down, the
  * same shape `MainViewModel.unreadable` already draws for a caller with no scope of its own.
  *
- * [gameCount] reads the platform's own `<plurals>` resource — `Resources.getQuantityString` —
- * so the device's own plural rule picks the form; it carries the count itself, with `%d`.
+ * [gameCount] reads the platform's own `<plurals>` resource — `Resources.getQuantityString` on
+ * the resources of [locale]'s own pack, so the rule that picks the form is the rule of the
+ * language the phrase is written in; it carries the count itself, with `%d`.
  * [guestOnlyVerb]/[unfinishedVerb]/[unreadableVerb]
  * read a `<plurals>` too, but carry no count at all — the verb each picks between agrees with
  * the numeral but never names it, the same shape `club/ClubText.kt`'s `playedWord` already
  * draws — so [count] still glues the digit (or [one]) on in front by hand.
  */
 data class StatsWords(
+    /**
+     * The language every field below is written in — the pack's own, from
+     * `common/ResourceLanguage.kt`'s `resourceLocale()`, never the phone's. Carried for the
+     * same reason `archive/ArchiveWords.kt` carries one: [lastCalledText] hands it to the
+     * calendar caption it borrows, and a date in a language no word beside it is written in is
+     * the defect this field closes.
+     */
+    val locale: Locale,
     /** "in count: %1$s of %2$d" — %1$s is [gameCount]'s own resolved "count + word" phrase. */
     val countedTemplate: String,
     /** "4 games" — the whole "count + word" phrase, one `<plurals>` resource with `%d`. */
@@ -61,8 +72,12 @@ fun statsWords(): StatsWords {
     // Resources.getQuantityString needs a Context the plain functions in StatsWords do not
     // have; grabbed once here and closed over, the same shape club/ClubText.kt's clubWords()
     // and archive/ArchiveWords.kt's archiveWords() already draw (Task 19, Stage 4, part A).
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return StatsWords(
+        locale = resourceLocale(),
         countedTemplate = stringResource(R.string.stats_counted_template),
         gameCount = { n -> resources.getQuantityString(R.plurals.stats_game_count, n, n) },
         one = stringResource(R.string.stats_one),
@@ -127,7 +142,7 @@ private fun count(n: Int, verb: (Int) -> String, oneWord: String): String {
 fun lastCalledText(at: Long?, zone: ZoneId, today: LocalDate, words: StatsWords): String {
     val millis = at ?: return words.never
     val date = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-    return eveningTitle(date, today, words.today, words.yesterday)
+    return eveningTitle(date, today, words.today, words.yesterday, words.locale)
 }
 
 /**

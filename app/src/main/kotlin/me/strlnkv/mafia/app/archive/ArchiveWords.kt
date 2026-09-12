@@ -1,11 +1,13 @@
 package me.strlnkv.mafia.app.archive
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import java.util.Locale
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.app.common.foulReasonLabels
 import me.strlnkv.mafia.app.common.refusalReasonUnknown
+import me.strlnkv.mafia.app.common.resourceLocale
 import me.strlnkv.mafia.app.common.seatUnnamedTemplate
 import me.strlnkv.mafia.engine.FoulReason
 
@@ -29,6 +31,16 @@ import me.strlnkv.mafia.engine.FoulReason
  * rather than branching on language to decide whether to pass it at all.
  */
 data class ArchiveWords(
+    /**
+     * The language every field below is written in — the pack's own, from
+     * `common/ResourceLanguage.kt`'s `resourceLocale()`, never the phone's.
+     *
+     * It travels with the words because it belongs to them: `ArchiveText.kt`'s calendar
+     * formatters decorate these very strings, and a date in one language beside a heading in
+     * another is the defect. Carried rather than defaulted — which language a caller is drawing
+     * is exactly what a default argument cannot know.
+     */
+    val locale: Locale,
     // ── Screen chrome (ArchiveScreen.kt) ────────────────────────────────────────
     val title: String,
     /** Accessibility label for tapping a row open. */
@@ -81,7 +93,8 @@ data class ArchiveWords(
     // ── Counting (playersText/archiveCount/cardCounters/votesText): [playerCount], [gameCount],
     // [unreadableCount], [seatCount], [nightCount] and [eventCount] are each the whole
     // "count + word" phrase, one `<plurals>` resource with `%d`, resolved through
-    // `Resources.getQuantityString` so the device's own plural rule picks the form.
+    // `Resources.getQuantityString` on the resources of [locale]'s own pack, so the rule that
+    // picks the form is the rule of the language the phrase is written in.
     // [oneUnreadableTemplate] is a plain string template instead — the count it wraps has
     // already picked its plural form inside [gameCount], and this one only wraps that phrase.
     // ───────────────────────────────────────────────────────────────────────────────
@@ -168,8 +181,12 @@ fun archiveWords(): ArchiveWords {
     // Resources.getQuantityString needs a Context the plain functions above do not have;
     // grabbed once here and closed over (Task 19, Stage 4, part A), the same shape
     // club/ClubText.kt's clubWords() already draws.
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return ArchiveWords(
+        locale = resourceLocale(),
         title = stringResource(R.string.archive_title),
         openCardLabel = stringResource(R.string.archive_open_card_label),
         emptyTitle = stringResource(R.string.archive_empty_title),

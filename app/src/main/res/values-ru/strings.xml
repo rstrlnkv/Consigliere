@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The language this pack is written in, as a BCP 47 tag — see the English pack's own
+         entry for what reads it and why. Not visible text and not translated prose: it names
+         this file's own language, so each pack carries a different tag by construction. -->
+    <string name="resources_language">ru</string>
+
     <!-- Verbatim, character for character, from the AppIdentity.NAME/TAGLINE literals this
          file replaces — today's Russian, unchanged. -->
     <string name="app_name">Консильери</string>

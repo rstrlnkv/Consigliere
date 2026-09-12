@@ -14,6 +14,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  * platform's own rule does.
  */
 internal fun testStatsWords(): StatsWords = StatsWords(
+    locale = AppSourceTree.russianLocale,
     countedTemplate = AppSourceTree.russianString("stats_counted_template"),
     gameCount = { n -> AppSourceTree.russianPlural("stats_game_count", AppSourceTree.russianQuantity(n)).format(n) },
     one = AppSourceTree.russianString("stats_one"),

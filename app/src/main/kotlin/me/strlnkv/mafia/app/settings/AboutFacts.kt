@@ -1,11 +1,11 @@
 package me.strlnkv.mafia.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.countingResources
 
 /**
  * Что приложение знает про себя — и ничего сверх того.
@@ -51,7 +51,10 @@ fun aboutFigureWords(): AboutFigureWords {
     // Resources.getQuantityString needs a Context the plain aboutFigures() does not have;
     // grabbed once here and closed over, the same shape archive/ArchiveWords.kt's
     // archiveWords() already draws (Task 19, Stage 4, part B).
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return AboutFigureWords(
         version = stringResource(R.string.settings_about_figure_version),
         build = stringResource(R.string.settings_about_figure_build),

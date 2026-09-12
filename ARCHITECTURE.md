@@ -280,8 +280,10 @@ app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt
 
 Two font families ship in `app/src/main/res/font/`: Golos Text and IBM Plex Mono in two
 weights. `ls app/src/main/res/values/` lists colors.xml, strings.xml and themes.xml —
-the role-name pack the language migration put there, alongside its Russian counterpart
-in `values-ru/`; every other visible string still lives in Kotlin.
+the English pack the language migration put there, alongside its Russian counterpart in
+`values-ru/`, and the two now hold every visible string of the app; what stays in Kotlin
+beside a screen is the machinery that shapes a word rather than the word itself —
+declension, transliteration, and the samples the type metrics are measured on.
 
 **Ripple is extinguished whole.**
 `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt:290` provides `LocalIndication`

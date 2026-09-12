@@ -45,6 +45,7 @@ import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.MenuGlyph
 import me.strlnkv.mafia.app.common.MenuMark
 import me.strlnkv.mafia.app.common.measuredTextWidth
+import me.strlnkv.mafia.app.common.resourceLocale
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
@@ -216,6 +217,9 @@ private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit)
     // Часовой пояс берётся у системы: экран не тестируется отрисовкой, и протаскивать
     // его через состояние ради одной строки значило бы завести шов там, где его нет.
     val zone = remember { ZoneId.systemDefault() }
+    // The clock's language is the card's, not the phone's: the resources may have resolved to
+    // either pack, and `timeText` takes no default for exactly that reason (common/ResourceLanguage.kt).
+    val locale = resourceLocale()
     val resumeLabel = stringResource(MainMenu.resumeRes)
     val phaseText = standingPhaseText(standing.phase)
     val aliveText = stringResource(standingAliveRes, standing.alive, standing.total)
@@ -240,7 +244,7 @@ private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit)
             modifier = Modifier.padding(top = 2.dp),
         )
         Text(
-            text = stringResource(cardStartedAtRes, timeText(startedAt, zone)),
+            text = stringResource(cardStartedAtRes, timeText(startedAt, zone, locale)),
             style = MafiaType.label,
             color = colors.ground.copy(alpha = CARD_SUB),
         )

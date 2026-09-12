@@ -134,7 +134,10 @@ fun speechTimerWords(): SpeechTimerWords {
     // Resources.getQuantityString needs a Context speechTimerAloud() does not have; grabbed
     // once here and closed over, the same shape archive/ArchiveWords.kt's archiveWords()
     // already draws (Task 19, Stage 4, part B).
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return SpeechTimerWords(
         stop = stringResource(R.string.common_speech_timer_stop),
         start = stringResource(R.string.common_speech_timer_start),

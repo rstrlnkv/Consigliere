@@ -45,6 +45,19 @@
        would say a caller still fills a placeholder the `<plurals>` itself no longer leaves open.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The language this pack is written in, as a BCP 47 tag — the one key here that is not
+         visible text. It exists because the language the resources resolve to and the language
+         the phone is set to are two different things: a Japanese phone ships no values-ja/, so
+         every word below is what it shows, while `Configuration.getLocales().get(0)` still
+         answers `ja`. Two mechanisms read the configuration's locale and would otherwise speak
+         a language no word on the screen is written in — `ResourcesImpl.getQuantityText` picks
+         an `<item quantity="…">` by `PluralRules.forLocale(configuration.getLocales().get(0))`
+         (measured: a `ja` phone read "1 games", a `fr` one "0 game"), and a `DateTimeFormatter`
+         built with a locale of its own answers in that locale whatever the screen around it
+         says. `common/ResourceLanguage.kt` is the only reader, and every locale pack names its
+         own language here. -->
+    <string name="resources_language">en</string>
+
     <!-- The launcher name, the manifest label, and what the main screen and "About" print
          under it. Consigliere is the repository's own name and every APK's name already
          (`consigliere-<version>-<build>-<variant>.apk`, app/build.gradle.kts:148) — not a

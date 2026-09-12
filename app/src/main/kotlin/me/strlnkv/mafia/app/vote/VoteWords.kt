@@ -1,9 +1,9 @@
 package me.strlnkv.mafia.app.vote
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.engine.Faction
 
 /**
@@ -128,7 +128,10 @@ fun voteWords(): VoteWords {
     // Resources.getQuantityString needs a Context the plain functions in VoteRhythm.kt do not
     // have; grabbed once here and closed over (Task 19, Stage 4, part B), the same shape
     // archive/ArchiveWords.kt's archiveWords() already draws.
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return VoteWords(
         roundOne = stringResource(R.string.vote_round_one),
         runoff = stringResource(R.string.vote_runoff),

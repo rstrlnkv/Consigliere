@@ -1,10 +1,10 @@
 package me.strlnkv.mafia.app.club
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.GenderedPhrase
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.common.percentText
 import me.strlnkv.mafia.data.Gender
@@ -47,7 +47,10 @@ data class ClubWords(
 fun clubWords(): ClubWords {
     // Resources.getQuantityString needs a Context the plain functions in ClubWords do not
     // have; grabbed once here and closed over, rather than reached for anew on every call.
-    val resources = LocalContext.current.resources
+    // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
+    // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
+    // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
+    val resources = countingResources()
     return ClubWords(
         personCount = { n -> resources.getQuantityString(R.plurals.club_person_count, n, n) },
         gameCount = { n -> resources.getQuantityString(R.plurals.club_game_count, n, n) },
