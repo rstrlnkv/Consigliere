@@ -65,6 +65,18 @@ internal object AppSourceTree {
             .flatMap { it.walkTopDown().filter { f -> f.isFile } }
             .sortedBy { it.path }
 
+    /**
+     * Every `.md` under `docs/` — `SectionPointerTest`'s heading source, [projectFiles]'s
+     * second consumer. A missing `docs/` is not silently "no headings": [SectionPointerTest]'s
+     * own canary asserts a floor on what this returns, so an empty directory fails loudly there
+     * rather than passing every pointer for free.
+     */
+    fun docsFiles(): List<File> {
+        val dir = file("docs")
+        if (!dir.isDirectory) return emptyList()
+        return dir.walkTopDown().filter { it.isFile && it.extension == "md" }.sortedBy { it.path }.toList()
+    }
+
     /** Корень репозитория: ближайший вверх каталог, под которым лежит [PACKAGE]. */
     fun repoRoot(): File {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

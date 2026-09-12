@@ -411,7 +411,7 @@
 
     <!-- common/AbilityText.kt: role briefing on the deal card, second person, shared by three
          screens (deal, roles, night) that all import this file rather than each writing its
-         own copy (§10a). "ability_" names it as that shared vocabulary, not any one screen's. -->
+         own copy (§10а). "ability_" names it as that shared vocabulary, not any one screen's. -->
     <string name="ability_cadence_every_night">every night</string>
     <string name="ability_cadence_once_per_game">once per game</string>
     <string name="ability_briefing_tonight">Tonight</string>
