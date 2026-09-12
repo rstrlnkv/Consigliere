@@ -19,8 +19,12 @@ tasks.test {
     // Sources are declared an input, not merely read: `PurityTest` walks `src/main/kotlin`
     // off disk, and without this line an edit under it does not invalidate the cache — the
     // task stays UP-TO-DATE and the check green, having never run. The same argument is
-    // recorded at `app/build.gradle.kts:104-115`.
+    // recorded in the `tasks.withType<Test>` block of `app/build.gradle.kts`.
     inputs.dir("src/main/kotlin").withPropertyName("engineSources")
+    // The build file is an input because `PurityTest` reads it as text off disk, not through
+    // the classpath: with the build cache on, a dependency added here leaves this task
+    // UP-TO-DATE and then FROM-CACHE after `rm -rf engine/build`, and the check never runs.
+    inputs.file("build.gradle.kts").withPropertyName("engineBuildFile")
 }
 
 /**

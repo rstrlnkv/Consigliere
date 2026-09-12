@@ -65,7 +65,7 @@ command grep -rhoE 'import me\.strlnkv\.mafia\.engine\.[A-Za-z0-9_.]+' \
 ```
 
 They resolve because `:data` exports the engine onward: `api(project(":engine"))` at
-`data/build.gradle.kts:35`. The engine is therefore on `:app`'s compile classpath by
+`data/build.gradle.kts:37`. The engine is therefore on `:app`'s compile classpath by
 `:data`'s choice and not by `:app`'s own declaration, which is why the rule types are
 reachable from any file in `:app` and why `ArchitectureTest` — a list of names, not the
 build file — is what holds that line.
@@ -550,8 +550,8 @@ build; that rewrite dirtied the tree on ten of the last forty-two commits before
 was removed, which is the anti-pattern the commit count replaces.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:220` registers the
-copy task, `:226` names the file, and `:229-230` binds it to `assemble*`. The directory is
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:223` registers the
+copy task, `:229` names the file, and `:232-233` binds it to `assemble*`. The directory is
 ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
 should not carry one.
 

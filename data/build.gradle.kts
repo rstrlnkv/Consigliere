@@ -26,9 +26,11 @@ kotlin {
     jvmToolchain(21)
 }
 
+// One declaration for both uses — KSP writes the schema here, and the tests read it from here.
+val schemaDir = layout.projectDirectory.dir("schemas")
+
 ksp {
-    // Схема выгружается в файл, чтобы миграции проверялись, а не сочинялись.
-    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.schemaLocation", schemaDir.asFile.path)
 }
 
 dependencies {
@@ -47,4 +49,12 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.room.testing)
+}
+
+tasks.withType<Test> {
+    // `schemas/` is read off disk by `SchemaTest` (which enumerates the directory) and by
+    // `PlayerMigrationTest.createEmpty`, not through the classpath. Without this line the
+    // task stays UP-TO-DATE and FROM-CACHE when only a schema moves — and the club archive's
+    // guard, "a missing migration is a red test", is exactly the red that would not fire.
+    inputs.dir(schemaDir).withPropertyName("roomSchemas")
 }

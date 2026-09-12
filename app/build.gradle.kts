@@ -171,11 +171,14 @@ tasks.withType<Test> {
     // reason: the documents cite a line of the first eleven times and of the second once
     // (DocLineTest), and neither was declared, so a line moving in either would have left this
     // task UP-TO-DATE at the exact moment the target it is checked against moved.
+    // `app/build-number.txt` is declared here on purpose while it does not exist:
+    // `AboutFactsTest` asserts its absence, and without this line the file's appearance would
+    // not move the key, leaving that assertion UP-TO-DATE and green over a file it never saw.
     inputs.files(
         rootProject.layout.projectDirectory.files(
             "CLAUDE.md", "ARCHITECTURE.md", "README.md", "MOTION_SPEC.md",
             "settings.gradle.kts", "engine/build.gradle.kts", ".gitignore",
-            "app/build.gradle.kts", "data/build.gradle.kts",
+            "app/build.gradle.kts", "data/build.gradle.kts", "app/build-number.txt",
         ),
     ).withPropertyName("standingDocuments")
     // :engine's and :data's tests are not on :app's classpath, and the documents name their
