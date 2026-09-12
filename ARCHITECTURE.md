@@ -56,7 +56,7 @@ It reads source text rather than byte-code, because an unused `import` is droppe
 compiler and an unused import is exactly the first step the ban exists against.
 
 **The dependency graph is not the import graph.** `:app` declares one project
-dependency, `implementation(project(":data"))` at `app/build.gradle.kts:105`, and imports
+dependency, `implementation(project(":data"))` at `app/build.gradle.kts:126`, and imports
 47 distinct engine types:
 
 ```bash
@@ -212,7 +212,7 @@ Room stands at version 4
 (`data/src/main/kotlin/me/strlnkv/mafia/data/MafiaDatabase.kt:8`) with three migrations —
 `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4` — declared in
 `data/src/main/kotlin/me/strlnkv/mafia/data/Migrations.kt` and registered at
-`data/src/main/kotlin/me/strlnkv/mafia/data/DataModule.kt:48`. `MIGRATION_3_4` adds the
+`data/src/main/kotlin/me/strlnkv/mafia/data/DataModule.kt:50`. `MIGRATION_3_4` adds the
 player's surname. The schemas are frozen as files, one per version:
 
 ```bash
@@ -220,7 +220,7 @@ ls data/schemas/me.strlnkv.mafia.data.MafiaDatabase/
 ```
 
 The database is built without `fallbackToDestructiveMigration`, and the absence is
-deliberate: `data/src/main/kotlin/me/strlnkv/mafia/data/DataModule.kt:45` carries the
+deliberate: `data/src/main/kotlin/me/strlnkv/mafia/data/DataModule.kt:47` carries the
 reason in a comment — the host's archive holds club evenings that exist nowhere else —
 and `data/src/test/kotlin/me/strlnkv/mafia/data/PlayerMigrationTest.kt:461` records that
 a migration gap is a test failure rather than a wipe.
@@ -328,13 +328,13 @@ Three consequences of that split are easy to forget:
 
 - **Back handlers.** The reference activities carry none, since an enabled `BackHandler`
   silences the system animation and the arrow calls `finish()`;
-  `app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:37` states this
+  `app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:218` states this
   in place. The one handler in a reference activity belongs to the archive's game-card
   sheet and is live only while the sheet is open
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:74`). Inside
   `MainActivity` handlers exist for the board and for in-game sheets
-  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:581,596`,
-  `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1018,1255`,
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:583,598`,
+  `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1085,1329`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:59`).
 - **The main activity resumes a game and the archive does not.** `ArchiveActivity`
   returns the identifier as a result
@@ -367,7 +367,7 @@ not exist in a release build, so a release manifest carries no reference to it a
 `DebugDoor.entry` resolves to `null` there. `DebugActivity` opens `MafiaData` the same way
 `MainActivity` does, so the club and archive it shows and writes are the ones on the
 phone, not a sandbox copy — a separate debug database would leave the debug build, the
-one variant installed on the owner's phone (`CLAUDE.md:12`), unable to see his real club.
+one variant installed on the owner's phone (`CLAUDE.md:8`), unable to see his real club.
 Every player and game the screen creates is appended to
 `context.filesDir/debug-generated.txt`, a plain text ledger that lives only in this source
 set; the "Убрать созданное" button reads that file, deletes exactly the ids it names
@@ -550,8 +550,8 @@ build; that rewrite dirtied the tree on ten of the last forty-two commits before
 was removed, which is the anti-pattern the commit count replaces.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:172` registers the
-copy task, `:178` names the file, and `:181-182` binds it to `assemble*`. The directory is
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:206` registers the
+copy task, `:212` names the file, and `:215-216` binds it to `assemble*`. The directory is
 ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
 should not carry one.
 
@@ -568,7 +568,7 @@ the scheme be agreed with the owner before the first release, and that order —
 scheme invented in this document — is where the answer belongs once it exists.
 
 The release variant's `signingConfig` is `signingConfigs.getByName("debug")`
-(`app/build.gradle.kts:95`) — there is no keystore in the tree and none in the history
+(`app/build.gradle.kts:106`) — there is no keystore in the tree and none in the history
 (`find . -iname '*.jks' -o -iname '*.keystore' -o -iname 'keystore*'` excluding
 `build/` and `.claude/`, and `git log --all --name-only` filtered on `.jks`/`.keystore`,
 are both silent), so nothing secret has ever been committed. What the silence does not
