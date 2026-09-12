@@ -550,8 +550,8 @@ build; that rewrite dirtied the tree on ten of the last forty-two commits before
 was removed, which is the anti-pattern the commit count replaces.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:206` registers the
-copy task, `:212` names the file, and `:215-216` binds it to `assemble*`. The directory is
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:220` registers the
+copy task, `:226` names the file, and `:229-230` binds it to `assemble*`. The directory is
 ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
 should not carry one.
 
