@@ -208,17 +208,23 @@ class SectionPointerTest {
         /** `§` followed immediately by a digit — no whitespace allowed between them, which is
          * exactly what keeps the `§\s?\d+` regex literal in `DocAddressTest.kt` from reading as
          * a pointer of its own (its `§` is followed by a backslash). The digit group may carry
-         * *one* trailing letter, Cyrillic or Latin, the shape every real heading sub-number in
-         * this tree takes (`7а`, `9г`, `10а`) — and the token `10a`'s own Latin letter still
-         * matches this shape, which is exactly what lets it fail against a Cyrillic heading
-         * rather than never being read at all. The letter class is `?`, not `*`: [HEADING_NUMBER]
-         * reads at most one trailing letter off a heading too, so a token asking for two or more
-         * trailing letters would be unsatisfiable by any heading this reader could ever produce —
-         * red forever rather than a real dead pointer, and this tree writes none. This comment
-         * does not spell such a token out with its own leading `§`, for the reason the class doc
-         * above gives for not spelling out the three real dead ones either: writing one here
-         * would make this file itself a source [pointers] reads it from. */
-        val TOKEN = Regex("""§(\d+[а-яёА-ЯЁa-zA-Z]?)""")
+         * trailing letters, Cyrillic or Latin, the shape every real heading sub-number in this
+         * tree takes (`7а`, `9г`, `10а`) — and the token `10a`'s own Latin letter still matches
+         * this shape, which is exactly what lets it fail against a Cyrillic heading rather than
+         * never being read at all. The letter class is `*`, not `?`: a token is read to its own
+         * end rather than truncated at one letter, because a truncated read can itself land on a
+         * real heading and turn a typo into a false green — a token one letter past a real
+         * sub-heading (its first letter matching, its second not) used to be read short, as just
+         * that real sub-heading, and pass; read whole, [HEADING_NUMBER] (itself capped at one
+         * trailing letter, matching every heading this tree actually writes) can never satisfy a
+         * token of two trailing letters, so it reddens honestly instead of confirming the typo. A
+         * token with two or more trailing letters is unsatisfiable by any heading this reader
+         * could ever produce, and that is correct: an unsatisfiable red names a typo in a minute,
+         * where a truncated read had hidden one. This comment does not spell such a token out
+         * with its own leading `§`, for the reason the class doc above gives for not spelling out
+         * the three real dead ones either: writing one here would make this file itself a source
+         * [pointers] reads it from. */
+        val TOKEN = Regex("""§(\d+[а-яёА-ЯЁa-zA-Z]*)""")
 
         /** A markdown heading's own leading number, at the very start of its text after the
          * `#` markers and surrounding space are stripped — a heading beginning `"7а. …"` yields

@@ -49,11 +49,17 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * shapes of backtick span count as an entity: a bare identifier standing alone in its own
  * backtick span (`BackHandler`, `fallbackToDestructiveMigration`); `Type.member` where `Type` is
  * a class, object or interface this tree actually declares (`kotlin.jvm.*` is nobody's business
- * of this test's); and the leading identifier of an assignment or a call —
- * `` `val appVersion = "0.2.0"` ``, `` `EXTRA_RESUME_GAME = "…"` ``, `` `implementation(project(":data"))` ``.
- * A call with empty parens (`` `finish()` ``) is not this shape: every instance this tree cites
- * as an entity carries an actual argument, and admitting the empty form pulled `finish` in as an
- * entity nobody meant to check.
+ * of this test's); and an assignment or a call, `` `val appVersion = "0.2.0"` ``,
+ * `` `EXTRA_RESUME_GAME = "…"` ``, `` `implementation(project(":data"))` ``. An assignment is
+ * still checked by its leading identifier — the name is the fact a citation beside it is making —
+ * but a call is checked *whole*: `implementation` and `api` each sit on eight-plus consecutive
+ * lines of the files that call them, so a call's callee name alone is not the citation's claim
+ * and does not discriminate one call from its neighbours; the argument is. [entityOnLine] matches
+ * a call's full text as a literal string rather than a `\b`-bounded word for exactly this reason —
+ * the callee is a word but the whole call, parentheses and all, is not one. A call with empty
+ * parens (`` `finish()` ``) is not this shape: every instance this tree cites as an entity carries
+ * an actual argument, and admitting the empty form pulled `finish` in as an entity nobody meant
+ * to check.
  *
  * **A parenthetical aside is checked against its own parenthetical, not the whole sentence.**
  * `"Inside `MainActivity` handlers exist for the board and for in-game sheets (`MafiaApp.kt:583,598`,
@@ -95,17 +101,27 @@ class DocLineTest {
             missing.isEmpty(),
             "missing or empty: ${missing.joinToString(", ")} — the test is looking at nothing",
         )
+        val withLine = DocAddresses.addresses.count {
+            it.kind == Kind.FILE_LINE || it.kind == Kind.BASE_LINE || it.kind == Kind.CONTINUATION
+        }
         assertTrue(
-            DocAddresses.addresses.count {
-                it.kind == Kind.FILE_LINE || it.kind == Kind.BASE_LINE || it.kind == Kind.CONTINUATION
-            } >= 60,
-            "found ${DocAddresses.addresses.size} supervised addresses",
+            withLine >= 60,
+            // Printing `DocAddresses.addresses.size` here once named a different, larger
+            // population — every `FILE`/`DIR`/`MODULE`/`ENGINE_TASK`/`MEMBER` address too — while
+            // the assertion above it counts only the three kinds that carry a line number.
+            // `withLine` is exactly what the assertion tests, so it is exactly what the message
+            // prints.
+            "found $withLine addresses with a line number",
         )
         assertTrue(
-            // 8 single-entity + 12 multi-entity + 2 dash-range, measured on this tree with no
+            // 8 single-entity + 12 multi-entity + 3 dash-range, measured on this tree with no
             // exception list needed for any of the three — the floor this guard should reach,
-            // not the 8 the first cut of it happened to.
-            underContentCheck.size >= 22,
+            // not the 8 the first cut of it happened to. One dash-range address that used to
+            // count here (`MOTION_SPEC.md:164` → `AppState.kt:8-25`) no longer does: its only
+            // entity, `Screen`, is now excluded by [isTooCommonToDiscriminate] — see that
+            // function's own doc for why counting it as coverage was the honesty defect, not
+            // the floor.
+            underContentCheck.size >= 23,
             "found ${underContentCheck.size} addresses paired with a checkable entity",
         )
     }
@@ -145,7 +161,8 @@ class DocLineTest {
                             out += Finding(
                                 doc, lineRange.first, "${addr.path}:${addr.spec}",
                                 candidates.joinToString("/"),
-                                "none of ${candidates.joinToString("/") { "`$it`" }} within ±$TOLERANCE of ${addr.spec} in ${addr.path}",
+                                "none of ${candidates.joinToString("/") { "`$it`" }} found in ${addr.path} at " +
+                                    describeSpec(addr.spec),
                             )
                         }
                     }
@@ -160,7 +177,8 @@ class DocLineTest {
      * entity at all (an honest boundary: `` `builds/` ``, `` `consigliere-<version>-…` ``,
      * `` `assemble*` `` beside `app/build.gradle.kts:220`/`:226`/`:229-230` name none), or when
      * the only entity the scope names beside [addr] is the base name of the very file [addr]
-     * points into — that is a fact about every address into that file, not about this one.
+     * points into — that is a fact about every address into that file, not about this one — or
+     * when it is [isTooCommonToDiscriminate] in the very file [addr] points into.
      *
      * A scope naming more than one entity is not skipped: rather than inventing which of several
      * names one particular address is "about", every address in the scope is checked against all
@@ -170,8 +188,28 @@ class DocLineTest {
      * shared sentence actually makes.
      */
     private fun checkableEntities(entities: List<String>, addr: AddrRef): List<String>? {
-        val candidates = entities.filterNot { it == File(addr.path).nameWithoutExtension }
+        val candidates = entities
+            .filterNot { it == File(addr.path).nameWithoutExtension }
+            .filterNot { isTooCommonToDiscriminate(it, addr.path) }
         return candidates.ifEmpty { null }
+    }
+
+    /**
+     * An entity that stands on this many lines of the very file its own citation points into
+     * cannot place that citation anywhere in particular — measured against this tree, `Screen`
+     * sits on 29 of 152 lines of `AppState.kt`, the address `MOTION_SPEC.md:164` cites for it,
+     * while the widest entity this test otherwise holds an opinion about (`LocalIndication`,
+     * `SCREEN_NAMES`) sits on 5 lines of its own file; [TOO_COMMON_LINES] sits with headroom on
+     * both sides of that gap. Excluded here rather than counted as coverage: a dash range this
+     * wide is satisfied by such an entity on nearly any 18-line block of the file, proved by
+     * moving the citation to `AppState.kt:100-110` — the back-navigation functions, not the
+     * screen declarations — and finding it still green.
+     */
+    private fun isTooCommonToDiscriminate(entity: String, path: String): Boolean {
+        val file = AppSourceTree.file(path)
+        if (!file.isFile) return false
+        val word = entityRegex(entity)
+        return file.readLines().count { word.containsMatchIn(it) } >= TOO_COMMON_LINES
     }
 
     /** [mismatches] with no distinction of *which* entity failed — the population `DocLineTest`
@@ -211,11 +249,35 @@ class DocLineTest {
             }
         }
 
+    /** The failure message's own account of what [spec] was actually checked against — a dash
+     * part is a block searched whole, at zero tolerance, and saying "±$TOLERANCE" of it would
+     * describe a check this test does not run; a comma part is one line, checked at ±[TOLERANCE]
+     * exactly as the message used to claim for every part alike. */
+    private fun describeSpec(spec: String): String = spec.split(",").joinToString(", ") { part ->
+        if ('-' in part) "block $part of $spec (no tolerance — a range is checked whole)" else "line $part (±$TOLERANCE)"
+    }
+
+    /** `\b` is only meaningful beside a word character — wrapping it around a call-form entity's
+     * closing `)` asks for a transition that never happens, and the whole match would then never
+     * fire, at either end. Each side of the anchor is judged on its own end of [entity]: a bare
+     * identifier or a member name keeps `\b` on both sides, exactly as before; a call form
+     * (`` `implementation(project(":data"))` ``) starts on a letter but ends on punctuation, so
+     * only its start gets the anchor and its end is matched on the literal characters alone —
+     * which still discriminates, because the escaped literal already pins the exact text. Shared
+     * with [isTooCommonToDiscriminate], which asks the same question over a whole file rather
+     * than one line. */
+    private fun entityRegex(entity: String): Regex {
+        fun isWordChar(c: Char) = c.isLetterOrDigit() || c == '_'
+        val prefix = if (entity.firstOrNull()?.let(::isWordChar) == true) "\\b" else ""
+        val suffix = if (entity.lastOrNull()?.let(::isWordChar) == true) "\\b" else ""
+        return Regex(prefix + Regex.escape(entity) + suffix)
+    }
+
     private fun entityOnLine(entity: String, path: String, line: Int, tolerance: Int): Boolean {
         val file = AppSourceTree.file(path)
         if (!file.isFile) return false // DocAddressTest already names a dead path; not this test's finding
         val lines = file.readLines()
-        val word = Regex("""\b${Regex.escape(entity)}\b""")
+        val word = entityRegex(entity)
         for (l in (line - tolerance)..(line + tolerance)) {
             val idx = l - 1
             if (idx in lines.indices && word.containsMatchIn(lines[idx])) return true
@@ -372,9 +434,19 @@ class DocLineTest {
     }
 
     private fun entityOf(span: String): String? {
+        // A hard keyword matches `BARE_IDENTIFIER`'s shape (all letters) but names nothing —
+        // `` `null` `` beside `Theme.kt:290` reads as an entity today and, because it is a
+        // keyword, is bound to occur near almost any address into any file that uses it at all,
+        // proving nothing about that particular line.
+        if (span in KOTLIN_KEYWORDS) return null
         BARE_IDENTIFIER.matchEntire(span)?.let { return span }
         ASSIGNMENT_FORM.matchEntire(span)?.let { return it.groupValues[1] }
-        CALL_FORM.matchEntire(span)?.let { return it.groupValues[1] }
+        // The whole span, not the leading identifier alone: `implementation` and `api` each sit
+        // on eight-plus consecutive lines of the files that use them, so trimming to the callee's
+        // name checked the wrong, non-discriminating word, and any address within a page of the
+        // real one read as a match. The full call (`` `implementation(project(":data"))` ``) is
+        // the citation's own claim and is what [entityOnLine] is actually asked to find.
+        CALL_FORM.matchEntire(span)?.let { return span }
         return null
     }
 
@@ -396,5 +468,19 @@ class DocLineTest {
         val DECL = Regex("""\b(?:class|object|interface)\s+([A-Z]\w*)""")
         val BLOCK_COMMENT = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
         val LINE_COMMENT = Regex("""//[^\n]*""")
+
+        /** Kotlin's hard keywords — the shape `BARE_IDENTIFIER` accepts is also every one of
+         * these, and a keyword denotes no declared thing this test could ever place a citation
+         * against. */
+        val KOTLIN_KEYWORDS = setOf(
+            "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in",
+            "interface", "is", "null", "object", "package", "return", "super", "this", "throw",
+            "true", "try", "typealias", "val", "var", "when", "while",
+        )
+
+        /** How many lines of its own file an entity may stand on before it stops discriminating
+         * one citation from another — see [isTooCommonToDiscriminate] for the measurement this
+         * floor is set against. */
+        const val TOO_COMMON_LINES = 10
     }
 }
