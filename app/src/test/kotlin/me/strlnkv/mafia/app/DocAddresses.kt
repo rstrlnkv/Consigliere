@@ -9,7 +9,7 @@ import java.io.File
  * documents is, rather than each growing its own copy that drifts (`CLAUDE.md:82`).
  *
  * What lives here: the [DOCS] list, backtick parsing with a fenced block skipped
- * ([addressesIn]), the classification a span falls into ([Kind], [kindOf]), path resolution to
+ * ([addresses]), the classification a span falls into ([Kind], [kindOf]), path resolution to
  * one [File], including a unique match by base name ([resolve], with [existsAsFile] and
  * [lineCountOf] built on it), parsing of a line spec of the shape `N`, `N-M` or `N,M`
  * ([lineNumbers]), and splitting a document into sentences ([sentencesOf]) — the window
@@ -40,7 +40,8 @@ internal object DocAddresses {
     /**
      * Every address in every document, in one pass — [Kind.CONTINUATION] included, which
      * `DocAddressTest`'s own existence check treats as [Kind.FILE_LINE]/[Kind.BASE_LINE]
-     * once resolved against the block's last full path ([continuationPath]).
+     * once resolved against the block's last full path (`lastPath`, the local variable below —
+     * not a linkable member, so it is named in backticks rather than a KDoc `[]` link).
      *
      * A fence holds addresses named *because they are gone* (`MOTION_SPEC.md` lists deleted
      * files there) and is skipped, exactly as the single-document version this replaces did.

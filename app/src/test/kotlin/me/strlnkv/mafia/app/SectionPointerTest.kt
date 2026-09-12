@@ -120,8 +120,13 @@ class SectionPointerTest {
      * from a number copied here that a later commit could leave stale and silent:
      * `command grep -rhoE '§[0-9]+[a-zA-Zа-яёА-ЯЁ]*' app/src engine/src data/src --include='*.kt'
      * --include='*.xml' | wc -l` for occurrences read and `| sort -u | wc -l` for distinct
-     * tokens; pipe either through `grep -vE '^§0[0-9]'` first for what survives
-     * [isMockupNumbering] to reach the judged counts below.
+     * tokens; pipe either through `grep -vE '^§[0][0-9]'` first for what survives
+     * [isMockupNumbering] to reach the judged counts below. The exclusion's leading digit sits in
+     * its own character class rather than bare, on purpose: `§` immediately followed by a digit
+     * is exactly the shape [TOKEN] reads as a live pointer, and this file's own doc comment
+     * forbids writing one here three times over — a plain-digit spelling of this same exclusion
+     * would have made this very comment the fourth. A shell reads the two forms identically; only
+     * this source's own reader does not.
      */
     @Test
     fun `the exclusion sets aside a shape, not the population`() {
@@ -241,8 +246,10 @@ class SectionPointerTest {
 
         const val MIN_SOURCES_WALKED = 200
 
-        /** Floors on the population that reaches the assertion, past [isMockupNumbering] —
-         * measured at 637 occurrences and 20 distinct tokens. */
+        /** Floors on the population that reaches the assertion, past [isMockupNumbering] — read
+         * by the same two commands the KDoc on `the exclusion sets aside a shape, not the
+         * population` gives, piped through its `grep -vE` exclusion, rather than a count copied
+         * here that a later `§` fix or addition could leave stale and silent. */
         const val MIN_JUDGED_OCCURRENCES = 500
         const val MIN_JUDGED_TOKENS = 15
         const val MIN_OCCURRENCES = 500

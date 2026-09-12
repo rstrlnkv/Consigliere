@@ -314,20 +314,28 @@ class DocLineTest {
     }
 
     /**
-     * Whether [entity] — a call form — starts at [startIdx] and reads the same once whitespace
-     * (including the newlines between wrapped lines) and a lawful trailing comma before a closing
-     * bracket are both normalised away. Growing the window one line at a time and checking after
-     * each line, rather than joining [CALL_WINDOW_LINES] up front and checking once, is what keeps
-     * this from reading past the call into unrelated text below it and calling that a match: the
-     * check fires the moment the accumulated, normalised text already contains the normalised
-     * entity, never later.
+     * Whether [entity] — a call form — starts on line [startIdx] itself, not merely somewhere
+     * inside the block of up to [CALL_WINDOW_LINES] lines beginning there. Growing the window one
+     * line at a time and checking after each line finds the call's normalised text at a fixed
+     * character offset that later appended lines only extend past, never move — so the offset
+     * [entity] is first found at is checked once, against the normalised length of line
+     * [startIdx] alone: an offset inside that first line is the citation this test means, and an
+     * offset reached only once a later line's characters are folded in names a call that starts
+     * on that later line, not on [startIdx]. Before this anchor, growing the window and checking
+     * `contains` on the whole accumulated text let a call several lines below [startIdx] read as
+     * present at [startIdx] too, and at every start point between the two: the citation
+     * `app/build.gradle.kts:118` passed under the old check for a call that in fact sits at
+     * `:126`, eight lines below, because the search only ever grew forward and never required the
+     * match to begin where it started looking.
      */
     private fun callOnLine(entity: String, lines: List<String>, startIdx: Int): Boolean {
         val target = normalizeCall(entity)
+        val anchor = normalizeCall(lines[startIdx]).length
         val block = StringBuilder()
         for (i in startIdx until minOf(startIdx + CALL_WINDOW_LINES, lines.size)) {
             block.append(lines[i]).append('\n')
-            if (normalizeCall(block.toString()).contains(target)) return true
+            val idx = normalizeCall(block.toString()).indexOf(target)
+            if (idx != -1) return idx < anchor
         }
         return false
     }
@@ -544,9 +552,56 @@ class DocLineTest {
         const val TOO_COMMON_LINES = 10
 
         /** How many lines [callOnLine] joins, at most, looking for a call form that started
-         * wrapped across several — generous enough for a Kotlin call reformatted one argument
-         * per line with a trailing comma, and still bounded, so a call that never actually
-         * closes cannot walk on and match unrelated text far below the cited line. */
-        const val CALL_WINDOW_LINES = 8
+         * wrapped across several — derived from what the four documents actually cite rather
+         * than asserted as a round number: the widest [wrappedLineCount] of any call-form entity
+         * they name today, read fresh on every run through [citedCallForms] rather than pinned
+         * to a count copied here that a new citation could outgrow silently. Every call-form
+         * entity this tree cites today (`` `implementation(project(":data"))` ``,
+         * `` `api(project(":engine"))` ``, `` `repeat(GAMES)` ``) takes a single argument, so
+         * this reads 3 — the call's own opening line, its one argument's line, and the closing
+         * `)` alone, Kotlin's own trailing-comma style. No headroom is added on top: a citation
+         * gaining a second argument tomorrow raises this bound with it on the next run, which is
+         * what a derived number buys over a chosen one. [MIN_CALL_WINDOW_LINES] is the floor
+         * used only if these documents ever cited no call-form entity at all. */
+        val CALL_WINDOW_LINES: Int by lazy {
+            citedCallForms().maxOfOrNull(::wrappedLineCount) ?: MIN_CALL_WINDOW_LINES
+        }
+
+        /** Every call-form backtick span the four documents cite, read the same raw way
+         * [DocAddresses.SPAN] reads every backtick span, filtered to the one shape [CALL_FORM]
+         * admits. A fenced block is not excluded here — an example call inside one still bounds
+         * how long a wrapped call this test must be ready to find, which is a safe direction for
+         * this measurement to be wrong in, unlike checking the fenced text as a live citation. */
+        private fun citedCallForms(): List<String> =
+            DocAddresses.documents.flatMap { (_, lines) -> lines }
+                .flatMap { DocAddresses.SPAN.findAll(it).map { m -> m.groupValues[1] } }
+                .filter { CALL_FORM.matches(it) }
+                .distinct()
+
+        /** [call]'s own line count wrapped one top-level argument per line, Kotlin's trailing-
+         * comma style: the call's opening line, one line per top-level argument, and the closing
+         * `)` alone. */
+        private fun wrappedLineCount(call: String): Int = 2 + topLevelArgCount(call)
+
+        /** The number of arguments [call]'s outermost parentheses hold, split on a comma at
+         * depth zero only — a comma inside a nested call (`project(":data")` carries none, but a
+         * future argument might) must not be counted as a second top-level argument. */
+        private fun topLevelArgCount(call: String): Int {
+            val inner = call.substring(call.indexOf('(') + 1, call.length - 1)
+            if (inner.isBlank()) return 0
+            var depth = 0
+            var count = 1
+            for (c in inner) when (c) {
+                '(' -> depth++
+                ')' -> depth--
+                ',' -> if (depth == 0) count++
+            }
+            return count
+        }
+
+        /** The floor [CALL_WINDOW_LINES] falls back to if these documents ever cited no
+         * call-form entity at all — two boundary lines plus one argument, the smallest a call
+         * wrapped onto several lines can be. */
+        const val MIN_CALL_WINDOW_LINES = 3
     }
 }
