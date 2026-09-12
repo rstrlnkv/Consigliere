@@ -9,10 +9,11 @@ import java.io.File
  * documents is, rather than each growing its own copy that drifts (`CLAUDE.md:82`).
  *
  * What lives here: the [DOCS] list, backtick parsing with a fenced block skipped
- * ([addressesIn]), the classification a span falls into ([Kind], [kindOf]), path resolution
- * including a unique file found by base name ([existsAsFile], [lineCountOf]), parsing of a
- * line spec of the shape `N`, `N-M` or `N,M` ([lineNumbers]), and splitting a document into
- * sentences ([sentencesOf]) — the window `DocLineTest` reads an address and its entity from.
+ * ([addressesIn]), the classification a span falls into ([Kind], [kindOf]), path resolution to
+ * one [File], including a unique match by base name ([resolve], with [existsAsFile] and
+ * [lineCountOf] built on it), parsing of a line spec of the shape `N`, `N-M` or `N,M`
+ * ([lineNumbers]), and splitting a document into sentences ([sentencesOf]) — the window
+ * `DocLineTest` reads an address and its entity from.
  */
 internal object DocAddresses {
 
@@ -96,24 +97,26 @@ internal object DocAddresses {
     }
 
     /**
-     * A file address is checked against its literal path first — that is what covers the four
-     * documents naming one another and the build files at the repository root. Only when no
-     * literal path exists does a bare name (`NightBoard.kt`, `screens.html`) fall back to a
-     * search of the whole tree by basename, and only a *unique* match counts: two files sharing a
-     * name make the address ambiguous, which is a dead address by another name.
+     * The one place a `path:line` address is turned into a [File] — [existsAsFile], [lineCountOf]
+     * and `DocLineTest`'s own line-content check all go through this, rather than each resolving
+     * again: a literal path is checked first, which covers the four documents naming one another
+     * and the build files at the repository root; only when no literal path exists does a bare
+     * name (`NightBoard.kt`, `screens.html`) fall back to a search of the whole tree by basename,
+     * and only a *unique* match counts — two files sharing a name make the address ambiguous,
+     * which is a dead address by another name. `null` means neither resolves: a dead address,
+     * which is [existsAsFile]'s and `DocAddressTest`'s finding to report, not a caller's to guess
+     * at by re-deriving this same lookup with its own, possibly divergent, rule.
      */
-    fun existsAsFile(path: String): Boolean {
-        if (AppSourceTree.file(path).isFile) return true
-        if ('/' in path) return false
-        return repoFiles.count { it.name == path } == 1
+    fun resolve(path: String): File? {
+        val direct = AppSourceTree.file(path)
+        if (direct.isFile) return direct
+        if ('/' in path) return null
+        return repoFiles.filter { it.name == path }.singleOrNull()
     }
 
-    fun lineCountOf(path: String): Int? {
-        val direct = AppSourceTree.file(path)
-        if (direct.isFile) return direct.readLines().size
-        if ('/' in path) return null
-        return repoFiles.filter { it.name == path }.singleOrNull()?.readLines()?.size
-    }
+    fun existsAsFile(path: String): Boolean = resolve(path) != null
+
+    fun lineCountOf(path: String): Int? = resolve(path)?.readLines()?.size
 
     /** `N`, `N-M`, or a comma-joined list of either — every line a `:line` spec names. */
     fun lineNumbers(spec: String): List<Int> = spec.split(",").flatMap { part ->

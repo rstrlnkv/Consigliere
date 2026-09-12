@@ -56,10 +56,14 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * lines of the files that call them, so a call's callee name alone is not the citation's claim
  * and does not discriminate one call from its neighbours; the argument is. [entityOnLine] matches
  * a call's full text as a literal string rather than a `\b`-bounded word for exactly this reason —
- * the callee is a word but the whole call, parentheses and all, is not one. A call with empty
- * parens (`` `finish()` ``) is not this shape: every instance this tree cites as an entity carries
- * an actual argument, and admitting the empty form pulled `finish` in as an entity nobody meant
- * to check.
+ * the callee is a word but the whole call, parentheses and all, is not one. Matched through
+ * [callOnLine], that literal text is compared once whitespace and a lawful trailing comma before
+ * a closing bracket are normalised away, and across a small window of lines rather than one —
+ * `implementation(project(":data"))` wrapped one argument per line, with or without the trailing
+ * comma the language allows there, is the same citation as the one-line form and stays checkable
+ * rather than reading as moved. A call with empty parens (`` `finish()` ``) is not this shape:
+ * every instance this tree cites as an entity carries an actual argument, and admitting the empty
+ * form pulled `finish` in as an entity nobody meant to check.
  *
  * **A parenthetical aside is checked against its own parenthetical, not the whole sentence.**
  * `"Inside `MainActivity` handlers exist for the board and for in-game sheets (`MafiaApp.kt:583,598`,
@@ -114,14 +118,22 @@ class DocLineTest {
             "found $withLine addresses with a line number",
         )
         assertTrue(
-            // 8 single-entity + 12 multi-entity + 3 dash-range, measured on this tree with no
-            // exception list needed for any of the three — the floor this guard should reach,
-            // not the 8 the first cut of it happened to. One dash-range address that used to
-            // count here (`MOTION_SPEC.md:164` → `AppState.kt:8-25`) no longer does: its only
-            // entity, `Screen`, is now excluded by [isTooCommonToDiscriminate] — see that
+            // Measured on this tree at 23 (8 single-entity + 12 multi-entity + 3 dash-range),
+            // with no exception list needed for any of the three. One dash-range address that
+            // used to count here (`MOTION_SPEC.md:164` → `AppState.kt:8-25`) no longer does: its
+            // only entity, `Screen`, is now excluded by [isTooCommonToDiscriminate] — see that
             // function's own doc for why counting it as coverage was the honesty defect, not
             // the floor.
-            underContentCheck.size >= 23,
+            //
+            // The floor is set three under that count, on purpose, rather than at the count
+            // itself: `SectionPointerTest` sets its own floors well under its population for the
+            // same reason — a floor equal to the population reddens on any lawful edit that
+            // removes a single citation, which is not what this guard is for. Three is this
+            // population's own small size speaking, not a smaller fraction copied from that
+            // test's much larger one: losing four of twenty-three checkable citations is already
+            // a sixth of what this guard covers, which is a regression this guard should still
+            // catch rather than tolerate.
+            underContentCheck.size >= 20,
             "found ${underContentCheck.size} addresses paired with a checkable entity",
         )
     }
@@ -156,8 +168,13 @@ class DocLineTest {
                     val entities = entitiesByScope[scope]?.distinct().orEmpty()
                     if (entities.isEmpty()) continue
                     for (addr in addrs) {
-                        val candidates = checkableEntities(entities, addr) ?: continue
-                        if (!specSatisfied(candidates, addr.path, addr.spec)) {
+                        // An address that does not resolve to a file at all is a dead address —
+                        // DocAddressTest's finding, not this one's — and must not read as "the
+                        // entity is not on the cited line" (that is what an unresolved lookup
+                        // used to be mistaken for: false, meaning "not found", meaning red).
+                        val file = DocAddresses.resolve(addr.path) ?: continue
+                        val candidates = checkableEntities(entities, addr, file) ?: continue
+                        if (!specSatisfied(candidates, file, addr.spec)) {
                             out += Finding(
                                 doc, lineRange.first, "${addr.path}:${addr.spec}",
                                 candidates.joinToString("/"),
@@ -187,10 +204,10 @@ class DocLineTest {
      * carry at least one of the three names nearby, which is the weaker, honest claim their
      * shared sentence actually makes.
      */
-    private fun checkableEntities(entities: List<String>, addr: AddrRef): List<String>? {
+    private fun checkableEntities(entities: List<String>, addr: AddrRef, file: File): List<String>? {
         val candidates = entities
-            .filterNot { it == File(addr.path).nameWithoutExtension }
-            .filterNot { isTooCommonToDiscriminate(it, addr.path) }
+            .filterNot { it == file.nameWithoutExtension }
+            .filterNot { isTooCommonToDiscriminate(it, file) }
         return candidates.ifEmpty { null }
     }
 
@@ -205,9 +222,7 @@ class DocLineTest {
      * moving the citation to `AppState.kt:100-110` — the back-navigation functions, not the
      * screen declarations — and finding it still green.
      */
-    private fun isTooCommonToDiscriminate(entity: String, path: String): Boolean {
-        val file = AppSourceTree.file(path)
-        if (!file.isFile) return false
+    private fun isTooCommonToDiscriminate(entity: String, file: File): Boolean {
         val word = entityRegex(entity)
         return file.readLines().count { word.containsMatchIn(it) } >= TOO_COMMON_LINES
     }
@@ -223,7 +238,8 @@ class DocLineTest {
                     val entities = entitiesByScope[scope]?.distinct().orEmpty()
                     if (entities.isEmpty()) continue
                     for (addr in addrs) {
-                        if (checkableEntities(entities, addr) != null) out += doc to addr
+                        val file = DocAddresses.resolve(addr.path) ?: continue
+                        if (checkableEntities(entities, addr, file) != null) out += doc to addr
                     }
                 }
             }
@@ -238,14 +254,14 @@ class DocLineTest {
      * entity must occur somewhere within the block's own lines, with no tolerance added past
      * either end, since widening the window there would check lines the citation never named.
      */
-    private fun specSatisfied(entities: List<String>, path: String, spec: String): Boolean =
+    private fun specSatisfied(entities: List<String>, file: File, spec: String): Boolean =
         spec.split(",").all { part ->
             if ('-' in part) {
                 val (a, b) = part.split("-").map { it.trim().toInt() }
-                (a..b).any { line -> entities.any { entityOnLine(it, path, line, tolerance = 0) } }
+                (a..b).any { line -> entities.any { entityOnLine(it, file, line, tolerance = 0) } }
             } else {
                 val line = part.trim().toInt()
-                entities.any { entityOnLine(it, path, line, tolerance = TOLERANCE) }
+                entities.any { entityOnLine(it, file, line, tolerance = TOLERANCE) }
             }
         }
 
@@ -273,16 +289,60 @@ class DocLineTest {
         return Regex(prefix + Regex.escape(entity) + suffix)
     }
 
-    private fun entityOnLine(entity: String, path: String, line: Int, tolerance: Int): Boolean {
-        val file = AppSourceTree.file(path)
-        if (!file.isFile) return false // DocAddressTest already names a dead path; not this test's finding
+    /**
+     * A bare identifier or a member name is still matched one line at a time, `\b`-anchored,
+     * exactly as before. A call form is different: `entityRegex` pins its exact characters, but a
+     * lawful reformat — wrapping `` `implementation(project(":data"))` `` across several lines,
+     * with or without Kotlin's trailing comma — keeps the citation correct while moving those
+     * characters off the one line the naive check reads. [callOnLine] is what a call form is
+     * checked with instead; a non-call entity never reaches it.
+     */
+    private fun entityOnLine(entity: String, file: File, line: Int, tolerance: Int): Boolean {
         val lines = file.readLines()
+        if (CALL_FORM.matches(entity)) {
+            return (line - tolerance..line + tolerance).any { l ->
+                val idx = l - 1
+                idx in lines.indices && callOnLine(entity, lines, idx)
+            }
+        }
         val word = entityRegex(entity)
         for (l in (line - tolerance)..(line + tolerance)) {
             val idx = l - 1
             if (idx in lines.indices && word.containsMatchIn(lines[idx])) return true
         }
         return false
+    }
+
+    /**
+     * Whether [entity] — a call form — starts at [startIdx] and reads the same once whitespace
+     * (including the newlines between wrapped lines) and a lawful trailing comma before a closing
+     * bracket are both normalised away. Growing the window one line at a time and checking after
+     * each line, rather than joining [CALL_WINDOW_LINES] up front and checking once, is what keeps
+     * this from reading past the call into unrelated text below it and calling that a match: the
+     * check fires the moment the accumulated, normalised text already contains the normalised
+     * entity, never later.
+     */
+    private fun callOnLine(entity: String, lines: List<String>, startIdx: Int): Boolean {
+        val target = normalizeCall(entity)
+        val block = StringBuilder()
+        for (i in startIdx until minOf(startIdx + CALL_WINDOW_LINES, lines.size)) {
+            block.append(lines[i]).append('\n')
+            if (normalizeCall(block.toString()).contains(target)) return true
+        }
+        return false
+    }
+
+    /** Strips whitespace, then collapses a trailing comma sitting directly before a closing
+     * bracket — the one difference Kotlin's own trailing-comma syntax can lawfully add to a call
+     * split across lines, and not a difference in what the call means. */
+    private fun normalizeCall(s: String): String {
+        val noWhitespace = s.filterNot { it.isWhitespace() }
+        var cur = noWhitespace
+        while (true) {
+            val next = cur.replace(",)", ")")
+            if (next == cur) return cur
+            cur = next
+        }
     }
 
     /**
@@ -482,5 +542,11 @@ class DocLineTest {
          * one citation from another — see [isTooCommonToDiscriminate] for the measurement this
          * floor is set against. */
         const val TOO_COMMON_LINES = 10
+
+        /** How many lines [callOnLine] joins, at most, looking for a call form that started
+         * wrapped across several — generous enough for a Kotlin call reformatted one argument
+         * per line with a trailing comma, and still bounded, so a call that never actually
+         * closes cannot walk on and match unrelated text far below the cited line. */
+        const val CALL_WINDOW_LINES = 8
     }
 }

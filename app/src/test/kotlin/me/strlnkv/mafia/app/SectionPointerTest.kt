@@ -114,9 +114,14 @@ class SectionPointerTest {
      * test below ran green over an empty list while every floor above stayed satisfied, because
      * each of them counts `found`, before the exclusion.
      *
-     * The floors are set well under today's population (637 occurrences judged of 667 read, 20
-     * distinct tokens of 24) so that an exclusion growing by one honest shape does not redden
-     * them, and an exclusion that has swallowed the population does.
+     * The floors are set well under today's population, not at it, so that an exclusion growing
+     * by one honest shape does not redden them, and an exclusion that has swallowed the
+     * population does. Read the population itself as the same commands read it, rather than
+     * from a number copied here that a later commit could leave stale and silent:
+     * `command grep -rhoE '§[0-9]+[a-zA-Zа-яёА-ЯЁ]*' app/src engine/src data/src --include='*.kt'
+     * --include='*.xml' | wc -l` for occurrences read and `| sort -u | wc -l` for distinct
+     * tokens; pipe either through `grep -vE '^§0[0-9]'` first for what survives
+     * [isMockupNumbering] to reach the judged counts below.
      */
     @Test
     fun `the exclusion sets aside a shape, not the population`() {
