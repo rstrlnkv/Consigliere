@@ -18,10 +18,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugDoor
+import me.strlnkv.mafia.app.common.REASON_LENGTH_CAP
+import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.theme.MafiaTheme
+import me.strlnkv.mafia.data.DataImport
 import me.strlnkv.mafia.data.MafiaData
 
 /**
@@ -49,11 +52,43 @@ internal data class ExportImportWords(
     val importReadFailed: String,
     val importFailedTemplate: String,
     val importCorrupted: String,
+    /**
+     * [cappedForDisplay]'s own fallback for a value the file's author left blank — empty or
+     * whitespace only (Task 19, Stage 5, part B, tester's confirmation round): the same hole
+     * [me.strlnkv.mafia.app.common.reasonOf] already closes for a caught [Throwable]'s message,
+     * closed here for every other value that passes through [cappedForDisplay] instead.
+     */
+    val importValueBlank: String,
     /** "Added %d records" — already agreeing with the count it is given, the verb as well as
      * the noun in Russian's own copy: settings_record, the word-only <plurals> this one
      * absorbed, could not say the verb changes too. */
     val importAdded: (Int) -> String,
     val importGenericFailure: String,
+    /**
+     * The six [DataImport.ImportProblem] shapes, one localized template each — see
+     * [importProblemText]. [DataImport.ImportProblem.Unreadable], `.BrokenGame` and `.BrokenRole`
+     * carry a [Throwable] and never a `String` (Task 19, Stage 5, part B, repair round): `:data`
+     * stopped gluing a sentence out of a caught message, so the sentence is built here, through
+     * [reasonOf], and nowhere else. [DataImport.ImportProblem.UnknownGender] carries no
+     * [Throwable] at all (tester's confirmation round): the gender value the file named is data,
+     * not a caught failure, so it reaches text through [cappedForDisplay] like every other plain
+     * field of the file.
+     */
+    val importUnreadableTemplate: String,
+    val importNewerVersionTemplate: String,
+    val importDuplicateIdTemplate: String,
+    val importUnknownGenderTemplate: String,
+    val importBrokenGameTemplate: String,
+    val importBrokenRoleTemplate: String,
+    /**
+     * The noun [importDuplicateIdTemplate]'s first slot takes, one per
+     * [DataImport.DuplicateKind] constant, resolved here rather than named by the constant
+     * itself (Task 19, Stage 5, part B, repair round, second gap) — the word is `:app`'s own
+     * visible text, and `DuplicateKind.PLAYER.name` is an English identifier, not a sentence.
+     */
+    val importDuplicateKindPlayer: String,
+    val importDuplicateKindGame: String,
+    val importDuplicateKindRole: String,
 )
 
 @Composable
@@ -70,14 +105,94 @@ private fun exportImportWords(): ExportImportWords {
         importReadFailed = stringResource(R.string.settings_import_read_failed),
         importFailedTemplate = stringResource(R.string.settings_import_failed_template),
         importCorrupted = stringResource(R.string.settings_import_corrupted),
+        importValueBlank = stringResource(R.string.settings_import_value_blank),
         importAdded = { n -> resources.getQuantityString(R.plurals.settings_import_added, n, n) },
         importGenericFailure = stringResource(R.string.settings_import_generic_failure),
+        importUnreadableTemplate = stringResource(R.string.settings_import_unreadable_template),
+        importNewerVersionTemplate = stringResource(R.string.settings_import_newer_version_template),
+        importDuplicateIdTemplate = stringResource(R.string.settings_import_duplicate_id_template),
+        importUnknownGenderTemplate = stringResource(R.string.settings_import_unknown_gender_template),
+        importBrokenGameTemplate = stringResource(R.string.settings_import_broken_game_template),
+        importBrokenRoleTemplate = stringResource(R.string.settings_import_broken_role_template),
+        importDuplicateKindPlayer = stringResource(R.string.settings_import_duplicate_kind_player),
+        importDuplicateKindGame = stringResource(R.string.settings_import_duplicate_kind_game),
+        importDuplicateKindRole = stringResource(R.string.settings_import_duplicate_kind_role),
     )
 }
 
 /** "Exported: %d characters" — the export result line, already agreeing with [characters]. */
 internal fun exportSuccessText(characters: Int, words: ExportImportWords): String =
     words.exportSuccess(characters)
+
+/**
+ * Caps and single-lines one value the imported file's own author chose — a player's name, a
+ * game or role id, a gender value, or the ids [DataImport.ImportProblem.DuplicateId] lists —
+ * before [importProblemText] formats it into a template (Task 19, Stage 5, part B, repair round,
+ * security's first gap). [reasonOf] already does this for a caught [Throwable]'s own message;
+ * this is the same discipline for every other field of [DataImport.ImportProblem] that is plain
+ * data straight from the file rather than a caught exception, so the host is never shown a name
+ * or an id running the length of a file whoever wrote it chose to make long. Shares
+ * [REASON_LENGTH_CAP]'s ground with [reasonOf] rather than a second `200`.
+ *
+ * [blank] is [reasonOf]'s own repair, brought here (tester's confirmation round): a field the
+ * file's author left empty or whitespace-only is checked by type, [String.isNotBlank], and
+ * never against a particular blank value, because [reasonOf] found the same "blank is not the
+ * same absence as null" hole and this is the sibling of that fix rather than a second one.
+ */
+private fun cappedForDisplay(value: String, blank: String): String =
+    value.takeIf(String::isNotBlank)
+        ?.replace(Regex("\\s*\\n+\\s*"), " ")
+        ?.take(REASON_LENGTH_CAP)
+        ?: blank
+
+/**
+ * The noun [ExportImportWords.importDuplicateIdTemplate]'s first slot takes for [kind] — resolved
+ * from resources and never from [kind]'s own English constant name (Task 19, Stage 5, part B,
+ * repair round, second gap).
+ */
+private fun duplicateKindText(kind: DataImport.DuplicateKind, words: ExportImportWords): String =
+    when (kind) {
+        DataImport.DuplicateKind.PLAYER -> words.importDuplicateKindPlayer
+        DataImport.DuplicateKind.GAME -> words.importDuplicateKindGame
+        DataImport.DuplicateKind.ROLE -> words.importDuplicateKindRole
+    }
+
+/**
+ * One [DataImport.ImportProblem] as the sentence [importFailedTemplate][ExportImportWords
+ * .importFailedTemplate] frames — the door named in [ExportImportWords.importUnreadableTemplate]'s
+ * own KDoc. A record's own identifier (a game id, a role id, a player's name, a gender value) is
+ * plain data by the time it reaches here, never a caught message, and passes through
+ * [cappedForDisplay] because it is chosen by whoever wrote the file the host picked and not by
+ * this app; a caught [Throwable]'s own words reach text only through [reasonOf], which is also
+ * where they are capped (`common/Refusal.kt`).
+ */
+internal fun importProblemText(problem: DataImport.ImportProblem, words: ExportImportWords): String =
+    when (problem) {
+        is DataImport.ImportProblem.Unreadable ->
+            words.importUnreadableTemplate.format(reasonOf(problem.cause, words.importGenericFailure))
+        is DataImport.ImportProblem.NewerVersion ->
+            words.importNewerVersionTemplate.format(problem.version)
+        is DataImport.ImportProblem.DuplicateId ->
+            words.importDuplicateIdTemplate.format(
+                duplicateKindText(problem.kind, words),
+                cappedForDisplay(problem.ids.joinToString(), words.importValueBlank),
+            )
+        is DataImport.ImportProblem.UnknownGender ->
+            words.importUnknownGenderTemplate.format(
+                cappedForDisplay(problem.playerName, words.importValueBlank),
+                cappedForDisplay(problem.gender, words.importValueBlank),
+            )
+        is DataImport.ImportProblem.BrokenGame ->
+            words.importBrokenGameTemplate.format(
+                cappedForDisplay(problem.gameId, words.importValueBlank),
+                reasonOf(problem.cause, words.importGenericFailure),
+            )
+        is DataImport.ImportProblem.BrokenRole ->
+            words.importBrokenRoleTemplate.format(
+                cappedForDisplay(problem.roleId, words.importValueBlank),
+                reasonOf(problem.cause, words.importGenericFailure),
+            )
+    }
 
 /** "Added %d records" — the import result line, already agreeing with [added]. */
 internal fun importAddedText(added: Int, words: ExportImportWords): String =
@@ -136,7 +251,7 @@ class SettingsActivity : ComponentActivity() {
                         }.getOrElse { failure ->
                             // Отказ называется словами: молчащая выгрузка неотличима
                             // от выгрузки, которой не было.
-                            String.format(words.exportFailedTemplate, failure.message ?: words.exportGenericFailure)
+                            words.exportFailedTemplate.format(reasonOf(failure, words.exportGenericFailure))
                         }
                     }
                 }
@@ -156,15 +271,15 @@ class SettingsActivity : ComponentActivity() {
                                 ?: error(words.importReadFailed)
                             val report = data.import.fromJson(text)
                             if (report.rejected > 0) {
-                                String.format(
-                                    words.importFailedTemplate,
-                                    report.problems.firstOrNull() ?: words.importCorrupted,
+                                words.importFailedTemplate.format(
+                                    report.problems.firstOrNull()?.let { importProblemText(it, words) }
+                                        ?: words.importCorrupted,
                                 )
                             } else {
                                 importAddedText(report.added, words)
                             }
                         }.getOrElse { failure ->
-                            String.format(words.importFailedTemplate, failure.message ?: words.importGenericFailure)
+                            words.importFailedTemplate.format(reasonOf(failure, words.importGenericFailure))
                         }
                     }
                 }

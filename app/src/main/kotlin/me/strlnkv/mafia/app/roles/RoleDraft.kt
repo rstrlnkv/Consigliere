@@ -10,6 +10,7 @@ import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Priority
 import me.strlnkv.mafia.engine.Reveals
 import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleFault
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.RoleProblem
@@ -97,7 +98,18 @@ data class RoleDraft(
      * text from this same condition, and `ready` takes no words at all: the form's fitness
      * does not depend on the language the reason is named in (Task 19, Stage 3).
      */
-    private val hasFault: Boolean get() = name.isBlank() || id.isBlank() || fault() != null
+    private val hasFault: Boolean get() = name.isBlank() || id.isBlank() || idTakenByBuiltIn || fault() != null
+
+    /**
+     * A custom role reaching for a built-in role's id — the one fault `RoleValidator` cannot
+     * see, since it judges `Role` alone and a plain `Role` does not say whether its id was
+     * meant as an override. An override ([builtInOrigin]) is exempt: its id is frozen at
+     * [withId] and is a built-in id by construction. The call mirrors
+     * `CustomRoleRepository.kt:65` so the screen and `:data` read one source rather than two
+     * copies of "is this id built in" (Task 19, Stage 5, part B).
+     */
+    private val idTakenByBuiltIn: Boolean
+        get() = !builtInOrigin && RoleCatalog.builtIn().contains(RoleId(id))
 
     private fun fault(): RoleFault? = RoleValidator.validate(toRole()).firstOrNull()
 
@@ -165,6 +177,7 @@ data class RoleDraft(
     fun problem(words: RoleWords): String? = when {
         name.isBlank() -> words.problemBlankName
         id.isBlank() -> words.problemBlankId
+        idTakenByBuiltIn -> words.problemIdTakenTemplate.format(id)
         else -> fault()?.let { wordFor(it, words) }
     }
 

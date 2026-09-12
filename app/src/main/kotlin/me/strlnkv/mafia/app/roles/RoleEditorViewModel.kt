@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.first
+import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.data.CustomRoleRepository
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -147,11 +148,14 @@ class RoleEditorViewModel(
         try {
             roles.save(current.toRole())
         } catch (invalid: IllegalArgumentException) {
-            // Фасад отвергает то, чего форма не предусмотрела — занятый идентификатор
-            // прежде всего. Это отказ, а не падение: экран показывает причину словами.
-            // `invalid.message` is the engine/`:data` refusal, whole and untranslated
-            // (Task 19, Stage 5); only the fallback for an empty message is translated here.
-            state = state.copy(error = invalid.message ?: words.saveFailedFallback)
+            // The facade refuses what the form did not foresee — a fault `problem` above did not
+            // catch. This is a rare, English `:data` refusal (`CustomRoleRepository.kt:63,68`
+            // are unreachable from the screen; the taken-id case is caught by `problem` now),
+            // and it stands inside the same localized wrapper every other refusal does
+            // (Task 19, Stage 5, part B): `invalid.message` never reaches the screen bare.
+            state = state.copy(
+                error = words.roleSaveFailedTemplate.format(reasonOf(invalid, words.refusalReasonUnknown)),
+            )
             return false
         }
 

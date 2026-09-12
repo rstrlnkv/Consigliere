@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.app.common.Evening
 import me.strlnkv.mafia.app.common.FactionWords
+import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.data.GameArchive
@@ -179,7 +180,13 @@ internal class ArchiveViewModel(
         try {
         GameSession.restore(id, archive)
     } catch (broken: IllegalArgumentException) {
-        _state.value = _state.value.copy(error = words.readFailedTemplate.format(broken.message))
+        // `GameSession.restore` reaches `EventCodec.decode`, and a raw `kotlinx.serialization`
+        // exception (`SerializationException` extends `IllegalArgumentException`) carries no
+        // `message` by type — the fallback is total where `broken.message` is not
+        // (Stage 5, part B, tester's second round).
+        _state.value = _state.value.copy(
+            error = words.readFailedTemplate.format(reasonOf(broken, words.refusalReasonUnknown)),
+        )
         null
     }
     }
@@ -205,7 +212,10 @@ internal class ArchiveViewModel(
             gameCard(events, entry.outcome, club, words, fateWords, nightWords, factionWords)
         }
     } catch (broken: IllegalArgumentException) {
-        _state.value = _state.value.copy(error = words.readFailedTemplate.format(broken.message))
+        // Same seam as `resume`, through `archive.loadEvents` — see the comment there.
+        _state.value = _state.value.copy(
+            error = words.readFailedTemplate.format(reasonOf(broken, words.refusalReasonUnknown)),
+        )
         null
     }
     }

@@ -39,6 +39,14 @@ internal object AppSourceTree {
     /** Debug source set: the debug screen lives here, and motion in it is the same motion. */
     const val DEBUG_MODULE = "app/src/debug/kotlin"
 
+    /**
+     * `:data`'s own sources — read by the checks that are about a decision `:app` and `:data`
+     * share (`RefusalWrapperTest`: what a caught failure may say to the host). Declared as a
+     * Gradle input at `app/build.gradle.kts` alongside `:engine`'s, so a change there is not
+     * `UP-TO-DATE` here.
+     */
+    const val DATA_MODULE = "data/src/main/kotlin"
+
     /** Both source sets together — for checks that speak of `:app`, not of one of them. */
     fun appFiles(): List<File> = files(MODULE) + files(DEBUG_MODULE)
 
@@ -171,6 +179,14 @@ internal object AppSourceTree {
         n % 10 in 2..4 -> "few"
         else -> "many"
     }
+
+    /**
+     * [russianQuantity]'s English twin — CLDR's rule for the default locale, `one` for exactly
+     * one and `other` for everything else. Here and not written again at a call site, for the
+     * same reason its Russian neighbour is: a check that resolves a `<plurals>` item by hand
+     * resolves it by a rule nobody else reads.
+     */
+    fun englishQuantity(n: Int): String = if (n == 1) "one" else "other"
 
     /**
      * Снимает кавычки Android-XML, как это делает aapt2.

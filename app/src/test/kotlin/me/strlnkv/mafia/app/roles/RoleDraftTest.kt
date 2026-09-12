@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.roles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.engine.ActionKind
@@ -82,6 +83,43 @@ class RoleDraftTest {
         val sheriff = RoleCatalog.builtIn().role(BuiltInRoles.SHERIFF)
 
         assertEquals("sheriff", RoleDraft.of(sheriff).withName("Комиссар").id)
+    }
+
+    /**
+     * A custom role reaching for a built-in role's id is refused by the form itself, in words,
+     * before it ever reaches `CustomRoleRepository.save` — the same call the repository makes
+     * (`CustomRoleRepository.kt:65`), read here rather than duplicated. An override drafted
+     * from the built-in role it overrides ([RoleDraft.of]) is exempt from this one fault:
+     * [RoleDraft.withId] freezes its id to the built-in one, so the id it already carries is
+     * not a clash to refuse (Task 19, Stage 5, part B).
+     *
+     * The override is checked against the id-taken message specifically, not against
+     * [RoleDraft.ready] overall: the don's own override carries an unrelated, pre-existing gap
+     * (`AbilityDraft` has no `seeks` field, so its role-match check loses `seeks` on the round
+     * trip through the form and fails `RoleValidator` on that, not on its id) — a defect this
+     * task does not touch.
+     *
+     * The assertion is on structure, not on a repeated call: comparing `clashing.problem(words)`
+     * with a second, independently-taken `words.problemIdTakenTemplate.format(built.id.value)`
+     * would compare the production code's own formula with itself, staying green even if the
+     * template lost its `%1$s` slot — `RoleIdRefusalTest` is where that arity is proven against
+     * the resource files instead.
+     */
+    @Test
+    fun `a custom role clashing with any built-in id is refused, an override of that role is not refused for its id`() {
+        for (built in RoleCatalog.builtIn().all) {
+            val clashing = RoleDraft().withName("x").withId(built.id.value)
+
+            assertFalse(clashing.ready, "${built.id.value} must refuse the form")
+            val problem = assertNotNull(clashing.problem(words), "${built.id.value} must carry a refusal")
+            assertTrue(built.id.value in problem, "the refusal must name the id it refuses: $problem")
+
+            val overrideProblem = RoleDraft.of(built).problem(words)
+            assertTrue(
+                overrideProblem == null || built.id.value !in overrideProblem,
+                "an override of ${built.id.value} must not be refused for its id",
+            )
+        }
     }
 
     @Test

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.common.Evening
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.accusativeOf
+import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.app.stats.CountedGame
 import me.strlnkv.mafia.app.stats.PlayerStats
 import me.strlnkv.mafia.app.stats.countedGame
@@ -74,6 +75,22 @@ data class ClubUiState(
 class ClubViewModel(
     private val repository: PlayerRepository,
     private val archive: GameArchive,
+    /**
+     * Words this view model has no `Context` to resolve — Task 19, Stage 5, part B: the same
+     * shape [me.strlnkv.mafia.app.main.MainViewModel]'s `unreadableTemplate` already draws.
+     * `PlayerRepository`'s own refusal ([add]/[edit]) is rare in ordinary use — the screen's
+     * own `readyToAdd`/`readyToEdit` refuse a blank name first — and stands inside this
+     * wrapper as the rare, English `:data` refusal it is.
+     */
+    private val playerSaveFailedTemplate: String,
+    /**
+     * What [playerSaveFailedTemplate] falls back to when the caught exception's own `message`
+     * is `null` (Task 19, Stage 5, part B, tester's second round) — `PlayerRepository`'s
+     * refusal is a `:data` exception, a legal instance with none, and `invalid::class.
+     * simpleName` — tried first — is nullable too. `common/Refusal.kt`, resolved by the same
+     * caller as [playerSaveFailedTemplate].
+     */
+    private val refusalReasonUnknown: String,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val now: () -> Long = System::currentTimeMillis,
     /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
@@ -172,7 +189,9 @@ class ClubViewModel(
                 gender = gender,
             )
         } catch (invalid: IllegalArgumentException) {
-            _state.value = _state.value.copy(error = invalid.message)
+            _state.value = _state.value.copy(
+                error = playerSaveFailedTemplate.format(reasonOf(invalid, refusalReasonUnknown)),
+            )
             return
         }
         refresh()
@@ -200,7 +219,9 @@ class ClubViewModel(
                 gender = gender,
             )
         } catch (invalid: IllegalArgumentException) {
-            _state.value = _state.value.copy(error = invalid.message)
+            _state.value = _state.value.copy(
+                error = playerSaveFailedTemplate.format(reasonOf(invalid, refusalReasonUnknown)),
+            )
             return
         }
         refresh()

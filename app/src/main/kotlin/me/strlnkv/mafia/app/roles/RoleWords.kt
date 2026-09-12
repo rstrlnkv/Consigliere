@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.roles
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.common.refusalReasonUnknown
 
 /**
  * Every word `RoleDraft.kt`, `RoleEditorViewModel.kt`, `RoleEditorScreen.kt` and
@@ -105,6 +106,10 @@ data class RoleWords(
     // ── RoleDraft.kt: problem/consequenceOf/nightChain ───────────────────────────
     val problemBlankName: String,
     val problemBlankId: String,
+    /** "The service name %1$s is taken by a built-in role" — %1$s is the id itself
+     * (Task 19, Stage 5, part B); ru is verbatim what a Russian phone showed before this
+     * fault had a field of its own, RoleEditorViewModel.kt's old `:data` refusal. */
+    val problemIdTakenTemplate: String,
     val problemCheckWithoutReveals: String,
     val problemRoleMatchWithoutSeeks: String,
     val problemSeeksWithoutRoleMatch: String,
@@ -124,7 +129,14 @@ data class RoleWords(
     val stageProtect: String,
     val stageAttack: String,
     // ── RoleEditorViewModel.kt ────────────────────────────────────────────────────
-    val saveFailedFallback: String,
+    /** "Could not save the role: %1$s" — %1$s is the `:data` refusal `RoleEditorViewModel`
+     * did not anticipate, whole and untranslated (Task 19, Stage 5, part B). */
+    val roleSaveFailedTemplate: String,
+    /** What [roleSaveFailedTemplate] falls back to when the caught exception's own `message`
+     * is `null` (Stage 5, part B, tester's second round) — borrowed back from
+     * `common/Refusal.kt`, the same total fallback every other display site of the family
+     * reads (CLAUDE.md: a word lives where it was first written). */
+    val refusalReasonUnknown: String,
     val revertHint: String,
     val editOrCopyHint: String,
     /** "%1$s is a built-in role and cannot be deleted. %2$s" — %1$s is the role's own name
@@ -203,6 +215,7 @@ fun roleWords(): RoleWords = RoleWords(
     wakeFirstNote = stringResource(R.string.roles_wake_first_note),
     problemBlankName = stringResource(R.string.roles_problem_blank_name),
     problemBlankId = stringResource(R.string.roles_problem_blank_id),
+    problemIdTakenTemplate = stringResource(R.string.roles_problem_id_taken_template),
     problemCheckWithoutReveals = stringResource(R.string.roles_problem_check_without_reveals),
     problemRoleMatchWithoutSeeks = stringResource(R.string.roles_problem_role_match_without_seeks),
     problemSeeksWithoutRoleMatch = stringResource(R.string.roles_problem_seeks_without_role_match),
@@ -218,7 +231,8 @@ fun roleWords(): RoleWords = RoleWords(
     stageCheck = stringResource(R.string.roles_stage_check),
     stageProtect = stringResource(R.string.roles_stage_protect),
     stageAttack = stringResource(R.string.roles_stage_attack),
-    saveFailedFallback = stringResource(R.string.roles_save_failed_fallback),
+    roleSaveFailedTemplate = stringResource(R.string.roles_save_failed_template),
+    refusalReasonUnknown = refusalReasonUnknown(),
     revertHint = stringResource(R.string.roles_revert_hint),
     editOrCopyHint = stringResource(R.string.roles_edit_or_copy_hint),
     builtInDeleteRefusalTemplate = stringResource(R.string.roles_builtin_delete_refusal_template),

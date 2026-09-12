@@ -331,14 +331,14 @@ Three consequences of that split are easy to forget:
   sheet and is live only while the sheet is open
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:74`). Inside
   `MainActivity` handlers exist for the board and for in-game sheets
-  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:567,582`,
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:581,596`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1018,1255`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:59`).
 - **The main activity resumes a game and the archive does not.** `ArchiveActivity`
   returns the identifier as a result
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:113`,
   `EXTRA_RESUME_GAME = "me.strlnkv.mafia.archive.RESUME_GAME"`), and
-  `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:413` reads it; the session and the
+  `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:425` reads it; the session and the
   game screens live in `MainActivity`, so a game cannot end up open in two windows.
 - **One window setup for all.**
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt` is the single

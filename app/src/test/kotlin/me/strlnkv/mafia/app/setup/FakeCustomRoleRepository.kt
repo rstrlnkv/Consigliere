@@ -17,6 +17,14 @@ class FakeCustomRoleRepository : CustomRoleRepository {
 
     private val saved = MutableStateFlow<Map<RoleId, Role>>(emptyMap())
 
+    /**
+     * How many times [save] was entered — counted before any `require`, so a caller can prove
+     * a refusal caught earlier (the screen's own `RoleDraft.problem`, Task 19, Stage 5, part B)
+     * never reached this door at all, rather than merely reaching it and being turned away.
+     */
+    var saves: Int = 0
+        private set
+
     override fun observeAll(): Flow<List<Role>> = MutableStateFlow(saved.value.values.toList())
 
     /**
@@ -26,12 +34,13 @@ class FakeCustomRoleRepository : CustomRoleRepository {
      * разрешал бы редактору то, чего база не примет.
      */
     override suspend fun save(role: Role) {
-        require(RoleValidator.validate(role).isEmpty()) { "Роль неисправна" }
+        saves++
+        require(RoleValidator.validate(role).isEmpty()) { "The role is broken" }
         val builtIn = RoleCatalog.builtIn().contains(role.id)
         if (role.builtIn) {
-            require(builtIn) { "Перекрывать нечего: встроенной роли ${role.id.value} нет" }
+            require(builtIn) { "Nothing to override: there is no built-in role ${role.id.value}" }
         } else {
-            require(!builtIn) { "Идентификатор ${role.id.value} занят встроенной ролью" }
+            require(!builtIn) { "The id ${role.id.value} is taken by a built-in role" }
         }
         saved.value = saved.value + (role.id to role)
     }

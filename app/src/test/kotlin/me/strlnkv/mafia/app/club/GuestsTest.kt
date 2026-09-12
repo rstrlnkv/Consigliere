@@ -65,8 +65,16 @@ class GuestsTest {
         save(id, game(seats), finishedAt = null)
     }
 
+    // A test double, not the real word — Task 19, Stage 5, part B (see MainViewModelTest's
+    // UNREADABLE_TEMPLATE for the same shape).
+    private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
+
+    // What [PLAYER_SAVE_FAILED_TEMPLATE] falls back to when the caught exception's own
+    // `message` is `null` (Task 19, Stage 5, part B, tester's second round) — a test double.
+    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
+
     private fun viewModel(archive: FakeArchive, repository: FakePlayerRepository = FakePlayerRepository()) =
-        ClubViewModel(repository, archive, zone = zone, now = { now })
+        ClubViewModel(repository, archive, PLAYER_SAVE_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN, zone = zone, now = { now })
 
     // ── Гость — это место без playerId ───────────────────────────────────────────
 

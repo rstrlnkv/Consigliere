@@ -27,8 +27,16 @@ class StatsViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
 
+    // Test doubles, not the real words: none of the tests below inspect an error's text, only
+    // that the read still completes (Task 19, Stage 5, part B, tester's third round —
+    // StatsViewModel takes both resolved templates from its caller, the same shape
+    // ClubViewModelTest's PLAYER_SAVE_FAILED_TEMPLATE already draws).
+    private val CLUB_READ_FAILED_TEMPLATE = "club read failed: %1\$s"
+    private val ARCHIVE_READ_FAILED_TEMPLATE = "archive read failed: %1\$s"
+    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
+
     private fun viewModel(archive: FakeArchive, players: FakePlayerRepository) =
-        StatsViewModel(archive, players)
+        StatsViewModel(archive, players, CLUB_READ_FAILED_TEMPLATE, ARCHIVE_READ_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN)
 
     /**
      * Стол на троих: место 1 — мафия, места 2 и 3 — мирные. `playerIds` раздаёт местам

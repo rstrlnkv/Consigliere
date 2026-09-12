@@ -38,6 +38,14 @@ class ClubRecordTest {
     // category, never a second, hand-typed copy (ClubTestWords.testClubWords).
     private val words = testClubWords()
 
+    // A test double, not the real word — Task 19, Stage 5, part B (see MainViewModelTest's
+    // UNREADABLE_TEMPLATE for the same shape).
+    private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
+
+    // What [PLAYER_SAVE_FAILED_TEMPLATE] falls back to when the caught exception's own
+    // `message` is `null` (Task 19, Stage 5, part B, tester's second round) — a test double.
+    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
+
     private val catalog = RoleCatalog.builtIn()
     private val zone = ZoneId.of("Europe/Moscow")
     private val now = at(day = 31, hour = 1)
@@ -83,7 +91,7 @@ class ClubRecordTest {
     }
 
     private fun viewModel(archive: FakeArchive, repository: FakePlayerRepository) =
-        ClubViewModel(repository, archive, zone = zone, now = { now })
+        ClubViewModel(repository, archive, PLAYER_SAVE_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN, zone = zone, now = { now })
 
     /** Заводит клуб и отдаёт идентификаторы в том порядке, в каком названы имена. */
     private suspend fun club(repository: FakePlayerRepository, vararg names: String): List<String> {

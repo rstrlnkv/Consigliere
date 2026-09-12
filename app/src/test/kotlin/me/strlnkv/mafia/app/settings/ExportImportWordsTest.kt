@@ -17,21 +17,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  */
 class ExportImportWordsTest {
 
-    private val words = ExportImportWords(
-        exportWriteFailed = AppSourceTree.russianString("settings_export_write_failed"),
-        exportSuccess = { n ->
-            AppSourceTree.russianPlural(EXPORT_KEY, AppSourceTree.russianQuantity(n)).format(n)
-        },
-        exportFailedTemplate = AppSourceTree.russianString("settings_export_failed_template"),
-        exportGenericFailure = AppSourceTree.russianString("settings_export_generic_failure"),
-        importReadFailed = AppSourceTree.russianString("settings_import_read_failed"),
-        importFailedTemplate = AppSourceTree.russianString("settings_import_failed_template"),
-        importCorrupted = AppSourceTree.russianString("settings_import_corrupted"),
-        importAdded = { n ->
-            AppSourceTree.russianPlural(IMPORT_KEY, AppSourceTree.russianQuantity(n)).format(n)
-        },
-        importGenericFailure = AppSourceTree.russianString("settings_import_generic_failure"),
-    )
+    private val words = russianExportImportWords()
 
     @Test
     fun `export line reads the resource's own item for one, few and many`() {

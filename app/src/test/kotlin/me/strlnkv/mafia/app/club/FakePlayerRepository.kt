@@ -29,7 +29,7 @@ class FakePlayerRepository : PlayerRepository {
         gender: Gender?,
     ): ClubPlayer {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
+        require(trimmed.isNotEmpty()) { "A player must have a name" }
 
         val player = ClubPlayer(
             id = UUID.randomUUID().toString(),
@@ -53,7 +53,7 @@ class FakePlayerRepository : PlayerRepository {
         gender: Gender?,
     ) {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
+        require(trimmed.isNotEmpty()) { "A player must have a name" }
         _all.value = _all.value.map {
             if (it.id != id) {
                 it

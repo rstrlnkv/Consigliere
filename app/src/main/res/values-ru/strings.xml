@@ -65,6 +65,7 @@
     <string name="main_roles">Роли</string>
     <string name="main_settings">Настройки</string>
     <string name="main_unreadable">Недоигранную партию не удалось прочитать</string>
+    <string name="main_unreadable_template">Недоигранную партию не удалось прочитать: %1$s</string>
     <string name="main_standing_setup">Стол собирается</string>
     <string name="main_standing_role_assignment">Раздача ролей</string>
     <string name="main_standing_night">Ночь %1$d</string>
@@ -190,6 +191,8 @@
     </plurals>
     <string name="stats_never">ни разу</string>
     <string name="stats_last_called_prefix">"последняя — "</string>
+    <string name="stats_club_read_failed_template">Клуб не удалось прочитать: %1$s</string>
+    <string name="stats_archive_read_failed_template">Архив не удалось прочитать: %1$s</string>
 
     <!-- The club screen (Task 19, Stage 3). Verbatim, character for character, from the
          ClubScreen.kt/ClubText.kt Kotlin literals this file replaces — today's wording,
@@ -219,6 +222,7 @@
     <string name="club_gender_label">Род</string>
     <string name="club_gender_male">Мужской</string>
     <string name="club_gender_female">Женский</string>
+    <string name="club_save_failed_template">Игрока сохранить не удалось: %1$s</string>
     <!-- Task 19, Stage 4, part A: verbatim, character for character, from the club_person_*/
          club_game_*/club_played_* string triplets this pair of <plurals> replaces — today's
          Russian, unchanged; "other" only exists to satisfy the platform, since one/few/many
@@ -404,6 +408,8 @@
     <string name="common_undo_day">переиграть день</string>
 
     <string name="common_seat_unnamed">место %1$d</string>
+
+    <string name="common_refusal_reason_unknown">причина не записана</string>
 
     <string name="vote_error_closed">голосование уже закрыто</string>
     <string name="vote_error_input_locked">круг уже начат: способ ввода не меняют посреди него</string>
@@ -694,6 +700,20 @@
         <item quantity="other">Заведено %d записей</item>
     </plurals>
     <string name="settings_import_failed_template">Не завелось: %1$s</string>
+    <!-- One per DataImport.ImportProblem shape (Task 19, Stage 5, part B, repair round) — see
+         values/strings.xml's matching comment for what %1$s/%2$s hold. -->
+    <string name="settings_import_unreadable_template">Файл не читается: %1$s</string>
+    <string name="settings_import_newer_version_template">Выгрузка сделана более новой версией приложения: %1$d</string>
+    <string name="settings_import_duplicate_id_template">Повторяющийся идентификатор %1$s в файле: %2$s</string>
+    <string name="settings_import_unknown_gender_template">Игрок %1$s: %2$s</string>
+    <string name="settings_import_broken_game_template">Партия %1$s: %2$s</string>
+    <string name="settings_import_broken_role_template">Роль %1$s: %2$s</string>
+    <!-- Родительный падеж, согласованный с "Повторяющийся идентификатор" выше. -->
+    <string name="settings_import_duplicate_kind_player">игрока</string>
+    <string name="settings_import_duplicate_kind_game">партии</string>
+    <string name="settings_import_duplicate_kind_role">роли</string>
+    <!-- cappedForDisplay's own fallback — see values/strings.xml's matching comment. -->
+    <string name="settings_import_value_blank">ничего не записано</string>
 
     <string name="settings_about_tagline">Пульт ведущего: роли, ночь и голосование.</string>
     <string name="settings_rules_title">Правила игры</string>
@@ -808,6 +828,7 @@
 
     <string name="roles_problem_blank_name">Роль без названия ведущему не назвать</string>
     <string name="roles_problem_blank_id">Служебное имя пустое: по нему роль узнают в библиотеке</string>
+    <string name="roles_problem_id_taken_template">Идентификатор %1$s занят встроенной ролью</string>
     <string name="roles_problem_check_without_reveals">Проверка обязана что-то показывать: фракцию, точную роль или одну искомую</string>
     <string name="roles_problem_role_match_without_seeks">Проверка «та ли это роль» обязана назвать, какую роль ищет</string>
     <string name="roles_problem_seeks_without_role_match">Искомая роль названа у проверки, которая ищет не роль</string>
@@ -824,7 +845,7 @@
     <string name="roles_stage_protect">Защита</string>
     <string name="roles_stage_attack">Выстрел</string>
 
-    <string name="roles_save_failed_fallback">Роль сохранить не удалось</string>
+    <string name="roles_save_failed_template">Роль сохранить не удалось: %1$s</string>
     <string name="roles_revert_hint">Верни исходную — правка снимется, роль останется</string>
     <string name="roles_edit_or_copy_hint">Её можно править или скопировать</string>
     <string name="roles_builtin_delete_refusal_template">«%1$s» — встроенная роль, её нельзя удалить. %2$s</string>

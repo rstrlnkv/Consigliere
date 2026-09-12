@@ -75,8 +75,8 @@ class FakeArchive : GameArchive {
     }
 
     override suspend fun save(id: String, game: Game, finishedAt: Long?) {
-        if (failOnSave) throw IllegalStateException("диск недоступен")
-        val row = checkNotNull(rows[id]) { "Партия $id не заведена: сначала create(id, startedAt)" }
+        if (failOnSave) throw IllegalStateException("disk unavailable")
+        val row = checkNotNull(rows[id]) { "Game $id was never created: call create(id, startedAt) first" }
         saves++
         lastFinishedAt = finishedAt
         row.finishedAt = finishedAt
@@ -91,8 +91,8 @@ class FakeArchive : GameArchive {
 
     override suspend fun loadEvents(id: String): List<GameEvent>? {
         val row = rows[id] ?: return null
-        if (row.newerBuild) throw IllegalArgumentException("Партия записана более новой версией приложения")
-        if (row.corrupt) throw IllegalArgumentException("Партия $id испорчена")
+        if (row.newerBuild) throw IllegalArgumentException("The game was recorded by a newer version of the app")
+        if (row.corrupt) throw IllegalArgumentException("Game $id is corrupt")
         return row.events
     }
 

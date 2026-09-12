@@ -60,16 +60,16 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
         // Роль, которую движок не выразит, не должна доживать до стола: RosterValidator
         // поймает её при сборке состава, но лучше не пустить её в базу вовсе.
         val faults = RoleValidator.validate(role)
-        require(faults.isEmpty()) { "Роль неисправна: $faults" }
+        require(faults.isEmpty()) { "The role is broken: $faults" }
 
         val builtIn = RoleCatalog.builtIn().contains(role.id)
         if (role.builtIn) {
             require(builtIn) {
-                "Перекрывать нечего: встроенной роли ${role.id.value} нет"
+                "Nothing to override: there is no built-in role ${role.id.value}"
             }
         } else {
             require(!builtIn) {
-                "Идентификатор ${role.id.value} занят встроенной ролью"
+                "The id ${role.id.value} is taken by a built-in role"
             }
         }
 

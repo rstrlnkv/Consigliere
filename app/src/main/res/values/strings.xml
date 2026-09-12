@@ -123,6 +123,7 @@
     <string name="main_roles">Roles</string>
     <string name="main_settings">Settings</string>
     <string name="main_unreadable">Could not read the unfinished game</string>
+    <string name="main_unreadable_template">Could not read the unfinished game: %1$s</string>
     <!-- The continuation card's headline: which phase the game stood at. Nominative and a
          digit — "Night 3" reads in one glance — unlike the archive's "on the fourth night",
          which closes a sentence and takes its case from the preposition (MainStanding.kt). -->
@@ -275,6 +276,10 @@
     </plurals>
     <string name="stats_never">never</string>
     <string name="stats_last_called_prefix">"last — "</string>
+    <!-- Task 19, Stage 5, part B, tester's third round: StatsViewModel.refresh() glued these
+         two raw, the shape RefusalWrapperTest's widened scan now catches on any screen. -->
+    <string name="stats_club_read_failed_template">Could not read the club: %1$s</string>
+    <string name="stats_archive_read_failed_template">Could not read the archive: %1$s</string>
 
     <!-- The club screen (Task 19, Stage 3): app/src/main/kotlin/.../app/club/. -->
     <string name="club_title">Players</string>
@@ -305,6 +310,7 @@
     <string name="club_gender_label">Gender</string>
     <string name="club_gender_male">Male</string>
     <string name="club_gender_female">Female</string>
+    <string name="club_save_failed_template">Could not save the player: %1$s</string>
     <!-- ClubText.kt: clubCount/clubRecord/clubDeleteWarning take these as a ClubWords
          parameter — plain functions with no Context, resolved once by the composable caller,
          the same shape statsWords()/StatsWords already draw. The count and the word it picks
@@ -536,6 +542,11 @@
     <!-- common/SeatNames.kt: the fallback for a seat with no known name — a guest with no card,
          or an empty chair. The coordinate stands for the person only where nobody names one. -->
     <string name="common_seat_unnamed">seat %1$d</string>
+
+    <!-- common/Refusal.kt: what a `…Template.format(x.message ?: …)` site shows in place of a
+         null exception message (Task 19, Stage 5, part B) — a `:data` refusal is a legal
+         instance with none, and the host must read something rather than the word "null". -->
+    <string name="common_refusal_reason_unknown">the reason was not recorded</string>
 
     <!-- vote/VoteController.kt: refusals reached only on a programmer error — a caller
          ignoring the controller's own state — so a host never reads them in practice, but
@@ -859,6 +870,30 @@
         <item quantity="other">Added %d records</item>
     </plurals>
     <string name="settings_import_failed_template">Not added: %1$s</string>
+    <!-- One per DataImport.ImportProblem shape (Task 19, Stage 5, part B, repair round):
+         SettingsActivity.kt's importProblemText frames each into settings_import_failed_template
+         above. %1$s/%2$s here is a record's own identifier (a game id, a role id, a player's
+         name, an unrecognised gender value) or, where the problem carries a caught Throwable,
+         its message through reasonOf — which is also where that text, and every other value
+         below chosen by the file's own author, is length-capped, never here. -->
+    <string name="settings_import_unreadable_template">The file cannot be read: %1$s</string>
+    <string name="settings_import_newer_version_template">The export was made by a newer version of the app: %1$d</string>
+    <string name="settings_import_duplicate_id_template">Repeated %1$s id in the file: %2$s</string>
+    <string name="settings_import_unknown_gender_template">Player %1$s: %2$s</string>
+    <string name="settings_import_broken_game_template">Game %1$s: %2$s</string>
+    <string name="settings_import_broken_role_template">Role %1$s: %2$s</string>
+    <!-- The noun settings_import_duplicate_id_template's %1$s names — DataImport.DuplicateKind,
+         one word per constant, so the kind a duplicate row is never reaches the screen as the
+         type's own English constant name glued into a Russian sentence (Task 19, Stage 5, part B,
+         repair round, second gap). -->
+    <string name="settings_import_duplicate_kind_player">player</string>
+    <string name="settings_import_duplicate_kind_game">game</string>
+    <string name="settings_import_duplicate_kind_role">role</string>
+    <!-- cappedForDisplay's own fallback (Task 19, Stage 5, part B, tester's confirmation round):
+         a record's own identifier, or a gender value the file named, can arrive blank — empty or
+         whitespace only — and a template built from it must not stop at its own colon, the same
+         hole reasonOf already closes for a caught Throwable's message. -->
+    <string name="settings_import_value_blank">nothing was written there</string>
 
     <!-- AboutScreen.kt/AboutFacts.kt: "About" (Task 19, Stage 3). settings_rules_title is
          shared with RulesScreen.kt's own heading below — the same word, the same screen
@@ -988,6 +1023,7 @@
 
     <string name="roles_problem_blank_name">A role with no name cannot be called out to the host</string>
     <string name="roles_problem_blank_id">The service name is empty: it is how a role is found in the library</string>
+    <string name="roles_problem_id_taken_template">The service name %1$s is taken by a built-in role</string>
     <string name="roles_problem_check_without_reveals">A check must show something: the faction, the exact role, or one sought role</string>
     <string name="roles_problem_role_match_without_seeks">A role-match check must name which role it seeks</string>
     <string name="roles_problem_seeks_without_role_match">A sought role is named on a check that does not seek a role</string>
@@ -1004,7 +1040,7 @@
     <string name="roles_stage_protect">Protect</string>
     <string name="roles_stage_attack">Shot</string>
 
-    <string name="roles_save_failed_fallback">Could not save the role</string>
+    <string name="roles_save_failed_template">Could not save the role: %1$s</string>
     <string name="roles_revert_hint">Revert to the original — the edit is undone, the role stays</string>
     <string name="roles_edit_or_copy_hint">It can be edited or copied</string>
     <string name="roles_builtin_delete_refusal_template">%1$s is a built-in role and cannot be deleted. %2$s</string>

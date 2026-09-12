@@ -55,13 +55,61 @@ class DataImport internal constructor(
     private val roles: CustomRoleDao,
     private val settings: SettingsRepository,
 ) {
-    data class Report(val added: Int, val rejected: Int, val problems: List<String>)
+    data class Report(val added: Int, val rejected: Int, val problems: List<ImportProblem>)
+
+    /**
+     * The kind of row a [ImportProblem.DuplicateId] repeats — a type, not a word, because the
+     * word a screen shows for it is `:app`'s own business (a `<string>` resource per constant,
+     * one language each) and not a noun this module glues into a sentence for it. Task 19,
+     * Stage 5, part B, repair round, second gap: the three names used to be a raw `String`
+     * ("player"/"game"/"role") that reached the host verbatim, an English word standing inside
+     * an otherwise Russian frame.
+     */
+    enum class DuplicateKind { PLAYER, GAME, ROLE }
+
+    /**
+     * One thing wrong with an imported file, structured rather than a pre-rendered sentence —
+     * `:data` decides *what* is wrong and `:app`'s [me.strlnkv.mafia.app.common.reasonOf] decides
+     * how much of a caught [Throwable]'s own words a screen shows (Task 19, Stage 5, part B,
+     * repair round). A `SerializationException` message from a corrupted document is chosen by
+     * whoever wrote the file and unbounded in length; gluing it into a `String` here, the way the
+     * six lines below this class used to, is the channel the repair closes. Every subtype below
+     * carries [cause] exactly where something was genuinely caught, and the record's own data —
+     * a game id, a role id, a player's name, or a gender value naming no [Gender] variant — as
+     * plain fields, so `:app` can name and cap them without anyone in `:data` composing a sentence
+     * out of a value that was never an exception in the first place (tester's confirmation round:
+     * a `String` a file's author wrote is not a reason to invent one).
+     */
+    sealed class ImportProblem {
+        /** The document did not parse at all — [DataExport.serializer] itself refused it. */
+        data class Unreadable(val cause: Throwable) : ImportProblem()
+
+        /** The export names a format [version] newer than [DataExport.FORMAT_VERSION]. */
+        data class NewerVersion(val version: Int) : ImportProblem()
+
+        /** Two rows of [kind] inside the file share one of [ids]. */
+        data class DuplicateId(val kind: DuplicateKind, val ids: List<String>) : ImportProblem()
+
+        /**
+         * [playerName]'s own `gender` field named [gender], which [Gender] has no variant for —
+         * [gender] is data straight from the file and never a [Throwable] (Task 19, Stage 5,
+         * part B, tester's confirmation round): the only thing wrong with it is the value
+         * itself, so there is nothing here for a caught exception to explain.
+         */
+        data class UnknownGender(val playerName: String, val gender: String) : ImportProblem()
+
+        /** [gameId]'s own event log failed the same decode [EventCodec] runs on every read. */
+        data class BrokenGame(val gameId: String, val cause: Throwable) : ImportProblem()
+
+        /** [roleId]'s own JSON failed [RoleJson.decode]. */
+        data class BrokenRole(val roleId: String, val cause: Throwable) : ImportProblem()
+    }
 
     suspend fun fromJson(text: String): Report {
         val export = try {
             LENIENT.decodeFromString(DataExport.serializer(), text)
         } catch (broken: SerializationException) {
-            return Report(added = 0, rejected = 1, problems = listOf("Файл не читается: ${broken.message}"))
+            return Report(added = 0, rejected = 1, problems = listOf(ImportProblem.Unreadable(broken)))
         }
 
         // Everything wrong with the file is collected before a single row is touched —
@@ -87,20 +135,23 @@ class DataImport internal constructor(
         return Report(added = added, rejected = 0, problems = emptyList())
     }
 
-    private fun problemsIn(export: DataExport): List<String> {
-        val problems = mutableListOf<String>()
+    private fun problemsIn(export: DataExport): List<ImportProblem> {
+        val problems = mutableListOf<ImportProblem>()
 
         if (export.version > DataExport.FORMAT_VERSION) {
-            problems += "Выгрузка сделана более новой версией приложения: ${export.version}"
+            problems += ImportProblem.NewerVersion(export.version)
         }
 
-        duplicatesOf(export.players.map { it.id }, "игроков")?.let(problems::add)
-        duplicatesOf(export.games.map { it.id }, "партий")?.let(problems::add)
-        duplicatesOf(export.customRoles.map { it.id }, "ролей")?.let(problems::add)
+        duplicatesOf(export.players.map { it.id }, DuplicateKind.PLAYER)?.let(problems::add)
+        duplicatesOf(export.games.map { it.id }, DuplicateKind.GAME)?.let(problems::add)
+        duplicatesOf(export.customRoles.map { it.id }, DuplicateKind.ROLE)?.let(problems::add)
 
         export.players.forEach { player ->
             if (player.gender != null && enumOrNull<Gender>(player.gender) == null) {
-                problems += "Игрок ${player.name}: незнакомый пол «${player.gender}»"
+                problems += ImportProblem.UnknownGender(
+                    playerName = player.name,
+                    gender = player.gender,
+                )
             }
         }
 
@@ -108,13 +159,13 @@ class DataImport internal constructor(
         // recorded by a newer schema is refused rather than half-understood.
         export.games.forEach { game ->
             runCatching { EventCodec.decode(game.events) }.onFailure { broken ->
-                problems += "Партия ${game.id}: ${broken.message}"
+                problems += ImportProblem.BrokenGame(game.id, broken)
             }
         }
 
         export.customRoles.forEach { role ->
             runCatching { RoleJson.decode(role.json) }.onFailure { broken ->
-                problems += "Роль ${role.id}: ${broken.message}"
+                problems += ImportProblem.BrokenRole(role.id, broken)
             }
         }
 
@@ -122,9 +173,9 @@ class DataImport internal constructor(
     }
 
     /** A repeated id inside one file: nobody here decides which of the two copies wins. */
-    private fun duplicatesOf(ids: List<String>, what: String): String? {
+    private fun duplicatesOf(ids: List<String>, kind: DuplicateKind): ImportProblem.DuplicateId? {
         val repeated = ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
-        return if (repeated.isEmpty()) null else "Повторяющийся идентификатор $what в файле: ${repeated.joinToString()}"
+        return if (repeated.isEmpty()) null else ImportProblem.DuplicateId(kind, repeated.toList())
     }
 
     /** Wipes what a restore is about to replace — reached only after [problemsIn] found none. */

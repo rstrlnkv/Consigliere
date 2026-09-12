@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.data.PlayerRepository
@@ -64,6 +65,19 @@ data class StatsUiState(
 class StatsViewModel(
     private val archive: GameArchive,
     private val players: PlayerRepository,
+    /**
+     * Words this view model has no `Context` to resolve — Task 19, Stage 5, part B, tester's
+     * third round: the same shape [me.strlnkv.mafia.app.club.ClubViewModel]'s
+     * `playerSaveFailedTemplate` already draws, for `players.observeAll()`'s own refusal.
+     */
+    private val clubReadFailedTemplate: String,
+    /** [clubReadFailedTemplate]'s twin for `archive.observeAll()`'s own refusal. */
+    private val archiveReadFailedTemplate: String,
+    /**
+     * What both templates above fall back to when the caught exception's own `message` is
+     * `null` — `common/Refusal.kt`, resolved by the same caller as the templates.
+     */
+    private val refusalReasonUnknown: String,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val now: () -> Long = System::currentTimeMillis,
     /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
@@ -77,19 +91,27 @@ class StatsViewModel(
     // остаётся под разбором ошибок: сломанный архив показывается строкой, а не падением.
     suspend fun refresh() = withContext(background) {
         // Task 19, Stage 3: this field is set and never read by any screen — `StatsScreen.kt`
-        // has no `state.error` display, unlike `ClubScreen.kt`'s. Translated in place rather
-        // than moved to a resource: with no consumer, it is not visible text (noted, not fixed —
-        // out of this task's scope).
+        // has no `state.error` display, unlike `ClubScreen.kt`'s (noted, not fixed — out of
+        // this task's scope). Framed through a localized template regardless (Task 19, Stage 5,
+        // part B, tester's third round): the widened RefusalWrapperTest scan catches a raw
+        // glued message on any screen, read or not, and a field with no consumer is still
+        // not licence for the string it holds to be a hard-coded English sentence.
         val club = try {
             players.observeAll().first()
         } catch (broken: Exception) {
-            _state.value = StatsUiState(loaded = true, error = "Could not read the club: ${broken.message}")
+            _state.value = StatsUiState(
+                loaded = true,
+                error = clubReadFailedTemplate.format(reasonOf(broken, refusalReasonUnknown)),
+            )
             return@withContext
         }
         val archived = try {
             archive.observeAll().first()
         } catch (broken: Exception) {
-            _state.value = StatsUiState(loaded = true, error = "Could not read the archive: ${broken.message}")
+            _state.value = StatsUiState(
+                loaded = true,
+                error = archiveReadFailedTemplate.format(reasonOf(broken, refusalReasonUnknown)),
+            )
             return@withContext
         }
 

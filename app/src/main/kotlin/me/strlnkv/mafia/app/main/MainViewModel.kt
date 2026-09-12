@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.data.ArchivedGame
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.Game
@@ -39,10 +40,23 @@ data class MainUiState(
  * where there is a `Context` or a composable scope, never reached for from a plain class.
  * `MafiaApp.kt`, which builds this view model, has that scope and reads `R.string.main_unreadable`
  * with `stringResource` before the constructor call.
+ *
+ * [unreadableTemplate] is [unreadable]'s companion for the two places below that also carry the
+ * broken archive's own message ([refresh], [resume]) — Task 19, Stage 5, part B: `:data`'s
+ * refusal now stands inside a localized `%1$s` wrapper rather than glued onto [unreadable] by
+ * hand with a bare `$` interpolation.
+ *
+ * [refusalReasonUnknown] is what [unreadableTemplate] falls back to when the caught exception's
+ * own `message` is `null` (Stage 5, part B, tester's second round): a `:data` refusal reaching
+ * here through `Game.from`/`GameSession.restore` is a legal instance with none, and
+ * `broken::class.simpleName` — tried first — is nullable too (an anonymous subclass has none).
+ * `common/Refusal.kt`, resolved by the same caller as [unreadableTemplate].
  */
 class MainViewModel(
     private val archive: GameArchive,
     private val unreadable: String,
+    private val unreadableTemplate: String,
+    private val refusalReasonUnknown: String,
     /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
     private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
@@ -79,7 +93,7 @@ class MainViewModel(
                 ),
             )
         } catch (broken: IllegalArgumentException) {
-            MainUiState(error = "$unreadable: ${broken.message}")
+            MainUiState(error = unreadableTemplate.format(reasonOf(broken, refusalReasonUnknown)))
         }
     }
 
@@ -90,7 +104,7 @@ class MainViewModel(
         return@withContext try {
             GameSession.restore(id, archive)
         } catch (broken: IllegalArgumentException) {
-            _state.value = MainUiState(error = "$unreadable: ${broken.message}")
+            _state.value = MainUiState(error = unreadableTemplate.format(reasonOf(broken, refusalReasonUnknown)))
             null
         }
     }

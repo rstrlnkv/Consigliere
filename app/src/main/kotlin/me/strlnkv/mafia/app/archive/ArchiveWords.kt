@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.foulReasonLabels
+import me.strlnkv.mafia.app.common.refusalReasonUnknown
 import me.strlnkv.mafia.app.common.seatUnnamedTemplate
 import me.strlnkv.mafia.engine.FoulReason
 
@@ -115,6 +116,12 @@ data class ArchiveWords(
     // ── ArchiveViewModel's refusals ──────────────────────────────────────────────
     /** "Could not read the game: %1$s" — %1$s is the engine's own message, untouched (Stage 5). */
     val readFailedTemplate: String,
+    /** What [readFailedTemplate] falls back to when the caught exception's own `message` is
+     * `null` (Stage 5, part B, tester's second round) — `resume`/`open` reach here through
+     * `GameSession.restore`/`archive.loadEvents`, a `:data` seam whose refusal is a legal
+     * instance with none. Borrowed back from `common/Refusal.kt` (CLAUDE.md: a word lives
+     * where it was first written). */
+    val refusalReasonUnknown: String,
     val gameNotFound: String,
     // ── GameCardScreen.kt's own words ────────────────────────────────────────────
     /** The header's fallback when a game has no winner yet. */
@@ -240,6 +247,7 @@ fun archiveWords(): ArchiveWords {
         phaseTitleLeftTable = stringResource(R.string.archive_phase_title_left_table),
         phaseTitleGameFinished = stringResource(R.string.archive_phase_title_game_finished),
         readFailedTemplate = stringResource(R.string.archive_read_failed_template),
+        refusalReasonUnknown = refusalReasonUnknown(),
         gameNotFound = stringResource(R.string.archive_game_not_found),
         noWinnerLabel = stringResource(R.string.archive_no_winner_label),
         allRolesSection = stringResource(R.string.archive_all_roles_section),

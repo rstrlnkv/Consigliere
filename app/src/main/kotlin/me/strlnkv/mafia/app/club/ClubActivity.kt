@@ -7,10 +7,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.common.refusalReasonUnknown
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
 
@@ -36,7 +39,15 @@ class ClubActivity : ComponentActivity() {
                 // Низ отдан экрану: список клуба уходит под жестовый индикатор (§7б).
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
-                    val viewModel = remember { ClubViewModel(data.players, data.archive) }
+                    // The one string ClubViewModel needs from resources, read here where a
+                    // composable scope exists — the same shape MainViewModel's template
+                    // already draws (Task 19, Stage 5, part B).
+                    val playerSaveFailedTemplate = stringResource(R.string.club_save_failed_template)
+                    // Task 19, Stage 5, part B, tester's second round — `common/Refusal.kt`.
+                    val refusalReasonUnknown = refusalReasonUnknown()
+                    val viewModel = remember(playerSaveFailedTemplate, refusalReasonUnknown) {
+                        ClubViewModel(data.players, data.archive, playerSaveFailedTemplate, refusalReasonUnknown)
+                    }
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { viewModel.refresh() }
 

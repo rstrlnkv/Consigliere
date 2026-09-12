@@ -59,6 +59,8 @@ import me.strlnkv.mafia.app.common.LocalIgnoreGameFontScale
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.RisingSheet
 import me.strlnkv.mafia.app.common.ScaledGameScreen
+import me.strlnkv.mafia.app.common.reasonOf
+import me.strlnkv.mafia.app.common.refusalReasonUnknown
 import me.strlnkv.mafia.app.common.SeatNames
 import me.strlnkv.mafia.app.common.seatUnnamedTemplate
 import me.strlnkv.mafia.app.common.gendersBySeat
@@ -156,10 +158,17 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var roleDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
-    // The one string MainViewModel needs from resources, read here where a composable scope
-    // exists (Task 19, Stage 3): a view model has no Context of its own.
+    // The strings MainViewModel needs from resources, read here where a composable scope
+    // exists (Task 19, Stage 3; the template joined at Stage 5, part B): a view model has no
+    // Context of its own.
     val unreadableGame = stringResource(R.string.main_unreadable)
-    val mainViewModel = remember(unreadableGame) { MainViewModel(data.archive, unreadableGame) }
+    val unreadableTemplate = stringResource(R.string.main_unreadable_template)
+    // Shared across every `…Template.format(x.message ?: …)` site in this file and beyond it
+    // (Task 19, Stage 5, part B, tester's second round) — `common/Refusal.kt`.
+    val refusalReasonUnknown = refusalReasonUnknown()
+    val mainViewModel = remember(unreadableGame, unreadableTemplate, refusalReasonUnknown) {
+        MainViewModel(data.archive, unreadableGame, unreadableTemplate, refusalReasonUnknown)
+    }
     // DealViewModel's words, resolved the same way and for the same reason (Task 19, Stage 3):
     // the view model has no Context, and three construction sites below all need the same set.
     val dealWords = DealWords(
@@ -299,9 +308,13 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             } catch (failure: Exception) {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
                 moveError = when (failure) {
+                    // `block()` reaches `GameSession.record`, which rethrows `archive.save`'s
+                    // own failure past this catch (Stage 5, part B, tester's second round):
+                    // a `:data` refusal is caught here as surely as the engine's own, and its
+                    // message can be null or blank on either side of this `when`.
                     is IllegalArgumentException, is IllegalStateException ->
-                        moveRejectedTemplate.format(failure.message)
-                    else -> moveNotRecordedTemplate.format(failure.message ?: failure::class.simpleName)
+                        moveRejectedTemplate.format(reasonOf(failure, refusalReasonUnknown))
+                    else -> moveNotRecordedTemplate.format(reasonOf(failure, refusalReasonUnknown))
                 }
             } finally {
                 busy = false
@@ -547,7 +560,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             } catch (broken: IllegalArgumentException) {
                 // Запись новее сборки или испорчена. `MainViewModel.resume` это ловит, а этот
                 // путь ронял приложение при каждом открытии из недавних (AUDIT 1.5).
-                moveError = gameOpenFailedTemplate.format(broken.message)
+                // `broken.message` can be null or blank on a raw `kotlinx.serialization`
+                // exception (Stage 5, part B, tester's second round) — the same seam `resume`
+                // reads.
+                moveError = gameOpenFailedTemplate.format(reasonOf(broken, refusalReasonUnknown))
                 returnToMain()
             }
         }

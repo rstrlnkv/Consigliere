@@ -69,7 +69,7 @@ internal class RoomGameArchive(private val dao: GameDao) : GameArchive {
 
     override suspend fun save(id: String, game: Game, finishedAt: Long?) {
         val existing = checkNotNull(dao.byId(id)) {
-            "Партия $id не заведена: сначала create(id, startedAt)"
+            "Game $id was never created: call create(id, startedAt) first"
         }
         dao.upsert(
             existing.copy(
@@ -95,7 +95,7 @@ internal class RoomGameArchive(private val dao: GameDao) : GameArchive {
     private suspend fun readableRow(id: String): GameEntity? {
         val row = dao.byId(id) ?: return null
         require(row.schemaVersion <= Engine.SCHEMA_VERSION) {
-            "Партия записана более новой версией приложения: ${row.schemaVersion}"
+            "The game was recorded by a newer version of the app: ${row.schemaVersion}"
         }
         return row
     }

@@ -96,6 +96,7 @@ internal fun testArchiveWords(): ArchiveWords = ArchiveWords(
     phaseTitleLeftTable = AppSourceTree.russianString("archive_phase_title_left_table"),
     phaseTitleGameFinished = AppSourceTree.russianString("archive_phase_title_game_finished"),
     readFailedTemplate = AppSourceTree.russianString("archive_read_failed_template"),
+    refusalReasonUnknown = AppSourceTree.russianString("common_refusal_reason_unknown"),
     gameNotFound = AppSourceTree.russianString("archive_game_not_found"),
     noWinnerLabel = AppSourceTree.russianString("archive_no_winner_label"),
     allRolesSection = AppSourceTree.russianString("archive_all_roles_section"),

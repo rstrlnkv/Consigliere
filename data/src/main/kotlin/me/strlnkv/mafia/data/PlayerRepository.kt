@@ -68,7 +68,7 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
         gender: Gender?,
     ): ClubPlayer {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
+        require(trimmed.isNotEmpty()) { "A player must have a name" }
 
         val player = ClubPlayer(
             id = UUID.randomUUID().toString(),
@@ -104,7 +104,7 @@ internal class RoomPlayerRepository(private val dao: PlayerDao) : PlayerReposito
         gender: Gender?,
     ) {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "У игрока должно быть имя" }
+        require(trimmed.isNotEmpty()) { "A player must have a name" }
         dao.edit(
             id = id,
             name = trimmed,

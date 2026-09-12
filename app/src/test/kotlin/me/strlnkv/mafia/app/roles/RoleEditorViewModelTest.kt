@@ -91,17 +91,32 @@ class RoleEditorViewModelTest {
         assertEquals(Reveals.FACTION, vm.state.custom.single().abilities.single().reveals)
     }
 
+    /**
+     * Task 19, Stage 5, part B: this id clash is now caught by `RoleDraft.problem` itself —
+     * `RoleDraft.kt`'s `idTakenByBuiltIn` mirrors `CustomRoleRepository.kt:65` — so it never
+     * reaches `roles.save` at all. `saves == 0` is the proof: a refusal caught here and a
+     * refusal caught by `:data` both leave the same words on screen, and only the counter
+     * tells them apart.
+     *
+     * The refusal is checked on structure — the id it refuses must appear in the words shown —
+     * rather than by comparing `vm.state.error` with a second, independently-taken
+     * `words.problemIdTakenTemplate.format("sheriff")`: that would compare `RoleDraft.problem`'s
+     * own formula with itself and stay green even if the template lost its `%1$s` slot;
+     * `RoleIdRefusalTest` proves that arity against the resource files instead.
+     */
     @Test
     fun `an id a built-in role already holds is refused in words, not in a crash`() = runTest {
-        val vm = editor()
+        val roles = FakeCustomRoleRepository()
+        val vm = editor(roles)
         vm.create()
         vm.change(vm.draftNow().withName("Мой шериф").withId("sheriff"))
 
         assertFalse(vm.save())
 
-        val error = assertNotNull(vm.state.error, "отказ обязан быть словами")
-        assertTrue("sheriff" in error, "в отказе должно стоять само занятое имя: $error")
-        assertNotNull(vm.draft, "форма остаётся открытой")
+        assertEquals(0, roles.saves, "the form must refuse before reaching the repository")
+        val error = assertNotNull(vm.state.error, "the refusal must be words, not a crash")
+        assertTrue("sheriff" in error, "the refusal must name the id it refuses: $error")
+        assertNotNull(vm.draft, "the form stays open")
         assertEquals("Sheriff", vm.state.builtIn.single { it.id == BuiltInRoles.SHERIFF }.name)
     }
 
