@@ -133,13 +133,16 @@ internal object AppSourceTree {
 
     /** [russianString]'s twin for `values/strings.xml` — the default locale a check reads to
      * confirm what an English phone shows, rather than assuming the same word for both. */
-    fun englishString(key: String): String = stringByKey("app/src/main/res/values/strings.xml", key)
+    fun englishString(key: String): String = stringByKey(ENGLISH_STRINGS, key)
+
+    /** The English pack, from the repository root — [englishString]'s twin to [RUSSIAN_STRINGS]. */
+    const val ENGLISH_STRINGS = "app/src/main/res/values/strings.xml"
 
     private fun stringByKey(path: String, key: String): String {
         val text = withoutXmlComments(file(path).readText())
         val raw = STRING_TAG.findAll(text).firstOrNull { it.groupValues[1] == key }?.groupValues?.get(2)
             ?: error("$path has no $key")
-        return unquoted(raw)
+        return aapt2Value(raw)
     }
 
     /**
@@ -154,7 +157,7 @@ internal object AppSourceTree {
 
     /** [russianPlural]'s twin for `values/strings.xml`. */
     fun englishPlural(key: String, quantity: String): String =
-        pluralByKey("app/src/main/res/values/strings.xml", key, quantity)
+        pluralByKey(ENGLISH_STRINGS, key, quantity)
 
     private fun pluralByKey(path: String, key: String, quantity: String): String {
         val text = withoutXmlComments(file(path).readText())
@@ -162,7 +165,62 @@ internal object AppSourceTree {
             ?: error("$path has no <plurals name=\"$key\">")
         val raw = ITEM_TAG.findAll(plural.groupValues[2]).firstOrNull { it.groupValues[1] == quantity }?.groupValues?.get(2)
             ?: error("$path's <plurals name=\"$key\"> has no quantity=\"$quantity\"")
-        return unquoted(raw)
+        return aapt2Value(raw)
+    }
+
+    /** The debug source set's English pack — the same file a debug build shows a person,
+     * read by the guards [RESOURCE_PACKS] widens onto it. */
+    const val DEBUG_ENGLISH_STRINGS = "app/src/debug/res/values/strings.xml"
+
+    /** [DEBUG_ENGLISH_STRINGS]'s Russian twin. */
+    const val DEBUG_RUSSIAN_STRINGS = "app/src/debug/res/values-ru/strings.xml"
+
+    /**
+     * One resource pack: a locale in a source set. Written once, so a fifth pack or a moved
+     * file is one edit here rather than one in every guard that walks all of them.
+     */
+    data class ResourcePack(val locale: String, val sourceSet: String, val path: String)
+
+    /** Every resource pack this tree ships — main and debug, English and Russian. */
+    val RESOURCE_PACKS: List<ResourcePack> = listOf(
+        ResourcePack(locale = "en", sourceSet = "main", path = ENGLISH_STRINGS),
+        ResourcePack(locale = "ru", sourceSet = "main", path = RUSSIAN_STRINGS),
+        ResourcePack(locale = "en", sourceSet = "debug", path = DEBUG_ENGLISH_STRINGS),
+        ResourcePack(locale = "ru", sourceSet = "debug", path = DEBUG_RUSSIAN_STRINGS),
+    )
+
+    /**
+     * One `<string>` value or one `<plurals>` item, as [entriesOf] reads it from a [pack] —
+     * the shared record a guard walking every key of every pack builds from, rather than a
+     * tuple of its own. [quantity] is null for a `<string>`, and one of `one`/`few`/`many`/
+     * `other` for a `<plurals>` item, matching the item's own attribute name. [raw] is the
+     * value exactly as the tag holds it — decode it with [aapt2Value] to read it the way
+     * aapt2 does. [line] is the line the entry's own tag opens on, counted in the
+     * comment-stripped text, which keeps every newline of the file on disk.
+     */
+    data class ResourceEntry(
+        val pack: ResourcePack,
+        val key: String,
+        val quantity: String?,
+        val raw: String,
+        val line: Int,
+    )
+
+    /** Every [ResourceEntry] a [pack] holds — `<string>` values and `<plurals>` items alike. */
+    fun entriesOf(pack: ResourcePack): List<ResourceEntry> {
+        val text = withoutXmlComments(file(pack.path).readText())
+        fun lineOf(offset: Int): Int = 1 + text.substring(0, offset).count { it == '\n' }
+        val strings = STRING_TAG.findAll(text).map { match ->
+            ResourceEntry(pack, match.groupValues[1], null, match.groupValues[2], lineOf(match.range.first))
+        }.toList()
+        val plurals = PLURALS_TAG.findAll(text).flatMap { plural ->
+            val key = plural.groupValues[1]
+            val bodyOffset = plural.range.first
+            ITEM_TAG.findAll(plural.groupValues[2]).map { item ->
+                ResourceEntry(pack, key, item.groupValues[1], item.groupValues[2], lineOf(bodyOffset + item.range.first))
+            }
+        }.toList()
+        return (strings + plurals).sortedBy { it.line }
     }
 
     /**
@@ -189,20 +247,67 @@ internal object AppSourceTree {
     fun englishQuantity(n: Int): String = if (n == 1) "one" else "other"
 
     /**
-     * Снимает кавычки Android-XML, как это делает aapt2.
+     * Reads a `<string>`/`<item>` value the way aapt2 reads it, not the way a naive quote-strip
+     * does — [ResourceQuoteTest] is the check built directly on this reading, and [stringByKey]/
+     * [pluralByKey] use it for every other check that touches a resource's text.
      *
-     * Значение, у которого краевой пробел значим, пишется в кавычках — `" и "` —
-     * иначе aapt2 срежет пробелы молча, и предложение на телефоне склеится. Кавычки
-     * при этом разметка, а не текст: в собранном ресурсе их нет. Тест, читающий XML
-     * как файл, обязан снять их сам, иначе он сверяет строку с разметкой и краснеет
-     * на верном значении.
+     * A bare `"` is markup, never text: it toggles quoted mode and never reaches the compiled
+     * value. Outside a quoted run, whitespace collapses to a single space and the edges trim
+     * away; inside one, whitespace is kept verbatim — the wrapper idiom (`" and "`, `" · retired"`)
+     * is bought with exactly that edge space. `\"` is a literal quote character and never
+     * toggles mode. `\` opens `\n \t \' \" \\ \uXXXX`; any other escape loses the slash and keeps
+     * the escaped character. A value beginning with `@` is a resource reference and has no text
+     * to decode this way — callers skip it before reaching here.
      */
-    private fun unquoted(value: String): String =
-        if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
-            value.substring(1, value.length - 1)
-        } else {
-            value
+    fun aapt2Value(raw: String): String {
+        val out = StringBuilder()
+        var inQuotes = false
+        var pendingSpace = false
+        var i = 0
+        fun append(c: Char) {
+            if (pendingSpace) {
+                if (out.isNotEmpty()) out.append(' ')
+                pendingSpace = false
+            }
+            out.append(c)
         }
+        while (i < raw.length) {
+            val c = raw[i]
+            when {
+                c == '\\' && i + 1 < raw.length -> {
+                    val escaped = raw[i + 1]
+                    when (escaped) {
+                        'n' -> { append('\n'); i += 2 }
+                        't' -> { append('\t'); i += 2 }
+                        '\'' -> { append('\''); i += 2 }
+                        '"' -> { append('"'); i += 2 }
+                        '\\' -> { append('\\'); i += 2 }
+                        '@' -> { append('@'); i += 2 }
+                        'u' -> if (i + 5 < raw.length) {
+                            append(raw.substring(i + 2, i + 6).toInt(16).toChar())
+                            i += 6
+                        } else {
+                            append(escaped)
+                            i += 2
+                        }
+                        else -> { append(escaped); i += 2 }
+                    }
+                }
+                c == '"' -> {
+                    if (pendingSpace) {
+                        if (out.isNotEmpty()) out.append(' ')
+                        pendingSpace = false
+                    }
+                    inQuotes = !inQuotes
+                    i++
+                }
+                inQuotes -> { out.append(c); i++ }
+                c.isWhitespace() -> { pendingSpace = true; i++ }
+                else -> { append(c); i++ }
+            }
+        }
+        return out.toString()
+    }
 
     /**
      * Все файлы Kotlin под [path], **в порядке пути**: отчёт проверки обязан быть одинаков

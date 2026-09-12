@@ -183,7 +183,7 @@
     <!-- The dealing screen (Task 19, Stage 3): app/src/main/kotlin/.../app/deal/. -->
     <string name="deal_title_manual">The night of introductions</string>
     <string name="deal_title_app">Dealing roles</string>
-    <string name="deal_dnd_message">A notification will land on top of the role card. Turn on "Do not disturb"?</string>
+    <string name="deal_dnd_message">A notification will land on top of the role card. Turn on \"Do not disturb\"?</string>
     <string name="deal_dnd_open_settings">Open settings</string>
     <string name="deal_dnd_not_now">Not now</string>
     <string name="deal_no_questions">No one left to ask about</string>
@@ -219,7 +219,7 @@
          one template with two placeholders now, in the order the dash joined them. -->
     <string name="deal_seat_taken">Already named: %1$s — %2$s</string>
     <!-- Task 19, Stage 3: was two literals glued by `+` across a line break. -->
-    <string name="deal_role_full">"%1$s" takes %2$d. Take the mark off if you named the wrong seat</string>
+    <string name="deal_role_full">\"%1$s\" takes %2$d. Take the mark off if you named the wrong seat</string>
     <string name="deal_incomplete_manual">The roster is not fully dealt</string>
     <string name="deal_incomplete_app">Not every seat has seen its role</string>
 
@@ -228,7 +228,7 @@
     <string name="stats_empty_club_title">No players in the club yet</string>
     <!-- Task 19, Stage 3: was `"…«${stringResource(MainMenu.clubRes)}»."` — one template now,
          %1$s taking the word main_club_short already resolves. -->
-    <string name="stats_empty_club_hint">Statistics are counted by club players. Add them on the "%1$s" screen.</string>
+    <string name="stats_empty_club_hint">Statistics are counted by club players. Add them on the \"%1$s\" screen.</string>
     <string name="stats_empty_counted_title">Nothing to count yet</string>
     <!-- Task 19, Stage 3: was two literals glued by `+` across a line break — one string now. -->
     <string name="stats_empty_counted_hint">Only completed games count: an open one has no winner, and crediting anyone with a win or a loss would be invention.</string>
@@ -364,11 +364,11 @@
     <string name="setup_nickname_placeholder">Nickname</string>
     <string name="setup_seat_move_up">Seat %1$d up</string>
     <string name="setup_seat_move_down">Seat %1$d down</string>
-    <string name="setup_seat_already_taken">"%1$s" is already seated at this table</string>
+    <string name="setup_seat_already_taken">\"%1$s\" is already seated at this table</string>
     <!-- Twins.kt: each clashing name is quoted by `setup_twins_name_quoted`, and the quoted,
          comma-joined list fills `setup_twins_note`'s one placeholder — the same split
          `deal_role_full` already draws between a quoted name and the sentence around it. -->
-    <string name="setup_twins_name_quoted">"%1$s"</string>
+    <string name="setup_twins_name_quoted">\"%1$s\"</string>
     <string name="setup_twins_note">Called the same at the table: %1$s. Give a nickname</string>
     <string name="setup_players_label">Players</string>
     <string name="setup_reset_to_suggestion">Default</string>
@@ -417,7 +417,7 @@
     <string name="ability_verb_protect_vote">shield</string>
     <string name="ability_reveals_exact_role">You learn their exact role.</string>
     <string name="ability_reveals_whether_template">You learn whether they are %1$s.</string>
-    <string name="ability_check_shows_template">The check will show "%1$s".</string>
+    <string name="ability_check_shows_template">The check will show \"%1$s\".</string>
     <string name="ability_survives_first_attack">The first shot will not kill you.</string>
     <string name="ability_immune_to_block">You cannot be blocked.</string>
     <string name="ability_double_vote">Your vote counts as two.</string>
@@ -691,7 +691,7 @@
     <string name="archive_phase_finished">at the end of the game</string>
     <string name="archive_delete_title_unfinished">Delete the unfinished game?</string>
     <string name="archive_delete_title">Delete the game?</string>
-    <string name="archive_delete_unfinished_note">It is not finished, and this is what "Continue" offers. After deletion there will be nothing left to continue.</string>
+    <string name="archive_delete_unfinished_note">It is not finished, and this is what \"Continue\" offers. After deletion there will be nothing left to continue.</string>
     <string name="archive_delete_final_note">The game will disappear from the archive and from the statistics. This cannot be undone.</string>
     <string name="archive_winner_red">the city won</string>
     <string name="archive_winner_black">the mafia won</string>

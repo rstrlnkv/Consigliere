@@ -160,6 +160,10 @@ tasks.withType<Test> {
     // а тест зелёным, не запустившись. Проверено мутацией: без входа обе подмены цвета
     // в монохроме и вынос знака за безопасный круг проходили молча.
     inputs.dir("src/main/res").withPropertyName("resources")
+    // The debug source set's own resources are an input for the same reason: guards that walk
+    // every resource pack (ResourceQuoteTest, LocaleParityTest, UntranslatedStringTest) now read
+    // this directory too, and without this line an edit inside it would leave the task UP-TO-DATE.
+    inputs.dir("src/debug/res").withPropertyName("debugResources")
     // The four standing documents are an input, since DocAddressTest reads them off disk.
     // `dependsOn` would set an order and say nothing about freshness: an edit to CLAUDE.md would
     // not invalidate the cache, and DocAddressTest would stay green without having run.
