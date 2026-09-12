@@ -130,7 +130,13 @@ class DateLanguageTest {
         const val YEAR = 2026
         val TODAY: LocalDate = LocalDate.of(YEAR, 9, 12)
         val ZONE: ZoneId = ZoneId.of("Europe/Moscow")
-        val LOCALES: List<Locale> get() = listOf(AppSourceTree.russianLocale, AppSourceTree.englishLocale)
+        /**
+         * Every language the app ships, from [AppSourceTree.LANGUAGES] rather than the two
+         * written out here: a hand-kept pair is the shape three files in this tree carried a
+         * copy of, and a third pack added would have been formatted by nothing while this list
+         * went on reading "the two languages".
+         */
+        val LOCALES: List<Locale> get() = AppSourceTree.LANGUAGES.map { it.locale }
 
         /**
          * The two words the calendar fallback is *not* about: any date that is neither of them

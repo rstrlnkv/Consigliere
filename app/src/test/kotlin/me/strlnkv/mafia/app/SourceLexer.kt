@@ -40,6 +40,78 @@ internal object SourceLexer {
     /** True if [offset] falls inside one of [spans] — a match that starts in somebody's prose. */
     fun isInsideLiteralText(offset: Int, spans: List<IntRange>): Boolean = spans.any { offset in it }
 
+    /**
+     * The argument list of the call whose `(` stands at [open] in [code], split on the commas
+     * that belong to that call and to nothing nested inside it: a trailing lambda's own commas,
+     * an index into a map, a nested call all sit one level down and are stepped over, and a
+     * comma inside a string literal is text.
+     *
+     * Here rather than beside a caller because two checks need the same reading and they are
+     * about different things — [FormatArityTest] counts what a call passes, [LocaleDerivationTest]
+     * reads what a locale was built from — and a splitter written twice is the shape this tree
+     * has already paid for once ([SourceLexer]'s own reason for existing).
+     *
+     * `null` when the bracket never closes: a source this reading cannot take apart is not a
+     * call with no arguments, and a caller must be able to tell the two apart rather than judge
+     * the second as the first.
+     *
+     * Meant for [Scan.codeView], where comments are already blanked; a literal is skipped whole,
+     * so it counts as one argument however much punctuation it holds.
+     */
+    fun argumentsAt(code: String, open: Int): List<String>? {
+        if (open < 0 || open >= code.length || code[open] != '(') return null
+        val arguments = mutableListOf<String>()
+        val current = StringBuilder()
+        var depth = 0
+        var i = open
+        while (i < code.length) {
+            val c = code[i]
+            when {
+                c == '"' -> {
+                    val end = literalEnd(code, i)
+                    current.append(code, i, end)
+                    i = end
+                    continue
+                }
+                c in OPENING -> {
+                    depth++
+                    if (depth > 1) current.append(c)
+                }
+                c in CLOSING -> {
+                    depth--
+                    if (depth == 0) {
+                        current.toString().trim().takeIf { it.isNotEmpty() }?.let { arguments += it }
+                        return arguments
+                    }
+                    current.append(c)
+                }
+                c == ',' && depth == 1 -> {
+                    arguments += current.toString().trim()
+                    current.clear()
+                }
+                depth >= 1 -> current.append(c)
+            }
+            i++
+        }
+        return null
+    }
+
+    /** The offset just past the string literal opening at [start] — a raw string or an escaped one. */
+    private fun literalEnd(code: String, start: Int): Int {
+        if (code.startsWith(RAW, start)) {
+            val close = code.indexOf(RAW, start + RAW.length)
+            return if (close < 0) code.length else close + RAW.length
+        }
+        var i = start + 1
+        while (i < code.length && code[i] != '"') {
+            i += if (code[i] == '\\') 2 else 1
+        }
+        return minOf(i + 1, code.length)
+    }
+
+    private const val OPENING = "([{"
+    private const val CLOSING = ")]}"
+
     private const val RAW = "\"\"\""
 
     private class Walker(private val s: String) {

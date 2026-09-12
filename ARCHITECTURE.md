@@ -422,6 +422,12 @@ danger for `java.time` on the JVM side of `test`, against a closed, named list o
 calls `minSdk 26` actually has — `LocalDate.EPOCH` (Java 9, API 36) reached two screen
 models this way and was found on an emulator, not by either check.
 
+Lint's two translation checks need no configuration to be felt: `MissingTranslation`
+ships here as an error and `ExtraTranslation` as a fatal, so a key that stands in one of
+the two packs and not in the other aborts `./gradlew test lint` by itself, while
+`StringFormatCount` is raised by hand at `app/build.gradle.kts:117` precisely because it,
+unlike those two, ships as a warning that reaches the report without failing the build.
+
 The number of checks is a count rather than a constant:
 
 ```bash

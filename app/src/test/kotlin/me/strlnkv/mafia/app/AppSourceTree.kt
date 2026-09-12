@@ -351,6 +351,149 @@ internal object AppSourceTree {
     fun englishQuantity(n: Int): String = if (abs(n) == 1) "one" else "other"
 
     /**
+     * One language the app ships, as a check reads it: the [pack] its words live in, the
+     * [Locale] that pack declares itself to be in, and the three readers a claim about a
+     * visible string needs — a `<string>` value, a `<plurals>` item, and the CLDR category a
+     * count selects **in this language**.
+     *
+     * The three are on the language rather than beside the assertion so that a body written
+     * once can be run in every one of them: [string] and [plural] read this pack and not the
+     * Russian one, and [quantity] answers by this language's own rule and not by a rule the
+     * check picked. A guard that reads a key with [russianString] and selects an item with
+     * [russianQuantity] is a guard about Russian however general its sentence reads.
+     */
+    data class Language(val pack: ResourcePack, val locale: Locale) {
+
+        /** The BCP 47 tag [pack] declares — what a failure names the language by. */
+        val tag: String get() = locale.toLanguageTag()
+
+        /** One `<string>` of this pack, decoded as aapt2 decodes it. */
+        fun string(key: String): String = stringByKey(pack.path, key)
+
+        /** One `<item quantity="…">` of one `<plurals>` of this pack. */
+        fun plural(key: String, quantity: String): String = pluralByKey(pack.path, key, quantity)
+
+        /**
+         * The CLDR category [n] selects in this language — the `quantity` attribute of the
+         * `<item>` production would resolve through `Resources.getQuantityString` on a phone
+         * reading this pack.
+         *
+         * A language with no rule written here fails loudly rather than falling back to
+         * English's: a pack added without its plural rule would otherwise have every
+         * per-language check silently assert English's `one`/`other` over its words, which is
+         * the very defect `common/ResourceLanguage.kt` exists to close, moved into the checks.
+         */
+        fun quantity(n: Int): String = (QUANTITY_RULES[locale.language]
+            ?: error("no CLDR plural rule is written for \"${locale.language}\" (${pack.path}) — " +
+                "add one beside russianQuantity/englishQuantity rather than letting a check " +
+                "select this pack's items by another language's rule"))(n)
+
+        override fun toString(): String = tag
+    }
+
+    /** The plural rule of each language the tree ships, by the locale's own language subtag. */
+    private val QUANTITY_RULES: Map<String, (Int) -> String> = mapOf(
+        "ru" to ::russianQuantity,
+        "en" to ::englishQuantity,
+    )
+
+    /**
+     * Every language the app ships visible words in — one [Language] per main-source-set pack,
+     * derived from [RESOURCE_PACKS] and never written down.
+     *
+     * The main source set only: a build type's pack is merged over a main pack of the same
+     * locale and declares no language of its own ([ResourceLanguageTest]), so it is the same
+     * language and not a second one.
+     */
+    val LANGUAGES: List<Language> by lazy {
+        RESOURCE_PACKS.filter { it.sourceSet == "main" }.map { Language(it, packLocale(it)) }
+    }
+
+    /**
+     * **[body], once per language.** The answer to a check that asserts about a visible string
+     * in whichever language the author happened to read.
+     *
+     * Borrowed in shape from Helm's `Tests/Support/EachLanguage.swift`, which was written for
+     * the same defect from the other side: there the suite runs in the machine's own language,
+     * so a bare assertion about a string checks one of eight, and a mutation planted in an
+     * English value passed a whole suite on a Russian Mac. Here nothing sets a language at all —
+     * a plain-JVM test has no `Resources` to resolve an id through — so the language is which
+     * pack the check reads, and reading `values-ru/` is the same "one of them" by another road:
+     * [me.strlnkv.mafia.app.roles.RoleIdRefusalTest], [RefusalWrapperTest] and [me.strlnkv.mafia.app.archive.DateLanguageTest]
+     * each carried a hand-written two-entry list of the two packs, three private copies of this
+     * loop, and [me.strlnkv.mafia.app.settings.SpeechSecondsHintTest] read only the Russian one.
+     *
+     * The part worth having in one place is Helm's `defer`, transposed: there a body that fails
+     * mid-loop leaves the process in the last language it was set to, and the next file to read
+     * a string reports somebody else's failure. Here there is no state to restore, and the
+     * failure itself is what goes wrong — `assertEquals` names the two values and not the pack
+     * they came from, so "expected […] but was […]" three languages in reads as a defect in the
+     * one language the author had in mind. Every failure out of [body] is re-thrown naming the
+     * language and the file it was read from, which is the sentence each of the three private
+     * copies had to write into every message by hand.
+     *
+     * Fewer than two languages is refused rather than looped over: "each language" over one
+     * pack is the single-language assertion this helper exists to replace, and it would pass
+     * silently.
+     */
+    fun eachLanguage(body: (Language) -> Unit) {
+        val languages = LANGUAGES
+        check(languages.size >= 2) {
+            "eachLanguage found ${languages.size} language(s) — a body run in one language is the " +
+                "single-language assertion this helper replaces, not a check of every language"
+        }
+        for (language in languages) {
+            try {
+                body(language)
+            } catch (failure: Throwable) {
+                // Every failure and not only an `AssertionError`: a key absent from one pack
+                // leaves `stringByKey` with an `IllegalStateException`, and that is a statement
+                // about this language exactly as a failed assertion is.
+                throw AssertionError("in ${language.tag} (${language.pack.path}): ${failure.message}", failure)
+            }
+        }
+    }
+
+    /**
+     * One `java.util.Formatter` conversion in a resource value: `%s`, `%d`, `%1$s`, and the
+     * flag/width/precision forms between them, plus `%%`, which is a literal percent sign and
+     * fills no argument. Group 1 is the explicit argument index where one is written.
+     *
+     * Written here because three checks read a slot and each had written the pattern itself —
+     * [RefusalWrapperTest] and [me.strlnkv.mafia.app.roles.RoleIdRefusalTest] both carried `%(\d+\$)?[a-zA-Z]`, and
+     * [FormatArityTest] needs the same reading to count arguments. The space flag Java allows
+     * (`% d`) is deliberately left out: `setup_warning_black_too_strong` writes a bare percent
+     * sign with a space after it ("40 % of the table", in Russian), and a pattern admitting a
+     * space would read that percent sign as a conversion.
+     */
+    val FORMAT_SLOT: Regex = Regex("""%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?([a-zA-Z%])""")
+
+    /**
+     * The highest argument index [value] reads — the number of arguments a call formatting it
+     * must pass, and 0 for a value that formats nothing.
+     *
+     * Both spellings count, because `java.util.Formatter` accepts both: an explicit `%2$s`
+     * names its index outright, while a bare `%s` takes the next ordinary argument, so a value
+     * mixing them ("%s of %2$d") reads the higher of the two. `%%` is a literal percent sign
+     * and takes no argument at all.
+     */
+    fun highestSlot(value: String): Int {
+        var ordinary = 0
+        var highest = 0
+        for (slot in FORMAT_SLOT.findAll(value)) {
+            if (slot.groupValues[2] == "%") continue
+            val explicit = slot.groupValues[1]
+            highest = if (explicit.isEmpty()) {
+                ordinary++
+                maxOf(highest, ordinary)
+            } else {
+                maxOf(highest, explicit.toInt())
+            }
+        }
+        return highest
+    }
+
+    /**
      * Reads a `<string>`/`<item>` value the way aapt2 reads it, not the way a naive quote-strip
      * does — [ResourceQuoteTest] is the check built directly on this reading, and [stringByKey]/
      * [pluralByKey] use it for every other check that touches a resource's text.

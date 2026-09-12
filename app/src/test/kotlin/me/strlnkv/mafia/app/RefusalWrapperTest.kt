@@ -295,18 +295,24 @@ class RefusalWrapperTest {
         }.distinct()
         assertTrue(keys.isNotEmpty(), "no template found at any display site — this check is looking at nothing")
 
-        for (key in keys) {
-            for ((language, template) in listOf("en" to AppSourceTree.englishString(key), "ru" to AppSourceTree.russianString(key))) {
+        // Every language the app ships, through [AppSourceTree.eachLanguage], rather than the
+        // two-entry list this file used to write out: the same loop stood here, in
+        // `roles/RoleIdRefusalTest` and in `archive/DateLanguageTest`, three copies of it, and a
+        // pack added to the tree would have been outside all three. The helper names the
+        // language in the failure, which the copy had to spell into every message itself.
+        AppSourceTree.eachLanguage { language ->
+            for (key in keys) {
+                val template = language.string(key)
                 assertEquals(
                     listOf("%1\$s"),
-                    SLOT.findAll(template).map { it.value }.toList(),
-                    "$key ($language) must hold exactly one %1\$s slot for the refusal: \"$template\"",
+                    AppSourceTree.FORMAT_SLOT.findAll(template).map { it.value }.toList(),
+                    "$key must hold exactly one %1\$s slot for the refusal: \"$template\"",
                 )
                 for (refusal in refusals) {
                     val shown = template.format(refusal)
                     assertTrue(
                         refusal in shown && shown.length > refusal.length,
-                        "$key ($language) does not frame the refusal whole: \"$shown\"",
+                        "$key does not frame the refusal whole: \"$shown\"",
                     )
                 }
             }
@@ -461,7 +467,5 @@ class RefusalWrapperTest {
          */
         val WRAPPED = Regex("""\b(\w+Template)\.format\(\s*reasonOf\(""")
 
-        /** A format slot of any kind, so a second or a positional-less one is seen too. */
-        val SLOT = Regex("""%(\d+\$)?[a-zA-Z]""")
     }
 }

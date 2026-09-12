@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
  *    which only compares one locale with the other. Proven: dropping `%1$s` from
  *    `roles_problem_id_taken_template` in *both* packs leaves `./gradlew test lint` green while
  *    the host reads "this id is taken" without being told which. The assertion here is on the
- *    structure — the id must appear in the words the screen shows, in both languages — not on
+ *    structure — the id must appear in the words the screen shows, in every language the app
+ *    ships — not on
  *    the sentence around it.
  * 2. **The form's refusal and `:data`'s door give one answer.** `RoleDraft.idTakenByBuiltIn`
  *    duplicates `CustomRoleRepository.kt:65`'s decision, and "a check of one half of a
@@ -39,24 +40,27 @@ class RoleIdRefusalTest {
 
     private val builtIn = RoleCatalog.builtIn()
 
+    /**
+     * Run through [AppSourceTree.eachLanguage] rather than over a two-entry list written here:
+     * the two packs were named by hand in this file, in `RefusalWrapperTest` and in
+     * `archive/DateLanguageTest` alike — three private copies of one loop — and a third pack
+     * would have stood outside all three while every one of them went on reading "both".
+     * The helper also names the language in the failure, which each copy had to say itself.
+     */
     @Test
-    fun `the taken-id refusal carries the id itself, in both languages`() {
+    fun `the taken-id refusal carries the id itself, in every language`() {
         val id = "sheriff"
-        val languages = listOf(
-            "en" to AppSourceTree.englishString(KEY),
-            "ru" to AppSourceTree.russianString(KEY),
-        )
-
-        for ((language, template) in languages) {
+        AppSourceTree.eachLanguage { language ->
+            val template = language.string(KEY)
             assertEquals(
                 listOf("%1\$s"),
-                SLOT.findAll(template).map { it.value }.toList(),
-                "$KEY ($language) must hold exactly one %1\$s slot for the id: \"$template\"",
+                AppSourceTree.FORMAT_SLOT.findAll(template).map { it.value }.toList(),
+                "$KEY must hold exactly one %1\$s slot for the id: \"$template\"",
             )
             val shown = template.format(id)
             assertTrue(
                 id in shown && shown.length > template.length - SLOT_LENGTH,
-                "$KEY ($language) does not name the id it refuses: \"$shown\"",
+                "$KEY does not name the id it refuses: \"$shown\"",
             )
         }
     }
@@ -115,9 +119,6 @@ class RoleIdRefusalTest {
             "\u0448\u0435\u0440\u0438\u0444",
             "sheriff2",
         )
-
-        /** A format slot of any kind, so a second or a positional-less one is seen too. */
-        val SLOT = Regex("""%(\d+\$)?[a-zA-Z]""")
 
         /** `%1${'$'}s` — what the slot costs the template's own length. */
         const val SLOT_LENGTH = 4
