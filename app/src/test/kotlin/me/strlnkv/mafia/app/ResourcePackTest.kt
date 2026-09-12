@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -43,23 +42,33 @@ class ResourcePackTest {
         }
     }
 
+    /**
+     * Walked over [AppSourceTree.RESOURCE_PACKS] and not over the directories found on disk:
+     * a directory listing names only what a directory still holds, so the pack whose files have
+     * all gone — the debug locale, whose whole content is one file — would leave the walk with
+     * them and take its own message along (tester's finding 2).
+     *
+     * The locales of a source set need no check of their own beside this one. Each of them is
+     * held against the same declaration, so a screen migrated in `values/` and forgotten in
+     * `values-ru/` is named here as the missing file it is, on the side that misses it. A check
+     * comparing the two locales with each other stood here until Task 20's repair (tester's
+     * finding 1) and could not go red: it read `ResourcePack.files`, which is built from
+     * [AppSourceTree.PACK_FILES] and is therefore the same list for every locale of a source
+     * set, whatever the disk holds.
+     */
     @Test
     fun `every values directory holds exactly the declared pack files`() {
         val wrong = mutableListOf<String>()
-        for ((sourceSet, resRoot) in AppSourceTree.RESOURCE_ROOTS) {
-            val declared = AppSourceTree.PACK_FILES.getValue(sourceSet)
-            for (values in valuesDirectories(resRoot)) {
-                val found = (values.listFiles() ?: emptyArray())
-                    .filter { it.isFile && PACK_FILE.matches(it.name) }
-                    .map { it.name }
-                    .sorted()
-                val where = "$resRoot/${values.name}"
-                (declared - found.toSet()).forEach {
-                    wrong += "$where/$it is declared in AppSourceTree.PACK_OF_PREFIX and is not on disk"
-                }
-                (found - declared.toSet()).forEach {
-                    wrong += "$where/$it is on disk and no prefix in AppSourceTree.PACK_OF_PREFIX names it"
-                }
+        for (pack in AppSourceTree.RESOURCE_PACKS) {
+            val found = (AppSourceTree.file(pack.dir).listFiles() ?: emptyArray())
+                .filter { it.isFile && AppSourceTree.PACK_FILE.matches(it.name) }
+                .map { "${pack.dir}/${it.name}" }
+                .sorted()
+            (pack.files - found.toSet()).forEach {
+                wrong += "$it is declared in AppSourceTree.PACK_OF_PREFIX and is not on disk"
+            }
+            (found - pack.files.toSet()).forEach {
+                wrong += "$it is on disk and no prefix in AppSourceTree.PACK_OF_PREFIX names it"
             }
         }
         assertEquals(emptyList(), wrong, wrong.joinToString("\n"))
@@ -83,35 +92,5 @@ class ResourcePackTest {
             }
         }
         assertEquals(emptyList(), misplaced, misplaced.joinToString("\n"))
-    }
-
-    /**
-     * The two locales of a source set hold the same pack files. [LocaleParityTest] asks the same
-     * question of the keys; this one asks it of the files, because a screen migrated in `values/`
-     * and forgotten in `values-ru/` is a pack file that exists on one side only, and the key
-     * parity check would then name every key of it rather than the one file that is missing.
-     */
-    @Test
-    fun `both locales of a source set hold the same pack files`() {
-        for ((sourceSet, _) in AppSourceTree.RESOURCE_ROOTS) {
-            val packs = AppSourceTree.RESOURCE_PACKS.filter { it.sourceSet == sourceSet }
-            val names = packs.map { pack -> pack.files.map { it.substringAfterLast('/') } }.distinct()
-            assertEquals(
-                1, names.size,
-                "$sourceSet's locales hold different pack files: " +
-                    packs.joinToString("\n") { "${it.dir}: ${it.files.map { f -> f.substringAfterLast('/') }}" },
-            )
-        }
-    }
-
-    private fun valuesDirectories(resRoot: String): List<File> =
-        (AppSourceTree.file(resRoot).listFiles() ?: emptyArray())
-            .filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
-            .filter { File(it, AppSourceTree.STRINGS_FILE).isFile }
-            .sortedBy { it.name }
-
-    private companion object {
-        /** `strings.xml` and `strings_<area>.xml` — what counts as a string pack file at all. */
-        val PACK_FILE = Regex("""strings(_[a-z]+)?\.xml""")
     }
 }

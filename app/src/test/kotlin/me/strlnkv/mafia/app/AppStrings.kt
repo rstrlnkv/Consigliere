@@ -41,9 +41,9 @@ internal object AppStrings {
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 
     /**
-     * Русский пакет ресурсов — второй источник (см. KDoc класса). Читается целиком, всеми
-     * своими файлами: Task 20 разложил его по экранам, и читатель одного файла видел бы
-     * двенадцатую часть слов, оставаясь зелёным на остальных.
+     * The Russian resource pack — the second source (see the class KDoc). Read whole, every pack
+     * file of it: Task 20 split the pack by screen, and a reader taking one file would see a
+     * twelfth of the words and stay green on the rest.
      */
     private val resourceFiles: List<File>
         get() = AppSourceTree.MAIN_RUSSIAN_PACK.files.map { AppSourceTree.file(it) }

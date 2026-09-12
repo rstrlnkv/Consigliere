@@ -73,8 +73,10 @@
 
     <!-- The launcher name, the manifest label, and what the main screen and "About" print
          under it. Consigliere is the repository's own name and every APK's name already
-         (`consigliere-<version>-<build>-<variant>.apk`, app/build.gradle.kts:148) — not a
-         transliteration invented for this file. -->
+         (`consigliere-<version>-<build>-<variant>.apk`, named by the `collect<Variant>Apk` copy
+         task in app/build.gradle.kts — the block and not a line, because no check reads a
+         citation inside a resource comment and the line it used to name has moved once already)
+         — not a transliteration invented for this file. -->
     <string name="app_name">Consigliere</string>
     <!-- One line, no full stop: a tagline, not a sentence. Answers a question the name alone
          does not — "Consigliere" could just as well name an online game, a rulebook, or a

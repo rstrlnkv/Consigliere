@@ -255,38 +255,72 @@ internal object AppSourceTree {
      * guard that walks this list, including the one about a pack naming its own language,
      * and nothing went red about a pack nobody had entered here.
      *
-     * A root holding no `values…` directory with a [STRINGS_FILE] in it, or not there at all,
-     * fails loudly instead of reading as "no packs": a guard walking an empty list is green
-     * on everything. The pack files inside a directory are checked against [PACK_FILES] by
-     * `ResourcePackTest`, which is where a file added or deleted is named.
+     * **The locales are read off the whole tree and then required of every source set.** Until
+     * Task 20's repair (tester's finding 2) a `values…` directory was a pack only while it held
+     * [STRINGS_FILE], which made this scan blind to the loss of exactly that file: with
+     * `values-ru/strings.xml` deleted the directory simply left the scan, every guard walking
+     * this list stayed green, and the loss showed up as 703 other tests failing to find a key.
+     * A directory is a locale now by holding any [PACK_FILE] at all, and a locale one source set
+     * ships is a pack of every source set whether its own directory holds anything or not —
+     * which is what keeps the debug pack, whose whole content is that one file, named when that
+     * file goes.
+     *
+     * A tree where no root holds a `values…` directory with a pack file in it fails loudly
+     * instead of reading as "no packs": a guard walking an empty list is green on everything.
+     * Which files a pack holds is [PACK_FILES]'s statement and `ResourcePackTest`'s check, which
+     * is where a file missing, extra or misplaced is named; a directory that is not on disk at
+     * all is named by that file's canary.
      */
     val RESOURCE_PACKS: List<ResourcePack> by lazy {
+        val onDisk = RESOURCE_ROOTS.mapValues { (_, resRoot) ->
+            valuesDirectories(resRoot).associateBy { localeOfValuesDir(it.name) }
+        }
+        // Locale to the directory name it is spelled with, so that a source set missing the
+        // directory altogether still gets a pack pointing where that directory would be.
+        val shipped = onDisk.values.flatMap { it.entries }.associate { it.key to it.value.name }
+        if (shipped.isEmpty()) {
+            error(
+                "no values*/ directory with a pack file in it under " +
+                    RESOURCE_ROOTS.values.joinToString(" or ") +
+                    " — the pack scan is looking at nothing",
+            )
+        }
         RESOURCE_ROOTS.flatMap { (sourceSet, resRoot) ->
             val declared = PACK_FILES[sourceSet]
                 ?: error("no pack files declared for the \"$sourceSet\" source set")
-            val dir = file(resRoot)
-            val packs = (dir.listFiles() ?: emptyArray())
-                .filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
-                .filter { File(it, STRINGS_FILE).isFile }
-                .map { values ->
-                    ResourcePack(
-                        localeOfValuesDir(values.name),
-                        sourceSet,
-                        "$resRoot/${values.name}",
-                        declared.map { "$resRoot/${values.name}/$it" },
-                    )
-                }
-                .sortedBy { it.dir }
-            if (packs.isEmpty()) error("no values*/$STRINGS_FILE under $resRoot — the pack scan is looking at nothing")
-            packs
+            shipped.map { (locale, spelling) ->
+                val name = onDisk.getValue(sourceSet)[locale]?.name ?: spelling
+                ResourcePack(locale, sourceSet, "$resRoot/$name", declared.map { "$resRoot/$name/$it" })
+            }.sortedBy { it.dir }
         }
     }
 
     /**
-     * The file a `values…` directory is recognised as a pack by — the shared pack, the one
-     * holding what belongs to no single screen. A directory without it is not a locale of this
-     * app, and a pack file named after a screen cannot stand alone in one: the conventions
-     * header and `resources_language` live here.
+     * What counts as a string pack file at all — the shared [STRINGS_FILE] and a screen's
+     * `strings_<area>.xml`. It stands here rather than in the guard that reads it because the
+     * scan above and `ResourcePackTest` must recognise the same files, or the guard is checking
+     * a set the scan never offered it.
+     */
+    val PACK_FILE = Regex("""strings(_[a-z]+)?\.xml""")
+
+    /**
+     * Every `values…` directory of a [resRoot] that holds a pack file — the locales that root
+     * has on disk. A `values…` directory holding none of them is not a locale of this app and is
+     * not scanned: a `values-night/` of themes or a `values-v31/` of a platform default is a
+     * `values…` directory with nothing to say about language.
+     */
+    fun valuesDirectories(resRoot: String): List<File> =
+        (file(resRoot).listFiles() ?: emptyArray())
+            .filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
+            .filter { values -> (values.listFiles() ?: emptyArray()).any { it.isFile && PACK_FILE.matches(it.name) } }
+            .sortedBy { it.name }
+
+    /**
+     * The shared pack file — the one holding what belongs to no single screen: the conventions
+     * header, [RESOURCE_LANGUAGE], and the `app_`, `common_` and `ability_` words. Every locale
+     * of every source set holds it, and it is a declared pack file like the eleven others rather
+     * than the mark a directory is recognised by, so its own loss is named where any missing
+     * pack file is named.
      */
     const val STRINGS_FILE = "strings.xml"
 
