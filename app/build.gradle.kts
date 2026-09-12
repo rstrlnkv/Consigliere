@@ -220,15 +220,28 @@ tasks.withType<Test> {
  * Папка не едет в историю (`.gitignore`): десять мегабайт на сборку.
  */
 listOf("debug", "release").forEach { variant ->
-    val collect = tasks.register<Copy>("collect${variant.replaceFirstChar(Char::uppercase)}Apk") {
-        description = "Кладёт собранный $variant-apk в builds/ именем, по которому видно версию и сборку."
-        from(layout.buildDirectory.dir("outputs/apk/$variant")) { include("*.apk") }
-        into(rootProject.layout.projectDirectory.dir("builds"))
-        // Имя файла собирается здесь, а не берётся у AGP: у него оно одинаково для всех
-        // сборок варианта (`app-release.apk`), и две версии рядом уже не положить.
-        rename { "consigliere-$appVersion-$buildNumber-$variant.apk" }
+    // Every value the task configuration below reads is resolved to a plain, serializable
+    // local here, before `tasks.register` — `variant` was already a lambda parameter, but
+    // `appVersion` and `buildNumber` are script-level `val`s, and reading either one from
+    // the renaming closure made that closure capture the whole build-script instance
+    // (`this$0` on the closure's generated class) to reach them, which the configuration
+    // cache refuses to serialize ("cannot serialize Gradle script object references").
+    // Capturing `fileName` — a `String` computed once, right here — instead of the script
+    // keeps the closure's own state to types the cache already knows how to store.
+    val variantCapitalized = variant.replaceFirstChar(Char::uppercase)
+    val sourceDir = layout.buildDirectory.dir("outputs/apk/$variant")
+    val targetDir = rootProject.layout.projectDirectory.dir("builds")
+    // The file name is assembled here rather than taken from AGP: AGP's own name is the
+    // same for every build of a variant (`app-release.apk`), so two versions could not
+    // sit side by side in `builds/`.
+    val fileName = "consigliere-$appVersion-$buildNumber-$variant.apk"
+    val collect = tasks.register<Copy>("collect${variantCapitalized}Apk") {
+        description = "Copies the built $variant APK into builds/, named so its version and build are readable off the file name."
+        from(sourceDir) { include("*.apk") }
+        into(targetDir)
+        rename { fileName }
         includeEmptyDirs = false
     }
-    tasks.matching { it.name == "assemble${variant.replaceFirstChar(Char::uppercase)}" }
+    tasks.matching { it.name == "assemble$variantCapitalized" }
         .configureEach { finalizedBy(collect) }
 }
