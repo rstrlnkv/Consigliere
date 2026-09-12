@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -69,6 +70,41 @@ class DocOverlapTest {
                     "the reader is being judged on a fraction of itself",
             )
         }
+    }
+
+    /**
+     * The two ceilings below are both `<=`, and a comparison that finds nothing satisfies them
+     * for free: with [RUN_FLOOR] raised to 10000 — one edit, no other change — the whole of this
+     * file ran green, both canaries above included, having compared four documents and reported
+     * no run at all. What the reader canary holds is that the *words* arrive; nothing held that
+     * the comparison over them is alive.
+     *
+     * The fixture is the assertion: two word sequences built to share one block and nothing else,
+     * with a prefix and a suffix that differ so the block's own ends are what bound the run. A
+     * finder that is alive reports exactly that one run, at exactly that length; a finder that is
+     * dead, or one whose floor has been raised above anything these documents could hold, reports
+     * none. No document, no number of this tree's is read here — the fixture carries both.
+     */
+    @Test
+    fun `the comparison finds the run it is given, and finds none where there is none`() {
+        val shared = SHARED_BLOCK.split(" ")
+        val runs = commonRuns(
+            listOf("prefix", "of", "the", "first") + shared + listOf("tail", "of", "the", "first"),
+            listOf("something", "else", "entirely") + shared + listOf("and", "a", "different", "tail"),
+        )
+        assertEquals(
+            listOf(shared.size),
+            runs.map { it.length },
+            "a pair built to share one run of ${shared.size} words was read as ${runs.map { it.length }} — " +
+                "either the run finder is dead, or RUN_FLOOR ($RUN_FLOOR) now stands above any run " +
+                "these documents can hold, and both ceilings below are green over nothing",
+        )
+        assertEquals(
+            emptyList(),
+            commonRuns(listOf("alpha", "bravo", "charlie"), listOf("delta", "echo", "foxtrot")).map { it.length },
+            "a pair sharing no word at all was read as holding a run — the finder is matching " +
+                "something other than the words it was given",
+        )
     }
 
     @Test
@@ -221,6 +257,16 @@ class DocOverlapTest {
          * it only beside a named reason a new run is legitimate; the number is not a target.
          */
         const val LONGEST_RUN = 27
+
+        /**
+         * The one shared block the finder's own fixture is built around — twelve words that
+         * stand in no document of this tree, so that what the fixture proves is the comparison
+         * and never the corpus. Longer than [RUN_FLOOR] on purpose: a fixture sized off
+         * [RUN_FLOOR] would grow with it and stay green on the very edit that silences the
+         * comparison.
+         */
+        const val SHARED_BLOCK =
+            "verbatim fixture sequence never written anywhere else inside these four standing documents"
 
         /** A run of at least this many words counts toward [RUNS_OF_TEN]. Below it, shared
          * vocabulary between two documents about one system is ordinary and not a copy. */

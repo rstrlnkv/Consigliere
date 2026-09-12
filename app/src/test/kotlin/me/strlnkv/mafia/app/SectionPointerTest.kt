@@ -101,6 +101,33 @@ class SectionPointerTest {
         )
     }
 
+    /**
+     * The canary above counts what was **read**; this one counts what is actually **judged**.
+     * The two are not the same number, and the gap between them is where a whole guard can go
+     * quiet: [isMockupNumbering] stands between the reader and the assertion, and with it
+     * widened to hold every token — one edit, `|| true`, nothing else touched — the pass/fail
+     * test below ran green over an empty list while every floor above stayed satisfied, because
+     * each of them counts `found`, before the exclusion.
+     *
+     * The floors are set well under today's population (637 occurrences judged of 667 read, 20
+     * distinct tokens of 24) so that an exclusion growing by one honest shape does not redden
+     * them, and an exclusion that has swallowed the population does.
+     */
+    @Test
+    fun `the exclusion sets aside a shape, not the population`() {
+        val judged = pointers(sourceFiles()).filterNot { isMockupNumbering(it.token) }
+        assertTrue(
+            judged.size >= MIN_JUDGED_OCCURRENCES,
+            "only ${judged.size} `§` pointers survive the exclusion to be judged at all, floor is " +
+                "$MIN_JUDGED_OCCURRENCES — the check below is green over what is left, not over what was read",
+        )
+        assertTrue(
+            judged.map { it.token }.toSet().size >= MIN_JUDGED_TOKENS,
+            "only ${judged.map { it.token }.toSet().size} distinct `§` tokens survive the exclusion, " +
+                "floor is $MIN_JUDGED_TOKENS",
+        )
+    }
+
     @Test
     fun `every section a source points at is a heading some document under docs still has`() {
         val headings = headingNumbers(AppSourceTree.docsFiles()).toSet()
@@ -179,6 +206,11 @@ class SectionPointerTest {
         val HEADING_NUMBER = Regex("""^(\d+[а-яёА-ЯЁa-zA-Z]?)\.""")
 
         const val MIN_SOURCES_WALKED = 200
+
+        /** Floors on the population that reaches the assertion, past [isMockupNumbering] —
+         * measured at 637 occurrences and 20 distinct tokens. */
+        const val MIN_JUDGED_OCCURRENCES = 500
+        const val MIN_JUDGED_TOKENS = 15
         const val MIN_OCCURRENCES = 500
         const val MIN_DISTINCT_TOKENS = 20
         const val MIN_HEADINGS = 50
