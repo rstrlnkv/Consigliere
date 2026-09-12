@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
  * left to translate. A value that survives stripping and still has a letter in it (`Char
  * .isLetter`) and is byte-identical between locales is either genuinely untranslated or a
  * deliberate loanword; a hit here is a conversation, not a list entered to keep this check quiet
- * — this guard names one below rather than silencing it.
+ * — this guard names one below, [isBuildTypeName], rather than silencing it.
  *
  * An alias value (`@string/…`) is outside the subject either way: it equals another key by
  * construction, and that correctness is [GenderedAliasTest]'s.
@@ -53,6 +53,17 @@ class UntranslatedStringTest {
             feminineFallbackStillExists,
             "$GENDERED_KT no longer reads a blank feminine form as a fallback — " +
                 "the `_feminine` exemption below must be reconsidered, not left standing on a name alone",
+        )
+    }
+
+    @Test
+    fun `the key exempt from the same-words check still names the build type`() {
+        assertTrue(
+            isBuildTypeName(BUILD_TYPE_NAME_KEY, AppSourceTree.englishString(BUILD_TYPE_NAME_KEY)) &&
+                isBuildTypeName(BUILD_TYPE_NAME_KEY, AppSourceTree.russianString(BUILD_TYPE_NAME_KEY)),
+            "\"$BUILD_TYPE_NAME_KEY\" no longer reads `$BUILD_TYPE_NAME` in both packs — " +
+                "the exemption in `isBuildTypeName` stands for a value that is gone and must be removed, " +
+                "not left covering whatever the key holds now",
         )
     }
 
@@ -79,6 +90,7 @@ class UntranslatedStringTest {
                 val enCooked = AppSourceTree.aapt2Value(en.raw)
                 val ruCooked = AppSourceTree.aapt2Value(ru.raw)
                 if (enCooked.isEmpty() || ruCooked.isEmpty() || enCooked != ruCooked) return@mapNotNull null
+                if (isBuildTypeName(en.key, enCooked)) return@mapNotNull null
                 val withoutPlaceholders = enCooked.replace(POSITIONAL_SPECIFIER, "").replace(BARE_SPECIFIER, "")
                 if (withoutPlaceholders.none { it.isLetter() }) return@mapNotNull null
                 "$sourceSet: ${describe(en)} reads `$enCooked` in both ${en.pack.path} and ${ru.pack.path}"
@@ -111,6 +123,23 @@ class UntranslatedStringTest {
      * a literal leading `@`, and that value is text like any other. */
     private fun isAlias(raw: String): Boolean = raw.trim().let { it.startsWith('@') && !it.startsWith("\\@") }
 
+    /**
+     * The one value allowed to read the same in both locales: [BUILD_TYPE_NAME_KEY] holds
+     * [BUILD_TYPE_NAME], the build type's own Latin name — the word Gradle names the variant by
+     * and the word an APK carries in its file name, `consigliere-<version>-<build>-debug.apk`.
+     * It is not a phrase the settings row translates but the build's identifier quoted, and it
+     * read `value = "debug"` beside a Russian title of its own long before either locale had a
+     * key (`git show 1077df9:app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsScreen.kt`);
+     * translating it would name a variant that does not exist.
+     *
+     * The value is part of the condition and not only the key, so the exemption stands for the
+     * word it was granted for: the day that row shows a phrase instead of the identifier, this
+     * guard reports it again rather than covering the new text under an old name. One key, named
+     * here in full — any other key made identical across the two packs is untouched by it.
+     */
+    private fun isBuildTypeName(key: String, value: String): Boolean =
+        key == BUILD_TYPE_NAME_KEY && value == BUILD_TYPE_NAME
+
     /** [GENDERED_KT] still reads a blank `feminine` argument as "fall back to the neutral name" —
      * read off the source rather than assumed, so the `_feminine` exemption above is tied to the
      * mechanism it stands for and not to a key name nobody rechecks. */
@@ -120,6 +149,13 @@ class UntranslatedStringTest {
 
     private companion object {
         const val GENDERED_KT = "app/src/main/kotlin/me/strlnkv/mafia/app/common/Gendered.kt"
+
+        /** The one key [isBuildTypeName] exempts, written out rather than matched by shape. */
+        const val BUILD_TYPE_NAME_KEY = "settings_debug_value"
+
+        /** The build type that key names, in the spelling the APK file name carries. */
+        const val BUILD_TYPE_NAME = "debug"
+
         val SOURCE_SETS = listOf("main", "debug")
         val POSITIONAL_SPECIFIER = Regex("""%\d+\$[sd]""")
         val BARE_SPECIFIER = Regex("""%[sd]""")
