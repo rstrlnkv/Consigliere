@@ -36,9 +36,11 @@ import kotlin.test.assertTrue
  * one file, so a script object captured from any other build file is outside it. Neither limit is
  * a reason to read nothing: the block it guards is the one that failed.
  *
- * Comment lines are dropped before anything is searched or balanced. That is not tidiness — the
- * neighbouring `PackagingAddressTest` searches the same file with the comments left in, and a
- * comment that quoted the construct it documented reddened it over a build file that was correct.
+ * Comment lines are dropped before anything is searched or balanced, through the shared
+ * `AppSourceTree.codeLines`. That is not tidiness — a comment that quoted the construct it
+ * documented once reddened `PackagingAddressTest`, the neighbouring check that reads this same
+ * file, over a build file that was correct; the two now share one filter rather than each
+ * carrying a copy free to drift apart.
  *
  * The build file is a declared Gradle input of this task (`app/build.gradle.kts`, the
  * `standingDocuments` property), so an edit to it re-runs this check instead of leaving it
@@ -103,15 +105,16 @@ class PackagingCacheTest {
         )
     }
 
-    /** Every line of the build file that is not a comment, each with the number it stands on.
-     * Comments are dropped before the balance below counts a brace, so a brace inside prose
-     * cannot open or close a body. */
-    private fun codeLines(): List<Line> =
-        AppSourceTree.file(BUILD_FILE)
-            .also { assertTrue(it.isFile, "no $BUILD_FILE under ${AppSourceTree.repoRoot().absolutePath} — reading nothing") }
-            .readLines()
-            .mapIndexed { i, text -> Line(i + 1, text) }
-            .filterNot { COMMENT.containsMatchIn(it.text) }
+    /** Every line of the build file that is not a comment, each with the number it stands on —
+     * [AppSourceTree.codeLines], wrapped into this file's own [Line], so the balance below counts
+     * a brace in code and never one inside prose. */
+    private fun codeLines(): List<Line> {
+        assertTrue(
+            AppSourceTree.file(BUILD_FILE).isFile,
+            "no $BUILD_FILE under ${AppSourceTree.repoRoot().absolutePath} — reading nothing",
+        )
+        return AppSourceTree.codeLines(BUILD_FILE).map { (number, text) -> Line(number, text) }
+    }
 
     /** The build script's own declarations: a `val` at column zero belongs to the script, while
      * one indented belongs to a block. Read off the file, never listed, so a declaration added
@@ -151,9 +154,6 @@ class PackagingCacheTest {
 
         /** A `val` at column zero — the indentation is the scope. */
         val DECLARATION = Regex("""^val (\w+)""")
-
-        /** A whole-line comment in either dialect, including a KDoc's continuation and its close. */
-        val COMMENT = Regex("""^\s*(//|/\*|\*)""")
 
         /** A floor on what was read, so a truncated or unreadable build file fails here rather
          * than letting the searches find nothing and say nothing. */

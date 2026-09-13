@@ -93,6 +93,30 @@ internal object AppSourceTree {
     fun file(path: String): File = File(repoRoot(), path)
 
     /**
+     * A whole-line comment in Kotlin — a `//` line, a block comment's opening line, or a KDoc
+     * continuation's leading `*` — for a reader of a `.kt` or `.kts` file that must find a
+     * construct in the code and not in the prose describing it.
+     *
+     * Shared by [codeLines] and by every check that must not mistake a comment's words for a
+     * match, or a comment's brace for one that opens or closes a block: `PackagingAddressTest`
+     * once matched a comment quoting the construct it documented, over a build file that was
+     * otherwise correct, and its author reworded the comment to please the guard rather than the
+     * other way round. `PackagingCacheTest` carried the same regex under the same name first;
+     * moved here so the two checks that read `app/build.gradle.kts` for its code share one filter
+     * instead of two copies free to drift.
+     */
+    val COMMENT_LINE: Regex = Regex("""^\s*(//|/\*|\*)""")
+
+    /**
+     * The lines of a Kotlin source file at [path], each paired with its 1-based line number, with
+     * every [COMMENT_LINE] dropped before a caller sees it — so a search or a brace-balance run
+     * over the result reads the code the compiler reads and not a comment that merely quotes it.
+     */
+    fun codeLines(path: String): List<Pair<Int, String>> =
+        file(path).readLines().mapIndexed { i, text -> (i + 1) to text }
+            .filterNot { (_, text) -> COMMENT_LINE.containsMatchIn(text) }
+
+    /**
      * `<string name="key">value</string>`, wherever `name` sits among the tag's attributes —
      * `tools:ignore` may stand before it as well as after, and five keys of the `values/` pack
      * write it first (Task 19, Stage 3, part C, tester's finding 1). The one pattern every

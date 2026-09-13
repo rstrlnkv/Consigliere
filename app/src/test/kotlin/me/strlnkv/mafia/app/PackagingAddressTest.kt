@@ -30,6 +30,12 @@ import kotlin.test.assertTrue
  * the documents are right. Both documents must cite the same three lines, so the two copies of
  * one order cannot drift apart while each stays true of itself.
  *
+ * The search runs over [AppSourceTree.codeLines], comment lines dropped, the same reader
+ * `PackagingCacheTest` uses to read this file's code: a comment that merely quoted one of the
+ * five constructs below once matched here over a build file that was otherwise correct, and its
+ * author reworded the comment rather than the guard. The two checks that read this file for its
+ * code now share one filter instead of two copies free to drift.
+ *
  * **Why the citations are found by where they point rather than by the words around them.** Every
  * other address into the build file in either document points above the copy-task block; the
  * block is the file's tail. Selecting citations by that boundary needs no sentence-finding and no
@@ -45,36 +51,39 @@ class PackagingAddressTest {
     fun `the reader finds the copy task where the build file declares it`() {
         val file = AppSourceTree.file(BUILD_FILE)
         assertTrue(file.isFile, "no $BUILD_FILE under ${AppSourceTree.repoRoot().absolutePath} — reading nothing")
-        val lines = file.readLines()
-        assertTrue(lines.size > MIN_BUILD_LINES, "$BUILD_FILE holds only ${lines.size} lines — reading almost nothing")
+        assertTrue(
+            file.readLines().size > MIN_BUILD_LINES,
+            "$BUILD_FILE holds only ${file.readLines().size} lines — reading almost nothing",
+        )
+        val code = AppSourceTree.codeLines(BUILD_FILE)
         for ((name, pattern) in CONSTRUCTS) {
             assertEquals(
-                1, linesMatching(lines, pattern).size,
-                "$name was found ${linesMatching(lines, pattern).size} times in $BUILD_FILE by $pattern — " +
-                    "the search below names the wrong line or none",
+                1, linesMatching(code, pattern).size,
+                "$name was found ${linesMatching(code, pattern).size} times in $BUILD_FILE's code by " +
+                    "$pattern — the search below names the wrong line or none",
             )
         }
         assertTrue(
-            blockStart(lines) < soleLine(lines, "registration"),
+            blockStart(code) < soleLine(code, "registration"),
             "the copy-task loop opens after the registration inside it — the reader is misreading the block",
         )
     }
 
     @Test
     fun `both documents cite the copy task's own lines and cite the same ones`() {
-        val lines = AppSourceTree.file(BUILD_FILE).readLines()
+        val code = AppSourceTree.codeLines(BUILD_FILE)
         val expected = setOf(
-            "${soleLine(lines, "registration")}",
-            "${soleLine(lines, "renaming")}",
-            "${soleLine(lines, "binding")}-${soleLine(lines, "finalizer")}",
+            "${soleLine(code, "registration")}",
+            "${soleLine(code, "renaming")}",
+            "${soleLine(code, "binding")}-${soleLine(code, "finalizer")}",
         )
         for (doc in DOCS) {
             assertEquals(
-                expected, citationsIntoTheBlock(doc, blockStart(lines)),
+                expected, citationsIntoTheBlock(doc, blockStart(code)),
                 "$doc cites the packaging task at lines that are not the ones $BUILD_FILE declares it on. " +
-                    "The copy task is registered at line ${soleLine(lines, "registration")}, the file is " +
-                    "renamed at ${soleLine(lines, "renaming")}, and the binding to `assemble*` spans " +
-                    "${soleLine(lines, "binding")}-${soleLine(lines, "finalizer")}. Repoint the order in " +
+                    "The copy task is registered at line ${soleLine(code, "registration")}, the file is " +
+                    "renamed at ${soleLine(code, "renaming")}, and the binding to `assemble*` spans " +
+                    "${soleLine(code, "binding")}-${soleLine(code, "finalizer")}. Repoint the order in " +
                     "every document that carries it — reading the three lines rather than shifting the old " +
                     "numbers, which is how they went wrong last time.",
             )
@@ -91,13 +100,13 @@ class PackagingAddressTest {
             .filter { DocAddresses.lineNumbers(it).min() >= from }
             .toSet()
 
-    private fun blockStart(lines: List<String>): Int = soleLine(lines, "loop")
+    private fun blockStart(code: List<Pair<Int, String>>): Int = soleLine(code, "loop")
 
-    private fun soleLine(lines: List<String>, name: String): Int =
-        linesMatching(lines, CONSTRUCTS.getValue(name)).single()
+    private fun soleLine(code: List<Pair<Int, String>>, name: String): Int =
+        linesMatching(code, CONSTRUCTS.getValue(name)).single()
 
-    private fun linesMatching(lines: List<String>, pattern: Regex): List<Int> =
-        lines.withIndex().filter { pattern.containsMatchIn(it.value) }.map { it.index + 1 }
+    private fun linesMatching(code: List<Pair<Int, String>>, pattern: Regex): List<Int> =
+        code.filter { (_, text) -> pattern.containsMatchIn(text) }.map { it.first }
 
     private companion object {
         const val BUILD_FILE = "app/build.gradle.kts"
