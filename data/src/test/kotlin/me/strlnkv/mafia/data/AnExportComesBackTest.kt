@@ -12,11 +12,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import me.strlnkv.mafia.engine.Ability
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.EventCodec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.NightAction
@@ -163,6 +165,7 @@ class AnExportComesBackTest {
 
             data.players.add(name = "Лена")
             data.archive.create("g1", startedAt = 1, game = playedGame())
+            data.settings.update { it.copy(hiddenRoles = setOf(BuiltInRoles.MANIAC)) }
 
             val report = data.import.fromJsonChecked(partialText)
 
@@ -184,6 +187,12 @@ class AnExportComesBackTest {
                 listOf("Лена"),
                 data.players.observeAll().first().map { it.name },
                 "a refused import must not touch the phone's own club either",
+            )
+            assertEquals(
+                setOf(BuiltInRoles.MANIAC),
+                data.settings.observe().first().hiddenRoles,
+                "the hidden-role set is a DataStore write outside the Room transaction, so " +
+                    "nothing rolls it back — a refusal has to return before it, not after",
             )
         } finally {
             source.close()
@@ -211,6 +220,115 @@ class AnExportComesBackTest {
         } finally {
             source.close()
             data.close()
+        }
+    }
+
+    /**
+     * The one state in which `NothingToRestore` is the only thing standing between the host and
+     * a report of `added = 0, rejected = 0`: an empty phone cannot produce a single
+     * `WouldOnlyErase`, because every count it could read is zero. Against a *populated* phone
+     * the three `WouldOnlyErase` problems cover for `NothingToRestore` and the refusal stays
+     * red-proof with the whole-file rule deleted — measured: computing `NothingToRestore` and
+     * never adding it to the list leaves `./gradlew test` green.
+     */
+    @Test
+    fun `an empty file is refused even when the phone holds nothing of its own`() = runTest {
+        val empty = inMemoryData()
+        val data = inMemoryData()
+        try {
+            val emptyText = empty.export.json(at = 1)
+
+            val report = data.import.fromJsonChecked(emptyText)
+
+            assertTrue(
+                report.problems.any { it is DataImport.ImportProblem.NothingToRestore },
+                "an empty phone makes every erasure count zero, so the whole-file refusal is " +
+                    "the only problem that can fire here: ${report.problems}",
+            )
+        } finally {
+            empty.close()
+            data.close()
+        }
+    }
+
+    /**
+     * Where the erasure count is read, not merely what it answers. The counts decide whether
+     * the file may wipe, and a count taken before the transaction opens can be stale by the
+     * time `clearExisting()` runs — a game saved in between is a game this rule allowed to be
+     * erased. No ordinary assertion on the report can see the difference (measured: hoisting
+     * the count out of `db.withTransaction` leaves the whole suite green), so the caller is
+     * asked directly: the DAO reports whether the database was inside a transaction at the
+     * moment it was counted.
+     */
+    @Test
+    fun `the count that decides an erasure is read inside the transaction that would wipe`() = runTest {
+        val db = testDatabase()
+        val job = Job()
+        val scope = CoroutineScope(job + Dispatchers.IO)
+        val file = File.createTempFile("import-transaction", ".preferences_pb").also { it.delete() }
+        try {
+            val store: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = scope) { file }
+            val settings = DataStoreSettingsRepository(store)
+            db.games().upsert(
+                GameEntity(
+                    id = "on-the-phone",
+                    startedAt = 1,
+                    finishedAt = 2,
+                    playerCount = 3,
+                    winner = null,
+                    schemaVersion = 4,
+                    events = EventCodec.encode(emptyList()),
+                ),
+            )
+            val countedInside = mutableListOf<Boolean>()
+            val games = CountWatchingGameDao(db.games()) { countedInside += db.inTransaction() }
+            val import = DataImport(db, db.players(), games, db.customRoles(), settings)
+
+            // A file with a player and no game, against a phone that holds a game: the one
+            // shape that makes the rule ask the archive for its count.
+            val text = Json.encodeToString(
+                DataExport.serializer(),
+                DataExport(
+                    exportedAt = 1,
+                    players = listOf(
+                        ExportedPlayer(
+                            id = "p1",
+                            name = "Ваня",
+                            shortName = "Ваня",
+                            accusative = "Ваню",
+                            surname = "",
+                            gender = null,
+                            active = true,
+                        ),
+                    ),
+                    games = emptyList(),
+                    customRoles = emptyList(),
+                    hiddenRoles = emptyList(),
+                ),
+            )
+
+            val report = import.fromJson(text)
+
+            assertTrue(
+                report.problems.any { it is DataImport.ImportProblem.WouldOnlyErase },
+                "this file must be refused for erasing the archive — without that refusal the " +
+                    "count below was never taken and this test would be watching nothing: " +
+                    "${report.problems}",
+            )
+            assertTrue(
+                countedInside.isNotEmpty(),
+                "the rule never asked the archive how many games the phone holds, so nothing " +
+                    "decided whether this file may erase it",
+            )
+            assertTrue(
+                countedInside.all { it },
+                "the archive was counted outside the transaction that does the wipe " +
+                    "($countedInside): a game saved between that count and clearExisting() is " +
+                    "a game this rule would let the import erase",
+            )
+        } finally {
+            db.close()
+            job.cancelAndJoin()
         }
     }
 
@@ -276,6 +394,21 @@ class AnExportComesBackTest {
         )
         game.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
         return game
+    }
+
+    /**
+     * Delegates everything and reports, at the moment `count()` is asked, whether the database
+     * was inside a transaction — the same shape `DataImportAtomicityTest`'s rigged DAO uses to
+     * make an invisible property of the call site visible to an assertion.
+     */
+    private class CountWatchingGameDao(
+        private val delegate: GameDao,
+        private val onCount: () -> Unit,
+    ) : GameDao by delegate {
+        override suspend fun count(): Int {
+            onCount()
+            return delegate.count()
+        }
     }
 
     /**
