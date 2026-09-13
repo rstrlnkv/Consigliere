@@ -80,14 +80,24 @@ class RefreshRateTest {
     /**
      * Число не зашито: следующий телефон даст другое, а «120» в коде некому пересчитать.
      *
-     * Комментарии вырезаны через [AppSourceTree.codeText] — свой фильтр здесь раньше был
-     * четвёртым диалектом одного и того же шага и расходился и с [AppSourceTree.codeLines]:
-     * хвостовой `// 120f` после кода читался как код, а `*arrayOf<Any>(appVersion),` — как
-     * комментарий, хотя это код на отдельной строке.
+     * Comments are stripped through [AppSourceTree.codeText] — this test used to carry its own
+     * filter, a fourth dialect of the same step, diverging even from [AppSourceTree.codeLines]: a
+     * trailing `// 120f` after code read as code, while `*arrayOf<Any>(appVersion),` read as a
+     * comment though it is code on its own line.
      */
     @Test
     fun `частота не зашита числом`() {
         val activity = AppSourceTree.codeText(ACTIVITY)
+
+        // A canary, on the model of PackagingCacheTest's and PackagingAddressTest's own line
+        // floors: with the file blanked — a scanner defect, or a file gone empty — `hardcoded`
+        // below would be `emptyList()` on nothing having been read at all, and the assertion
+        // would pass having proved nothing.
+        assertTrue(
+            activity.length > MIN_CODE_LENGTH,
+            "$ACTIVITY yielded only ${activity.length} characters of code under " +
+                "${AppSourceTree.repoRoot().absolutePath} — reading almost nothing",
+        )
 
         val hardcoded = Regex("""(?<![\w.])(60|90|120|144|165)f""").findAll(activity).map { it.value }.toList()
         assertEquals(emptyList(), hardcoded, "частота зашита числом: $hardcoded")
@@ -95,5 +105,10 @@ class RefreshRateTest {
 
     private companion object {
         const val ACTIVITY = "app/src/main/kotlin/me/strlnkv/mafia/app/MainActivity.kt"
+
+        /** A floor on [ACTIVITY]'s stripped text, well under its actual size, so a blanked or
+         * truncated file fails here rather than letting the search above find nothing and say
+         * nothing. */
+        const val MIN_CODE_LENGTH = 2000
     }
 }

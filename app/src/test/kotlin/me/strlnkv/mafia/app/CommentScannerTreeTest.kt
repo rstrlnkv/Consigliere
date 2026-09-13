@@ -30,11 +30,20 @@ import kotlin.test.assertTrue
  * after it. The probe appends a marker to the file and requires it to survive, which it does
  * exactly when the scan reached the end of the file outside a comment.
  *
- * The stricter sibling — that the scan ends in `CODE` and not merely outside a comment — does not
- * hold on this tree today and is deliberately not asserted here: files that end the scan inside a
- * string or a character literal exist, and that is a defect of the scanner reported on its own
- * rather than a property to pin green. Ending inside a string is the loud direction: prose is then
- * searched as code, which shows up as a guard naming a line it should not.
+ * The stricter sibling — that the scan ends in `CODE` and not merely outside a comment — still
+ * does not hold on this tree and is deliberately not asserted here. A `${…}` inside a string is
+ * now parsed back into code ([AppSourceTree.stripComments]'s `TemplateFrame`), which closed one of
+ * the 23 files that used to end the scan outside `CODE` this way. The other 22 end it there for
+ * two different reasons, neither of them a template, named here rather than repaired: a
+ * backtick-quoted identifier holding an apostrophe (`CommentFilterTest.kt`'s own name for its
+ * `` `a block comment's body…` `` test) is read by `CODE` as opening a character literal, since
+ * this scanner has no notion of a backtick-quoted identifier at all; and a raw string whose
+ * content ends in more than three consecutive quote characters (`AppStringsCoverageTest.kt:38`,
+ * `` Regex("""\bname="([^"]+)"""") ``) closes on the first three quotes of that run rather than
+ * the last three, which is where real Kotlin closes it. Ending inside a string is the loud
+ * direction: prose is then searched as code, which shows up as a guard naming a line it should
+ * not — quieter than invariant two, whose marker survives a string verbatim and so does not catch
+ * this direction at all.
  *
  * Every file read here is already a declared Gradle input of this task (`app/build.gradle.kts`,
  * the `engineMainSources`, `dataMainSources`, `engineTestSources`, `dataTestSources`,

@@ -104,10 +104,38 @@ internal object AppSourceTree {
     private enum class ScanState { CODE, LINE_COMMENT, BLOCK_COMMENT, STRING, RAW_STRING, CHAR }
 
     /**
+     * One open `${…}` template: [returnState] is the string state to resume when its matching
+     * close brace is found, and [depth] counts every `{`/`}` seen inside it, template's own
+     * opening brace already counted — so a lambda or an object literal written inside a template
+     * closes on its own brace and not on the template's.
+     */
+    private class TemplateFrame(val returnState: ScanState, var depth: Int)
+
+    /**
      * [text] with every Kotlin comment blanked to spaces, one line at a time in effect but one
      * character at a time in fact — a block comment can open on one line and close three lines
      * later, which a check applied line by line cannot see, and a string can hold a `//` that is
      * not a comment at all.
+     *
+     * **Templates.** A `${` met while reading a [ScanState.STRING] or [ScanState.RAW_STRING] is
+     * not string content — it reopens [ScanState.CODE] for what it introduces, pushing a
+     * [TemplateFrame] that remembers which string kind to return to. From there the scan is
+     * ordinary [ScanState.CODE] again: a nested string opens and closes as any string does, a
+     * character literal the same, and a block comment's open marker, or a `//`, inside the
+     * template are real comments once more — which is also the answer to whether a `'` inside
+     * `${…}` is handled: it is, because by the
+     * time the scan meets it the state is already [ScanState.CODE] or, if the `'` sits inside a
+     * string the template itself opened (`${f("it's")}`), [ScanState.STRING], where an apostrophe
+     * is not special at all. Nothing beyond re-entering [ScanState.CODE] is template-specific.
+     * The frame's [TemplateFrame.depth] is what tells the matching `}` from an inner one: entering
+     * the template counts its own opening brace as 1, every further `{` inside it — a lambda's, an
+     * object literal's — counts up, and every `}` counts down; the template ends only when the
+     * count reaches zero, which is also why a lambda closing inside the template does not end it.
+     * A `$identifier` template with no braces needs none of this: nothing between a `$` and the
+     * name that follows it can be a comment marker or a quote, so it is left as ordinary string
+     * content, exactly as before. Nesting one template inside another (`"${ "${y}" }"`) works
+     * unaided: the inner `${` pushes a second frame while the first is still on the stack, and
+     * each `}` closes the frame nearest it.
      *
      * **What replaced what.** This used to be [Regex] run per line — `^\s*(//|/` followed by `*|*)`
      * — dropping a whole line that *starts* with a comment marker. It read a KDoc continuation
@@ -120,6 +148,15 @@ internal object AppSourceTree {
      * tracks it the way the compiler does, character by character, carrying across a newline
      * exactly the four things that can be open at one: a line comment, a block comment, a string,
      * a character literal.
+     *
+     * Before templates were parsed back into code, a block comment's open marker or a `//`
+     * sitting inside one read as a real comment marker while [ScanState.STRING] still thought it
+     * owned the input: the whole rest of the string's line, or with a nested string opening a
+     * block comment inside a template, the whole rest of the file, blanked to spaces and silently
+     * unsearched. Left uncaught this reached `MainActivity.kt` itself: a
+     * `.coerceAtLeast(120f)` written after such a template stopped being visible to
+     * `RefreshRateTest`'s hard-coded-hertz search, which passed at EXIT=0 over the literal it
+     * exists to catch.
      *
      * **Nesting.** Kotlin block comments nest — an open marker, a nested open marker, a close
      * marker, then the outer close marker is one comment, not one comment followed by dead code —
@@ -137,8 +174,18 @@ internal object AppSourceTree {
      * [BLOCK_COMMENT] can only be entered from [ScanState.CODE].
      *
      * A `"""..."""` string is read as one unbroken span with no escape inside it, matching Kotlin
-     * itself; template interpolation (`${…}`) inside either string form is not parsed back into
-     * code, since nothing this tree searches for appears inside one.
+     * itself, save for the `${…}` it may hold, which is parsed back into code exactly as a plain
+     * string's is.
+     *
+     * **Known remaining gap, named rather than fixed here.** Two other shapes still leave a scan
+     * outside [ScanState.CODE] at end of file, and neither is a template: a backtick-quoted
+     * identifier holding an apostrophe (`` `a block comment's body…` ``, [CommentFilterTest]'s own
+     * name at the time of writing) is read by [ScanState.CODE] as opening [ScanState.CHAR], since
+     * this scanner has no notion of a backtick-quoted identifier at all; and a raw string whose
+     * content ends in more than three consecutive quote characters closes on the first three of
+     * that run rather than the last three, which is where real Kotlin closes it, splitting one
+     * raw string into a shorter one plus stray code. Both are documented, not repaired, in
+     * [CommentScannerTreeTest] — neither is a `${…}` shape, so neither is this fix's task.
      *
      * `internal` rather than `private` for one reason only: [CommentFilterTest] exercises it
      * directly, over an inline fixture, without a file on disk — a mutation to this scanner is
@@ -150,10 +197,18 @@ internal object AppSourceTree {
         var i = 0
         var state = ScanState.CODE
         var blockDepth = 0
+        val templates = ArrayDeque<TemplateFrame>()
         while (i < text.length) {
             val c = text[i]
             when (state) {
                 ScanState.CODE -> when {
+                    templates.isNotEmpty() && c == '{' -> { templates.last().depth++; out.append(c); i++ }
+                    templates.isNotEmpty() && c == '}' -> {
+                        val frame = templates.last()
+                        frame.depth--
+                        out.append(c); i++
+                        if (frame.depth == 0) { templates.removeLast(); state = frame.returnState }
+                    }
                     text.startsWith("//", i) -> { out.append("  "); i += 2; state = ScanState.LINE_COMMENT }
                     text.startsWith("/*", i) -> {
                         out.append("  "); i += 2; blockDepth = 1; state = ScanState.BLOCK_COMMENT
@@ -179,13 +234,20 @@ internal object AppSourceTree {
                 }
                 ScanState.STRING -> when {
                     c == '\\' && i + 1 < text.length -> { out.append(c); out.append(text[i + 1]); i += 2 }
+                    text.startsWith("\${", i) -> {
+                        templates.addLast(TemplateFrame(ScanState.STRING, 1))
+                        out.append("\${"); i += 2; state = ScanState.CODE
+                    }
                     c == '"' -> { out.append(c); i++; state = ScanState.CODE }
                     else -> { out.append(c); i++ }
                 }
-                ScanState.RAW_STRING -> if (text.startsWith("\"\"\"", i)) {
-                    out.append("\"\"\""); i += 3; state = ScanState.CODE
-                } else {
-                    out.append(c); i++
+                ScanState.RAW_STRING -> when {
+                    text.startsWith("\"\"\"", i) -> { out.append("\"\"\""); i += 3; state = ScanState.CODE }
+                    text.startsWith("\${", i) -> {
+                        templates.addLast(TemplateFrame(ScanState.RAW_STRING, 1))
+                        out.append("\${"); i += 2; state = ScanState.CODE
+                    }
+                    else -> { out.append(c); i++ }
                 }
                 ScanState.CHAR -> when {
                     c == '\\' && i + 1 < text.length -> { out.append(c); out.append(text[i + 1]); i += 2 }
