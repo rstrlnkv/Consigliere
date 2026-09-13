@@ -360,13 +360,15 @@ for P in "${PATTERNS[@]}"; do
   # quiet run that truly failed is never read as merely quiet.
   #
   # The header is matched on the quoted task name alone, with nothing required right
-  # after it: measured on this Gradle, every failing task's header carries a plugin
-  # credit before its period — "Execution failed for task ':engine:test' (registered by
-  # plugin 'org.gradle.jvm-test-suite')." — so an anchor requiring an immediate "'."
-  # right after the task name matches nothing at all, on any of the three tasks; every
-  # failure would then read as no block found, fall through to the "> Task" line, and be
-  # read off its bare FAILED tail word as matched — the very finding this loop exists to
-  # close, reopened by an anchor one character too strict.
+  # after it: measured over 24 real failures, the plugin credit before the period —
+  # "Execution failed for task ':engine:test' (registered by plugin
+  # 'org.gradle.jvm-test-suite')." — appears on failures whose cause is not test-related
+  # (a stack overflow compiling a pattern, a Kotlin compile error) and on none of the
+  # test-related ones ("No tests found for given includes", "There were failing
+  # tests"). The credit is not a fixed part of the header; it comes and goes with the
+  # cause, which this loop cannot know before reading the block — so an anchor requiring
+  # an immediate "'." right after the task name would match every test-related failure
+  # and miss every other one, reopening the very finding this loop exists to close.
   BLOCK="    pattern '$P':"$'\n'
   for i in $(seq 0 $((TASK_COUNT - 1))); do
     TASK="${ACTIVE_TASKS[$i]}"
