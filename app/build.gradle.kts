@@ -245,11 +245,12 @@ val buildNumber: Int = run {
     if (exitValueOf(rawCountExec, "`git rev-list --count HEAD`") != 0) {
         throw GradleException(
             "The build number is `git rev-list --count HEAD`, and that command failed for " +
-                "$repoRoot (${rawCountExec.standardError.asText.get().trim()}): this is not a " +
-                "readable git checkout (no .git, or sources without their history) or it has no " +
-                "commits yet. The build refuses to substitute a number — a versionCode below the " +
-                "installed one is refused by the phone, and uninstalling to get past it erases " +
-                "the club's archive.",
+                "$repoRoot (${rawCountExec.standardError.asText.get().trim()}): the checkout " +
+                "itself already passed `git rev-parse --show-toplevel` above, so the only cause " +
+                "left here is a repository with no commits yet (`git init` over sources, with " +
+                "no HEAD to count). The build refuses to substitute a number — a versionCode " +
+                "below the installed one is refused by the phone, and uninstalling to get past " +
+                "it erases the club's archive.",
         )
     }
     val rawCount = rawCountExec.standardOutput.asText.get().trim()

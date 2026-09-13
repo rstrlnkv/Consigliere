@@ -208,7 +208,10 @@ class AboutFactsTest {
         assertTrue("versionCode = buildNumber" in gradle, "номер сборки снова вписан числом")
         assertTrue(
             """commandLine("git", "rev-list", "--count", "HEAD")""" in gradle,
-            "номер сборки больше не считается по числу коммитов — счётчик опять придётся вести руками",
+            "the count is no longer taken through this exact literal call — the anchor that lets " +
+                "a reader confirm the number still comes from git and not from a hand-written " +
+                "figure; a lawful rewrite of the same call, even through the listOf(...) form " +
+                "the git() helper itself uses, has to keep this literal present too",
         )
         assertFalse(
             AppSourceTree.file("app/build-number.txt").isFile,
