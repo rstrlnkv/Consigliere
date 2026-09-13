@@ -56,7 +56,7 @@ It reads source text rather than byte-code, because an unused `import` is droppe
 compiler and an unused import is exactly the first step the ban exists against.
 
 **The dependency graph is not the import graph.** `:app` declares one project
-dependency, `implementation(project(":data"))` at `app/build.gradle.kts:550`, and imports
+dependency, `implementation(project(":data"))` at `app/build.gradle.kts:574`, and imports
 47 distinct engine types:
 
 ```bash
@@ -263,7 +263,7 @@ whole; nothing from it reaches the database.
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
-(`app/build.gradle.kts:493,489,494`).
+(`app/build.gradle.kts:517,513,518`).
 
 There are no icon assets inside the interface. `app/src/main/res/drawable/` holds three
 files and all three are launcher layers; every sign inside the application is either
@@ -427,7 +427,7 @@ models this way and was found on an emulator, not by either check.
 Lint's two translation checks need no configuration to be felt: `MissingTranslation`
 ships here as an error and `ExtraTranslation` as a fatal, so a key that stands in one of
 the two packs and not in the other aborts `./gradlew test lint` by itself, while
-`StringFormatCount` is raised by hand at `app/build.gradle.kts:541` precisely because it,
+`StringFormatCount` is raised by hand at `app/build.gradle.kts:565` precisely because it,
 unlike those two, ships as a warning that reaches the report without failing the build.
 
 The number of checks is a count rather than a constant:
@@ -534,21 +534,26 @@ device and is recorded here because nothing on the build machine prints it.
 ## Release
 
 The version name is a person's decision and the build number is derived, not stored.
-`val appVersion = "0.2.0"` sits at `app/build.gradle.kts:11`. The build number is
+`val appVersion = "0.2.0"` sits at `app/build.gradle.kts:12`. The build number is
 `git rev-list --count HEAD`, read through a dedicated `providers.exec` at configuration
-time (`app/build.gradle.kts:455-463`) rather than `Runtime.exec`, so the read stays
+time (`app/build.gradle.kts:479-487`) rather than `Runtime.exec`, so the read stays
 visible to the configuration cache; a stale cache would otherwise go on answering
-yesterday's count. `:143-485` runs a sequence of named git calls rather than trusting one
+yesterday's count. `:144-509` runs a sequence of named git calls rather than trusting one
 exit value: two environment variables (`GIT_DIR`/`GIT_WORK_TREE`, which would steer every
 call at a foreign repository, and `GIT_CONFIG_PARAMETERS`, which git itself uses to carry
 a `-c` option to a child process and which outranks the commit-graph pins near the count)
-are refused before the first git call is made; `git rev-parse --show-toplevel` failing
-outright is what catches no `.git` at all or a source tarball, before `git rev-list
---count HEAD` is ever run; its own top level resolving to a directory other than this
-root, and — for a `.git` that is a gitfile rather than a directory — the target naming
-neither this `.git` as one of its own linked worktrees nor this root as its
-`core.worktree` nor being placed anywhere but a directory literally named `.git`, both
-catch a redirected `.git`; a shallow clone answers `git rev-parse --is-shallow-repository`
+are refused before the first git call is made; the identification of `.git` itself runs
+next, still before that first call, since it is pure filesystem reading — a `.git` that
+is a symlink is refused outright without ever being followed, since no ordinary checkout,
+linked worktree or submodule takes that shape, and for a `.git` that is a gitfile rather
+than a directory the target must name this root positively, either as a linked worktree's
+own `gitdir` back-pointer or as a submodule's own `core.worktree`, resolved by device and
+inode rather than by any name chosen for the target — a target naming neither, the shape
+a legitimate `--separate-git-dir` checkout and a redirected `.git` share with nothing on
+disk left to tell them apart, is refused either way; `git rev-parse --show-toplevel`
+failing outright is what catches no `.git` at all or a source tarball, before `git
+rev-list --count HEAD` is ever run; its own top level resolving to a directory other than
+this root is caught next; a shallow clone answers `git rev-parse --is-shallow-repository`
 with exit `0` and the string `"true"`, and is caught by that answer differing from the
 literal `"false"` rather than by any non-zero exit; and only a repository with no commits
 yet reaches `git rev-list --count HEAD` itself failing. Each of these throws a
@@ -565,8 +570,8 @@ forty-two commits before the file was removed, which is the anti-pattern the com
 replaces.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:662` registers the
-copy task, `:666` names the file, and `:669-670` binds it to `assemble*`. The directory is
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:686` registers the
+copy task, `:690` names the file, and `:693-694` binds it to `assemble*`. The directory is
 ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
 should not carry one.
 
@@ -583,7 +588,7 @@ the scheme be agreed with the owner before the first release, and that order —
 scheme invented in this document — is where the answer belongs once it exists.
 
 The release variant's `signingConfig` is `signingConfigs.getByName("debug")`
-(`app/build.gradle.kts:530`) — there is no keystore in the tree and none in the history
+(`app/build.gradle.kts:554`) — there is no keystore in the tree and none in the history
 (`find . -iname '*.jks' -o -iname '*.keystore' -o -iname 'keystore*'` excluding
 `build/` and `.claude/`, and `git log --all --name-only` filtered on `.jks`/`.keystore`,
 are both silent), so nothing secret has ever been committed. What the silence does not
