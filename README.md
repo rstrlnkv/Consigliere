@@ -75,10 +75,13 @@ own. The manifest declares one permission, `android.permission.VIBRATE`, for the
 vibration half of the gong at the end of a speech; it is granted with the install and
 asks nothing.
 
-The interface speaks Russian. English is the project's primary language and the
-shipped default: `app/src/main/res/values/` holds the English strings and
-`app/src/main/res/values-ru/` the Russian ones, a pack file per screen in each, and the
-migration of the remaining screens onto that mechanism is under way.
+The interface speaks the phone's language: English is the project's primary language
+and the shipped default, held in `app/src/main/res/values/`, and Russian sits in
+`app/src/main/res/values-ru/` — a pack file per screen in each — so a phone matching
+neither reads English. The migration onto that mechanism is finished: every screen's
+visible text lives in a pack in both source sets, and only word-shaping code —
+declension rules, a transliteration table, and the samples a type metric is measured
+against — is still written in Kotlin.
 
 ## Build from source
 

@@ -56,8 +56,8 @@ It reads source text rather than byte-code, because an unused `import` is droppe
 compiler and an unused import is exactly the first step the ban exists against.
 
 **The dependency graph is not the import graph.** `:app` declares one project
-dependency, `implementation(project(":data"))` at `app/build.gradle.kts:574`, and imports
-47 distinct engine types:
+dependency, `implementation(project(":data"))` at `app/build.gradle.kts:574`, and
+imports the engine types this command counts:
 
 ```bash
 command grep -rhoE 'import me\.strlnkv\.mafia\.engine\.[A-Za-z0-9_.]+' \
@@ -85,7 +85,12 @@ command grep -rhoE 'import me\.strlnkv\.mafia\.data\.[A-Za-z0-9_.]+' app/src/mai
 `ArchivedGame`, `ClubPlayer`, `GameArchive`, `PlayerRepository`, `CustomRoleRepository`,
 `SettingsRepository`, `MafiaData` and `HostSettings` are the repositories and the plain
 data the screens hold; `Gender`, the `MAX_*`/`MIN_*` constants and
-`gameBrightnessOrDefault` are values, not access to storage. `Room`'s own types —
+`gameBrightnessOrDefault` are values, not access to storage. `DataImport` fits neither
+row. It is the reading half of the export/import pair, and no matching `DataExporter`
+import exists because writing an export calls a method on a `MafiaData` field rather
+than naming the exporter's own type. The Settings screen calls
+`data.import.fromJson(text)` directly at
+`app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:276`. `Room`'s own types —
 `MafiaDatabase`, the DAOs, the `@Entity` classes — stay `internal` to `:data`, closed to
 `:app` by the compiler rather than by convention:
 
@@ -286,6 +291,15 @@ every visible string of the app; the resource merger folds the packs of a direct
 one table, so the split is about who edits which file and nothing else. What stays in
 Kotlin beside a screen is the machinery that shapes a word rather than the word itself —
 declension, transliteration, and the samples the type metrics are measured on.
+
+Android's resource resolution decides which of the two packs answers, but it never says
+so out loud — so `app/src/main/res/values/strings.xml`'s `resources_language` key does:
+the one `<string>` in the tree that carries no visible text, filled with the pack's own
+BCP 47 tag, one per pack. `app/src/main/kotlin/me/strlnkv/mafia/app/common/ResourceLanguage.kt`
+reads that key back through `stringResource`, and every plural count and every
+`DateTimeFormatter` the app builds takes its language from what that read returns rather
+than from the phone's configuration, which is a different question answered by a
+different mechanism below.
 
 **Ripple is extinguished whole.**
 `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt:290` provides `LocalIndication`
