@@ -200,6 +200,77 @@ class AnExportComesBackTest {
         }
     }
 
+    /**
+     * `erasuresIn` (`DataImport.kt`) checks games, then players, then roles, and nothing
+     * before this test tied that order to anything: a file this same shape but with the two
+     * checks swapped passed the whole suite (tester's repair-round finding). The order is not
+     * cosmetic — `SettingsActivity` shows the host only `report.problems.firstOrNull()`
+     * (`SettingsActivity.kt:315`, a plain read with no reordering of its own), and the archive
+     * is the one of the three kinds nothing else on the phone holds a copy of, so if a file
+     * erases a game and a player in the same read, the game is the one the host must be told
+     * about first.
+     *
+     * Both kinds have to fire together, or `first()` below would prove nothing about which one
+     * wins: a file that erased only one kind would put it first regardless of the order the
+     * checks run in.
+     */
+    @Test
+    fun `a file erasing both games and players names the games erasure first`() = runTest {
+        val data = inMemoryData()
+        try {
+            data.players.add(name = "Лена")
+            data.archive.create("g1", startedAt = 1, game = playedGame())
+
+            // players and games both empty — the file says nothing about either — while
+            // customRoles carries one row, so problemsIn's whole-file NothingToRestore refusal
+            // does not fire first and erasuresIn is the one the report comes from.
+            val text = Json.encodeToString(
+                DataExport.serializer(),
+                DataExport(
+                    exportedAt = 1,
+                    players = emptyList(),
+                    games = emptyList(),
+                    customRoles = listOf(
+                        ExportedRole(
+                            id = "ok-role",
+                            json = RoleJson.encode(
+                                Role(
+                                    id = RoleId("ok-role"),
+                                    name = "Своя роль",
+                                    faction = Faction.RED,
+                                    abilities = emptyList(),
+                                    passive = Passive.NONE,
+                                    wakeOrder = 90,
+                                    builtIn = false,
+                                ),
+                            ),
+                        ),
+                    ),
+                    hiddenRoles = emptyList(),
+                ),
+            )
+
+            val report = data.import.fromJsonChecked(text)
+
+            val erasures = report.problems.filterIsInstance<DataImport.ImportProblem.WouldOnlyErase>()
+            assertEquals(
+                setOf(DataImport.RowKind.GAME, DataImport.RowKind.PLAYER),
+                erasures.map { it.kind }.toSet(),
+                "this file must erase both games and players at once, or the position checked " +
+                    "below says nothing about which check runs first: ${report.problems}",
+            )
+            assertEquals(
+                DataImport.RowKind.GAME,
+                (report.problems.first() as DataImport.ImportProblem.WouldOnlyErase).kind,
+                "the screen reads only the first problem, and the archive is the one kind " +
+                    "with no copy anywhere else — games must be checked, and named, ahead of " +
+                    "players: ${report.problems}",
+            )
+        } finally {
+            data.close()
+        }
+    }
+
     @Test
     fun `a file with no games against a phone with no games is an ordinary import`() = runTest {
         val source = inMemoryData()
