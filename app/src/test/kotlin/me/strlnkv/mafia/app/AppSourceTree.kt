@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app
 
 import java.io.File
+import java.io.StringReader
 import java.util.Locale
 import kotlin.math.abs
 
@@ -93,28 +94,130 @@ internal object AppSourceTree {
     fun file(path: String): File = File(repoRoot(), path)
 
     /**
-     * A whole-line comment in Kotlin — a `//` line, a block comment's opening line, or a KDoc
-     * continuation's leading `*` — for a reader of a `.kt` or `.kts` file that must find a
-     * construct in the code and not in the prose describing it.
-     *
-     * Shared by [codeLines] and by every check that must not mistake a comment's words for a
-     * match, or a comment's brace for one that opens or closes a block: `PackagingAddressTest`
-     * once matched a comment quoting the construct it documented, over a build file that was
-     * otherwise correct, and its author reworded the comment to please the guard rather than the
-     * other way round. `PackagingCacheTest` carried the same regex under the same name first;
-     * moved here so the two checks that read `app/build.gradle.kts` for its code share one filter
-     * instead of two copies free to drift.
+     * The states [stripComments] threads while it walks a Kotlin file one character at a time.
+     * [BLOCK_COMMENT] carries no depth of its own — the scanner keeps that separately, because
+     * Kotlin nests a block comment's open and close markers and one flag cannot say how many are
+     * still open. (Written as "open marker"/"close marker" throughout this doc rather than the
+     * two-character sequences themselves, because either sequence appearing literally in a KDoc
+     * comment opens or closes a *real* comment for the compiler reading this file.)
      */
-    val COMMENT_LINE: Regex = Regex("""^\s*(//|/\*|\*)""")
+    private enum class ScanState { CODE, LINE_COMMENT, BLOCK_COMMENT, STRING, RAW_STRING, CHAR }
 
     /**
-     * The lines of a Kotlin source file at [path], each paired with its 1-based line number, with
-     * every [COMMENT_LINE] dropped before a caller sees it — so a search or a brace-balance run
-     * over the result reads the code the compiler reads and not a comment that merely quotes it.
+     * [text] with every Kotlin comment blanked to spaces, one line at a time in effect but one
+     * character at a time in fact — a block comment can open on one line and close three lines
+     * later, which a check applied line by line cannot see, and a string can hold a `//` that is
+     * not a comment at all.
+     *
+     * **What replaced what.** This used to be [Regex] run per line — `^\s*(//|/` followed by `*|*)`
+     * — dropping a whole line that *starts* with a comment marker. It read a KDoc continuation
+     * correctly and a whole-line `//` correctly, and it was wrong about everything else a comment
+     * can be: a trailing `//` after real code dropped the code with it, `*arrayOf<Any>(appVersion),`
+     * — a spread on its own line, not a comment — was dropped as if it were one, and worst, a
+     * one-line block comment followed by code on the same line dropped the call it was meant to
+     * guard whole, so a search for that call found none and a mutation that broke it passed
+     * `PackagingCacheTest` at EXIT=0. Comment syntax is not a line property in Kotlin; this scanner
+     * tracks it the way the compiler does, character by character, carrying across a newline
+     * exactly the four things that can be open at one: a line comment, a block comment, a string,
+     * a character literal.
+     *
+     * **Nesting.** Kotlin block comments nest — an open marker, a nested open marker, a close
+     * marker, then the outer close marker is one comment, not one comment followed by dead code —
+     * so [BLOCK_COMMENT] is left by counting open/close pairs with a depth and not by the first
+     * close marker seen; a KDoc example that itself demonstrates an open marker is exactly the
+     * shape a first-close reading would cut short.
+     *
+     * **What is blanked and what is kept.** Every character of a `//` span or a block comment
+     * span, the delimiters included, becomes a single space — a blank rather than a drop, so a
+     * caller counting braces across the whole file (`PackagingCacheTest.bodyOf`) never has to
+     * reinvent this scan to avoid counting one that only stood in a comment, and every 1-based line
+     * number in the result is [text]'s own. A string or character literal — `"`, `'`, escapes and
+     * all — is kept exactly as written: `"//not-a-comment"` stays code, and a `//` that happens to
+     * sit inside a longer string does not open a comment, because [LINE_COMMENT] and
+     * [BLOCK_COMMENT] can only be entered from [ScanState.CODE].
+     *
+     * A `"""..."""` string is read as one unbroken span with no escape inside it, matching Kotlin
+     * itself; template interpolation (`${…}`) inside either string form is not parsed back into
+     * code, since nothing this tree searches for appears inside one.
+     *
+     * `internal` rather than `private` for one reason only: [CommentFilterTest] exercises it
+     * directly, over an inline fixture, without a file on disk — a mutation to this scanner is
+     * proved wrong there before it is ever proved wrong by a citation guard reading the wrong
+     * line.
+     */
+    internal fun stripComments(text: String): String {
+        val out = StringBuilder(text.length)
+        var i = 0
+        var state = ScanState.CODE
+        var blockDepth = 0
+        while (i < text.length) {
+            val c = text[i]
+            when (state) {
+                ScanState.CODE -> when {
+                    text.startsWith("//", i) -> { out.append("  "); i += 2; state = ScanState.LINE_COMMENT }
+                    text.startsWith("/*", i) -> {
+                        out.append("  "); i += 2; blockDepth = 1; state = ScanState.BLOCK_COMMENT
+                    }
+                    text.startsWith("\"\"\"", i) -> { out.append("\"\"\""); i += 3; state = ScanState.RAW_STRING }
+                    c == '"' -> { out.append(c); i++; state = ScanState.STRING }
+                    c == '\'' -> { out.append(c); i++; state = ScanState.CHAR }
+                    else -> { out.append(c); i++ }
+                }
+                ScanState.LINE_COMMENT -> if (c == '\n') {
+                    out.append(c); i++; state = ScanState.CODE
+                } else {
+                    out.append(' '); i++
+                }
+                ScanState.BLOCK_COMMENT -> when {
+                    text.startsWith("/*", i) -> { out.append("  "); i += 2; blockDepth++ }
+                    text.startsWith("*/", i) -> {
+                        out.append("  "); i += 2; blockDepth--
+                        if (blockDepth == 0) state = ScanState.CODE
+                    }
+                    c == '\n' -> { out.append(c); i++ }
+                    else -> { out.append(' '); i++ }
+                }
+                ScanState.STRING -> when {
+                    c == '\\' && i + 1 < text.length -> { out.append(c); out.append(text[i + 1]); i += 2 }
+                    c == '"' -> { out.append(c); i++; state = ScanState.CODE }
+                    else -> { out.append(c); i++ }
+                }
+                ScanState.RAW_STRING -> if (text.startsWith("\"\"\"", i)) {
+                    out.append("\"\"\""); i += 3; state = ScanState.CODE
+                } else {
+                    out.append(c); i++
+                }
+                ScanState.CHAR -> when {
+                    c == '\\' && i + 1 < text.length -> { out.append(c); out.append(text[i + 1]); i += 2 }
+                    c == '\'' -> { out.append(c); i++; state = ScanState.CODE }
+                    else -> { out.append(c); i++ }
+                }
+            }
+        }
+        return out.toString()
+    }
+
+    /**
+     * [path]'s own text with every comment blanked by [stripComments] — for a caller that scans a
+     * whole file with one regex rather than reading it line by line. [RefreshRateTest] reads this
+     * rather than carrying its own comment filter, which used to be a fourth dialect of the same
+     * step, agreeing with [codeLines]'s old filter on a whole-line `//` and disagreeing on
+     * everything else, including the one shape both got wrong: `*arrayOf<Any>(appVersion),`.
+     */
+    fun codeText(path: String): String = stripComments(file(path).readText())
+
+    /**
+     * The lines of a Kotlin source file at [path], each paired with its 1-based line number, every
+     * comment blanked by [stripComments] before a caller sees it — so a search or a brace-balance
+     * run over the result reads the code the compiler reads and not a comment that merely quotes
+     * it, while the line a match is found on is still the line the file itself carries it on.
+     *
+     * Split with [StringReader.readLines] rather than [String.lines] on purpose: it is the same
+     * reader `File.readLines()` uses internally, so the split agrees exactly with the numbering a
+     * plain read of the file would give, trailing blank line and all.
      */
     fun codeLines(path: String): List<Pair<Int, String>> =
-        file(path).readLines().mapIndexed { i, text -> (i + 1) to text }
-            .filterNot { (_, text) -> COMMENT_LINE.containsMatchIn(text) }
+        StringReader(codeText(path)).readLines().mapIndexed { i, text -> (i + 1) to text }
 
     /**
      * `<string name="key">value</string>`, wherever `name` sits among the tag's attributes —

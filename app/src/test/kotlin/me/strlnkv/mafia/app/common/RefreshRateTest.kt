@@ -77,12 +77,17 @@ class RefreshRateTest {
         )
     }
 
-    /** Число не зашито: следующий телефон даст другое, а «120» в коде некому пересчитать. */
+    /**
+     * Число не зашито: следующий телефон даст другое, а «120» в коде некому пересчитать.
+     *
+     * Комментарии вырезаны через [AppSourceTree.codeText] — свой фильтр здесь раньше был
+     * четвёртым диалектом одного и того же шага и расходился и с [AppSourceTree.codeLines]:
+     * хвостовой `// 120f` после кода читался как код, а `*arrayOf<Any>(appVersion),` — как
+     * комментарий, хотя это код на отдельной строке.
+     */
     @Test
     fun `частота не зашита числом`() {
-        val activity = AppSourceTree.file(ACTIVITY).readText()
-            .lines().filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }
-            .joinToString("\n")
+        val activity = AppSourceTree.codeText(ACTIVITY)
 
         val hardcoded = Regex("""(?<![\w.])(60|90|120|144|165)f""").findAll(activity).map { it.value }.toList()
         assertEquals(emptyList(), hardcoded, "частота зашита числом: $hardcoded")
