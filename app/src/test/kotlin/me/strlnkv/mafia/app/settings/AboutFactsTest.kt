@@ -213,12 +213,57 @@ class AboutFactsTest {
                 "figure; a lawful rewrite of the same call, even through the listOf(...) form " +
                 "the git() helper itself uses, has to keep this literal present too",
         )
+        // Presence of the two anchors above is not enough on its own: an exec block left
+        // standing beside a literal `buildNumber` computed next to it — the shape a patch
+        // written "so it builds on a machine without git" takes — keeps both green while
+        // `versionCode` stops coming from git at all. These two close the loop from the value
+        // `versionCode` actually reads back to the exec's own standard output: `buildNumber`'s
+        // `run { ... }` block must end on `rawCount.toInt()`, and `rawCount` itself must be read
+        // from `rawCountExec`, the exec the literal `commandLine` above belongs to.
+        assertTrue(
+            "val rawCount = rawCountExec.standardOutput.asText.get().trim()" in gradle,
+            "rawCount is no longer read from the exec's own standard output — a hand-written " +
+                "figure beside an untouched, unused exec block would otherwise satisfy every " +
+                "other check here",
+        )
+        assertTrue(
+            buildNumberBody(gradle).trim().endsWith("rawCount.toInt()"),
+            "buildNumber's own run { ... } block no longer resolves to rawCount.toInt() as its " +
+                "final expression — a literal answer computed beside a still-standing exec block " +
+                "and returned in its place would otherwise leave every check above green while " +
+                "versionCode stopped coming from git",
+        )
         assertFalse(
             AppSourceTree.file("app/build-number.txt").isFile,
             "файл-счётчик вернулся: он пачкает дерево на каждой сборке ровно так же, как раньше",
         )
     }
 
+    /**
+     * The text between the braces of `val buildNumber: Int = run { ... }` in [gradle], found by
+     * brace balance rather than by reading to the next blank line — the block nests nine more
+     * pairs of its own. Anchoring on this exact declaration, and requiring its own last
+     * expression to be `rawCount.toInt()`, is what ties the value `versionCode` reads to the
+     * exec above it rather than to a hand-written figure sitting the same distance from an
+     * untouched, unused exec block.
+     */
+    private fun buildNumberBody(gradle: String): String {
+        val marker = "val buildNumber: Int = run"
+        val start = gradle.indexOf(marker)
+        require(start >= 0) { "`$marker` not found in app/build.gradle.kts" }
+        val braceStart = gradle.indexOf('{', start)
+        var depth = 0
+        for (i in braceStart until gradle.length) {
+            when (gradle[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return gradle.substring(braceStart + 1, i)
+                }
+            }
+        }
+        error("unmatched brace for `$marker` in app/build.gradle.kts")
+    }
 
     /** Исходник без комментариев: замки смотрят на код, а не на объяснения к нему. */
     private fun codeOnly(source: String): String = source

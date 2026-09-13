@@ -37,8 +37,19 @@ val appVersion = "0.2.0"
  * following, by name, rather than by a story:
  *  - `GIT_DIR` or `GIT_WORK_TREE` set in the environment, which would steer every git call
  *    below at whatever repository those name instead of this project's own directory — a git
- *    hook or `git rebase --exec` can set either one without a human choosing to. Refused before
- *    the first git call is made, since a pin further down cannot be trusted to make this moot.
+ *    hook that runs Gradle, `git rebase --exec './gradlew test lint'`, or `git bisect run
+ *    ./gradlew test` can set either one without a human choosing to, and this project's own
+ *    practice needs all three of those. Refused before the first git call is made, since a pin
+ *    further down cannot be trusted to make this moot — run `env -u GIT_DIR -u GIT_WORK_TREE
+ *    ./gradlew ...` from inside one of them instead of building with either variable inherited.
+ *  - `GIT_CONFIG_PARAMETERS` set in the environment — git itself sets this to carry a `-c`
+ *    option down to a child process, and it outranks the `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0`/
+ *    `GIT_CONFIG_VALUE_0` pins near the count below that force `core.commitGraph=false` against
+ *    a stale or forged commit-graph cache — measured, an inherited `GIT_CONFIG_PARAMETERS` wins
+ *    over those pinned pairs on the command line and silences exactly the defence this file
+ *    claims for them. Refused at the same place and for the same reason as `GIT_DIR`/
+ *    `GIT_WORK_TREE` above — run `env -u GIT_CONFIG_PARAMETERS ./gradlew ...` rather than from
+ *    inside a `git -c ...` wrapper.
  *  - no repository at all: no `.git` anywhere above this directory, or sources without their
  *    history (a tarball, an archive unpacked without its `.git`). Caught by `git rev-parse
  *    --show-toplevel` itself failing, before this build ever tries to count anything, quoting
@@ -49,16 +60,30 @@ val appVersion = "0.2.0"
  *  - this tree's own top level, once read, resolving to a different directory than this
  *    project's own root, compared by identity (device and inode, through `Files.isSameFile`)
  *    rather than by spelling — a spelling compare fails open on this same tree reached through
- *    another case of its own path. Measured under two different causes: this tree sitting
- *    nested inside another repository's history (an archive unpacked into a checkout, a module
- *    vendored elsewhere), and separately under a `core.worktree` pointed away from this
- *    project's own directory — either would count that other tree's commits instead of this
- *    project's own, and the refusal names the mismatch it found rather than guessing which of
- *    the two caused it. Every git call below already runs with `GIT_DIR` pinned to this
- *    project's own `.git` (set in the environment of that one process, not this build's own —
- *    the check above already refused a `GIT_DIR` this build itself inherited) and its working
- *    directory pinned to this project's own root, the same pair of facts `--git-dir`/`-C` would
- *    fix from the command line, so this comparison is what is left to catch.
+ *    another case of its own path. Every git call below already runs with `GIT_DIR` pinned to
+ *    this project's own `.git` (set in the environment of that one process, not this build's
+ *    own — the check above already refused a `GIT_DIR` this build itself inherited) and its
+ *    working directory pinned to this project's own root, so nothing here ever lets git *walk
+ *    up* from some other directory to find a `.git` — which is what actually rules out this tree
+ *    sitting nested inside another repository's history (an archive unpacked into a checkout, a
+ *    module vendored elsewhere): with no discovery to hijack, nesting has nothing left to change.
+ *    The pinning is what closes that case, not this comparison. With `GIT_DIR` pinned and no
+ *    `GIT_WORK_TREE` set, git always takes the pinned working directory as the top level too, so
+ *    this comparison can only ever fire on one thing: a `core.worktree` inside that `.git`
+ *    pointed away from this project's own directory.
+ *  - `.git` correctly naming a repository that does not, in turn, know this directory as one of
+ *    its own — the shape a `.git` rewritten from a real directory into a gitfile naming some
+ *    unrelated, real repository takes. Every other check here passes on that repository's own
+ *    history instead of this project's: it has its own valid top level (`repoRoot`, since
+ *    `GIT_DIR` is pinned and no `GIT_WORK_TREE` is set), and its own shallow/replace/graft
+ *    answers — measured, an otherwise-untouched checkout counted a ten-commit unrelated history
+ *    in full, with `git rev-list --count HEAD` the only number that was ever wrong. Caught by
+ *    asking that repository itself which directories it considers its own worktrees, through
+ *    `git worktree list --porcelain`, rather than trusting the string join that built `gitDir`:
+ *    this project's own root must appear, by identity, among the worktrees reported — true of an
+ *    ordinary clone (its one worktree is its own root) and of this tree, a linked worktree (its
+ *    main checkout's own `git worktree list` names it beside itself), false of a `.git`
+ *    redirected at a repository that has never heard of this directory.
  *  - a replacement ref under `refs/replace` (`git replace --graft`) or a populated
  *    `info/grafts` file, either of which gives a commit a shorter parent chain than it really
  *    has and undercounts with no error of its own — measured, a graft on a 10-commit history
@@ -71,10 +96,13 @@ val appVersion = "0.2.0"
  *    the plain `commandLine("git", "rev-list", "--count", "HEAD")` `AboutFactsTest` reads back to
  *    prove the number still comes from git and not from a literal.
  *  - a shallow clone, where `rev-list --count HEAD` exits `0` but counts only what was
- *    fetched — measured, a `--depth 5` clone answers `5` — caught not by that exit value but by
- *    requiring `is-shallow-repository`'s own answer to be exactly `"false"`; an empty answer (a
- *    failed call whose exit code went unchecked) or a pre-2.15 git echoing the flag back is
- *    neither `true` nor `false` and refuses the same way a real shallow clone does.
+ *    fetched — measured, a `--depth 5` clone answers `5`, and a CI checkout defaults to one too:
+ *    `actions/checkout` fetches at `fetch-depth: 1` unless told otherwise, so a workflow needs
+ *    `fetch-depth: 0` or a later `git fetch --unshallow` before this task runs. Caught not by
+ *    that exit value but by requiring `is-shallow-repository`'s own answer to be exactly
+ *    `"false"`; an empty answer (a failed call whose exit code went unchecked) or a pre-2.15 git
+ *    echoing the flag back is neither `true` nor `false` and refuses the same way a real shallow
+ *    clone does.
  *  - a repository with no commits yet (`git init` over sources, no `HEAD` to count): here, and
  *    only here, is `git rev-list --count HEAD` itself the call that exits non-zero, quoting
  *    git's own standard error the same way the missing-repository case above does.
@@ -89,10 +117,10 @@ val appVersion = "0.2.0"
  *    `:app` never set `compileSdk`. Named here instead, against the specific exception a missing
  *    executable throws.
  *
- * The environment-variable, nested-tree and replace/graft cases, and the shallow clone, would
- * each hand the phone a plausible but wrong `versionCode` if left unchecked — below the build it
- * already runs, or above where this history actually stands — and there is no safe number to
- * put in their place instead of refusing.
+ * The environment-variable, config-override, redirected-`.git`, nested-tree and replace/graft
+ * cases, and the shallow clone, would each hand the phone a plausible but wrong `versionCode` if
+ * left unchecked — below the build it already runs, or above where this history actually stands
+ * — and there is no safe number to put in their place instead of refusing.
  */
 val buildNumber: Int = run {
     for (name in listOf("GIT_DIR", "GIT_WORK_TREE")) {
@@ -101,10 +129,29 @@ val buildNumber: Int = run {
             throw GradleException(
                 "The build number is `git rev-list --count HEAD`, and $name=\"${env.get()}\" is " +
                     "set in the environment: it would steer every git call below at whatever " +
-                    "repository that names instead of this project's own directory. Refusing " +
-                    "rather than counting a history nobody chose to ship.",
+                    "repository that names instead of this project's own directory. A git hook, " +
+                    "`git rebase --exec`, or `git bisect run` can set either one without a human " +
+                    "choosing to — run `env -u GIT_DIR -u GIT_WORK_TREE ./gradlew ...` from " +
+                    "inside one of those instead. Refusing rather than counting a history nobody " +
+                    "chose to ship.",
             )
         }
+    }
+
+    val configParameters = providers.environmentVariable("GIT_CONFIG_PARAMETERS")
+    if (configParameters.isPresent) {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and GIT_CONFIG_PARAMETERS=" +
+                "\"${configParameters.get()}\" is set in the environment: git itself uses it to " +
+                "carry a `-c` option down to a child process, and it outranks the " +
+                "GIT_CONFIG_COUNT/GIT_CONFIG_KEY_0/GIT_CONFIG_VALUE_0 pins below that force " +
+                "core.commitGraph=false against a stale or forged commit-graph cache — measured, " +
+                "an inherited GIT_CONFIG_PARAMETERS wins over those pinned pairs on the command " +
+                "line and silences exactly the defence this file claims for them. Run " +
+                "`env -u GIT_CONFIG_PARAMETERS ./gradlew ...` rather than from inside a " +
+                "`git -c ...` wrapper. Refusing rather than counting under a config nobody here " +
+                "chose.",
+        )
     }
 
     val repoRoot = rootProject.layout.projectDirectory.asFile
@@ -176,11 +223,43 @@ val buildNumber: Int = run {
         throw GradleException(
             "The build number is `git rev-list --count HEAD`, and git's own top level for " +
                 "$repoRoot is \"$toplevel\" — a different directory than this project's own " +
-                "root, by device and inode. Something is steering git's notion of this " +
-                "repository's root elsewhere — this tree nested inside another repository's " +
-                "history, or a `core.worktree` pointed away from it — and either would count " +
+                "root, by device and inode. With GIT_DIR pinned to $gitDir and no GIT_WORK_TREE " +
+                "set, the only thing left that can move this answer is a core.worktree inside " +
+                "that .git pointed away from this project's own directory, which would count " +
                 "that other tree's commits instead of this project's own. Refusing rather than " +
                 "shipping a number for the wrong tree.",
+        )
+    }
+
+    // `gitDir` above is a string join, not a fact about what `.git` actually is. A `.git`
+    // rewritten from a real directory into a gitfile naming some unrelated, real repository
+    // passes every check on either side of this one: that repository has its own valid top
+    // level (`repoRoot`, since `GIT_DIR` is pinned above and no `GIT_WORK_TREE` is set) and its
+    // own shallow/replace/graft answers, so `sameTree` above sees `repoRoot` against `repoRoot`
+    // and stays quiet — measured, an otherwise-untouched checkout counted a ten-commit unrelated
+    // history in full, `git rev-list --count HEAD` the only number that was ever wrong. Asking
+    // that repository which directories it considers its own worktrees is what actually tells
+    // the two apart: an ordinary clone's one worktree is its own root, and this tree's own main
+    // checkout lists it beside itself, while a repository a hostile `.git` merely points at has
+    // never heard of this directory at all.
+    val worktreeList = runGit("worktree", "list", "--porcelain") { err ->
+        "The build number is `git rev-list --count HEAD`, and `git worktree list --porcelain` " +
+            "failed for $repoRoot. Refusing rather than counting a history whose own repository " +
+            "this could not enumerate. git said: $err"
+    }
+    val knownWorktrees = worktreeList.lineSequence()
+        .filter { it.startsWith("worktree ") }
+        .map { File(it.removePrefix("worktree ")) }
+        .toList()
+    val knowsThisTree = knownWorktrees.any { it.exists() && Files.isSameFile(it.toPath(), repoRoot.toPath()) }
+    if (!knowsThisTree) {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and none of the worktrees `git " +
+                "worktree list` reports for $gitDir is $repoRoot, by device and inode. This is " +
+                "the shape a `.git` gitfile rewritten to point at an unrelated, real repository " +
+                "takes — every other check here passes on that repository's own history instead " +
+                "of this project's. Refusing rather than shipping a count for a repository this " +
+                "directory is not actually a worktree of.",
         )
     }
 
@@ -197,6 +276,15 @@ val buildNumber: Int = run {
                 "history that may have been shortened this way.",
         )
     }
+    // `git rev-parse --git-path info/grafts` — never a manual join of `gitDir` and the literal
+    // string "info/grafts" — because git special-cases this exact path and resolves it through
+    // `GIT_GRAFT_FILE` too, so a hostile `GIT_GRAFT_FILE` is read back by this same call and
+    // refused below rather than silently bypassed by a join that only ever sees the real
+    // repository's own path. This is also the *only* check standing against a graft:
+    // `GIT_NO_REPLACE_OBJECTS` neutralises `refs/replace` above but not `info/grafts` — measured,
+    // a graft that undercounts a 5-commit history to 1 does so identically with and without that
+    // variable set. Weakening this block to a warning, or replacing `--git-path` with a path
+    // join, drops the one thing between a graft and a silently wrong count.
     val graftsPath = runGit("rev-parse", "--git-path", "info/grafts") { err ->
         "The build number is `git rev-list --count HEAD`, and `git rev-parse --git-path " +
             "info/grafts` failed for $repoRoot. Refusing rather than counting without knowing " +
@@ -221,7 +309,10 @@ val buildNumber: Int = run {
                 "--is-shallow-repository` did not answer exactly \"false\" for $repoRoot (it " +
                 "said \"$isShallow\"). Refusing rather than trusting the count against a history " +
                 "this could not confirm is complete — a shallow clone counts only what it " +
-                "fetched, measured, a `--depth 5` clone answers `5`.",
+                "fetched, measured, a `--depth 5` clone answers `5`. A CI checkout is shallow by " +
+                "default too — `actions/checkout` fetches at `fetch-depth: 1` unless told " +
+                "otherwise — so set `fetch-depth: 0` there, or run `git fetch --unshallow` " +
+                "before this task, rather than reaching this refusal on the first CI run.",
         )
     }
 
