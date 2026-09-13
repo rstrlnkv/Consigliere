@@ -39,6 +39,18 @@ set -euo pipefail
 # Gradle's own failOnNoMatchingTests already answers for it and nothing here needs to
 # re-parse a filter in a second matcher.
 #
+# `matched-in` in the verdict line is evidence, not a guess: a module is only named
+# there once the log gives a positive fact — a task finished without failing (which,
+# with failOnNoMatchingTests on, means something matched), or a task failed with
+# Gradle's own "There were failing tests" (which only prints once a test actually ran).
+# A module is named "no-match" evidence — silently omitted — only on Gradle's own "No
+# tests found for given includes:". Anything else (no per-task "> Task" line at all,
+# because e.g. --quiet suppresses it; or a task failing for a reason that is neither of
+# the two strings above, e.g. Gradle's own filter compiler crashing before a test could
+# run) is reported as `unknown`, its own state, distinct from both a module list and
+# `none` — because a filtered green run and a true no-match run must never print the
+# same token, and a module that merely wasn't checkable is not a module that matched.
+#
 # Everything after `--` is handed to gradlew verbatim, unexamined, with none of the
 # authority checks above applied to it: a caller who can write `-- --init-script X` can
 # already write `./gradlew --init-script X` directly, so this is not a new door, but an
@@ -217,8 +229,12 @@ else
   LOG="${RAW}.log"
   mv "$RAW" "$LOG"
 fi
+if [ -d "$LOG" ]; then
+  echo "!! $LOG is a directory — MAFIA_TEST_LOG must name a file; point it at a file path instead (a new one, or an existing empty one)" >&2
+  exit 3
+fi
 if [ -s "$LOG" ]; then
-  echo "!! $LOG already has content — this runner truncates its log; give an empty or absent path" >&2
+  echo "!! $LOG already has content — this runner truncates its log rather than risk mixing runs; delete it, empty it, or unset MAFIA_TEST_LOG so a fresh path is picked for you" >&2
   exit 3
 fi
 # A log path spelled with a leading `-` is read as an option by grep/sed when passed as
@@ -241,6 +257,13 @@ OVERALL_EXIT=0
 LAST_STATUS=0
 MATCHED=()
 for _ in "${ACTIVE_MODULES[@]}"; do MATCHED+=(0); done
+# UNKNOWN[$i] marks a task for which this run never produced positive evidence either
+# way — no per-task "> Task" line to read (e.g. --quiet suppresses it) and no failure
+# whose block names a cause this script recognises. It only matters for a task that
+# MATCHED never turns to 1: matched, once true, is the stronger and final word on that
+# task, exactly as before.
+UNKNOWN=()
+for _ in "${ACTIVE_MODULES[@]}"; do UNKNOWN+=(0); done
 DISCLOSURE=""
 # RUN_COUNT and NOT_MATCHED_PATTERNS carry the truth the verdict line reports at the
 # end: how many of the given patterns actually ran a gradle invocation, and which of
@@ -324,45 +347,84 @@ for P in "${PATTERNS[@]}"; do
     exit 3
   fi
 
-  # Per-task state, read off its own "> Task <path>" line, for the disclosure printed
-  # at the end. This never feeds the pass/fail decision above — only the three counts
-  # do — it only tells a reader what the cache actually let run.
+  # Per-task state, for the disclosure printed at the end. This never feeds the
+  # pass/fail decision above — only the three counts do — it only tells a reader what
+  # the cache actually let run, and it feeds MATCHED/UNKNOWN, which the verdict's own
+  # `matched-in` field reads after the loop.
+  #
+  # A task's failure block is checked first, by its own "Execution failed for task
+  # '<task>'" header, independently of whether a "> Task <path>" line exists for it —
+  # that header is part of Gradle's error report and prints under --quiet same as
+  # without it, while "> Task" is task-execution logging that --quiet suppresses. Only
+  # once no failure is on record for a task does its "> Task" line get read at all, so a
+  # quiet run that truly failed is never read as merely quiet.
+  #
+  # The header is matched on the quoted task name alone, with nothing required right
+  # after it: measured on this Gradle, every failing task's header carries a plugin
+  # credit before its period — "Execution failed for task ':engine:test' (registered by
+  # plugin 'org.gradle.jvm-test-suite')." — so an anchor requiring an immediate "'."
+  # right after the task name matches nothing at all, on any of the three tasks; every
+  # failure would then read as no block found, fall through to the "> Task" line, and be
+  # read off its bare FAILED tail word as matched — the very finding this loop exists to
+  # close, reopened by an anchor one character too strict.
   BLOCK="    pattern '$P':"$'\n'
   for i in $(seq 0 $((TASK_COUNT - 1))); do
     TASK="${ACTIVE_TASKS[$i]}"
     set +e
-    TASK_LINE=$(sed -n "${SEG_FIRST},${SEG_LAST}p" "$LOG_SAFE" | command grep -E "^> Task ${TASK}( |\$)" | tail -n1)
+    FAIL_BLOCK=$(sed -n "${SEG_FIRST},${SEG_LAST}p" "$LOG_SAFE" | command grep -A3 "^Execution failed for task '${TASK}'")
+    FAIL_BLOCK_STATUS=$?
     set -e
-    TAIL_WORD=$(printf '%s' "${TASK_LINE#"> Task $TASK"}" | awk '{print $1}')
-    if [ -z "$TASK_LINE" ]; then
-      STATE="unknown"
-      ANNOT=""
-    elif [ -z "$TAIL_WORD" ]; then
-      STATE="executed"
-      ANNOT=""
-      MATCHED[$i]=1
-    elif [ "$TAIL_WORD" = "FAILED" ]; then
-      set +e
-      FAIL_BLOCK=$(sed -n "${SEG_FIRST},${SEG_LAST}p" "$LOG_SAFE" | command grep -A3 "^Execution failed for task '${TASK}'\.")
-      set -e
+    if ! is_grep_status_ok "$FAIL_BLOCK_STATUS"; then
+      echo "!! cannot read the log at $LOG for pattern '$P' while checking $TASK for a failure" >&2
+      exit 3
+    fi
+
+    if [ -n "$FAIL_BLOCK" ]; then
       case "$FAIL_BLOCK" in
         *"No tests found for given includes"*)
+          # Gradle's own words for "the filter named nothing here": not a match, and
+          # not unknown either — this is the one case this script can state as a fact.
           STATE="no-match"
           ANNOT=" — the filter names nothing in this module"
           ;;
-        *)
-          # A real failure means a test in this module was found and run — and lost.
-          # That is "matched", the same word the verdict uses for a task that passed;
-          # "matched-in=none" is reserved for a filter that named nothing anywhere.
+        *"There were failing tests"*)
+          # Gradle only prints this once a test actually ran and lost. That is
+          # "matched", the same word the verdict uses for a task that passed.
           STATE="failed"
           ANNOT=""
           MATCHED[$i]=1
           ;;
+        *)
+          # The task failed for some other reason — a compile error, a crash in
+          # Gradle's own filter compiler on a pathological pattern, anything not
+          # covered by the two Gradle strings above. Absence of "no tests found" is
+          # not proof of a match: it is exactly the mistake this script used to make.
+          STATE="failed (cause not test-related)"
+          ANNOT=" — cannot tell whether this matched"
+          UNKNOWN[$i]=1
+          ;;
       esac
     else
-      STATE="$TAIL_WORD"
-      ANNOT=" — no test executed now"
-      MATCHED[$i]=1
+      set +e
+      TASK_LINE=$(sed -n "${SEG_FIRST},${SEG_LAST}p" "$LOG_SAFE" | command grep -E "^> Task ${TASK}( |\$)" | tail -n1)
+      set -e
+      TAIL_WORD=$(printf '%s' "${TASK_LINE#"> Task $TASK"}" | awk '{print $1}')
+      if [ -z "$TASK_LINE" ]; then
+        # No failure and no "> Task" line: most likely a quiet gradle arg suppressed
+        # task-execution logging over a task that quietly succeeded, but this script
+        # has no line left to read that says so.
+        STATE="unknown"
+        ANNOT=" — no per-task line in this log (a gradle arg such as --quiet suppresses it); cannot tell whether this matched"
+        UNKNOWN[$i]=1
+      elif [ -z "$TAIL_WORD" ]; then
+        STATE="executed"
+        ANNOT=""
+        MATCHED[$i]=1
+      else
+        STATE="$TAIL_WORD"
+        ANNOT=" — no test executed now"
+        MATCHED[$i]=1
+      fi
     fi
     BLOCK="${BLOCK}$(printf '      %-26s%s%s' "$TASK" "$STATE" "$ANNOT")"$'\n'
   done
@@ -405,7 +467,13 @@ for P in "${PATTERNS[@]}"; do
   fi
 done
 
+# matched-in reports what the log actually proved, not what it merely failed to
+# disprove: a module joins the list only once MATCHED[$i] holds positive evidence
+# (see the loop above), a module that was never resolved either way joins the separate
+# "unknown" list instead, and "none" is printed only once every task in this run was
+# positively read as a no-match — the same distinction R1/R2 were closed on.
 MATCHED_IN=""
+UNKNOWN_IN=""
 for i in $(seq 0 $((TASK_COUNT - 1))); do
   if [ "${MATCHED[$i]}" -eq 1 ]; then
     if [ -z "$MATCHED_IN" ]; then
@@ -413,10 +481,20 @@ for i in $(seq 0 $((TASK_COUNT - 1))); do
     else
       MATCHED_IN="${MATCHED_IN},${ACTIVE_MODULES[$i]}"
     fi
+  elif [ "${UNKNOWN[$i]}" -eq 1 ]; then
+    if [ -z "$UNKNOWN_IN" ]; then
+      UNKNOWN_IN="${ACTIVE_MODULES[$i]}"
+    else
+      UNKNOWN_IN="${UNKNOWN_IN},${ACTIVE_MODULES[$i]}"
+    fi
   fi
 done
-if [ -z "$MATCHED_IN" ]; then
+if [ -z "$MATCHED_IN" ] && [ -z "$UNKNOWN_IN" ]; then
   MATCHED_IN="none"
+elif [ -z "$MATCHED_IN" ]; then
+  MATCHED_IN="unknown=${UNKNOWN_IN}"
+elif [ -n "$UNKNOWN_IN" ]; then
+  MATCHED_IN="${MATCHED_IN}  unknown-in=${UNKNOWN_IN}"
 fi
 
 echo "==> not the gate. This was a filtered unit-test run. The gate is \`./gradlew test lint\`"
@@ -426,15 +504,27 @@ echo "==> what did not run. The build cache and up-to-date checks are on"
 echo "    (gradle.properties:19, org.gradle.caching=true). Per task, this run:"
 printf '%s' "$DISCLOSURE"
 
+# A pattern may itself contain spaces (see the argument-parsing note above), so a list
+# of them is never joined with a bare "${ARR[*]}" — that reads several patterns as one,
+# three or four the moment any of them has a space in it. Each is quoted on its own,
+# exactly as a single pattern already is elsewhere in this script's own messages.
+quoted_list() {
+  local out="" x
+  for x in "$@"; do
+    if [ -z "$out" ]; then out="'$x'"; else out="$out '$x'"; fi
+  done
+  printf '%s' "$out"
+}
+
 # A FAIL breaks the loop early, so RUN_COUNT can be less than the number of patterns
 # given; name what a break left untried rather than let the verdict's plain count of
 # PATTERNS imply every one of them ran.
 if [ "$RUN_COUNT" -lt "${#PATTERNS[@]}" ]; then
   SKIPPED=("${PATTERNS[@]:$RUN_COUNT}")
-  echo "==> not run (stopped after a failing pattern): ${SKIPPED[*]}"
+  echo "==> not run (stopped after a failing pattern): $(quoted_list "${SKIPPED[@]}")"
 fi
 if [ "${#NOT_MATCHED_PATTERNS[@]}" -gt 0 ]; then
-  echo "==> matched nowhere: ${NOT_MATCHED_PATTERNS[*]}"
+  echo "==> matched nowhere: $(quoted_list "${NOT_MATCHED_PATTERNS[@]}")"
 fi
 
 case "$OVERALL_EXIT" in
