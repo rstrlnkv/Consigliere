@@ -4,6 +4,8 @@ plugins {
 }
 
 import java.nio.file.Files
+import org.gradle.process.ExecOutput
+import org.gradle.process.ProcessExecutionException
 
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
 val appVersion = "0.2.0"
@@ -31,21 +33,32 @@ val appVersion = "0.2.0"
  * here checks that; it is held by discipline outside this file.
  *
  * **When the history cannot be counted, the build fails — it never substitutes a number.**
- * The gate does not ask only "how many commits" — it asks whose, and refuses six ways to get
- * that wrong, each caught by name rather than by a story:
+ * The gate does not ask only "how many commits" — it asks whose, and refuses each of the
+ * following, by name, rather than by a story:
  *  - `GIT_DIR` or `GIT_WORK_TREE` set in the environment, which would steer every git call
  *    below at whatever repository those name instead of this project's own directory — a git
  *    hook or `git rebase --exec` can set either one without a human choosing to. Refused before
  *    the first git call is made, since a pin further down cannot be trusted to make this moot.
- *  - this tree sitting nested inside another repository's history (an archive unpacked into a
- *    checkout, a module vendored elsewhere): every git call below runs with `GIT_DIR` pinned to
- *    this project's own `.git` (set in the environment of that one process, not this build's own
- *    — the check above already refused a `GIT_DIR` this build itself inherited) and its working
+ *  - no repository at all: no `.git` anywhere above this directory, or sources without their
+ *    history (a tarball, an archive unpacked without its `.git`). Caught by `git rev-parse
+ *    --show-toplevel` itself failing, before this build ever tries to count anything, quoting
+ *    git's own standard error (`fatal: not a git repository`) rather than guessing the cause.
+ *  - that same `git rev-parse --show-toplevel` printing more than one line for this directory —
+ *    trusted only as the single path this check expects, and refused rather than read past the
+ *    first line if it ever answers otherwise.
+ *  - this tree's own top level, once read, resolving to a different directory than this
+ *    project's own root, compared by identity (device and inode, through `Files.isSameFile`)
+ *    rather than by spelling — a spelling compare fails open on this same tree reached through
+ *    another case of its own path. Measured under two different causes: this tree sitting
+ *    nested inside another repository's history (an archive unpacked into a checkout, a module
+ *    vendored elsewhere), and separately under a `core.worktree` pointed away from this
+ *    project's own directory — either would count that other tree's commits instead of this
+ *    project's own, and the refusal names the mismatch it found rather than guessing which of
+ *    the two caused it. Every git call below already runs with `GIT_DIR` pinned to this
+ *    project's own `.git` (set in the environment of that one process, not this build's own —
+ *    the check above already refused a `GIT_DIR` this build itself inherited) and its working
  *    directory pinned to this project's own root, the same pair of facts `--git-dir`/`-C` would
- *    fix from the command line. `git rev-parse --show-toplevel` under that pin is required to
- *    answer this project's own directory, compared by identity (device and inode, through
- *    `Files.isSameFile`) rather than by spelling — a spelling compare fails open on this same
- *    tree reached through another case of its own path.
+ *    fix from the command line, so this comparison is what is left to catch.
  *  - a replacement ref under `refs/replace` (`git replace --graft`) or a populated
  *    `info/grafts` file, either of which gives a commit a shorter parent chain than it really
  *    has and undercounts with no error of its own — measured, a graft on a 10-commit history
@@ -58,20 +71,28 @@ val appVersion = "0.2.0"
  *    the plain `commandLine("git", "rev-list", "--count", "HEAD")` `AboutFactsTest` reads back to
  *    prove the number still comes from git and not from a literal.
  *  - a shallow clone, where `rev-list --count HEAD` exits `0` but counts only what was
- *    fetched — measured, a `--depth 5` clone answers `5` — caught by requiring
- *    `is-shallow-repository`'s answer to be exactly `"false"`; an empty answer (a failed call
- *    whose exit code went unchecked) or a pre-2.15 git echoing the flag back is neither `true`
- *    nor `false` and refuses the same way a real shallow clone does.
- *  - no repository at all, or a repository with no commits yet (`git init` over sources, no
- *    `HEAD` to count): `git rev-list --count HEAD` itself exits non-zero, quoting git's own
- *    standard error rather than guessing the cause.
+ *    fetched — measured, a `--depth 5` clone answers `5` — caught not by that exit value but by
+ *    requiring `is-shallow-repository`'s own answer to be exactly `"false"`; an empty answer (a
+ *    failed call whose exit code went unchecked) or a pre-2.15 git echoing the flag back is
+ *    neither `true` nor `false` and refuses the same way a real shallow clone does.
+ *  - a repository with no commits yet (`git init` over sources, no `HEAD` to count): here, and
+ *    only here, is `git rev-list --count HEAD` itself the call that exits non-zero, quoting
+ *    git's own standard error the same way the missing-repository case above does.
  *  - anything other than plain digits on that command's standard output — a warning that
  *    reached standard output rather than standard error is refused by name, naming git and the
  *    build number, instead of reaching `.toInt()` unlabelled.
+ *  - `git` missing from `PATH` entirely — a Gradle daemon raised outside a terminal, without a
+ *    login shell's own `PATH`, cannot start any of the git calls above at all. Left unwrapped,
+ *    Gradle's own message for that ("A problem occurred starting process 'command 'git''")
+ *    reaches nobody: script evaluation aborts before `android { compileSdk = ... }` ever runs,
+ *    and the follow-on error a person actually sees is the unrelated, misleading complaint that
+ *    `:app` never set `compileSdk`. Named here instead, against the specific exception a missing
+ *    executable throws.
  *
- * Either of the first four would hand the phone a `versionCode` below the build it already
- * runs, or above where this history actually stands, and there is no safe number to put in
- * their place.
+ * The environment-variable, nested-tree and replace/graft cases, and the shallow clone, would
+ * each hand the phone a plausible but wrong `versionCode` if left unchecked — below the build it
+ * already runs, or above where this history actually stands — and there is no safe number to
+ * put in their place instead of refusing.
  */
 val buildNumber: Int = run {
     for (name in listOf("GIT_DIR", "GIT_WORK_TREE")) {
@@ -108,9 +129,27 @@ val buildNumber: Int = run {
         isIgnoreExitValue = true
     }
 
+    // `git` missing from `PATH` entirely — a Gradle daemon raised outside a terminal, without a
+    // login shell's own `PATH` — fails to even start the process, which surfaces from Gradle as
+    // `ProcessExecutionException` rather than a non-zero exit. Left uncaught, that exception
+    // aborts script evaluation before `android { compileSdk = ... }` ever runs, and the error a
+    // person actually sees becomes Gradle's own unrelated, misleading complaint that `:app`
+    // never set `compileSdk` — naming the true cause here instead.
+    fun exitValueOf(exec: ExecOutput, description: String): Int =
+        try {
+            exec.result.get().exitValue
+        } catch (e: ProcessExecutionException) {
+            throw GradleException(
+                "The build number is `git rev-list --count HEAD`, and $description could not " +
+                    "even be started ($e): is `git` on PATH? Refusing rather than leaving " +
+                    "Gradle's own follow-on errors — such as a `compileSdk` this script never " +
+                    "reached — to misname the cause.",
+            )
+        }
+
     fun runGit(vararg args: String, noReplace: Boolean = false, refusal: (String) -> String): String {
         val exec = git(*args, noReplace = noReplace)
-        if (exec.result.get().exitValue != 0) {
+        if (exitValueOf(exec, "`git ${args.joinToString(" ")}`") != 0) {
             throw GradleException(refusal(exec.standardError.asText.get().trim()))
         }
         return exec.standardOutput.asText.get().trim()
@@ -118,8 +157,10 @@ val buildNumber: Int = run {
 
     val toplevel = runGit("rev-parse", "--show-toplevel", noReplace = true) { err ->
         "The build number is `git rev-list --count HEAD`, and `git rev-parse --show-toplevel` " +
-            "failed for $repoRoot. Refusing rather than shipping a number for the wrong tree. " +
-            "git said: $err"
+            "failed for $repoRoot: this is not a readable git checkout — no `.git` anywhere " +
+            "above this directory, or sources without their history (a tarball, an archive " +
+            "unpacked without it). git said: $err. Refusing rather than shipping a number for " +
+            "a tree with no history to count."
     }
     if (toplevel.lines().size > 1) {
         throw GradleException(
@@ -134,9 +175,11 @@ val buildNumber: Int = run {
     if (!sameTree) {
         throw GradleException(
             "The build number is `git rev-list --count HEAD`, and git's own top level for " +
-                "$repoRoot is \"$toplevel\" — a different directory, by device and inode. This " +
-                "tree is nested inside another repository's history, which would count that " +
-                "repository's commits instead of this project's own. Refusing rather than " +
+                "$repoRoot is \"$toplevel\" — a different directory than this project's own " +
+                "root, by device and inode. Something is steering git's notion of this " +
+                "repository's root elsewhere — this tree nested inside another repository's " +
+                "history, or a `core.worktree` pointed away from it — and either would count " +
+                "that other tree's commits instead of this project's own. Refusing rather than " +
                 "shipping a number for the wrong tree.",
         )
     }
@@ -199,7 +242,7 @@ val buildNumber: Int = run {
         commandLine("git", "rev-list", "--count", "HEAD")
         isIgnoreExitValue = true
     }
-    if (rawCountExec.result.get().exitValue != 0) {
+    if (exitValueOf(rawCountExec, "`git rev-list --count HEAD`") != 0) {
         throw GradleException(
             "The build number is `git rev-list --count HEAD`, and that command failed for " +
                 "$repoRoot (${rawCountExec.standardError.asText.get().trim()}): this is not a " +

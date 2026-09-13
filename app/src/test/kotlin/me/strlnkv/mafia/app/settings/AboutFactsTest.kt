@@ -197,7 +197,14 @@ class AboutFactsTest {
         assertEquals("0.2.0", BuildConfig.VERSION_NAME, "версия сборки разошлась с проверенной")
         assertTrue(BuildConfig.VERSION_CODE > 0, "номер сборки должен быть положительным")
 
-        val gradle = AppSourceTree.file("app/build.gradle.kts").readText()
+        // `codeOnly` — the same filter `строка настроек ведёт в заведённый экран` above already
+        // applies — because the raw text once let a comment quoting the call
+        // (`app/build.gradle.kts:58,97`) satisfy this very assertion: a mutation that replaced
+        // the whole counting block with a literal `12345` still left one of the two commented
+        // echoes of `commandLine("git", "rev-list", "--count", "HEAD")` standing, and this test
+        // stayed green while `versionCode` became a hand-written number. Anchored on the call
+        // only, prose can no longer stand in for the code it describes.
+        val gradle = codeOnly(AppSourceTree.file("app/build.gradle.kts").readText())
         assertTrue("versionCode = buildNumber" in gradle, "номер сборки снова вписан числом")
         assertTrue(
             """commandLine("git", "rev-list", "--count", "HEAD")""" in gradle,
