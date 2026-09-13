@@ -200,7 +200,7 @@ class AboutFactsTest {
 
         // `AppSourceTree.codeText` — the same instrument `строка настроек ведёт в заведённый
         // экран` above already reaches for through `stripComments` — because the raw text once
-        // let a comment quoting the call (`app/build.gradle.kts:118,188`) satisfy this very
+        // let a comment quoting the call (`app/build.gradle.kts:115,185`) satisfy this very
         // assertion: a mutation that replaced the whole counting block with a literal `12345`
         // still left one of the two commented echoes of
         // `commandLine("git", "rev-list", "--count", "HEAD")` standing, and this test stayed
