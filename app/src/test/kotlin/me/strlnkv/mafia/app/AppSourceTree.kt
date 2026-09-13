@@ -191,13 +191,26 @@ internal object AppSourceTree {
      * directly, over an inline fixture, without a file on disk — a mutation to this scanner is
      * proved wrong there before it is ever proved wrong by a citation guard reading the wrong
      * line.
+     *
+     * **`blankLiterals`.** Off by default, so every existing caller — a text search for a literal
+     * call, a citation guard — keeps reading string content exactly as written. On, the content of
+     * every string, raw string and character literal is blanked the same way a comment is, quotes
+     * and a `${…}` template's own code kept: a caller balancing braces over the result then treats
+     * a stray `{` or `}` typed inside a plain string, or a `//` inside a URL, as harmless as it
+     * really is, since neither can any longer look like the character it is not. A literal newline
+     * inside a raw string is kept rather than blanked, so line numbers downstream still agree with
+     * the file on disk. `settings.AboutFactsTest`'s own brace-balance search over
+     * `app/build.gradle.kts` runs this mode over its own already comment-stripped text before
+     * counting braces in it, rather than reinventing a second, string-blind scanner beside this
+     * one.
      */
-    internal fun stripComments(text: String): String {
+    internal fun stripComments(text: String, blankLiterals: Boolean = false): String {
         val out = StringBuilder(text.length)
         var i = 0
         var state = ScanState.CODE
         var blockDepth = 0
         val templates = ArrayDeque<TemplateFrame>()
+        fun literal(c: Char) = if (blankLiterals && c != '\n') ' ' else c
         while (i < text.length) {
             val c = text[i]
             when (state) {
@@ -233,13 +246,15 @@ internal object AppSourceTree {
                     else -> { out.append(' '); i++ }
                 }
                 ScanState.STRING -> when {
-                    c == '\\' && i + 1 < text.length -> { out.append(c); out.append(text[i + 1]); i += 2 }
+                    c == '\\' && i + 1 < text.length -> {
+                        out.append(literal(c)); out.append(literal(text[i + 1])); i += 2
+                    }
                     text.startsWith("\${", i) -> {
                         templates.addLast(TemplateFrame(ScanState.STRING, 1))
                         out.append("\${"); i += 2; state = ScanState.CODE
                     }
                     c == '"' -> { out.append(c); i++; state = ScanState.CODE }
-                    else -> { out.append(c); i++ }
+                    else -> { out.append(literal(c)); i++ }
                 }
                 ScanState.RAW_STRING -> when {
                     text.startsWith("\"\"\"", i) -> { out.append("\"\"\""); i += 3; state = ScanState.CODE }
@@ -247,12 +262,14 @@ internal object AppSourceTree {
                         templates.addLast(TemplateFrame(ScanState.RAW_STRING, 1))
                         out.append("\${"); i += 2; state = ScanState.CODE
                     }
-                    else -> { out.append(c); i++ }
+                    else -> { out.append(literal(c)); i++ }
                 }
                 ScanState.CHAR -> when {
-                    c == '\\' && i + 1 < text.length -> { out.append(c); out.append(text[i + 1]); i += 2 }
+                    c == '\\' && i + 1 < text.length -> {
+                        out.append(literal(c)); out.append(literal(text[i + 1])); i += 2
+                    }
                     c == '\'' -> { out.append(c); i++; state = ScanState.CODE }
-                    else -> { out.append(c); i++ }
+                    else -> { out.append(literal(c)); i++ }
                 }
             }
         }

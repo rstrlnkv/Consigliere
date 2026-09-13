@@ -142,7 +142,8 @@ class AboutFactsTest {
         // Смотрим код, а не текст: слово `BackHandler` стоит в объяснении обеих активностей
         // именно затем, чтобы его туда не завели, — и запрет ловил бы сам себя.
         assertTrue(
-            "BackHandler" !in codeOnly(aboutActivity) && "BackHandler" !in codeOnly(settingsActivity),
+            "BackHandler" !in AppSourceTree.stripComments(aboutActivity) &&
+                "BackHandler" !in AppSourceTree.stripComments(settingsActivity),
             "справочной активности завели обработчик «назад» — он глушит системную анимацию возврата",
         )
     }
@@ -197,14 +198,19 @@ class AboutFactsTest {
         assertEquals("0.2.0", BuildConfig.VERSION_NAME, "версия сборки разошлась с проверенной")
         assertTrue(BuildConfig.VERSION_CODE > 0, "номер сборки должен быть положительным")
 
-        // `codeOnly` — the same filter `строка настроек ведёт в заведённый экран` above already
-        // applies — because the raw text once let a comment quoting the call
-        // (`app/build.gradle.kts:58,97`) satisfy this very assertion: a mutation that replaced
-        // the whole counting block with a literal `12345` still left one of the two commented
-        // echoes of `commandLine("git", "rev-list", "--count", "HEAD")` standing, and this test
-        // stayed green while `versionCode` became a hand-written number. Anchored on the call
-        // only, prose can no longer stand in for the code it describes.
-        val gradle = codeOnly(AppSourceTree.file("app/build.gradle.kts").readText())
+        // `AppSourceTree.codeText` — the same instrument `строка настроек ведёт в заведённый
+        // экран` above already reaches for through `stripComments` — because the raw text once
+        // let a comment quoting the call (`app/build.gradle.kts:58,97`) satisfy this very
+        // assertion: a mutation that replaced the whole counting block with a literal `12345`
+        // still left one of the two commented echoes of
+        // `commandLine("git", "rev-list", "--count", "HEAD")` standing, and this test stayed
+        // green while `versionCode` became a hand-written number. Anchored on the call only,
+        // prose can no longer stand in for the code it describes. This used to be a second,
+        // naive regex filter of its own (`codeOnly`) — a `{`/`}` or a `//` sitting inside a
+        // string in the block fooled it in ways `stripComments`'s character scan does not, so
+        // the two dialects of one step are merged onto the one that actually understands a
+        // string.
+        val gradle = AppSourceTree.codeText("app/build.gradle.kts")
         assertTrue("versionCode = buildNumber" in gradle, "номер сборки снова вписан числом")
         assertTrue(
             """commandLine("git", "rev-list", "--count", "HEAD")""" in gradle,
@@ -218,20 +224,33 @@ class AboutFactsTest {
         // written "so it builds on a machine without git" takes — keeps both green while
         // `versionCode` stops coming from git at all. These two close the loop from the value
         // `versionCode` actually reads back to the exec's own standard output: `buildNumber`'s
-        // `run { ... }` block must end on `rawCount.toInt()`, and `rawCount` itself must be read
-        // from `rawCountExec`, the exec the literal `commandLine` above belongs to.
+        // `run { ... }` block must end on `rawCount.toInt()` — read straight or through a bare
+        // name the block itself assigns that exact call to, the shape a lawful extraction into a
+        // named `val` takes — and `rawCount` itself must be read from `rawCountExec`, the exec
+        // the literal `commandLine` above belongs to.
+        val rawCountDecl = Regex(
+            """val\s+(\w+)\s*=\s*rawCountExec\.standardOutput\.asText\.get\(\)\.trim\(\)""",
+        ).find(gradle)
         assertTrue(
-            "val rawCount = rawCountExec.standardOutput.asText.get().trim()" in gradle,
+            rawCountDecl != null,
             "rawCount is no longer read from the exec's own standard output — a hand-written " +
                 "figure beside an untouched, unused exec block would otherwise satisfy every " +
                 "other check here",
         )
+        assertEquals(
+            "rawCount",
+            rawCountDecl!!.groupValues[1],
+            "the value read from rawCountExec's own standard output has been renamed to " +
+                "`${rawCountDecl.groupValues[1]}` — a rename is what happened here, not a number " +
+                "that stopped coming from git; teach this test the new name if the rename stands",
+        )
         assertTrue(
-            buildNumberBody(gradle).trim().endsWith("rawCount.toInt()"),
-            "buildNumber's own run { ... } block no longer resolves to rawCount.toInt() as its " +
-                "final expression — a literal answer computed beside a still-standing exec block " +
-                "and returned in its place would otherwise leave every check above green while " +
-                "versionCode stopped coming from git",
+            endsOnRawCountToInt(gradle),
+            "buildNumber's own run { ... } block no longer resolves to rawCount.toInt(), directly " +
+                "or through a bare name it assigns that exact call to, as its final expression — " +
+                "a literal answer computed beside a still-standing exec block and returned in its " +
+                "place would otherwise leave every check above green while versionCode stopped " +
+                "coming from git",
         )
         assertFalse(
             AppSourceTree.file("app/build-number.txt").isFile,
@@ -242,19 +261,24 @@ class AboutFactsTest {
     /**
      * The text between the braces of `val buildNumber: Int = run { ... }` in [gradle], found by
      * brace balance rather than by reading to the next blank line — the block nests nine more
-     * pairs of its own. Anchoring on this exact declaration, and requiring its own last
-     * expression to be `rawCount.toInt()`, is what ties the value `versionCode` reads to the
-     * exec above it rather than to a hand-written figure sitting the same distance from an
-     * untouched, unused exec block.
+     * pairs of its own. The balance itself runs over [AppSourceTree.stripComments] a second time,
+     * with `blankLiterals = true`: [gradle] is already comment-free, but a `{`, a `}` or a `//`
+     * sitting inside a string in the block is still real text there, and counting braces straight
+     * over it once threw the balance off by one, or let a URL's own `//` blank out to the block's
+     * closing brace. The two texts share every offset — blanking a literal's content changes no
+     * character to a newline and drops none — so the matching close brace found in the blanked
+     * copy is sliced out of [gradle] itself, keeping every string the caller above still needs to
+     * read intact.
      */
     private fun buildNumberBody(gradle: String): String {
         val marker = "val buildNumber: Int = run"
         val start = gradle.indexOf(marker)
         require(start >= 0) { "`$marker` not found in app/build.gradle.kts" }
-        val braceStart = gradle.indexOf('{', start)
+        val braceSafe = AppSourceTree.stripComments(gradle, blankLiterals = true)
+        val braceStart = braceSafe.indexOf('{', start)
         var depth = 0
-        for (i in braceStart until gradle.length) {
-            when (gradle[i]) {
+        for (i in braceStart until braceSafe.length) {
+            when (braceSafe[i]) {
                 '{' -> depth++
                 '}' -> {
                     depth--
@@ -265,8 +289,33 @@ class AboutFactsTest {
         error("unmatched brace for `$marker` in app/build.gradle.kts")
     }
 
-    /** Исходник без комментариев: замки смотрят на код, а не на объяснения к нему. */
-    private fun codeOnly(source: String): String = source
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .replace(Regex("""//.*"""), " ")
+    /**
+     * `body`'s own final expression, lines joined with no space of their own — a method call
+     * moved to its own line (`rawCount\n    .toInt()`) carries no space in front of its `.`
+     * either, and comparing that shape against one written on a single line must not fail on
+     * whitespace alone. A continuation line is found by starting from the end and walking
+     * backward while the line above still opens with a leading `.`, which is the one shape a
+     * split call actually takes; anything else stands as one line already.
+     */
+    private fun finalExpression(body: String): String {
+        val lines = body.trimEnd().lines()
+        var start = lines.size - 1
+        while (start > 0 && lines[start].trim().startsWith(".")) start--
+        return lines.subList(start, lines.size).joinToString("") { it.trim() }
+    }
+
+    /**
+     * True when `buildNumber`'s own block ends on `rawCount.toInt()` itself, or on a bare name
+     * the same block assigns exactly that call to — the shape a lawful extraction into a named
+     * `val`, returned on its own line at the end, takes. Anything else — a literal computed
+     * beside the exec and returned in its place — is refused.
+     */
+    private fun endsOnRawCountToInt(gradle: String): Boolean {
+        val body = buildNumberBody(gradle)
+        val expr = finalExpression(body)
+        if (expr == "rawCount.toInt()") return true
+        if (!Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(expr)) return false
+        val decl = Regex("""(?:val|var)\s+${Regex.escape(expr)}\s*=\s*rawCount\s*\.\s*toInt\s*\(\s*\)""")
+        return decl.containsMatchIn(body)
+    }
 }

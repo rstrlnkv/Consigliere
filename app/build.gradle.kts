@@ -36,12 +36,15 @@ val appVersion = "0.2.0"
  * The gate does not ask only "how many commits" — it asks whose, and refuses each of the
  * following, by name, rather than by a story:
  *  - `GIT_DIR` or `GIT_WORK_TREE` set in the environment, which would steer every git call
- *    below at whatever repository those name instead of this project's own directory — a git
- *    hook that runs Gradle, `git rebase --exec './gradlew test lint'`, or `git bisect run
- *    ./gradlew test` can set either one without a human choosing to, and this project's own
- *    practice needs all three of those. Refused before the first git call is made, since a pin
- *    further down cannot be trusted to make this moot — run `env -u GIT_DIR -u GIT_WORK_TREE
- *    ./gradlew ...` from inside one of them instead of building with either variable inherited.
+ *    below at whatever repository those name instead of this project's own directory — measured
+ *    on git 2.54.0, a `pre-commit`/`post-checkout` hook, `git rebase --exec
+ *    './gradlew test lint'` and `git bisect run ./gradlew test` do **not** export either one to
+ *    what they run, so the practical source is a person's own shell (an earlier `GIT_DIR=... git
+ *    ...` or `git -C <dir>` left exported) rather than git itself, and this project's own
+ *    practice still needs all three callers named above to work. Refused before the first git
+ *    call is made regardless of the source, since a pin further down cannot be trusted to make
+ *    this moot — run `env -u GIT_DIR -u GIT_WORK_TREE ./gradlew ...` instead of building with
+ *    either variable inherited.
  *  - `GIT_CONFIG_PARAMETERS` set in the environment — git itself sets this to carry a `-c`
  *    option down to a child process, and it outranks the `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0`/
  *    `GIT_CONFIG_VALUE_0` pins near the count below that force `core.commitGraph=false` against
@@ -50,10 +53,13 @@ val appVersion = "0.2.0"
  *    claims for them. Refused at the same place and for the same reason as `GIT_DIR`/
  *    `GIT_WORK_TREE` above — run `env -u GIT_CONFIG_PARAMETERS ./gradlew ...` rather than from
  *    inside a `git -c ...` wrapper.
- *  - no repository at all: no `.git` anywhere above this directory, or sources without their
- *    history (a tarball, an archive unpacked without its `.git`). Caught by `git rev-parse
- *    --show-toplevel` itself failing, before this build ever tries to count anything, quoting
- *    git's own standard error (`fatal: not a git repository`) rather than guessing the cause.
+ *  - this checkout has no `.git` of its own at the exact path `GIT_DIR` is pinned to below —
+ *    sources without their history (a tarball, an archive unpacked without its `.git`), or this
+ *    tree nested inside another repository's own working tree, where an ancestor's `.git` may
+ *    well exist above but is never reached, since the pin stops git from searching upward for
+ *    one. Caught by `git rev-parse --show-toplevel` itself failing, before this build ever tries
+ *    to count anything, quoting git's own standard error (`fatal: not a git repository`) rather
+ *    than guessing the cause.
  *  - that same `git rev-parse --show-toplevel` printing more than one line for this directory —
  *    trusted only as the single path this check expects, and refused rather than read past the
  *    first line if it ever answers otherwise.
@@ -73,17 +79,29 @@ val appVersion = "0.2.0"
  *    pointed away from this project's own directory.
  *  - `.git` correctly naming a repository that does not, in turn, know this directory as one of
  *    its own — the shape a `.git` rewritten from a real directory into a gitfile naming some
- *    unrelated, real repository takes. Every other check here passes on that repository's own
- *    history instead of this project's: it has its own valid top level (`repoRoot`, since
- *    `GIT_DIR` is pinned and no `GIT_WORK_TREE` is set), and its own shallow/replace/graft
- *    answers — measured, an otherwise-untouched checkout counted a ten-commit unrelated history
- *    in full, with `git rev-list --count HEAD` the only number that was ever wrong. Caught by
- *    asking that repository itself which directories it considers its own worktrees, through
- *    `git worktree list --porcelain`, rather than trusting the string join that built `gitDir`:
- *    this project's own root must appear, by identity, among the worktrees reported — true of an
- *    ordinary clone (its one worktree is its own root) and of this tree, a linked worktree (its
- *    main checkout's own `git worktree list` names it beside itself), false of a `.git`
- *    redirected at a repository that has never heard of this directory.
+ *    unrelated, ordinary repository takes. Every other check here passes on that repository's
+ *    own history instead of this project's: `git rev-parse --show-toplevel` above falls back to
+ *    this build's own working directory whenever the repository at `GIT_DIR` sets no
+ *    `core.worktree` of its own, and its shallow/replace/graft answers are its own, real ones —
+ *    measured, an otherwise-untouched checkout counted a ten-commit unrelated history in full,
+ *    with `git rev-list --count HEAD` the only number that was ever wrong. Caught not by asking
+ *    `git worktree list --porcelain` — it prints the *main* worktree by stripping a trailing
+ *    `/.git` off the common directory, so it prints the git directory itself rather than any
+ *    worktree whenever that directory is not itself named `<root>/.git`, which is true of a
+ *    submodule and, measured, of `git clone --separate-git-dir` too, and it would refuse both
+ *    exactly like the attack it exists to catch — but by reading the gitfile directly. A linked
+ *    worktree (this tree, or any `git worktree add`, from an ordinary or a `--bare` clone alike)
+ *    is answered by the `gitdir` back-pointer file git writes inside the target directory, naming
+ *    this exact `.git`; a submodule is answered by its own `core.worktree`, naming this project's
+ *    own root — both measured present. `--separate-git-dir` writes neither, measured against both
+ *    `git clone --separate-git-dir` and `git init --separate-git-dir` on an existing tree, so it
+ *    is answered a third way: by its target's own name. An ordinary repository's git directory is
+ *    always named literally `.git` and always has a worktree of its own — its own parent, which a
+ *    hostile redirection targets exactly (`alien/.git`, whose worktree is `alien/`, never this
+ *    root) — while a `--separate-git-dir` target is, by the whole point of the flag, placed
+ *    somewhere named anything but `.git`, with no worktree of its own to belong to instead. A
+ *    target naming a `gitdir` back-pointer or a `core.worktree` elsewhere is refused outright,
+ *    without falling through to the name check, since it has already named its true home.
  *  - a replacement ref under `refs/replace` (`git replace --graft`) or a populated
  *    `info/grafts` file, either of which gives a commit a shorter parent chain than it really
  *    has and undercounts with no error of its own — measured, a graft on a 10-commit history
@@ -129,10 +147,11 @@ val buildNumber: Int = run {
             throw GradleException(
                 "The build number is `git rev-list --count HEAD`, and $name=\"${env.get()}\" is " +
                     "set in the environment: it would steer every git call below at whatever " +
-                    "repository that names instead of this project's own directory. A git hook, " +
-                    "`git rebase --exec`, or `git bisect run` can set either one without a human " +
-                    "choosing to — run `env -u GIT_DIR -u GIT_WORK_TREE ./gradlew ...` from " +
-                    "inside one of those instead. Refusing rather than counting a history nobody " +
+                    "repository that names instead of this project's own directory. Measured on " +
+                    "git 2.54.0, a hook, `git rebase --exec`, or `git bisect run` does not export " +
+                    "this itself — the practical source is a person's own shell keeping it " +
+                    "exported from an earlier command — run `env -u GIT_DIR -u GIT_WORK_TREE " +
+                    "./gradlew ...` instead. Refusing rather than counting a history nobody " +
                     "chose to ship.",
             )
         }
@@ -204,10 +223,15 @@ val buildNumber: Int = run {
 
     val toplevel = runGit("rev-parse", "--show-toplevel", noReplace = true) { err ->
         "The build number is `git rev-list --count HEAD`, and `git rev-parse --show-toplevel` " +
-            "failed for $repoRoot: this is not a readable git checkout — no `.git` anywhere " +
-            "above this directory, or sources without their history (a tarball, an archive " +
-            "unpacked without it). git said: $err. Refusing rather than shipping a number for " +
-            "a tree with no history to count."
+            "failed for $repoRoot with GIT_DIR pinned to $gitDir: this checkout has no `.git` " +
+            "of its own at that exact path — sources without their history (a tarball, an " +
+            "archive unpacked without it), or this tree nested inside another repository's own " +
+            "working tree with no `.git` of its own to pin to. The pin is deliberate and is why " +
+            "an ancestor repository's own `.git`, if one exists above this directory, is never " +
+            "found or counted instead — git is not asked to search upward here; the refusal is " +
+            "the pinning doing its job, not proof that no `.git` exists anywhere above. git " +
+            "said: $err. Refusing rather than shipping a number for a tree with no history of " +
+            "its own to count."
     }
     if (toplevel.lines().size > 1) {
         throw GradleException(
@@ -231,36 +255,141 @@ val buildNumber: Int = run {
         )
     }
 
-    // `gitDir` above is a string join, not a fact about what `.git` actually is. A `.git`
-    // rewritten from a real directory into a gitfile naming some unrelated, real repository
-    // passes every check on either side of this one: that repository has its own valid top
-    // level (`repoRoot`, since `GIT_DIR` is pinned above and no `GIT_WORK_TREE` is set) and its
-    // own shallow/replace/graft answers, so `sameTree` above sees `repoRoot` against `repoRoot`
-    // and stays quiet — measured, an otherwise-untouched checkout counted a ten-commit unrelated
-    // history in full, `git rev-list --count HEAD` the only number that was ever wrong. Asking
-    // that repository which directories it considers its own worktrees is what actually tells
-    // the two apart: an ordinary clone's one worktree is its own root, and this tree's own main
-    // checkout lists it beside itself, while a repository a hostile `.git` merely points at has
-    // never heard of this directory at all.
-    val worktreeList = runGit("worktree", "list", "--porcelain") { err ->
-        "The build number is `git rev-list --count HEAD`, and `git worktree list --porcelain` " +
-            "failed for $repoRoot. Refusing rather than counting a history whose own repository " +
-            "this could not enumerate. git said: $err"
-    }
-    val knownWorktrees = worktreeList.lineSequence()
-        .filter { it.startsWith("worktree ") }
-        .map { File(it.removePrefix("worktree ")) }
-        .toList()
-    val knowsThisTree = knownWorktrees.any { it.exists() && Files.isSameFile(it.toPath(), repoRoot.toPath()) }
-    if (!knowsThisTree) {
-        throw GradleException(
-            "The build number is `git rev-list --count HEAD`, and none of the worktrees `git " +
-                "worktree list` reports for $gitDir is $repoRoot, by device and inode. This is " +
-                "the shape a `.git` gitfile rewritten to point at an unrelated, real repository " +
-                "takes — every other check here passes on that repository's own history instead " +
-                "of this project's. Refusing rather than shipping a count for a repository this " +
-                "directory is not actually a worktree of.",
-        )
+    // `gitDir` above is a string join, not a fact about what `.git` actually is, and `sameTree`
+    // above cannot see past it: with `GIT_DIR` pinned and no `GIT_WORK_TREE` set, git falls back
+    // to the *current working directory* as the top level whenever the repository at `GIT_DIR`
+    // sets no `core.worktree` of its own — which is exactly what a `.git` rewritten from a real
+    // directory into a gitfile naming some unrelated, ordinary repository looks like: `sameTree`
+    // sees `repoRoot` against `repoRoot` and stays quiet, and every other check on that
+    // repository's own history (shallow, replace, graft) passes too, since it is a perfectly
+    // real repository, just not this project's — measured, an otherwise-untouched checkout
+    // counted a ten-commit unrelated history in full, `git rev-list --count HEAD` the only
+    // number that was ever wrong.
+    //
+    // `git worktree list --porcelain` used to be the oracle here, and it is the wrong one: git
+    // prints the *main* worktree by stripping a trailing `/.git` off the common directory, so
+    // whenever the git directory a root reaches is not itself named `<root>/.git` — true of a
+    // submodule (`.git/modules/<name>`) and, measured, of `git clone --separate-git-dir` too — it
+    // prints the git directory itself instead of any worktree, and a legitimate tree of either
+    // shape then finds no entry naming its own root and is refused exactly like the attack this
+    // check exists to catch.
+    //
+    // The actual question — does the git directory this root reaches name this root as its own
+    // worktree? — is answered by a different, positive mechanism for two of the legitimate
+    // shapes: a gitfile naming a linked worktree's own private directory (this tree, or any
+    // worktree `git worktree add` makes, from an ordinary or a `--bare` clone alike) is answered
+    // by the `gitdir` file git itself writes inside that directory, holding the absolute path of
+    // the worktree's own gitfile back — measured, present and correct for both; a gitfile naming
+    // a submodule's entry under `.git/modules/` is answered by that repository's own
+    // `core.worktree`, which git does write there — also measured.
+    //
+    // `--separate-git-dir`, measured against both a bare `git clone --separate-git-dir=<dir>` and
+    // an existing tree moved with `git init --separate-git-dir=<dir>`, writes **neither**: no
+    // `gitdir` back-pointer, no `core.worktree`. The lead's own account named `core.worktree` for
+    // it too; measurement said otherwise, so this is written as measured, not as told. What
+    // actually tells a bare `--separate-git-dir` target apart from a hostile one is its name: an
+    // ordinary repository's git directory is always named literally `.git`, and *that* directory
+    // always has a worktree of its own — its own parent — which is precisely the shape a hostile
+    // gitfile redirects to (`alien/.git`, whose worktree is `alien/`, never this root). A
+    // `--separate-git-dir` target is, by the whole point of the flag, placed somewhere with no
+    // name of `.git` and hence no worktree of its own to belong to instead — accepting it is safe
+    // exactly because nothing else can be its rightful claimant. A target that does carry a
+    // `gitdir` back-pointer or a `core.worktree` naming somewhere else is refused outright rather
+    // than falling through to the name check, since it has already named its true home and it is
+    // not this one.
+    val gitFile = File(gitDir)
+    if (!gitFile.isDirectory) {
+        val gitfileText = try {
+            gitFile.readText()
+        } catch (e: java.io.IOException) {
+            throw GradleException(
+                "The build number is `git rev-list --count HEAD`, and $gitDir could not be read " +
+                    "as either a directory or a gitfile ($e). Refusing rather than counting a " +
+                    "history behind a `.git` this build cannot even open.",
+            )
+        }
+        val targetLine = gitfileText.lineSequence().firstOrNull { it.startsWith("gitdir:") }
+            ?: throw GradleException(
+                "The build number is `git rev-list --count HEAD`, and $gitDir is a file but its " +
+                    "first line naming a `gitdir:` is missing — not the shape of a gitfile git " +
+                    "itself writes. Refusing rather than counting a history behind a `.git` this " +
+                    "build cannot make sense of.",
+            )
+        val targetRaw = targetLine.removePrefix("gitdir:").trim()
+        val target = File(targetRaw).let { if (it.isAbsolute) it else File(repoRoot, targetRaw) }
+        if (!target.isDirectory) {
+            throw GradleException(
+                "The build number is `git rev-list --count HEAD`, and $gitDir points at " +
+                    "\"$target\", which is not a directory. Refusing rather than counting a " +
+                    "history behind a gitfile this build cannot follow.",
+            )
+        }
+        val backPointer = File(target, "gitdir")
+        if (backPointer.isFile) {
+            val backTarget = File(backPointer.readText().trim())
+            val namesThisGitfile = backTarget.exists() && Files.isSameFile(backTarget.toPath(), gitFile.toPath())
+            if (!namesThisGitfile) {
+                throw GradleException(
+                    "The build number is `git rev-list --count HEAD`, and $gitDir is a gitfile " +
+                        "pointing at \"$target\", a linked worktree's own private directory whose " +
+                        "`gitdir` back-pointer names \"$backTarget\" — a different `.git` than " +
+                        "this one. Refusing rather than shipping a count for a worktree directory " +
+                        "this root is not actually the owner of.",
+                )
+            }
+        } else {
+            val worktreeExec = providers.exec {
+                workingDir(repoRoot)
+                environment("GIT_DIR", target.path)
+                commandLine("git", "config", "--get", "core.worktree")
+                isIgnoreExitValue = true
+            }
+            val configuredWorktree: File? = when (
+                val code = exitValueOf(worktreeExec, "`git config --get core.worktree` for $target")
+            ) {
+                0 -> {
+                    val raw = worktreeExec.standardOutput.asText.get().trim()
+                    File(raw).let { if (it.isAbsolute) it else File(target, raw) }
+                }
+                1 -> null // core.worktree simply unset in that repository
+                else -> throw GradleException(
+                    "The build number is `git rev-list --count HEAD`, and `git config --get " +
+                        "core.worktree` failed for $target (exit $code, " +
+                        "${worktreeExec.standardError.asText.get().trim()}). Refusing rather " +
+                        "than counting a history whose own repository this could not ask.",
+                )
+            }
+            val namedByCoreWorktree = configuredWorktree != null &&
+                configuredWorktree.exists() && Files.isSameFile(configuredWorktree.toPath(), repoRoot.toPath())
+            if (configuredWorktree != null && !namedByCoreWorktree) {
+                throw GradleException(
+                    "The build number is `git rev-list --count HEAD`, and $gitDir is a gitfile " +
+                        "pointing at \"$target\", whose own `core.worktree` names " +
+                        "\"$configuredWorktree\" — a different directory than this project's own " +
+                        "root. Refusing rather than shipping a count for a repository this " +
+                        "directory is not actually the worktree of.",
+                )
+            }
+            if (configuredWorktree == null && target.name == ".git") {
+                throw GradleException(
+                    "The build number is `git rev-list --count HEAD`, and $gitDir is a gitfile " +
+                        "pointing at \"$target\" — a directory named literally `.git`, which " +
+                        "always has a worktree of its own (its own parent directory) and sets no " +
+                        "`core.worktree` of its own here, unlike this project's own root. This " +
+                        "is the shape a `.git` rewritten to point at an unrelated, ordinary " +
+                        "repository takes: `git rev-parse --show-toplevel` above already fell " +
+                        "back to this build's own working directory rather than seeing past it, " +
+                        "and every other check here would pass on that repository's own history " +
+                        "instead of this project's. Refusing rather than shipping a count for a " +
+                        "repository this directory is not actually a worktree of.",
+                )
+            }
+            // `configuredWorktree == null && target.name != ".git"` — a `--separate-git-dir`
+            // target, placed somewhere with no name of `.git` and hence no worktree of its own
+            // to belong to instead. Accepted: `sameTree` above already confirmed this root is
+            // what `git rev-parse --show-toplevel` resolves to, and nothing else can claim this
+            // particular directory as its rightful worktree.
+        }
     }
 
     val replaceRefs = runGit("for-each-ref", "refs/replace") { err ->
