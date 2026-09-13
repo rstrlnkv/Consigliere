@@ -3,12 +3,16 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+import java.nio.file.Files
+
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
 val appVersion = "0.2.0"
 
 /**
  * **The build number is the number of commits in the history — `git rev-list --count HEAD`.**
- * It feeds `versionCode` and the APK's name, and it is how Helm numbers its builds too.
+ * It feeds `versionCode` and the APK's name, and it is how Helm numbers its builds too
+ * (`Helm/Scripts/package-app.sh`, outside this tree) — the gate below takes its shape from
+ * that script.
  *
  * It used to live in a tracked file the packaging task rewrote in `doLast`, so every
  * `assembleDebug` dirtied the tree — ten of forty-two commits were nothing but that rewrite.
@@ -16,48 +20,204 @@ val appVersion = "0.2.0"
  * across branches; a count of commits is stored nowhere and written by nobody, and the same
  * commit yields the same number twice, which is what reproducible means.
  *
- * Read through `providers.exec` rather than `Runtime.exec`, so the configuration cache sees
- * the read — a process started around that API is invisible to the cache, which would go on
- * serving yesterday's number after a commit that should have moved it.
+ * Read through `providers.exec` and `providers.environmentVariable` rather than `Runtime.exec`
+ * and `System.getenv`, so the configuration cache sees every read — an access around either raw
+ * API is invisible to the cache, which would go on serving yesterday's number, or a foreign
+ * one, after something that should have changed it. Only standard output is ever read for the
+ * value itself; standard error is read only to quote git's own words back inside a refusal.
  *
  * The number only rises while the pushed `main` is never rewritten: a rebase or a force-push
  * changes the set of commits under the same branch name and can send it backwards. Nothing
  * here checks that; it is held by discipline outside this file.
  *
  * **When the history cannot be counted, the build fails — it never substitutes a number.**
- * Two ways to fail to count, and both are caught: no repository at all, which exits non-zero,
- * and a shallow clone, which exits zero with a count of only the commits it fetched —
- * measured, a `--depth 5` clone answers `5`. Either would hand the phone a `versionCode` below
- * the build it already runs, and there is no safe number to put in its place.
+ * The gate does not ask only "how many commits" — it asks whose, and refuses six ways to get
+ * that wrong, each caught by name rather than by a story:
+ *  - `GIT_DIR` or `GIT_WORK_TREE` set in the environment, which would steer every git call
+ *    below at whatever repository those name instead of this project's own directory — a git
+ *    hook or `git rebase --exec` can set either one without a human choosing to. Refused before
+ *    the first git call is made, since a pin further down cannot be trusted to make this moot.
+ *  - this tree sitting nested inside another repository's history (an archive unpacked into a
+ *    checkout, a module vendored elsewhere): every git call below runs with `GIT_DIR` pinned to
+ *    this project's own `.git` (set in the environment of that one process, not this build's own
+ *    — the check above already refused a `GIT_DIR` this build itself inherited) and its working
+ *    directory pinned to this project's own root, the same pair of facts `--git-dir`/`-C` would
+ *    fix from the command line. `git rev-parse --show-toplevel` under that pin is required to
+ *    answer this project's own directory, compared by identity (device and inode, through
+ *    `Files.isSameFile`) rather than by spelling — a spelling compare fails open on this same
+ *    tree reached through another case of its own path.
+ *  - a replacement ref under `refs/replace` (`git replace --graft`) or a populated
+ *    `info/grafts` file, either of which gives a commit a shorter parent chain than it really
+ *    has and undercounts with no error of its own — measured, a graft on a 10-commit history
+ *    read back as `1`. `GIT_NO_REPLACE_OBJECTS` on the count neutralises the first kind but the
+ *    gate refuses outright on either being present, since something already needed the real
+ *    parent hidden. `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0`/`GIT_CONFIG_VALUE_0` forcing
+ *    `core.commitGraph=false` on the count guards the same undercount from a stale or forged
+ *    commit-graph cache, which neither check above can see — the environment carries both
+ *    instead of a `--no-replace-objects`/`-c` flag on the command line, so the count itself stays
+ *    the plain `commandLine("git", "rev-list", "--count", "HEAD")` `AboutFactsTest` reads back to
+ *    prove the number still comes from git and not from a literal.
+ *  - a shallow clone, where `rev-list --count HEAD` exits `0` but counts only what was
+ *    fetched — measured, a `--depth 5` clone answers `5` — caught by requiring
+ *    `is-shallow-repository`'s answer to be exactly `"false"`; an empty answer (a failed call
+ *    whose exit code went unchecked) or a pre-2.15 git echoing the flag back is neither `true`
+ *    nor `false` and refuses the same way a real shallow clone does.
+ *  - no repository at all, or a repository with no commits yet (`git init` over sources, no
+ *    `HEAD` to count): `git rev-list --count HEAD` itself exits non-zero, quoting git's own
+ *    standard error rather than guessing the cause.
+ *  - anything other than plain digits on that command's standard output — a warning that
+ *    reached standard output rather than standard error is refused by name, naming git and the
+ *    build number, instead of reaching `.toInt()` unlabelled.
+ *
+ * Either of the first four would hand the phone a `versionCode` below the build it already
+ * runs, or above where this history actually stands, and there is no safe number to put in
+ * their place.
  */
-val shallowExec = providers.exec {
-    commandLine("git", "rev-parse", "--is-shallow-repository")
-    isIgnoreExitValue = true
-}
-val buildNumberExec = providers.exec {
-    commandLine("git", "rev-list", "--count", "HEAD")
-    isIgnoreExitValue = true
-}
 val buildNumber: Int = run {
-    val countExit = buildNumberExec.result.get().exitValue
-    if (countExit != 0) {
+    for (name in listOf("GIT_DIR", "GIT_WORK_TREE")) {
+        val env = providers.environmentVariable(name)
+        if (env.isPresent) {
+            throw GradleException(
+                "The build number is `git rev-list --count HEAD`, and $name=\"${env.get()}\" is " +
+                    "set in the environment: it would steer every git call below at whatever " +
+                    "repository that names instead of this project's own directory. Refusing " +
+                    "rather than counting a history nobody chose to ship.",
+            )
+        }
+    }
+
+    val repoRoot = rootProject.layout.projectDirectory.asFile
+    val gitDir = "${repoRoot.path}/.git"
+
+    // Every call below runs with its own working directory and its own `GIT_DIR` pinned to this
+    // tree's own root and its own `.git`, so a checkout nested inside another repository cannot
+    // have git silently walk up and answer from the ancestor's instead. Pinning through the
+    // process environment, rather than a `--git-dir`/`-C` argument, keeps every call's own
+    // `commandLine` a plain, literal list of git's own words — which is what lets the final count
+    // further down stay exactly `commandLine("git", "rev-list", "--count", "HEAD")`.
+    // `isIgnoreExitValue = true` on every one because the exit code is checked by hand, against a
+    // refusal that names which git call failed and why it matters.
+    fun git(vararg args: String, noReplace: Boolean = false) = providers.exec {
+        workingDir(repoRoot)
+        environment("GIT_DIR", gitDir)
+        // The `--no-replace-objects` flag, carried instead as `GIT_NO_REPLACE_OBJECTS` in the
+        // environment (measured equivalent) so it never has to sit inside `commandLine` — the
+        // count itself needs that list bare, for `AboutFactsTest` below.
+        if (noReplace) environment("GIT_NO_REPLACE_OBJECTS", "1")
+        commandLine(listOf("git") + args)
+        isIgnoreExitValue = true
+    }
+
+    fun runGit(vararg args: String, noReplace: Boolean = false, refusal: (String) -> String): String {
+        val exec = git(*args, noReplace = noReplace)
+        if (exec.result.get().exitValue != 0) {
+            throw GradleException(refusal(exec.standardError.asText.get().trim()))
+        }
+        return exec.standardOutput.asText.get().trim()
+    }
+
+    val toplevel = runGit("rev-parse", "--show-toplevel", noReplace = true) { err ->
+        "The build number is `git rev-list --count HEAD`, and `git rev-parse --show-toplevel` " +
+            "failed for $repoRoot. Refusing rather than shipping a number for the wrong tree. " +
+            "git said: $err"
+    }
+    if (toplevel.lines().size > 1) {
         throw GradleException(
-            "The build number is `git rev-list --count HEAD`, and that command exited with " +
-                "$countExit: this is not a readable git checkout (no .git, or sources without " +
-                "their history). The build refuses to substitute a number — a versionCode below " +
-                "the installed one is refused by the phone, and uninstalling to get past it " +
-                "erases the club's archive.",
+            "The build number is `git rev-list --count HEAD`, and `git rev-parse " +
+                "--show-toplevel` printed more than one line for $repoRoot. Refusing rather than " +
+                "trusting output that is not the single path this check expects.",
         )
     }
-    if (shallowExec.standardOutput.asText.get().trim() == "true") {
+    val toplevelFile = File(toplevel)
+    val sameTree = toplevelFile.exists() &&
+        Files.isSameFile(toplevelFile.toPath(), repoRoot.toPath())
+    if (!sameTree) {
         throw GradleException(
-            "The build number is `git rev-list --count HEAD`, and this is a shallow clone: it " +
-                "counts only the commits it fetched, so the number would come out too small " +
-                "with no error at all. Fetch the full history (`git fetch --unshallow`) and " +
-                "build again.",
+            "The build number is `git rev-list --count HEAD`, and git's own top level for " +
+                "$repoRoot is \"$toplevel\" — a different directory, by device and inode. This " +
+                "tree is nested inside another repository's history, which would count that " +
+                "repository's commits instead of this project's own. Refusing rather than " +
+                "shipping a number for the wrong tree.",
         )
     }
-    buildNumberExec.standardOutput.asText.get().trim().toInt()
+
+    val replaceRefs = runGit("for-each-ref", "refs/replace") { err ->
+        "The build number is `git rev-list --count HEAD`, and `git for-each-ref refs/replace` " +
+            "failed for $repoRoot. Refusing rather than counting without knowing whether a " +
+            "replacement ref shortens this history. git said: $err"
+    }
+    if (replaceRefs.isNotBlank()) {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and $repoRoot has at least one " +
+                "ref under refs/replace (`git replace --graft`), which can give a commit a " +
+                "shorter parent chain than it really has. Refusing rather than counting a " +
+                "history that may have been shortened this way.",
+        )
+    }
+    val graftsPath = runGit("rev-parse", "--git-path", "info/grafts") { err ->
+        "The build number is `git rev-list --count HEAD`, and `git rev-parse --git-path " +
+            "info/grafts` failed for $repoRoot. Refusing rather than counting without knowing " +
+            "whether a graft shortens this history. git said: $err"
+    }
+    val graftsFile = File(graftsPath).let { if (it.isAbsolute) it else File(repoRoot, graftsPath) }
+    if (graftsFile.exists() && graftsFile.length() > 0) {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and $graftsFile exists and is not " +
+                "empty. Refusing rather than counting a history a graft may have shortened.",
+        )
+    }
+
+    val isShallow = runGit("rev-parse", "--is-shallow-repository", noReplace = true) { err ->
+        "The build number is `git rev-list --count HEAD`, and `git rev-parse " +
+            "--is-shallow-repository` failed for $repoRoot. Refusing rather than shipping a " +
+            "number below whatever is already out. git said: $err"
+    }
+    if (isShallow != "false") {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and `git rev-parse " +
+                "--is-shallow-repository` did not answer exactly \"false\" for $repoRoot (it " +
+                "said \"$isShallow\"). Refusing rather than trusting the count against a history " +
+                "this could not confirm is complete — a shallow clone counts only what it " +
+                "fetched, measured, a `--depth 5` clone answers `5`.",
+        )
+    }
+
+    // The count itself is a dedicated, literal `providers.exec` rather than a call through
+    // `runGit`, so its `commandLine` stays exactly the bare words git itself takes — `git`,
+    // `rev-list`, `--count`, `HEAD`, nothing else — which is the text `AboutFactsTest` reads
+    // this file back for, to prove the number still comes from git and not from a literal. The
+    // same neutralising pair `runGit` carries as `noReplace` is set here through the environment
+    // too, plus `core.commitGraph=false` the same way, against a stale or forged commit-graph
+    // cache neither the `refs/replace` nor the `info/grafts` check above can see.
+    val rawCountExec = providers.exec {
+        workingDir(repoRoot)
+        environment("GIT_DIR", gitDir)
+        environment("GIT_NO_REPLACE_OBJECTS", "1")
+        environment("GIT_CONFIG_COUNT", "1")
+        environment("GIT_CONFIG_KEY_0", "core.commitGraph")
+        environment("GIT_CONFIG_VALUE_0", "false")
+        commandLine("git", "rev-list", "--count", "HEAD")
+        isIgnoreExitValue = true
+    }
+    if (rawCountExec.result.get().exitValue != 0) {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and that command failed for " +
+                "$repoRoot (${rawCountExec.standardError.asText.get().trim()}): this is not a " +
+                "readable git checkout (no .git, or sources without their history) or it has no " +
+                "commits yet. The build refuses to substitute a number — a versionCode below the " +
+                "installed one is refused by the phone, and uninstalling to get past it erases " +
+                "the club's archive.",
+        )
+    }
+    val rawCount = rawCountExec.standardOutput.asText.get().trim()
+    if (!Regex("^[0-9]+$").matches(rawCount)) {
+        throw GradleException(
+            "The build number is `git rev-list --count HEAD`, and it printed \"$rawCount\" on " +
+                "standard output, not a plain count of digits. Refusing rather than parsing " +
+                "that into a versionCode.",
+        )
+    }
+    rawCount.toInt()
 }
 
 android {

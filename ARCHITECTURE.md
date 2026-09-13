@@ -56,7 +56,7 @@ It reads source text rather than byte-code, because an unused `import` is droppe
 compiler and an unused import is exactly the first step the ban exists against.
 
 **The dependency graph is not the import graph.** `:app` declares one project
-dependency, `implementation(project(":data"))` at `app/build.gradle.kts:126`, and imports
+dependency, `implementation(project(":data"))` at `app/build.gradle.kts:286`, and imports
 47 distinct engine types:
 
 ```bash
@@ -263,7 +263,7 @@ whole; nothing from it reaches the database.
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
-(`app/build.gradle.kts:69,65,70`).
+(`app/build.gradle.kts:229,225,230`).
 
 There are no icon assets inside the interface. `app/src/main/res/drawable/` holds three
 files and all three are launcher layers; every sign inside the application is either
@@ -427,7 +427,7 @@ models this way and was found on an emulator, not by either check.
 Lint's two translation checks need no configuration to be felt: `MissingTranslation`
 ships here as an error and `ExtraTranslation` as a fatal, so a key that stands in one of
 the two packs and not in the other aborts `./gradlew test lint` by itself, while
-`StringFormatCount` is raised by hand at `app/build.gradle.kts:117` precisely because it,
+`StringFormatCount` is raised by hand at `app/build.gradle.kts:277` precisely because it,
 unlike those two, ships as a warning that reaches the report without failing the build.
 
 The number of checks is a count rather than a constant:
@@ -534,11 +534,11 @@ device and is recorded here because nothing on the build machine prints it.
 ## Release
 
 The version name is a person's decision and the build number is derived, not stored.
-`val appVersion = "0.2.0"` sits at `app/build.gradle.kts:7`. The build number is
+`val appVersion = "0.2.0"` sits at `app/build.gradle.kts:9`. The build number is
 `git rev-list --count HEAD`, read through `providers.exec` at configuration time
-(`app/build.gradle.kts:35-38`) rather than `Runtime.exec`, so the read stays visible to
+(`app/build.gradle.kts:100-109`) rather than `Runtime.exec`, so the read stays visible to
 the configuration cache; a stale cache would otherwise go on answering yesterday's count.
-`:39-50` turns that process's exit value into the number or into a build failure: a
+`:76-221` turns that process's exit value into the number or into a build failure: a
 non-zero exit — no `.git`, a shallow clone, a source tarball — throws a `GradleException`
 naming the reason rather than falling back to `1`, because a `versionCode` of `1` is
 either refused by a phone already holding a higher one or, worse, accepted and mistaken
@@ -552,8 +552,8 @@ build; that rewrite dirtied the tree on ten of the last forty-two commits before
 was removed, which is the anti-pattern the commit count replaces.
 
 The assembled APK is copied into `builds/` at the project root under the name
-`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:238` registers the
-copy task, `:242` names the file, and `:245-246` binds it to `assemble*`. The directory is
+`consigliere-<version>-<build>-<variant>.apk` — `app/build.gradle.kts:398` registers the
+copy task, `:402` names the file, and `:405-406` binds it to `assemble*`. The directory is
 ignored by git (`.gitignore:12`), because a build's APK is large enough that the history
 should not carry one.
 
@@ -570,7 +570,7 @@ the scheme be agreed with the owner before the first release, and that order —
 scheme invented in this document — is where the answer belongs once it exists.
 
 The release variant's `signingConfig` is `signingConfigs.getByName("debug")`
-(`app/build.gradle.kts:106`) — there is no keystore in the tree and none in the history
+(`app/build.gradle.kts:266`) — there is no keystore in the tree and none in the history
 (`find . -iname '*.jks' -o -iname '*.keystore' -o -iname 'keystore*'` excluding
 `build/` and `.claude/`, and `git log --all --name-only` filtered on `.jks`/`.keystore`,
 are both silent), so nothing secret has ever been committed. What the silence does not
