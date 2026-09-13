@@ -38,9 +38,18 @@ set -euo pipefail
 # invocation sidesteps that silently: there is only ever one alternative per task, so
 # Gradle's own failOnNoMatchingTests already answers for it and nothing here needs to
 # re-parse a filter in a second matcher.
+#
+# Everything after `--` is handed to gradlew verbatim, unexamined, with none of the
+# authority checks above applied to it: a caller who can write `-- --init-script X` can
+# already write `./gradlew --init-script X` directly, so this is not a new door, but an
+# init script runs arbitrary code at Gradle's configuration time, before the build can
+# even fail, and `-I` is the short form of the same flag. A pattern is never handed to
+# Gradle this way — see --tests=$P below — because Gradle parses a value starting with
+# `-` as the next option rather than as an argument to the one before it.
 
 usage_line() {
   echo "Usage: ./test.sh [--module :engine|:data|:app]... <pattern> [<pattern>...] [-- <gradle args>...]" >&2
+  echo "Everything after -- goes to gradlew verbatim; -I/--init-script there runs arbitrary code at configuration time." >&2
 }
 
 is_uint() {
@@ -95,6 +104,11 @@ while [ $# -gt 0 ]; do
       shift
       EXTRA=("$@")
       break
+      ;;
+    -*)
+      echo "!! unrecognized option before --: $1 (a pattern never starts with '-'; put runner flags before it and gradle flags after --)" >&2
+      usage_line
+      exit 3
       ;;
     *)
       PATTERNS+=("$1")
@@ -154,7 +168,20 @@ if ! is_grep_status_ok "$INCLUDE_STATUS" || [ -z "$INCLUDE_LINES" ]; then
   echo "!! settings.gradle.kts names a module this runner does not know; a filtered run would silently skip it" >&2
   exit 3
 fi
-FOUND_MODULES="$(printf '%s\n' "$INCLUDE_LINES" | command grep -oE '"(:[A-Za-z0-9_-]+)"' | tr -d '"' | sort -u)"
+# The bracket class used to stop at the first character outside [A-Za-z0-9_-], so a
+# module named with any other character (a dot, say) fell through the extraction
+# unseen and the line-count below would still read three lines and stay quiet; the
+# capture is any run of non-quote characters after the leading colon instead, so a
+# name in any spelling is read, and read wrong (differing from KNOWN_MODULES) is what
+# trips the exit below rather than never being read at all.
+set +e
+FOUND_MODULES="$(printf '%s\n' "$INCLUDE_LINES" | command grep -oE '"(:[^"]+)"' | tr -d '"' | sort -u)"
+FOUND_STATUS=$?
+set -e
+if ! is_grep_status_ok "$FOUND_STATUS"; then
+  echo "!! settings.gradle.kts names a module this runner does not know; a filtered run would silently skip it" >&2
+  exit 3
+fi
 KNOWN_MODULES="$(printf '%s\n' ':app' ':data' ':engine' | sort -u)"
 if [ "$FOUND_MODULES" != "$KNOWN_MODULES" ]; then
   echo "!! settings.gradle.kts names a module this runner does not know; a filtered run would silently skip it" >&2
@@ -170,11 +197,16 @@ if [ ! -f "$ROOT/local.properties" ]; then
 fi
 
 # --- log setup ------------------------------------------------------------------
-# Never inside the tree: it would need a .gitignore line, and .gitignore's root block
-# is deliberately left alone (it guards one accidental command rather than being a
-# convenience to extend). macOS's mktemp only substitutes a trailing run of X's, so the
-# .log suffix is appended by a rename once mktemp has reserved a unique name, exactly
-# as Helm's script does it.
+# The default path is never inside the tree: macOS's mktemp only substitutes a
+# trailing run of X's, so the .log suffix is appended by a rename once mktemp has
+# reserved a unique name under $TMPDIR, exactly as Helm's script does it. A caller
+# who overrides the path with MAFIA_TEST_LOG can name anywhere at all, and this
+# script truncates ($LOG below) and then overwrites (with Gradle's own output)
+# whatever it finds there, so that path is refused rather than trusted the moment it
+# already holds a byte — the check below is a content check, not a location check,
+# because a location check (e.g. "refuse under $ROOT") does not reach a target
+# outside the tree, and everything worth protecting here — local.properties,
+# ~/.gradle/gradle.properties, an APK under builds/, .git/HEAD — is outside it.
 if [ -n "${MAFIA_TEST_LOG:-}" ]; then
   LOG="$MAFIA_TEST_LOG"
 else
@@ -184,6 +216,10 @@ else
   fi
   LOG="${RAW}.log"
   mv "$RAW" "$LOG"
+fi
+if [ -s "$LOG" ]; then
+  echo "!! $LOG already has content — this runner truncates its log; give an empty or absent path" >&2
+  exit 3
 fi
 # A log path spelled with a leading `-` is read as an option by grep/sed when passed as
 # a bare argument; every read below hands the log to a command through this prefixed
@@ -206,6 +242,14 @@ LAST_STATUS=0
 MATCHED=()
 for _ in "${ACTIVE_MODULES[@]}"; do MATCHED+=(0); done
 DISCLOSURE=""
+# RUN_COUNT and NOT_MATCHED_PATTERNS carry the truth the verdict line reports at the
+# end: how many of the given patterns actually ran a gradle invocation, and which of
+# them, having run, named nothing anywhere. A FAIL still stops the loop — a red is a
+# red, and running the rest would cascade past it — but a REFUSE (no match) does not:
+# a typo in the first of three hand-typed patterns must not hide a real failure in the
+# second or third, so a no-match pattern is recorded and the loop moves on.
+RUN_COUNT=0
+NOT_MATCHED_PATTERNS=()
 
 for P in "${PATTERNS[@]}"; do
   set +e
@@ -223,7 +267,13 @@ for P in "${PATTERNS[@]}"; do
 
   CMD=("$ROOT/gradlew" -p "$ROOT" --continue)
   for T in "${ACTIVE_TASKS[@]}"; do
-    CMD+=("$T" --tests "$P")
+    # --tests=$P, one argv element, one word — not `--tests "$P"` as two elements: Gradle
+    # binds a value beginning with `-` to the *next* option rather than to --tests, so a
+    # pattern spelled as a Gradle flag (e.g. an --init-script) would run as one instead of
+    # being filtered as text. The parser above already refuses a pattern starting with
+    # `-` (T4's case), so this is belt and suspenders against argv splitting, not the only
+    # guard.
+    CMD+=("$T" "--tests=$P")
   done
   if [ "${#EXTRA[@]}" -gt 0 ]; then
     CMD+=("${EXTRA[@]}")
@@ -301,8 +351,12 @@ for P in "${PATTERNS[@]}"; do
           ANNOT=" — the filter names nothing in this module"
           ;;
         *)
+          # A real failure means a test in this module was found and run — and lost.
+          # That is "matched", the same word the verdict uses for a task that passed;
+          # "matched-in=none" is reserved for a filter that named nothing anywhere.
           STATE="failed"
           ANNOT=""
+          MATCHED[$i]=1
           ;;
       esac
     else
@@ -312,7 +366,14 @@ for P in "${PATTERNS[@]}"; do
     fi
     BLOCK="${BLOCK}$(printf '      %-26s%s%s' "$TASK" "$STATE" "$ANNOT")"$'\n'
   done
+  set +e
   ACTIONABLE_LINE=$(sed -n "${SEG_FIRST},${SEG_LAST}p" "$LOG_SAFE" | command grep -E '^[0-9]+ actionable tasks?:' | tail -n1)
+  ACTIONABLE_STATUS=$?
+  set -e
+  if ! is_grep_status_ok "$ACTIONABLE_STATUS"; then
+    echo "!! cannot read the log at $LOG for pattern '$P' while looking for the actionable-tasks line" >&2
+    exit 3
+  fi
   if [ -z "$ACTIONABLE_LINE" ]; then
     ACTIONABLE_LINE="(no \"N actionable tasks\" line found in the log for this pattern)"
   fi
@@ -334,9 +395,13 @@ for P in "${PATTERNS[@]}"; do
     PATTERN_EXIT=1
   fi
 
-  if [ "$PATTERN_EXIT" -ne 0 ]; then
-    OVERALL_EXIT=$PATTERN_EXIT
+  RUN_COUNT=$((RUN_COUNT + 1))
+  if [ "$PATTERN_EXIT" -eq 1 ]; then
+    OVERALL_EXIT=1
     break
+  elif [ "$PATTERN_EXIT" -eq 2 ]; then
+    NOT_MATCHED_PATTERNS+=("$P")
+    OVERALL_EXIT=2
   fi
 done
 
@@ -361,11 +426,26 @@ echo "==> what did not run. The build cache and up-to-date checks are on"
 echo "    (gradle.properties:19, org.gradle.caching=true). Per task, this run:"
 printf '%s' "$DISCLOSURE"
 
+# A FAIL breaks the loop early, so RUN_COUNT can be less than the number of patterns
+# given; name what a break left untried rather than let the verdict's plain count of
+# PATTERNS imply every one of them ran.
+if [ "$RUN_COUNT" -lt "${#PATTERNS[@]}" ]; then
+  SKIPPED=("${PATTERNS[@]:$RUN_COUNT}")
+  echo "==> not run (stopped after a failing pattern): ${SKIPPED[*]}"
+fi
+if [ "${#NOT_MATCHED_PATTERNS[@]}" -gt 0 ]; then
+  echo "==> matched nowhere: ${NOT_MATCHED_PATTERNS[*]}"
+fi
+
 case "$OVERALL_EXIT" in
   0) VERDICT="PASS" ;;
   1) VERDICT="FAIL" ;;
   2) VERDICT="REFUSE" ;;
   *) VERDICT="FAIL" ;;
 esac
-echo "==> $VERDICT (runner exit=$OVERALL_EXIT, gradle exit=$LAST_STATUS)  patterns=${#PATTERNS[@]}  matched-in=$MATCHED_IN  log=$LOG"
+EXTRA_NOTE=""
+if [ "${#EXTRA[@]}" -gt 0 ]; then
+  EXTRA_NOTE="  extra-gradle-args-passed-through=${EXTRA[*]}"
+fi
+echo "==> $VERDICT (runner exit=$OVERALL_EXIT, gradle exit=$LAST_STATUS)  patterns=$RUN_COUNT/${#PATTERNS[@]}  matched-in=$MATCHED_IN  log=$LOG$EXTRA_NOTE"
 exit "$OVERALL_EXIT"
