@@ -47,6 +47,9 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE)
 class AnExportComesBackTest {
 
+    /** The three row kinds `erasuresIn` checks — [assertFirstErasure]'s pairs are drawn from here. */
+    private val allKinds = setOf(DataImport.RowKind.GAME, DataImport.RowKind.PLAYER, DataImport.RowKind.ROLE)
+
     private val guard = Role(
         id = RoleId("guard"),
         name = "Сторож",
@@ -201,74 +204,93 @@ class AnExportComesBackTest {
     }
 
     /**
-     * `erasuresIn` (`DataImport.kt`) checks games, then players, then roles, and nothing
-     * before this test tied that order to anything: a file this same shape but with the two
-     * checks swapped passed the whole suite (tester's repair-round finding). The order is not
-     * cosmetic — `SettingsActivity` shows the host only `report.problems.firstOrNull()`
-     * (`SettingsActivity.kt:315`, a plain read with no reordering of its own), and the archive
-     * is the one of the three kinds nothing else on the phone holds a copy of, so if a file
-     * erases a game and a player in the same read, the game is the one the host must be told
-     * about first.
+     * `erasuresIn` (`DataImport.kt`) checks games, then players, then roles. Nothing tied
+     * that order to anything until the first of the three tests below: a file this same
+     * shape but with games and players swapped passed the whole suite (tester's repair-round
+     * finding), and — because that first test named only that one boundary — roles hoisted
+     * above games stayed green across the entire tree afterwards (tester's confirmation
+     * round). The order is not cosmetic: `SettingsActivity` shows the host only
+     * `report.problems.firstOrNull()` (`SettingsActivity.kt:315`, a plain read with no
+     * reordering of its own, pinned from the caller's side in `ImportProblemCapTest`), and the
+     * archive is the one of the three kinds nothing else on the phone holds a copy of.
      *
-     * Both kinds have to fire together, or `first()` below would prove nothing about which one
-     * wins: a file that erased only one kind would put it first regardless of the order the
-     * checks run in.
+     * `problemsIn` refuses a wholly empty file as `NothingToRestore` before `erasuresIn` ever
+     * runs, so no file can make all three `WouldOnlyErase` problems fire at once — the order
+     * is only observable pairwise, one boundary per test: games/players, games/roles,
+     * players/roles. Each pair is built the same way — a phone holding one row of every kind,
+     * and a file keeping only the third — so [assertFirstErasure] writes that shape once
+     * rather than in three dialects (`CLAUDE.md`'s rule against writing a shared step three
+     * times); only which kind survives, and which of the other two must be named first, differ
+     * between the three calls below.
      */
-    @Test
-    fun `a file erasing both games and players names the games erasure first`() = runTest {
-        val data = inMemoryData()
+    private suspend fun assertFirstErasure(keep: DataImport.RowKind, expectedFirst: DataImport.RowKind) {
+        val text = exportKeepingOnly(keep)
+        val phone = inMemoryData()
         try {
-            data.players.add(name = "Лена")
-            data.archive.create("g1", startedAt = 1, game = playedGame())
+            phone.populateOneOfEach()
 
-            // players and games both empty — the file says nothing about either — while
-            // customRoles carries one row, so problemsIn's whole-file NothingToRestore refusal
-            // does not fire first and erasuresIn is the one the report comes from.
-            val text = Json.encodeToString(
-                DataExport.serializer(),
-                DataExport(
-                    exportedAt = 1,
-                    players = emptyList(),
-                    games = emptyList(),
-                    customRoles = listOf(
-                        ExportedRole(
-                            id = "ok-role",
-                            json = RoleJson.encode(
-                                Role(
-                                    id = RoleId("ok-role"),
-                                    name = "Своя роль",
-                                    faction = Faction.RED,
-                                    abilities = emptyList(),
-                                    passive = Passive.NONE,
-                                    wakeOrder = 90,
-                                    builtIn = false,
-                                ),
-                            ),
-                        ),
-                    ),
-                    hiddenRoles = emptyList(),
-                ),
-            )
+            val report = phone.import.fromJsonChecked(text)
 
-            val report = data.import.fromJsonChecked(text)
-
+            val erased = allKinds - keep
             val erasures = report.problems.filterIsInstance<DataImport.ImportProblem.WouldOnlyErase>()
             assertEquals(
-                setOf(DataImport.RowKind.GAME, DataImport.RowKind.PLAYER),
+                erased,
                 erasures.map { it.kind }.toSet(),
-                "this file must erase both games and players at once, or the position checked " +
+                "both kinds the file left out must erase at once, or the position checked " +
                     "below says nothing about which check runs first: ${report.problems}",
             )
             assertEquals(
-                DataImport.RowKind.GAME,
+                expectedFirst,
                 (report.problems.first() as DataImport.ImportProblem.WouldOnlyErase).kind,
-                "the screen reads only the first problem, and the archive is the one kind " +
-                    "with no copy anywhere else — games must be checked, and named, ahead of " +
-                    "players: ${report.problems}",
+                "the screen reads only the first problem — $expectedFirst must be checked, " +
+                    "and named, ahead of the other kind this file erases: ${report.problems}",
             )
         } finally {
-            data.close()
+            phone.close()
         }
+    }
+
+    /**
+     * The export a phone holding one row of every kind would produce, minus the two kinds
+     * not [keep] — built through the real [DataExporter] and trimmed rather than hand-typed
+     * per kind, so a game's or a role's own shape (`events`, `json`) is never re-invented here.
+     */
+    private suspend fun exportKeepingOnly(keep: DataImport.RowKind): String {
+        val source = inMemoryData()
+        try {
+            source.populateOneOfEach()
+            val full = source.export.snapshot(at = 1)
+            val trimmed = full.copy(
+                players = if (keep == DataImport.RowKind.PLAYER) full.players else emptyList(),
+                games = if (keep == DataImport.RowKind.GAME) full.games else emptyList(),
+                customRoles = if (keep == DataImport.RowKind.ROLE) full.customRoles else emptyList(),
+            )
+            return Json.encodeToString(DataExport.serializer(), trimmed)
+        } finally {
+            source.close()
+        }
+    }
+
+    /** One player, one game and one custom role — the shape [assertFirstErasure] erases two of. */
+    private suspend fun InMemoryData.populateOneOfEach() {
+        players.add(name = "Лена")
+        archive.create("g1", startedAt = 1, game = playedGame())
+        customRoles.save(guard)
+    }
+
+    @Test
+    fun `a file erasing both games and players names the games erasure first`() = runTest {
+        assertFirstErasure(keep = DataImport.RowKind.ROLE, expectedFirst = DataImport.RowKind.GAME)
+    }
+
+    @Test
+    fun `a file erasing both games and roles names the games erasure first`() = runTest {
+        assertFirstErasure(keep = DataImport.RowKind.PLAYER, expectedFirst = DataImport.RowKind.GAME)
+    }
+
+    @Test
+    fun `a file erasing both players and roles names the players erasure first`() = runTest {
+        assertFirstErasure(keep = DataImport.RowKind.GAME, expectedFirst = DataImport.RowKind.PLAYER)
     }
 
     @Test

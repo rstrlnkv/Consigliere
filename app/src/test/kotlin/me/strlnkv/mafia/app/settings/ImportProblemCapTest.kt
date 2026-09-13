@@ -160,6 +160,32 @@ class ImportProblemCapTest {
     }
 
     /**
+     * `:data`'s `erasuresIn` (pinned in `AnExportComesBackTest`) decides which
+     * [DataImport.ImportProblem.WouldOnlyErase] is checked, and named, first when a file would
+     * erase two kinds at once; that ordering says nothing to the host unless the screen also
+     * reads only the first one. `SettingsActivity.kt:315` does — `report.problems.firstOrNull()`
+     * — but nothing before this test held that it must stay that call: `lastOrNull()`, a sort,
+     * or a filter on the same list would leave every check in this file and in
+     * `AnExportComesBackTest` green while telling the host about a different problem than the
+     * one `erasuresIn`'s order put first (tester's confirmation round).
+     *
+     * Anchored on the call `report.problems.firstOrNull()` and not on the bare name
+     * `firstOrNull` — a bare name has superstrings, and this same file's own
+     * `.filterNot { it in driven }`-style code a few lines up shows how easily an unrelated use
+     * would keep a bare-name check green over a switched call (`CLAUDE.md`'s rule against
+     * anchoring on a bare name).
+     */
+    @Test
+    fun `the screen reads report's own first import problem`() {
+        val source = AppSourceTree.stripComments(AppSourceTree.file(SETTINGS_ACTIVITY).readText())
+        assertTrue(
+            "report.problems.firstOrNull()" in source,
+            "$SETTINGS_ACTIVITY must call report.problems.firstOrNull() — the order erasuresIn " +
+                "checks its three kinds in only reaches the host through this one call",
+        )
+    }
+
+    /**
      * A slot the imported file left **blank** — `""`, `" "`, `"\n\n"` — reaches the host as the
      * app's own word for "nothing was written there" and never as a sentence that stops at its
      * own punctuation (Task 19, Stage 5, part B, tester's confirmation round, K1).
@@ -331,6 +357,9 @@ class ImportProblemCapTest {
 
     private companion object {
         const val DATA_IMPORT = "data/src/main/kotlin/me/strlnkv/mafia/data/DataImport.kt"
+
+        /** Where the host's own read of [DataImport.Report.problems] lives. */
+        const val SETTINGS_ACTIVITY = "app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt"
 
         /** `data class <Name>(…) : ImportProblem()` — the sealed class's own variants. */
         val SUBTYPE = Regex("""\bdata class (\w+)\s*\([^)]*\)\s*:\s*ImportProblem\(\)""")
