@@ -54,13 +54,16 @@ val appVersion = "0.2.0"
  *    claims for them. Refused at the same place and for the same reason as `GIT_DIR`/
  *    `GIT_WORK_TREE` above — run `env -u GIT_CONFIG_PARAMETERS ./gradlew ...` rather than from
  *    inside a `git -c ...` wrapper.
- *  - this checkout has no `.git` of its own at the exact path `GIT_DIR` is pinned to below —
- *    sources without their history (a tarball, an archive unpacked without its `.git`), or this
- *    tree nested inside another repository's own working tree, where an ancestor's `.git` may
- *    well exist above but is never reached, since the pin stops git from searching upward for
- *    one. Caught by `git rev-parse --show-toplevel` itself failing, before this build ever tries
- *    to count anything, quoting git's own standard error (`fatal: not a git repository`) rather
- *    than guessing the cause.
+ *  - `.git`, at the exact path `GIT_DIR` is pinned to below, existing as a real directory but
+ *    holding no working repository inside it — empty, with none of the state (`HEAD`, `refs`,
+ *    `objects`) a real checkout, linked worktree or submodule ever leaves it without. No `.git`
+ *    there at all — sources without their history (a tarball, an archive unpacked without its
+ *    `.git`), or this tree nested inside another repository's own working tree with no `.git` of
+ *    its own — is caught earlier still, by the identification just below failing to even read
+ *    that path, since the pin stops git from searching upward for an ancestor's own `.git`
+ *    instead. Caught here by `git rev-parse --show-toplevel` itself failing, before this build
+ *    ever tries to count anything, quoting git's own standard error (`fatal: not a git
+ *    repository`) rather than guessing the cause.
  *  - that same `git rev-parse --show-toplevel` printing more than one line for this directory —
  *    trusted only as the single path this check expects, and refused rather than read past the
  *    first line if it ever answers otherwise.
@@ -250,6 +253,15 @@ val buildNumber: Int = run {
         )
     }
     if (!Files.isDirectory(gitPath, LinkOption.NOFOLLOW_LINKS)) {
+        // This catch is not what a person sees for an unreadable `.git` under the configuration
+        // everyone actually builds in: with `org.gradle.configuration-cache=true`
+        // (`gradle.properties:24`), Gradle's own input hashing reads $gitDir before this line
+        // ever runs and fails first, with its own "Failed to create MD5 hash for file" naming
+        // $gitDir directly rather than through this message — measured, `chmod 000 $gitDir`
+        // reaches Gradle's failure, not this one. This catch is reached, and reads exactly as
+        // written below, only under `--no-configuration-cache` — kept rather than deleted
+        // because it is still correct there, and because a future change to that default, or a
+        // cause other than a permission bit, could make it the one that runs.
         val gitfileText = try {
             gitFile.readText()
         } catch (e: java.io.IOException) {
@@ -352,8 +364,12 @@ val buildNumber: Int = run {
                         "either way rather than trusting one over the other — this is not an " +
                         "accusation that $repoRoot is under attack, only a statement that this " +
                         "build cannot clear it. If this really is a `--separate-git-dir` " +
-                        "checkout: clone it normally instead, without the flag, or run `git " +
-                        "init` over it in place to fold the git directory back under $gitDir.",
+                        "checkout: clone it normally instead, without the flag, or fold the " +
+                        "git directory back under $gitDir by hand — remove this gitfile and " +
+                        "move \"$target\" into its place (measured: `rm $gitDir && mv " +
+                        "\"$target\" $gitDir`). `git init` over \"$target\" does not do this — " +
+                        "measured, it only reinitialises that directory in place and leaves " +
+                        "this gitfile untouched, so the next build refuses identically.",
                 )
             }
             val namedByCoreWorktree =
@@ -374,15 +390,17 @@ val buildNumber: Int = run {
 
     val toplevel = runGit("rev-parse", "--show-toplevel", noReplace = true) { err ->
         "The build number is `git rev-list --count HEAD`, and `git rev-parse --show-toplevel` " +
-            "failed for $repoRoot with GIT_DIR pinned to $gitDir: this checkout has no `.git` " +
-            "of its own at that exact path — sources without their history (a tarball, an " +
-            "archive unpacked without it), or this tree nested inside another repository's own " +
-            "working tree with no `.git` of its own to pin to. The pin is deliberate and is why " +
-            "an ancestor repository's own `.git`, if one exists above this directory, is never " +
-            "found or counted instead — git is not asked to search upward here; the refusal is " +
-            "the pinning doing its job, not proof that no `.git` exists anywhere above. git " +
-            "said: $err. Refusing rather than shipping a number for a tree with no history of " +
-            "its own to count."
+            "failed for $repoRoot with GIT_DIR pinned to $gitDir: that directory exists but is " +
+            "not a working git repository — empty, or otherwise missing state (`HEAD`, `refs`, " +
+            "`objects`) a real checkout, linked worktree or submodule always leaves there. A " +
+            "missing `.git` altogether (sources without their history, or this tree nested " +
+            "inside another repository's own working tree with no `.git` of its own) is caught " +
+            "earlier still, before this call is ever made, by the identification above failing " +
+            "to even read $gitDir — the pin here is deliberate either way, and is why an " +
+            "ancestor repository's own `.git`, if one exists above this directory, is never " +
+            "found or counted instead: git is not asked to search upward. git said: $err. " +
+            "Refusing rather than shipping a number for a tree with no history of its own to " +
+            "count."
     }
     if (toplevel.lines().size > 1) {
         throw GradleException(
