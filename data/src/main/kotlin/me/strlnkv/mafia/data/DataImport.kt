@@ -58,14 +58,18 @@ class DataImport internal constructor(
     data class Report(val added: Int, val rejected: Int, val problems: List<ImportProblem>)
 
     /**
-     * The kind of row a [ImportProblem.DuplicateId] repeats — a type, not a word, because the
-     * word a screen shows for it is `:app`'s own business (a `<string>` resource per constant,
-     * one language each) and not a noun this module glues into a sentence for it. Task 19,
-     * Stage 5, part B, repair round, second gap: the three names used to be a raw `String`
-     * ("player"/"game"/"role") that reached the host verbatim, an English word standing inside
-     * an otherwise Russian frame.
+     * The kind of row a [ImportProblem.DuplicateId] repeats, or a [ImportProblem.WouldOnlyErase]
+     * would only erase — a type, not a word, because the word a screen shows for it is `:app`'s
+     * own business (a `<string>` resource per constant, one language each) and not a noun this
+     * module glues into a sentence for it. Task 19, Stage 5, part B, repair round, second gap:
+     * the three names used to be a raw `String` ("player"/"game"/"role") that reached the host
+     * verbatim, an English word standing inside an otherwise Russian frame. Renamed from
+     * `DuplicateKind` when [ImportProblem.WouldOnlyErase] became its second user — a set named
+     * for what its members happened to do (`DuplicateKind`) forbade exactly the row kind an
+     * empty-file refusal needed next (`CLAUDE.md`'s rule against naming a set by what its
+     * members happen to do).
      */
-    enum class DuplicateKind { PLAYER, GAME, ROLE }
+    enum class RowKind { PLAYER, GAME, ROLE }
 
     /**
      * One thing wrong with an imported file, structured rather than a pre-rendered sentence —
@@ -88,7 +92,24 @@ class DataImport internal constructor(
         data class NewerVersion(val version: Int) : ImportProblem()
 
         /** Two rows of [kind] inside the file share one of [ids]. */
-        data class DuplicateId(val kind: DuplicateKind, val ids: List<String>) : ImportProblem()
+        data class DuplicateId(val kind: RowKind, val ids: List<String>) : ImportProblem()
+
+        /**
+         * The file carries no player, no game and no role of the host's own — nothing to
+         * restore, only the phone's own club, archive and roles to erase. No fields: the
+         * file's own counts are zero by definition, and a field that is always zero states
+         * nothing.
+         */
+        data object NothingToRestore : ImportProblem()
+
+        /**
+         * The file carries zero rows of [kind] while the phone holds [onPhone] of them — a
+         * partial file wiping a whole kind the file itself is silent about, rather than an
+         * ordinary replacement of some rows by others. Checked per kind and only against the
+         * kind the file left empty: a file with 3 roles against 5 on the phone is an ordinary
+         * replacement and is not this problem.
+         */
+        data class WouldOnlyErase(val kind: RowKind, val onPhone: Int) : ImportProblem()
 
         /**
          * [playerName]'s own `gender` field named [gender], which [Gender] has no variant for —
@@ -112,25 +133,43 @@ class DataImport internal constructor(
             return Report(added = 0, rejected = 1, problems = listOf(ImportProblem.Unreadable(broken)))
         }
 
-        // Everything wrong with the file is collected before a single row is touched —
-        // a `require` here would stop at the first fault and hide the rest from the report.
-        val problems = problemsIn(export)
-        if (problems.isNotEmpty()) {
-            return Report(added = 0, rejected = problems.size, problems = problems)
+        // Everything the file alone can be wrong about is collected before a single row is
+        // touched — a `require` here would stop at the first fault and hide the rest from the
+        // report.
+        val fileProblems = problemsIn(export)
+        if (fileProblems.isNotEmpty()) {
+            return Report(added = 0, rejected = fileProblems.size, problems = fileProblems)
         }
 
-        // One transaction: a row that fails to insert rolls the wipe back with it, so the
-        // host keeps his old club and archive rather than neither. See the class KDoc.
-        db.withTransaction {
-            clearExisting()
-            export.players.forEach { player -> players.insert(player.toEntity()) }
-            export.games.forEach { game -> games.upsert(game.toEntity()) }
-            export.customRoles.forEach { role -> roles.upsert(CustomRoleEntity(role.id, role.json)) }
+        // One transaction, and the counts that decide whether this file may erase are read
+        // inside it: outside, a game saved between the count and the wipe below is a game
+        // this rule allowed to be wiped. The block writes nothing when it refuses, so a
+        // refusal has nothing to roll back — it returns the refusal rather than throwing it,
+        // because a throw from here would reach the host as a sentence this module wrote.
+        val erasures = db.withTransaction {
+            val erasures = erasuresIn(export)
+            if (erasures.isEmpty()) {
+                clearExisting()
+                export.players.forEach { player -> players.insert(player.toEntity()) }
+                export.games.forEach { game -> games.upsert(game.toEntity()) }
+                export.customRoles.forEach { role -> roles.upsert(CustomRoleEntity(role.id, role.json)) }
+            }
+            erasures
         }
+        if (erasures.isNotEmpty()) {
+            return Report(added = 0, rejected = erasures.size, problems = erasures)
+        }
+
         // Deliberately after and outside the transaction: DataStore cannot join it, and a
         // failure here must not undo an archive that already committed successfully.
         settings.update { it.copy(hiddenRoles = export.hiddenRoles.map(::RoleId).toSet()) }
 
+        // Everything that reaches this line wrote at least one row: a file with all three
+        // lists empty was already refused above as ImportProblem.NothingToRestore, and
+        // AnExportComesBackTest holds the invariant this leaves — rejected == 0 ⇒ added > 0 —
+        // as a test rather than as a check here, because a check on this line could only fire
+        // after the transaction above already committed, too late to undo the write it would
+        // be complaining about.
         val added = export.players.size + export.games.size + export.customRoles.size
         return Report(added = added, rejected = 0, problems = emptyList())
     }
@@ -142,9 +181,16 @@ class DataImport internal constructor(
             problems += ImportProblem.NewerVersion(export.version)
         }
 
-        duplicatesOf(export.players.map { it.id }, DuplicateKind.PLAYER)?.let(problems::add)
-        duplicatesOf(export.games.map { it.id }, DuplicateKind.GAME)?.let(problems::add)
-        duplicatesOf(export.customRoles.map { it.id }, DuplicateKind.ROLE)?.let(problems::add)
+        // A file with nothing to restore is refused whole before anything below asks what it
+        // would erase: the counts a WouldOnlyErase problem needs are always zero for such a
+        // file, and a field that is always zero states nothing.
+        if (export.players.isEmpty() && export.games.isEmpty() && export.customRoles.isEmpty()) {
+            problems += ImportProblem.NothingToRestore
+        }
+
+        duplicatesOf(export.players.map { it.id }, RowKind.PLAYER)?.let(problems::add)
+        duplicatesOf(export.games.map { it.id }, RowKind.GAME)?.let(problems::add)
+        duplicatesOf(export.customRoles.map { it.id }, RowKind.ROLE)?.let(problems::add)
 
         export.players.forEach { player ->
             if (player.gender != null && enumOrNull<Gender>(player.gender) == null) {
@@ -173,9 +219,30 @@ class DataImport internal constructor(
     }
 
     /** A repeated id inside one file: nobody here decides which of the two copies wins. */
-    private fun duplicatesOf(ids: List<String>, kind: DuplicateKind): ImportProblem.DuplicateId? {
+    private fun duplicatesOf(ids: List<String>, kind: RowKind): ImportProblem.DuplicateId? {
         val repeated = ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
         return if (repeated.isEmpty()) null else ImportProblem.DuplicateId(kind, repeated.toList())
+    }
+
+    /**
+     * The half of the rule the file cannot answer on its own: a kind the file carries no row
+     * of, against the same kind on the phone. Games first, then players, then roles — the
+     * screen shows the first problem and the archive is the one of the three with no copy. A
+     * count is asked only for a kind the file left empty; a full file asks the database
+     * nothing.
+     */
+    private suspend fun erasuresIn(export: DataExport): List<ImportProblem> {
+        val problems = mutableListOf<ImportProblem>()
+        if (export.games.isEmpty()) {
+            games.count().takeIf { it > 0 }?.let { problems += ImportProblem.WouldOnlyErase(RowKind.GAME, it) }
+        }
+        if (export.players.isEmpty()) {
+            players.count().takeIf { it > 0 }?.let { problems += ImportProblem.WouldOnlyErase(RowKind.PLAYER, it) }
+        }
+        if (export.customRoles.isEmpty()) {
+            roles.count().takeIf { it > 0 }?.let { problems += ImportProblem.WouldOnlyErase(RowKind.ROLE, it) }
+        }
+        return problems
     }
 
     /** Wipes what a restore is about to replace — reached only after [problemsIn] found none. */

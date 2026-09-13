@@ -89,13 +89,33 @@
     <string name="settings_import_unknown_gender_template">Player %1$s: %2$s</string>
     <string name="settings_import_broken_game_template">Game %1$s: %2$s</string>
     <string name="settings_import_broken_role_template">Role %1$s: %2$s</string>
-    <!-- The noun settings_import_duplicate_id_template's %1$s names — DataImport.DuplicateKind,
+    <!-- The noun settings_import_duplicate_id_template's %1$s names — DataImport.RowKind,
          one word per constant, so the kind a duplicate row is never reaches the screen as the
          type's own English constant name glued into a Russian sentence (Task 19, Stage 5, part B,
          repair round, second gap). -->
     <string name="settings_import_duplicate_kind_player">player</string>
     <string name="settings_import_duplicate_kind_game">game</string>
     <string name="settings_import_duplicate_kind_role">role</string>
+    <!-- DataImport.ImportProblem.NothingToRestore / .WouldOnlyErase: an empty export must not
+         wipe a populated club — the fix this task exists for. All four sentences are subordinate
+         clauses, lower-case, because they slot into settings_import_failed_template ("Not added:
+         %1$s"), the same frame settings_import_read_failed/settings_import_corrupted already use.
+         The whole phrase sits in one <string>/<plurals>, not a bare noun: the noun agrees with
+         the numeral in Russian's own copy, and "of your own" is settings_import_reason's own
+         word, not invented here. -->
+    <string name="settings_import_empty">the file has no players, no games and no roles of your own</string>
+    <plurals name="settings_import_would_erase_games">
+        <item quantity="one">the file has no games — the import would erase %d game and add none</item>
+        <item quantity="other">the file has no games — the import would erase %d games and add none</item>
+    </plurals>
+    <plurals name="settings_import_would_erase_players">
+        <item quantity="one">the file has no players — the import would erase %d player and add none</item>
+        <item quantity="other">the file has no players — the import would erase %d players and add none</item>
+    </plurals>
+    <plurals name="settings_import_would_erase_roles">
+        <item quantity="one">the file has no roles of your own — the import would erase %d role and add none</item>
+        <item quantity="other">the file has no roles of your own — the import would erase %d roles and add none</item>
+    </plurals>
     <!-- cappedForDisplay's own fallback (Task 19, Stage 5, part B, tester's confirmation round):
          a record's own identifier, or a gender value the file named, can arrive blank — empty or
          whitespace only — and a template built from it must not stop at its own colon, the same

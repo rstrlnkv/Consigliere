@@ -74,7 +74,7 @@ class AnExportComesBackTest {
             source.settings.update { it.copy(hiddenRoles = setOf(BuiltInRoles.MANIAC)) }
             val text = source.export.json(at = 1_700_000_100_000)
 
-            val report = restored.import.fromJson(text)
+            val report = restored.import.fromJsonChecked(text)
 
             assertEquals(0, report.rejected, "часть выгрузки не завелась: ${report.problems}")
             assertEquals(
@@ -101,7 +101,7 @@ class AnExportComesBackTest {
     fun `a foreign file is rejected as a whole, not by half`() = runTest {
         val data = inMemoryData()
         try {
-            val report = data.import.fromJson("""{"version":99,"club":[]}""")
+            val report = data.import.fromJsonChecked("""{"version":99,"club":[]}""")
 
             assertTrue(report.rejected > 0)
             assertEquals(
@@ -115,6 +115,106 @@ class AnExportComesBackTest {
     }
 
     @Test
+    fun `an empty file is refused rather than emptying a populated club`() = runTest {
+        val empty = inMemoryData()
+        val data = inMemoryData()
+        try {
+            val emptyText = empty.export.json(at = 1)
+
+            data.players.add(name = "Лена")
+            data.archive.create("g1", startedAt = 1, game = playedGame())
+            data.customRoles.save(guard)
+
+            val report = data.import.fromJsonChecked(emptyText)
+
+            assertTrue(
+                report.rejected > 0,
+                "a file with no players, no games and no roles erases the phone's own club and " +
+                    "must be refused, not accepted with added = 0: ${report.problems}",
+            )
+            assertEquals(
+                1,
+                data.players.observeAll().first().size,
+                "the club must survive a file the empty export left with no players",
+            )
+            assertEquals(
+                1,
+                data.archive.observeAll().first().size,
+                "the archive must survive a file the empty export left with no games",
+            )
+            assertEquals(
+                1,
+                data.customRoles.observeAll().first().size,
+                "custom roles must survive a file the empty export left with no roles",
+            )
+        } finally {
+            empty.close()
+            data.close()
+        }
+    }
+
+    @Test
+    fun `a file with players but no games is refused against a phone that has a game`() = runTest {
+        val source = inMemoryData()
+        val data = inMemoryData()
+        try {
+            source.players.add(name = "Ваня")
+            val partialText = source.export.json(at = 1)
+
+            data.players.add(name = "Лена")
+            data.archive.create("g1", startedAt = 1, game = playedGame())
+
+            val report = data.import.fromJsonChecked(partialText)
+
+            assertTrue(
+                report.rejected > 0,
+                "the file carries no game and the phone has one — this is not an ordinary " +
+                    "replacement, it is the file erasing a kind it says nothing about: ${report.problems}",
+            )
+            assertTrue(
+                report.problems.any { it is DataImport.ImportProblem.WouldOnlyErase && it.kind == DataImport.RowKind.GAME },
+                "the refusal must name the kind the file would have wiped: ${report.problems}",
+            )
+            assertEquals(
+                1,
+                data.archive.observeAll().first().size,
+                "the phone's own game must survive a file that carries none",
+            )
+            assertEquals(
+                listOf("Лена"),
+                data.players.observeAll().first().map { it.name },
+                "a refused import must not touch the phone's own club either",
+            )
+        } finally {
+            source.close()
+            data.close()
+        }
+    }
+
+    @Test
+    fun `a file with no games against a phone with no games is an ordinary import`() = runTest {
+        val source = inMemoryData()
+        val data = inMemoryData()
+        try {
+            source.players.add(name = "Ваня")
+            val text = source.export.json(at = 1)
+
+            val report = data.import.fromJsonChecked(text)
+
+            assertEquals(
+                0,
+                report.rejected,
+                "neither side has a game of this kind, so this is an ordinary replacement, " +
+                    "not an erasure: ${report.problems}",
+            )
+            assertEquals(listOf("Ваня"), data.players.observeAll().first().map { it.name })
+        } finally {
+            source.close()
+            data.close()
+        }
+    }
+
+    @Test
     fun `a truncated file is rejected as a whole, not by half`() = runTest {
         val source = inMemoryData()
         val data = inMemoryData()
@@ -123,7 +223,7 @@ class AnExportComesBackTest {
             val wholeText = source.export.json(at = 1)
             val truncated = wholeText.take(wholeText.length / 2)
 
-            val report = data.import.fromJson(truncated)
+            val report = data.import.fromJsonChecked(truncated)
 
             assertTrue(report.rejected > 0)
             assertEquals(
@@ -135,6 +235,23 @@ class AnExportComesBackTest {
             source.close()
             data.close()
         }
+    }
+
+    /**
+     * Every call to `fromJson` in this file goes through here rather than the raw method —
+     * `rejected == 0 ⇒ added > 0` is the invariant the empty-file defect broke (a report of
+     * `added = 0, rejected = 0` read as success), and checking it once, in one place, is what
+     * stops a copy of the same assertion from drifting silently in a fifth test (CLAUDE.md's
+     * rule against writing a shared check twice).
+     */
+    private suspend fun DataImport.fromJsonChecked(text: String): DataImport.Report {
+        val report = fromJson(text)
+        assertTrue(
+            report.rejected > 0 || report.added > 0,
+            "a report with rejected == 0 must have added > 0 — a successful import is never " +
+                "silently empty: $report",
+        )
+        return report
     }
 
     private fun playedGame(): Game {

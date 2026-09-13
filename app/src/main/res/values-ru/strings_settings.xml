@@ -82,6 +82,27 @@
     <string name="settings_import_duplicate_kind_player">игрока</string>
     <string name="settings_import_duplicate_kind_game">партии</string>
     <string name="settings_import_duplicate_kind_role">роли</string>
+    <!-- DataImport.ImportProblem.NothingToRestore / .WouldOnlyErase — see values/strings_settings
+         .xml's matching comment. Product's own wording, verbatim. -->
+    <string name="settings_import_empty">в файле нет ни игроков, ни партий, ни своих ролей</string>
+    <plurals name="settings_import_would_erase_games">
+        <item quantity="one">в файле нет партий — импорт стёр бы %d партию и не завёл ни одной</item>
+        <item quantity="few">в файле нет партий — импорт стёр бы %d партии и не завёл ни одной</item>
+        <item quantity="many">в файле нет партий — импорт стёр бы %d партий и не завёл ни одной</item>
+        <item quantity="other">в файле нет партий — импорт стёр бы %d партий и не завёл ни одной</item>
+    </plurals>
+    <plurals name="settings_import_would_erase_players">
+        <item quantity="one">в файле нет игроков — импорт стёр бы %d игрока и не завёл ни одного</item>
+        <item quantity="few">в файле нет игроков — импорт стёр бы %d игроков и не завёл ни одного</item>
+        <item quantity="many">в файле нет игроков — импорт стёр бы %d игроков и не завёл ни одного</item>
+        <item quantity="other">в файле нет игроков — импорт стёр бы %d игроков и не завёл ни одного</item>
+    </plurals>
+    <plurals name="settings_import_would_erase_roles">
+        <item quantity="one">в файле нет своих ролей — импорт стёр бы %d роль и не завёл ни одной</item>
+        <item quantity="few">в файле нет своих ролей — импорт стёр бы %d роли и не завёл ни одной</item>
+        <item quantity="many">в файле нет своих ролей — импорт стёр бы %d ролей и не завёл ни одной</item>
+        <item quantity="other">в файле нет своих ролей — импорт стёр бы %d ролей и не завёл ни одной</item>
+    </plurals>
     <!-- cappedForDisplay's own fallback — see values/strings_settings.xml's matching comment. -->
     <string name="settings_import_value_blank">ничего не записано</string>
 

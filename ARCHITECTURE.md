@@ -90,7 +90,7 @@ row. It is the reading half of the export/import pair, and no matching `DataExpo
 import exists because writing an export calls a method on a `MafiaData` field rather
 than naming the exporter's own type. The Settings screen calls
 `data.import.fromJson(text)` directly at
-`app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:276`. `Room`'s own types —
+`app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:312`. `Room`'s own types —
 `MafiaDatabase`, the DAOs, the `@Entity` classes — stay `internal` to `:data`, closed to
 `:app` by the compiler rather than by convention:
 
@@ -265,6 +265,16 @@ replaces the players, the archive and the custom roles with what the file holds
 rather than combining the two. A file that fails any of those checks is rejected
 whole; nothing from it reaches the database.
 
+Validating the file alone is not the whole check: a file with no rows of some kind
+would pass every one of those and still, on the phone it lands on, replace that
+whole kind with nothing. `DataImport` reads how many rows of each kind the phone
+already holds from inside the same transaction that would wipe them — after the
+file's own checks, immediately before the wipe — and refuses to write at all if the
+file is empty in every kind (`ImportProblem.NothingToRestore`) or empty in a kind
+the phone is not (`ImportProblem.WouldOnlyErase`, one per kind). The transaction
+returns the refusal rather than throwing it, so a genuine write failure still
+reaches the caller as a thrown exception and an erasure refusal never does.
+
 ## The interface
 
 Compose, one dark theme, `minSdk = 26` against `compileSdk = 37` and `targetSdk = 37`
@@ -344,7 +354,7 @@ Three consequences of that split are easy to forget:
 
 - **Back handlers.** The reference activities carry none, since an enabled `BackHandler`
   silences the system animation and the arrow calls `finish()`;
-  `app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:218` states this
+  `app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:254` states this
   in place. The one handler in a reference activity belongs to the archive's game-card
   sheet and is live only while the sheet is open
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:74`). Inside

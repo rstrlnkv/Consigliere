@@ -13,6 +13,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import me.strlnkv.mafia.engine.EventCodec
+import me.strlnkv.mafia.engine.Faction
+import me.strlnkv.mafia.engine.Passive
+import me.strlnkv.mafia.engine.Role
+import me.strlnkv.mafia.engine.RoleId
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,8 +94,38 @@ class DataImportAtomicityTest {
                         active = true,
                     ),
                 ),
-                games = emptyList(),
-                customRoles = emptyList(),
+                // One game and one role, not empty lists: an empty list here now reads as
+                // "the file carries no games/roles" and the erasure rule (this same
+                // DataImport, the defect this class exists to fix) would refuse the whole
+                // file before the poisoned player ever reaches an insert — as red as the
+                // atomicity defect this test targets, and for an unrelated reason.
+                games = listOf(
+                    ExportedGame(
+                        id = "ok-game",
+                        startedAt = 1,
+                        finishedAt = 2,
+                        playerCount = 3,
+                        winner = null,
+                        schemaVersion = 4,
+                        events = EventCodec.encode(emptyList()),
+                    ),
+                ),
+                customRoles = listOf(
+                    ExportedRole(
+                        id = "ok-role",
+                        json = RoleJson.encode(
+                            Role(
+                                id = RoleId("ok-role"),
+                                name = "Своя роль",
+                                faction = Faction.RED,
+                                abilities = emptyList(),
+                                passive = Passive.NONE,
+                                wakeOrder = 90,
+                                builtIn = false,
+                            ),
+                        ),
+                    ),
+                ),
                 hiddenRoles = emptyList(),
             )
             val text = Json.encodeToString(DataExport.serializer(), export)

@@ -14,6 +14,11 @@ internal interface PlayerDao {
     @Query("SELECT * FROM players WHERE active = 1 ORDER BY rowid")
     fun observeActive(): Flow<List<PlayerEntity>>
 
+    /** How many rows the table holds right now — read inside a transaction where materialising
+     * the whole table just to count it would be wasted work. */
+    @Query("SELECT COUNT(*) FROM players")
+    suspend fun count(): Int
+
     @Insert
     suspend fun insert(player: PlayerEntity)
 

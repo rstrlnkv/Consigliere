@@ -66,14 +66,15 @@ internal data class ExportImportWords(
     val importAdded: (Int) -> String,
     val importGenericFailure: String,
     /**
-     * The six [DataImport.ImportProblem] shapes, one localized template each — see
+     * The eight [DataImport.ImportProblem] shapes, one localized template each — see
      * [importProblemText]. [DataImport.ImportProblem.Unreadable], `.BrokenGame` and `.BrokenRole`
      * carry a [Throwable] and never a `String` (Task 19, Stage 5, part B, repair round): `:data`
      * stopped gluing a sentence out of a caught message, so the sentence is built here, through
      * [reasonOf], and nowhere else. [DataImport.ImportProblem.UnknownGender] carries no
      * [Throwable] at all (tester's confirmation round): the gender value the file named is data,
      * not a caught failure, so it reaches text through [cappedForDisplay] like every other plain
-     * field of the file.
+     * field of the file. [DataImport.ImportProblem.NothingToRestore] takes no template at all —
+     * it carries no field to format, so [importNothingToRestore] is a plain sentence.
      */
     val importUnreadableTemplate: String,
     val importNewerVersionTemplate: String,
@@ -81,11 +82,21 @@ internal data class ExportImportWords(
     val importUnknownGenderTemplate: String,
     val importBrokenGameTemplate: String,
     val importBrokenRoleTemplate: String,
+    /** [DataImport.ImportProblem.NothingToRestore]'s whole sentence — no `%`, nothing to fill. */
+    val importNothingToRestore: String,
+    /**
+     * [DataImport.ImportProblem.WouldOnlyErase]'s sentence, one per [DataImport.RowKind] —
+     * `(Int) -> String` because the phone's own count agrees with its own numeral, the shape
+     * [importAdded] already reads (form `(n) -> resources.getQuantityString(…, n, n)`).
+     */
+    val importWouldEraseGames: (Int) -> String,
+    val importWouldErasePlayers: (Int) -> String,
+    val importWouldEraseRoles: (Int) -> String,
     /**
      * The noun [importDuplicateIdTemplate]'s first slot takes, one per
-     * [DataImport.DuplicateKind] constant, resolved here rather than named by the constant
+     * [DataImport.RowKind] constant, resolved here rather than named by the constant
      * itself (Task 19, Stage 5, part B, repair round, second gap) — the word is `:app`'s own
-     * visible text, and `DuplicateKind.PLAYER.name` is an English identifier, not a sentence.
+     * visible text, and `RowKind.PLAYER.name` is an English identifier, not a sentence.
      */
     val importDuplicateKindPlayer: String,
     val importDuplicateKindGame: String,
@@ -118,6 +129,16 @@ private fun exportImportWords(): ExportImportWords {
         importUnknownGenderTemplate = stringResource(R.string.settings_import_unknown_gender_template),
         importBrokenGameTemplate = stringResource(R.string.settings_import_broken_game_template),
         importBrokenRoleTemplate = stringResource(R.string.settings_import_broken_role_template),
+        importNothingToRestore = stringResource(R.string.settings_import_empty),
+        importWouldEraseGames = { n ->
+            resources.getQuantityString(R.plurals.settings_import_would_erase_games, n, n)
+        },
+        importWouldErasePlayers = { n ->
+            resources.getQuantityString(R.plurals.settings_import_would_erase_players, n, n)
+        },
+        importWouldEraseRoles = { n ->
+            resources.getQuantityString(R.plurals.settings_import_would_erase_roles, n, n)
+        },
         importDuplicateKindPlayer = stringResource(R.string.settings_import_duplicate_kind_player),
         importDuplicateKindGame = stringResource(R.string.settings_import_duplicate_kind_game),
         importDuplicateKindRole = stringResource(R.string.settings_import_duplicate_kind_role),
@@ -154,11 +175,23 @@ private fun cappedForDisplay(value: String, blank: String): String =
  * from resources and never from [kind]'s own English constant name (Task 19, Stage 5, part B,
  * repair round, second gap).
  */
-private fun duplicateKindText(kind: DataImport.DuplicateKind, words: ExportImportWords): String =
+private fun duplicateKindText(kind: DataImport.RowKind, words: ExportImportWords): String =
     when (kind) {
-        DataImport.DuplicateKind.PLAYER -> words.importDuplicateKindPlayer
-        DataImport.DuplicateKind.GAME -> words.importDuplicateKindGame
-        DataImport.DuplicateKind.ROLE -> words.importDuplicateKindRole
+        DataImport.RowKind.PLAYER -> words.importDuplicateKindPlayer
+        DataImport.RowKind.GAME -> words.importDuplicateKindGame
+        DataImport.RowKind.ROLE -> words.importDuplicateKindRole
+    }
+
+/**
+ * [DataImport.ImportProblem.WouldOnlyErase]'s sentence — [duplicateKindText]'s neighbour,
+ * one [when] per [DataImport.RowKind] the same way, and the same reason: the word is `:app`'s
+ * own visible text, resolved from resources rather than from the constant's English name.
+ */
+private fun wouldOnlyEraseText(kind: DataImport.RowKind, onPhone: Int, words: ExportImportWords): String =
+    when (kind) {
+        DataImport.RowKind.GAME -> words.importWouldEraseGames(onPhone)
+        DataImport.RowKind.PLAYER -> words.importWouldErasePlayers(onPhone)
+        DataImport.RowKind.ROLE -> words.importWouldEraseRoles(onPhone)
     }
 
 /**
@@ -181,6 +214,9 @@ internal fun importProblemText(problem: DataImport.ImportProblem, words: ExportI
                 duplicateKindText(problem.kind, words),
                 cappedForDisplay(problem.ids.joinToString(), words.importValueBlank),
             )
+        DataImport.ImportProblem.NothingToRestore -> words.importNothingToRestore
+        is DataImport.ImportProblem.WouldOnlyErase ->
+            wouldOnlyEraseText(problem.kind, problem.onPhone, words)
         is DataImport.ImportProblem.UnknownGender ->
             words.importUnknownGenderTemplate.format(
                 cappedForDisplay(problem.playerName, words.importValueBlank),

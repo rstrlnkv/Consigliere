@@ -296,7 +296,7 @@ class ImportProblemCapTest {
      * as "this came from the program".
      */
     private fun withField(text: String) = listOf(
-        DataImport.ImportProblem.DuplicateId(DataImport.DuplicateKind.PLAYER, listOf(text)),
+        DataImport.ImportProblem.DuplicateId(DataImport.RowKind.PLAYER, listOf(text)),
         DataImport.ImportProblem.UnknownGender(text, filler),
         DataImport.ImportProblem.UnknownGender(filler, text),
         DataImport.ImportProblem.BrokenGame(text, RuntimeException(filler)),
@@ -311,6 +311,8 @@ class ImportProblemCapTest {
         is DataImport.ImportProblem.Unreadable -> "Unreadable"
         is DataImport.ImportProblem.NewerVersion -> "NewerVersion"
         is DataImport.ImportProblem.DuplicateId -> "DuplicateId"
+        is DataImport.ImportProblem.NothingToRestore -> "NothingToRestore"
+        is DataImport.ImportProblem.WouldOnlyErase -> "WouldOnlyErase"
         is DataImport.ImportProblem.UnknownGender -> "UnknownGender"
         is DataImport.ImportProblem.BrokenGame -> "BrokenGame"
         is DataImport.ImportProblem.BrokenRole -> "BrokenRole"
@@ -338,7 +340,7 @@ class ImportProblemCapTest {
 
         /**
          * One parameter of a subtype holding text the imported file's author wrote. A
-         * `DuplicateKind` is this app's own type, an `Int` has no length and a `Throwable` is
+         * `RowKind` is this app's own type, an `Int` has no length and a `Throwable` is
          * `reasonOf`'s ground, not `cappedForDisplay`'s.
          */
         val FOREIGN_SLOT = Regex(""":\s*(?:List<String>|String)(?![\w<])""")
@@ -347,7 +349,13 @@ class ImportProblemCapTest {
          * fixture below could have produced. */
         val LATIN_RUN = Regex("[A-Za-z]+")
 
-        /** Shapes carrying nothing the file's author chose the length of. */
-        val NO_FOREIGN_TEXT = setOf("NewerVersion")
+        /**
+         * Shapes carrying nothing the file's author chose the length of. `WouldOnlyErase`
+         * carries a `RowKind` (this app's own type) and an `Int` (the phone's own count,
+         * never the file's) — same reason as `NewerVersion`. `NothingToRestore` carries no
+         * field at all and is a `data object`, so [SUBTYPE] never matches it and it never
+         * reaches `declared` in the first place.
+         */
+        val NO_FOREIGN_TEXT = setOf("NewerVersion", "WouldOnlyErase")
     }
 }
