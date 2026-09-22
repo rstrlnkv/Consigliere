@@ -23,6 +23,7 @@ Orders, each with the reason it exists. `ARCHITECTURE.md` is the twin that descr
 
 ## Before you touch the code
 
+- Work in this tree goes through lead — Use lead: and the task. The superpowers skills stay for thinking — brainstorming, systematic debugging — but a plan is carried out by lead's chain and not by subagent-driven-development or executing-plans: their implementers commit on their own, go round engineer, tester and verifier, and the crew's journal records none of it. A spec or plan they write goes to docs/specs, never into a docs/superpowers directory.
 - Read `ARCHITECTURE.md` before changing the code and `MOTION_SPEC.md` before changing anything about animation — both exist because the same ground was already paid for once, and the motion document holds the account of five failed editions so that a sixth is not a seventh attempt at the same thing.
 - Walk a document backwards — list what it declares, then look for each item in the code; reading straight through makes the eye agree with every paragraph in turn, and that is how a section promising a "do not disturb" offer read for half a year as a description when it was half a plan.
 - Ask why a rule forbids a thing, not whether the thing is allowed — a table survives fewer edits than the reason under it, and the shape table that keeps the seat tile from morphing means nothing until you read the line a storey below: choosing a tile is an instant inversion because the haptic answer and the pixel are simultaneous.
