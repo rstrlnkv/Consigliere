@@ -56,7 +56,7 @@ about a thing is looked up before an edit is made "by the rule".
 
 ## Shape
 
-- [Three modules, and why three](Architecture/ThreeModulesAndWhyThree.md) — what each module holds, which check holds each boundary, and what crosses from `:data` into `:app`; § The engine knows no Android, § Who may call the rules, § The dependency graph is not the import graph, § What crosses the boundary is repositories and values, not the database.
+- [The modules, and why these](Architecture/TheModulesAndWhyThese.md) — what each module holds, which check holds each boundary, and what crosses from `:data` into `:app`; § The engine knows no Android, § Who may call the rules, § The dependency graph is not the import graph, § What crosses the boundary is repositories and values, not the database.
 
 ## The engine
 
@@ -72,7 +72,7 @@ about a thing is looked up before an edit is made "by the rule".
 ## Checking and shipping
 
 - [Registries instead of a promise](Architecture/RegistriesInsteadOfAPromise.md) — how a rule no type can express is closed by a test that lists who may.
-- [How the checking is arranged](Architecture/HowTheCheckingIsArranged.md) — what each layer of checking answers, what makes a check trustworthy, and how a device is measured; § Why test and lint run together, § The seven layers of engine checking, § The engine plays without the application, § What makes a check, § Checks that read the source, § Measuring on a device.
+- [How the checking is arranged](Architecture/HowTheCheckingIsArranged.md) — what each layer of checking answers, what makes a check trustworthy, and how a device is measured; § Why test and lint run together, § The layers of engine checking, § The engine plays without the application, § What makes a check, § Checks that read the source, § Measuring on a device.
 - [Release](Architecture/Release.md) — where the version lives, how a build is numbered, where it lands and which phone it reaches, and what is left to the owner; § The version and the build number, § Where a built APK lands, § Which device an install reaches, § Tags and the first release, § Signing, § A commit that records a refusal, § Licences.
 
 ## What else to read

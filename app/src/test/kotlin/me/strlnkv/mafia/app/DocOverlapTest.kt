@@ -115,8 +115,8 @@ class DocOverlapTest {
         val worst = pairResults.maxByOrNull { it.longestRun }!!
         assertTrue(
             worst.longestRun <= LONGEST_RUN,
-            "${worst.a} x ${worst.b}: a run of ${worst.longestRun} words, ceiling is $LONGEST_RUN " +
-                "(§4). Point at the one copy instead of restating it, or, if the run is a " +
+            "${worst.a} x ${worst.b}: a run of ${worst.longestRun} words, ceiling is $LONGEST_RUN. " +
+                "Point at the one copy instead of restating it, or, if the run is a " +
                 "deliberate refrain, raise the number here and name it: «${worst.longestExcerpt}»",
         )
     }
@@ -266,11 +266,11 @@ class DocOverlapTest {
          * The longest verbatim run tolerated between any two documents.
          *
          * Set to the longest run the standing documents hold, read from the failure message of
-         * this test with the ceiling at `0`; the run it names is `CLAUDE.md` × `MOTION_SPEC.md`,
-         * a rule's own words kept in both. Raise it only beside a named reason a new run is
-         * legitimate; the number is not a target.
+         * this test with the ceiling at `0`; the run it names is `CLAUDE.md` ×
+         * `Architecture/HowTheCheckingIsArranged.md`, a rule's own words kept in both. Raise it
+         * only beside a named reason a new run is legitimate; the number is not a target.
          */
-        const val LONGEST_RUN = 12
+        const val LONGEST_RUN = 11
 
         /**
          * The one shared block the finder's own fixture is built around — more words than [RUN_FLOOR], which
@@ -297,7 +297,7 @@ class DocOverlapTest {
          * character for character, and the hub's line and the page list the same headings, so
          * those would be runs that no edit could remove (see [wordsOf]).
          */
-        const val RUNS_OF_TEN = 5
+        const val RUNS_OF_TEN = 4
 
         /**
          * A document's prose must yield at least one word per this many bytes of its file, or

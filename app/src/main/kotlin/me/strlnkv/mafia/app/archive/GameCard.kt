@@ -76,7 +76,7 @@ internal fun gameCard(
     words: ArchiveWords,
     /**
      * `seatFates`'s words, borrowed back from `over/Reveal.kt` where they were first written
-     * (CLAUDE.md: a word lives where it was first written) — the game-over screen's own
+     * (`ArchitectureTest.kt`: a word lives where it was first written) — the game-over screen's own
      * "alive"/"gone"/"killed on night N" phrases, unchanged.
      */
     fateWords: SeatFateWords,

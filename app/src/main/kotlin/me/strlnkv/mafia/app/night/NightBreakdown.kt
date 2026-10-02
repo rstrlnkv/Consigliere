@@ -398,7 +398,7 @@ private fun deed(
     //
     // The cased branch passes both the nominative and the accusative, in that order, always:
     // English's own copy reads the nominative, Russian's the accusative — the same rule as
-    // GameCard.kt's eliminatedTemplate (CLAUDE.md: pass every form, let the locale pick).
+    // GameCard.kt's eliminatedTemplate (every form is passed, the locale picks).
     val nominative = names.nominative(target)
     val nominal = words.deedNominalTemplate.format(who, noun, nominative, tail)
     val whom = names.accusative(target) ?: return nominal

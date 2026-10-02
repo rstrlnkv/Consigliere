@@ -24,7 +24,7 @@ import me.strlnkv.mafia.engine.SeatNo
  *
  * Three call sites pass a name's nominative and accusative to a template together, always in
  * the same order, and let the locale's own copy pick the one its grammar needs — no branch on
- * language (CLAUDE.md). `NicknameTest` exercises this rule end to end, but every table there
+ * language. `NicknameTest` exercises this rule end to end, but every table there
  * carries a gender for every seat, so a single death always takes `headlineDiedMTemplate`/
  * `FTemplate` and never reaches `night_took_template`'s own branch — the one a seat with **no**
  * known gender takes (`NightBreakdown.headline`, `NightBreakdown.deed`, `NightText.phrase`).

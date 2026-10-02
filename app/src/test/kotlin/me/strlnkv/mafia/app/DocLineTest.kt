@@ -334,10 +334,10 @@ class DocLineTest {
      * offset reached only once a later line's characters are folded in names a call that starts
      * on that later line, not on [startIdx]. Before this anchor, growing the window and checking
      * `contains` on the whole accumulated text let a call several lines below [startIdx] read as
-     * present at [startIdx] too, and at every start point between the two: the citation
-     * `app/build.gradle.kts:118` passed under the old check for a call that in fact sits at
-     * `:126`, eight lines below, because the search only ever grew forward and never required the
-     * match to begin where it started looking.
+     * present at [startIdx] too, and at every start point between the two: a citation passed
+     * under the old check for a call that in fact sat eight lines below it (history in d5b4799),
+     * because the search only ever grew forward and never required the match to begin where it
+     * started looking.
      */
     private fun callOnLine(entity: String, lines: List<String>, startIdx: Int): Boolean {
         val target = normalizeCall(entity)

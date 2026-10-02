@@ -304,8 +304,8 @@ internal object AppSourceTree {
      * write it first (Task 19, Stage 3, part C, tester's finding 1). The one pattern every
      * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
      * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
-     * first and silently dropped those five, exactly the "a check that finds no sources goes
-     * green on everything" CLAUDE.md warns against.
+     * first and silently dropped those five, exactly what is warned against in
+     * `ARCHITECTURE.md § Checks that read the source`: a check that finds no sources goes green on everything.
      */
     val STRING_TAG: Regex = Regex(
         """<string\b[^>]*\bname="([^"]+)"[^>]*>(.*?)</string>""",

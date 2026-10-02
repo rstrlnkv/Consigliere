@@ -132,16 +132,16 @@ The screen, phase and game-entry transitions an earlier edition catalogued (read
 `git show 9ceee15:MOTION_SPEC.md`) were handed to the system wherever screens became
 windows.
 
-The question that found it — what makes the neighbour different, when something next door
-already does what is about to be built — took one round and removed five editions. The
+The question that found it was why the debug screen already moved as wanted when the
+screens built to do the same did not; it took one round and removed five editions. The
 absence of animation is itself a decision taken after those five, so a proposal that needs
 motion starts as a conversation about motion, before any screen is designed around it.
 
 ## What is left: the phases of a game
 
-Inside `MainActivity` the phases of one game remain — night, night summary, day, vote,
-result — and there is no motion there.
-`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-25` names them as `Screen`.
+Inside `MainActivity` the phases of one game remain, and there is no motion there. The
+screens it shows are the declarations of `Screen` in
+`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt`, the phase screens among them.
 
 They cannot be split into windows: back does not travel between phases, so this is not
 navigation. Motion there would have to be designed afresh, on a different argument — not

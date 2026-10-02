@@ -3,7 +3,7 @@ package me.strlnkv.mafia.app
 // **Настройки, «О приложении» и «Правила игры» здесь не перечислены** — и это не пропуск.
 // Они отдельные активности (`settings/SettingsActivity`), потому что переход между
 // активностями рисует система, а внутри одной активности системного перехода нет вовсе
-// (`MOTION_SPEC.md` § What was handed to the system). `Screen` описывает экраны **одной** активности;
+// (`MOTION_SPEC.md § What was handed to the system`). `Screen` описывает экраны **одной** активности;
 // у справочных экранов своё окно и свой возврат, который ведёт система.
 sealed interface Screen {
     data object Main : Screen

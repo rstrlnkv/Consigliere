@@ -115,7 +115,7 @@ internal fun speechTimerLine(left: Int): String = "${left / 60}:${(left % 60).to
  * resource — `Resources.getQuantityString` — so the whole phrase, verb and noun together,
  * follows the device's own plural rule rather than a noun picked apart from a fixed verb;
  * `settings/SettingsScreen.kt`'s own speech duration line borrows `common_speech_timer_seconds`
- * back for its own, separate template (CLAUDE.md: a word lives where it was first written).
+ * back for its own, separate template (`ArchitectureTest.kt`: a word lives where it was first written).
  */
 data class SpeechTimerWords(
     val stop: String,

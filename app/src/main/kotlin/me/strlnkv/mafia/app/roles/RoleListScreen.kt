@@ -529,7 +529,7 @@ internal fun describe(role: Role, words: RoleWords, factionWords: FactionWords, 
     // перечислением, и заглавная в её середине читалась бы именем собственным. Третья копия
     // стояла здесь и была больна тем же: «красная / чёрная / нейтрал».
     //
-    // The mid-sentence form, not `factionLabel(...).lowercase()` (Task 19, Stage 3, CLAUDE.md):
+    // The mid-sentence form, not `factionLabel(...).lowercase()` (Task 19, Stage 3):
     // lowering a word is a Russian assumption, and English keeps a faction's name capitalised
     // mid-sentence.
     factionLabelMidSentence(role.faction, factionWords),

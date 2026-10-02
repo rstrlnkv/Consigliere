@@ -1,10 +1,10 @@
 # How the checking is arranged
 
-The checking is `test` together with `lint`, over three modules that do not share one test
+The checking is `test` together with `lint`, over every module `settings.gradle.kts` includes, and they do not share one test
 framework: `:engine` and `:app` run on JUnit 5, while `:data` runs JUnit 4 with Robolectric —
 `command grep -n useJUnitPlatform engine/build.gradle.kts app/build.gradle.kts data/build.gradle.kts`
-names the two build files that switch to the JUnit Platform. A JUnit 5 construct therefore
-compiles in two modules and not in the third, and the failure reads as a missing dependency
+names the build files that switch to the JUnit Platform. A JUnit 5 construct therefore
+compiles in the modules on JUnit 5 and not in `:data`, and the failure reads as a missing dependency
 rather than as a wrong framework.
 
 The number of checks is a count rather than a constant:
@@ -29,7 +29,7 @@ the two packs and not in the other aborts `./gradlew test lint` by itself, while
 `StringFormatCount` is raised by hand at `app/build.gradle.kts:565` precisely because it,
 unlike those two, ships as a warning that reaches the report without failing the build.
 
-## The seven layers of engine checking
+## The layers of engine checking
 
 Each layer answers its own question and none replaces its neighbour. The order is not
 accidental: cheap and narrow at the top, expensive and broad at the bottom.
@@ -73,7 +73,7 @@ about how much of a frozen layer is worth freezing, made by adding a seed to the
 
 `:engine` is clean Kotlin, so a game can be played inside it in a second. The bench is
 `engine/src/test/kotlin/me/strlnkv/mafia/engine/play/`, and `engine/build.gradle.kts`
-registers the two `JavaExec` tasks that run outside the suite: `./gradlew :engine:play` and
+registers the `JavaExec` tasks that run outside the suite: `./gradlew :engine:play` and
 `./gradlew :engine:record`.
 
 `Table` assembles a table by listing "seat — role", the night is written in the words of

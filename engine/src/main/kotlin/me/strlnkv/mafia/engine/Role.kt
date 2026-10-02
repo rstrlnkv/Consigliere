@@ -2,13 +2,10 @@ package me.strlnkv.mafia.engine
 
 import kotlinx.serialization.Serializable
 
-@Serializable
 enum class Faction { RED, BLACK, NEUTRAL }
 
-@Serializable
 enum class ActionKind { BLOCK, CHECK, PROTECT_NIGHT, PROTECT_VOTE, ATTACK }
 
-@Serializable
 enum class Reveals {
     /** Красный или чёрный. Так проверяет шериф — и так же его обманывают пассивы. */
     FACTION,
@@ -20,7 +17,6 @@ enum class Reveals {
     ROLE_MATCH,
 }
 
-@Serializable
 enum class TargetRule {
     ANY_ALIVE,
     NOT_SELF,
@@ -29,13 +25,10 @@ enum class TargetRule {
     NOT_SAME_AS_LAST_NIGHT,
 }
 
-@Serializable
 enum class Cadence { EVERY_NIGHT, ONCE_PER_GAME }
 
-@Serializable
 enum class Actor { SOLO, FACTION }
 
-@Serializable
 enum class Passive {
     NONE,
     SURVIVES_FIRST_ATTACK,

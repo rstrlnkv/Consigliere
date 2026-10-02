@@ -102,6 +102,87 @@ class DocPagesTest {
         assertTrue(size <= CLAUDE_CEILING_BYTES, "CLAUDE.md is $size bytes, ceiling $CLAUDE_CEILING_BYTES")
     }
 
+    /**
+     * A rule whose reason has no address is taken out as litter — the standard's `CLAUDE.md`
+     * paragraph — and nothing but a reader notices a rule that lost its address in an edit. So
+     * every rule line, a `- ` line under a `##` group, ends in an address and nothing else:
+     * after its last arrow stands either one or more section pointers or a backticked file that
+     * exists in the tree, then the full stop. Each pointer is a section sign (preceded by
+     * `MOTION_SPEC.md ` for the motion document) and a heading that `Pointer.resolve` finds
+     * among the headings of the document it names — the hub and its pages for a bare sign —
+     * and the pointers are joined by `, ` alone, so no word stands between or after them. The
+     * floor of the reader is structural: at least one `##` group exists and none is empty.
+     */
+    @Test
+    fun `every rule of CLAUDE_md ends in a pointer to its reason`() {
+        val claude = StandingDocuments.text(StandingDocuments.CLAUDE)
+        val groups = ruleGroups(claude)
+        assertTrue(groups.isNotEmpty(), "no ## group read from CLAUDE.md — the reader found nothing")
+        assertEquals(emptyList(), groups.filterValues { it.isEmpty() }.keys.toList(), "a ## group of CLAUDE.md holds no rule line")
+        val bare = groups.values.flatten().filter { endsInPointer(it) == null }
+        assertEquals(emptyList(), bare.map { it.take(60) }, "a rule of CLAUDE.md ends without the address of its reason")
+    }
+
+    @Test
+    fun `a pointer at the end of a rule line is told from none`() {
+        val ok = listOf(
+            "- Order → $S Why test and lint run together.",
+            "- Order → $S Why test and lint run together, $S Which device an install reaches.",
+            "- Order → MOTION_SPEC.md $S The state of it.",
+            "- Order → MOTION_SPEC.md $S The state of it, $S Which device an install reaches.",
+            "- Order → `DocPagesTest.kt`.",
+        )
+        for (line in ok) assertTrue(endsInPointer(line) != null, line)
+        val bad = listOf(
+            "- Order with no arrow.",
+            "- Order → $S Why test and lint run together",
+            "- Order → Why test and lint run together.",
+            "- Order → `NoSuchFile.kt`.",
+            "- Order → $S Why test and lint run together. And then more words.",
+            "- Order → $S Why test and lint run together, and then some prose after the pointer.",
+            "- Order → $S Why test and lint run together, $S Which device an install reaches, and prose.",
+            "- Order → $S No such heading.",
+        )
+        for (line in bad) assertTrue(endsInPointer(line) == null, line)
+    }
+
+    /** The `- ` lines of [claude] outside fences, by the `##` group they stand under. */
+    private fun ruleGroups(claude: String): Map<String, List<String>> {
+        val groups = linkedMapOf<String, MutableList<String>>()
+        var current: MutableList<String>? = null
+        for (line in StandingDocuments.walk(claude)) {
+            if (line.heading != null && line.text.startsWith("## ")) current = groups.getOrPut(line.heading) { mutableListOf() }
+            else if (!line.fenced && line.text.startsWith("- ")) current?.add(line.text)
+        }
+        return groups
+    }
+
+    /** The pointer [line] ends in, or `null` when it ends in none. */
+    private fun endsInPointer(line: String): String? {
+        val tail = line.substringAfterLast(" → ", "")
+        if (sectionPointersOnly(tail)) return tail
+        val file = FILE_TAIL.matchEntire(tail)?.groupValues?.get(1) ?: return null
+        val exists = if ('/' in file) AppSourceTree.file(file).exists() else AppSourceTree.projectFiles().any { it.name == file }
+        return tail.takeIf { exists }
+    }
+
+    /** Whether [tail] is resolved section pointers joined by `, ` and the full stop, to its end. */
+    private fun sectionPointersOnly(tail: String): Boolean {
+        var rest = tail
+        while (true) {
+            val document = if (rest.startsWith("MOTION_SPEC.md $S ")) "MOTION_SPEC" else "ARCHITECTURE"
+            val sign = rest.removePrefix(if (document == "MOTION_SPEC") "MOTION_SPEC.md " else "")
+            if (!sign.startsWith("$S ")) return false
+            val after = sign.drop(2)
+            val headings = StandingDocuments.headingsOf(document).map { it.text }
+            val heading = StandingDocuments.Pointer.resolve(after, headings)?.takeIf { after.startsWith(it) } ?: return false
+            rest = after.drop(heading.length)
+            if (rest == ".") return true
+            if (!rest.startsWith(", ")) return false
+            rest = rest.drop(2)
+        }
+    }
+
     // MARK: - Fixtures
 
     @Test
@@ -152,7 +233,7 @@ class DocPagesTest {
     @Test
     fun `a file name is the UpperCamelCase of its H1`() {
         assertEquals("HowTheCheckingIsArranged", upperCamel("How the checking is arranged"))
-        assertEquals("ThreeModulesAndWhyThree", upperCamel("Three modules, and why three"))
+        assertEquals("TheModulesAndWhyThese", upperCamel("The modules, and why these"))
         assertEquals("AGameIsAListOfEvents", upperCamel("A game is a list of events"))
     }
 
@@ -204,6 +285,8 @@ class DocPagesTest {
         const val S = "§"
         const val CLAUDE_CEILING_BYTES = 15_360
         const val CLAUDE_FLOOR_BYTES = 4_000
+
+        val FILE_TAIL = Regex("""`([A-Za-z0-9_./-]+)`\.""")
         val HUB_LINE = Regex("""(?m)^- \[([^\]]+)\]\(${StandingDocuments.PAGES}/([A-Za-z0-9]+\.md)\)([ \t]— \S[^\n]*)$""")
     }
 }

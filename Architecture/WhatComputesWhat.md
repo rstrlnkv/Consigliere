@@ -14,7 +14,7 @@ Every stage lives in `engine/src/main/kotlin/me/strlnkv/mafia/engine/`:
 - `engine/src/main/kotlin/me/strlnkv/mafia/engine/RoleDealer.kt` — the deal, or the
   host's manual entry when the cards were dealt by hand;
 - `engine/src/main/kotlin/me/strlnkv/mafia/engine/NightPlanner.kt` — the waking order.
-  `Role.wakeOrder` (`engine/src/main/kotlin/me/strlnkv/mafia/engine/Role.kt:118`) is read
+  `Role.wakeOrder` (`engine/src/main/kotlin/me/strlnkv/mafia/engine/Role.kt:111`) is read
   by the single ordering in the engine, ties broken by role id and then by ability number
   (`engine/src/main/kotlin/me/strlnkv/mafia/engine/NightPlanner.kt:52,103`);
   `NightPlanner.introOrder`
@@ -67,7 +67,7 @@ invented in a document names nothing the code can be asked about.
 ## What an idea costs
 
 Because the rules are closed by the engine and covered by the layers in
-`ARCHITECTURE.md § The seven layers of engine checking`, an idea that adds a rule is cheaper
+`ARCHITECTURE.md § The layers of engine checking`, an idea that adds a rule is cheaper
 than it looks and one that adds a screen is dearer. The application helped where counting
 is easy and not where hosting is hard, so the arithmetic an idea saves the host weighs
 little next to the question of whether it is about the rules or about hosting.

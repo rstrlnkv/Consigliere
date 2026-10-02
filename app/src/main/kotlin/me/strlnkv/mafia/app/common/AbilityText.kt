@@ -261,7 +261,7 @@ private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: A
         Reveals.ROLE_MATCH -> check.seeks
             ?.let { String.format(words.revealsWhetherTemplate, catalog.role(it).name.lowercase()) }
         // The mid-sentence form, not `.lowercase()` over `factionVerdict` — the same rule
-        // as `RoleListScreen.describe()` (Task 19, Stage 3, CLAUDE.md).
+        // as `RoleListScreen.describe()` (Task 19, Stage 3).
         Reveals.FACTION -> String.format(words.revealsWhetherTemplate, factionWords.verdictMidBlack)
         null -> null
     }

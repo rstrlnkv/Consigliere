@@ -11,7 +11,7 @@ Orders, each with the address of its reason. `ARCHITECTURE.md` describes how Maf
 - Give any count of the tree as the command that counts it, as `command grep -rh '@Test' <module>/src/test --include='*.kt' | wc -l` counts the checks → § How these pages are kept.
 - Exclude `.claude/worktrees/` and `build/` from every `find` and `grep -r` taken from the tree root → `DocAddresses.kt`.
 - Ask "what happens if" with `./gradlew :engine:play`, through the same `Game` facade the application uses, and move into a check what the bench answered twice → § The engine plays without the application.
-- Grow the archive corpus by adding a seed to the list in `ArchiveCorpusTest.kt` and running `./gradlew :engine:record` → § The seven layers of engine checking.
+- Grow the archive corpus by adding a seed to the list in `ArchiveCorpusTest.kt` and running `./gradlew :engine:record` → § The layers of engine checking.
 - Do not run the suite with `RECORD=1` to make a corpus check pass; re-record deliberately, in its own commit, and say in the message what changed and why the old reading was wrong → `ArchiveCorpusTest.kt`.
 - Measure the dealing screen with `uiautomator dump`, never with a screenshot → § Measuring on a device.
 - Accept any movement on a release build, never on a debug one → MOTION_SPEC.md § Measuring motion.
@@ -41,7 +41,7 @@ Orders, each with the address of its reason. `ARCHITECTURE.md` describes how Maf
 
 - Do not put `android.*` into `:engine`, and do not name a dependency whose coordinates carry the word `android`, in any case, in `engine/build.gradle.kts` → § The engine knows no Android.
 - Do not add a caller of `NightResolver`, `VoteResolver`, `WinChecker` or `NightPlanner` inside `:app` without entering it, with its reason, in `ArchitectureTest.kt` → § Who may call the rules.
-- Do not restate the engine's ordering in the interface: read the stages from `NightResolver.kt`, ask `NightPlanner.plan` for the order and `introOrder` for the introduction → `NightPlanner.kt`.
+- Do not restate the engine's ordering in the interface: read the stages from `NightResolver.kt`, ask `NightPlanner.plan` for the order and `NightPlanner.introOrder` for the introduction → `NightPlanner.kt`.
 - Do not let common code import a screen package, and put a borrowed word in a common place instead of borrowing it back → `ArchitectureTest.kt`.
 - Raise `Engine.SCHEMA_VERSION` on a new event type, never on a new field with a default, and never move it to make a check pass → § A game is a list of events.
 - Write one event per press of the host → § A game is a list of events.

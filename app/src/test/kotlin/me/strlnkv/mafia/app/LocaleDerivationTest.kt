@@ -140,8 +140,8 @@ class LocaleDerivationTest {
 
     /**
      * And it is asked, from more than the file that declares it. A producer nobody calls is the
-     * third mechanism in a row built, covered and dead (`CLAUDE.md`: "a test on the callee
-     * passes with no caller at all"), and the words on the screen would go on taking their
+     * third mechanism in a row built, covered and dead ("a test on the callee
+     * passes with no caller at all", `ARCHITECTURE.md § What makes a check`), and the words on the screen would go on taking their
      * language from wherever they took it before.
      */
     @Test

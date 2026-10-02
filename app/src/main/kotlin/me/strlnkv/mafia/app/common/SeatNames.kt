@@ -69,7 +69,7 @@ class SeatNames private constructor(
      * `SeatNameTest` said so, because the pinned "seat 2" reads the same whether the caller's
      * own template arrived or the fallback did. A real call names it explicitly
      * ([seatUnnamedTemplate], or the screen's own words object), the same reason `roleBriefing`
-     * no longer defaults its catalogue (CLAUDE.md: the caller decides the language, not this
+     * no longer defaults its catalogue (the caller decides the language, not this
      * function).
      */
     private val unnamedTemplate: String,

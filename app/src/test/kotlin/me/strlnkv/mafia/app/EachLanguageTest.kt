@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
  *
  * A helper of this shape fails in exactly one way, and it fails silently: a loop over an empty
  * or one-entry list runs the body never or once and every caller goes green having asserted
- * about no language, or about the one language it was written in. That is "a check that finds
- * no sources goes green on everything" (`CLAUDE.md`) moved one level down — into the thing the
+ * about no language, or about the one language it was written in. That is a check that finds
+ * no sources goes green on everything (`ARCHITECTURE.md § Checks that read the source`) moved one level down — into the thing the
  * checks share — where a single missed root would take four guards with it rather than one.
  *
  * So the helper is driven here rather than described: the body is counted, the languages are

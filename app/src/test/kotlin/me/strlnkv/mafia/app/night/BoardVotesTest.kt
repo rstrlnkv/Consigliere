@@ -219,7 +219,7 @@ class BoardVotesTest {
     fun `доска не заводит второй копии текста дня`() {
         assertTrue("voteDayPhase(" in source, "the board stopped calling the card's shared day reading")
         assertTrue("voteDayPhase(" in card, "the card stopped calling the shared day reading")
-        // The words live in archive/ArchiveWords.kt (CLAUDE.md: a word lives where it was first
+        // The words live in archive/ArchiveWords.kt (`ArchitectureTest.kt`: a word lives where it was first
         // written); the board reaches them only through voteDayPhase above — neither retyping
         // their Russian text by hand nor formatting the templates itself a second time (CLAUDE.md:
         // anchor a source assertion on the call or the branch, never a bare name — a bare

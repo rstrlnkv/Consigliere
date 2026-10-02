@@ -2,7 +2,6 @@ package me.strlnkv.mafia.engine
 
 import kotlinx.serialization.Serializable
 
-@Serializable
 enum class DealMode { MANUAL, APP_DEALS }
 
 @Serializable

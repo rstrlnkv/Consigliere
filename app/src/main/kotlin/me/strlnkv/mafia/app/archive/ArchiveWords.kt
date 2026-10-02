@@ -132,7 +132,7 @@ data class ArchiveWords(
     /** What [readFailedTemplate] falls back to when the caught exception's own `message` is
      * `null` (Stage 5, part B, tester's second round) — `resume`/`open` reach here through
      * `GameSession.restore`/`archive.loadEvents`, a `:data` seam whose refusal is a legal
-     * instance with none. Borrowed back from `common/Refusal.kt` (CLAUDE.md: a word lives
+     * instance with none. Borrowed back from `common/Refusal.kt` (`ArchitectureTest.kt`: a word lives
      * where it was first written). */
     val refusalReasonUnknown: String,
     val gameNotFound: String,
@@ -142,7 +142,7 @@ data class ArchiveWords(
     val allRolesSection: String,
     val leftOffNote: String,
     // ── The day/vote phase (voteDayPhase/roundLines/raiseAllLines/votesText), Task 19, Stage 3,
-    // part B — borrowed back by night/NightBoard.kt's "Votes" segment (CLAUDE.md: a word lives
+    // part B — borrowed back by night/NightBoard.kt's "Votes" segment (`ArchitectureTest.kt`: a word lives
     // where it was first written). ──────────────────────────────────────────────
     /** "Day %1$d" */
     val dayPhaseTitleTemplate: String,
@@ -150,7 +150,7 @@ data class ArchiveWords(
     val sectionDayOutcome: String,
     val nobodyEliminated: String,
     /** "Eliminated %1$s" — %1$s nominative, %2$s accusative, always both, in that order; English
-     * reads %1$s, Russian's own copy reads %2$s (CLAUDE.md: pass every form, let the locale pick). */
+     * reads %1$s, Russian's own copy reads %2$s (every form is passed, the locale picks). */
     val eliminatedTemplate: String,
     /** "Eliminated: %1$s" — the nominal fallback for a nicknamed seat with no accusative. */
     val eliminatedNominalTemplate: String,

@@ -1,6 +1,6 @@
-# Three modules, and why three
+# The modules, and why these
 
-`settings.gradle.kts` includes exactly three, and their weight is counted rather than
+`settings.gradle.kts` names the modules, and their weight is counted rather than
 written down:
 
 ```bash
@@ -76,7 +76,7 @@ command grep -rhoE 'import me\.strlnkv\.mafia\.data\.[A-Za-z0-9_.]+' app/src/mai
 ```
 
 What crosses is repositories, the plain data the screens hold, and values such as `Gender`
-and the `MAX_*`/`MIN_*` constants — never access to storage. `DataImport` fits none of these:
+and the `MAX_*`/`MIN_*` constants — never a DAO, the Room database or the DataStore object. `DataImport` fits none of these:
 it is the reading half of the export/import pair, and the Settings screen names its
 nested `DataImport.RowKind` and `DataImport.ImportProblem` to word the import report,
 so the type itself is imported (`DataExporter` is only ever reached through the

@@ -8,7 +8,8 @@ import me.strlnkv.mafia.app.AppSourceTree
  * A blank player name is refused by the screen before it ever reaches `PlayerRepository`
  * (Task 19, Stage 5, part B): `PlayerDraft.readyToAdd`/`readyToEdit` are correct on their own,
  * but correctness proves nothing about who calls them — "a test on the callee passes with no
- * caller at all" (CLAUDE.md). This is the check on the caller: it reads `ClubScreen.kt` itself
+ * caller at all"
+ * (`ARCHITECTURE.md § What makes a check`). This is the check on the caller: it reads `ClubScreen.kt` itself
  * and requires the confirm button's `enabled` to read `isReady(draft)`, and both card openings
  * to hand `isReady` the draft's own refusal rather than a stand-in that always says yes.
  *

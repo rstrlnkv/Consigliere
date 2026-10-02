@@ -12,10 +12,8 @@ import kotlinx.serialization.Serializable
  * отличаются: удалённый за фолы ушёл по счёту, а не по усмотрению, — и это первое,
  * что спрашивают при разборе.
  */
-@Serializable
 enum class DeathCause { NIGHT_ATTACK, VOTE, HOST_REMOVED, FOULED_OUT }
 
-@Serializable
 enum class RemovalReason { HOST_DECISION, LEFT_TABLE }
 
 /**

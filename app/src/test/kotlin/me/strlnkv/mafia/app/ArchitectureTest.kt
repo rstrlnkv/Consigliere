@@ -24,7 +24,7 @@ class ArchitectureTest {
 
     /**
      * Who may call the rules directly. The list is finite and lives here, not in memory:
-     * a fifth place must become a deliberate decision rather than an accident, and this
+     * the next place must become a deliberate decision rather than an accident, and this
      * test forces it to be named.
      *
      * - `GameSession.kt` — фасад партии для экранов; спрашивает `NightPlanner`, кого будить.
@@ -257,8 +257,8 @@ class ArchitectureTest {
      * его написали первым, и второй экран берёт его взаймы, а первый через месяц берёт
      * взаймы у второго.
      *
-     * Так собралось четыре кольца сразу — на числительных, на роде игрока, на доле
-     * в процентах, на мерах ленты фаз и на слове отмены. Ни одно из пяти не было решением;
+     * Так собралось сразу несколько колец — на числительных, на роде игрока, на доле
+     * в процентах, на мерах ленты фаз и на слове отмены. Ни одно из них не было решением;
      * каждое было тем, что «уже написано вон там».
      */
     @Test

@@ -47,7 +47,7 @@ class RoleListReachTest {
         assertTrue(fab >= 0, "в RoleListScreen пропала кнопка «Завести роль»")
         // Task 19, Stage 3: the caption moved to a resource (`roles_create_action`) — the
         // source assertion follows the call to `words.createAction` rather than a literal
-        // that no longer lives in this file (CLAUDE.md: a Kotlin-literal check loses its
+        // that no longer lives in this file (a Kotlin-literal check loses its
         // subject silently when the literal moves).
         assertTrue(
             "label = words.createAction" in body,

@@ -54,12 +54,13 @@ Settings screen's export and import: one file holds the club, the archived games
 `Game`), the custom roles and the hidden roles. Reading it back is a restore, not a merge,
 refused whole on any bad part — the reasons are `DataImport`'s own doc comment.
 
-Validating the file alone is not the whole check: a file with no rows of some kind
-would pass every one of the file's own checks and still, on the phone it lands on, replace that
-whole kind with nothing. `DataImport` reads how many rows of each kind the phone
-already holds from inside the same transaction that would wipe them — after the
-file's own checks, immediately before the wipe — and refuses to write at all if the
-file is empty in every kind (`ImportProblem.NothingToRestore`) or empty in a kind
-the phone is not (`ImportProblem.WouldOnlyErase`, one per kind). The transaction
+Validating the file alone is not the whole check: a file with rows of one kind and none of
+another would pass every one of the file's own checks and still, on the phone it lands on,
+replace the empty kind with nothing. A file empty in every kind
+(`ImportProblem.NothingToRestore`) is one of the file's own checks, refused before the
+transaction opens. `DataImport` reads how many rows of each kind the phone already holds from
+inside the transaction that would wipe them — immediately before the wipe — and refuses to
+write at all if the file is empty in a kind the phone is not (`ImportProblem.WouldOnlyErase`,
+one per kind). The transaction
 returns the refusal rather than throwing it, so a genuine write failure still
 reaches the caller as a thrown exception and an erasure refusal never does.

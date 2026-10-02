@@ -18,7 +18,7 @@ val appVersion = "0.2.0"
  * that script.
  *
  * It used to live in a tracked file the packaging task rewrote in `doLast`, so every
- * `assembleDebug` dirtied the tree — ten of forty-two commits were nothing but that rewrite.
+ * `assembleDebug` dirtied the tree, and the rewrite alone filled commits (history in d8b21bd).
  * A counter the build writes into version control dirties the tree and conflicts with itself
  * across branches; a count of commits is stored nowhere and written by nobody, and the same
  * commit yields the same number twice, which is what reproducible means.
