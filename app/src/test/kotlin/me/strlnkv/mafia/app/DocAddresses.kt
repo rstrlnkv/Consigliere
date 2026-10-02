@@ -5,11 +5,11 @@ import java.io.File
 /**
  * The address machine shared by `DocAddressTest` — *does this address exist* — and
  * `DocLineTest` — *does this address point at what it says it does*. Extracted here so the
- * two checks read one definition of what a `path:line` address in the four standing
- * documents is, rather than each growing its own copy that drifts (`CLAUDE.md:82`).
+ * two checks read one definition of what a `path:line` address in the standing documents is,
+ * rather than each growing its own copy that drifts (`ARCHITECTURE.md § What makes a check`).
  *
- * What lives here: the [DOCS] list, backtick parsing with a fenced block skipped
- * ([addresses]), the classification a span falls into ([Kind], [kindOf]), path resolution to
+ * What lives here: the [documents] as [StandingDocuments.all] names them, backtick parsing
+ * with a fenced block skipped through [StandingDocuments.walk] ([addresses]), the classification a span falls into ([Kind], [kindOf]), path resolution to
  * one [File], including a unique match by base name ([resolve], with [existsAsFile] and
  * [lineCountOf] built on it), parsing of a line spec of the shape `N`, `N-M` or `N,M`
  * ([lineNumbers]), and splitting a document into sentences ([sentencesOf]) — the window
@@ -17,11 +17,12 @@ import java.io.File
  */
 internal object DocAddresses {
 
-    val DOCS = listOf("CLAUDE.md", "ARCHITECTURE.md", "README.md", "MOTION_SPEC.md")
-
-    /** `.claude` and `build` excluded at any depth for the reason `CLAUDE.md:12` gives:
-     * several whole copies of the tree live under the first, the second holds nothing a
-     * fresh clone has. */
+    /**
+     * Directories no walk from the tree root enters, at any depth. `.claude` holds whole
+     * copies of the tree under `.claude/worktrees/` (`ls .claude/worktrees/` lists them), so a
+     * `find` or `grep -r` from the root without this exclusion counts every file once per copy
+     * and resolves a bare name to several files; `build` holds nothing a fresh clone has.
+     */
     val EXCLUDED_DIRS = setOf(".claude", "build", ".git", ".gradle", ".idea", ".kotlin", ".superpowers")
 
     enum class Kind { FILE, DIR, FILE_LINE, BASE_LINE, CONTINUATION, MEMBER, MODULE, ENGINE_TASK }
@@ -31,7 +32,7 @@ internal object DocAddresses {
     }
 
     val documents: List<Pair<String, List<String>>> by lazy {
-        DOCS.map { name ->
+        StandingDocuments.all().map { name ->
             val f = AppSourceTree.file(name)
             name to if (f.isFile) f.readLines() else emptyList()
         }
@@ -43,21 +44,16 @@ internal object DocAddresses {
      * once resolved against the block's last full path (`lastPath`, the local variable below —
      * not a linkable member, so it is named in backticks rather than a KDoc `[]` link).
      *
-     * A fence holds addresses named *because they are gone* (`MOTION_SPEC.md` lists deleted
-     * files there) and is skipped, exactly as the single-document version this replaces did.
+     * A fence holds addresses named *because they are gone* (`MOTION_SPEC.md` names a deleted
+     * file there) and is skipped, exactly as the single-document version this replaces did.
      */
     val addresses: List<Addr> by lazy {
         val out = mutableListOf<Addr>()
         for ((doc, lines) in documents) {
-            var fenced = false
             var lastPath: String? = null
-            lines.forEachIndexed { i, line ->
-                if (line.startsWith("```")) {
-                    fenced = !fenced
-                    return@forEachIndexed
-                }
-                if (fenced) return@forEachIndexed
-                SPAN.findAll(line).forEach { m ->
+            for ((i, line) in StandingDocuments.walk(lines.joinToString("\n")).withIndex()) {
+                if (line.fenced) continue
+                SPAN.findAll(line.text).forEach { m ->
                     val span = m.groupValues[1]
                     val kind = kindOf(span)
                     if (kind == Kind.FILE_LINE) lastPath = span.substringBeforeLast(":")
@@ -132,9 +128,7 @@ internal object DocAddresses {
     fun maxLineOf(spec: String): Int = lineNumbers(spec).max()
 
     /**
-     * The whole tree, for resolving a bare filename by basename. `.claude` and `build` are
-     * excluded by name at any depth for the same reason `CLAUDE.md:12` gives: several whole
-     * copies of the tree live under the first, and the second holds nothing a fresh clone has.
+     * The whole tree, for resolving a bare filename by basename, without [EXCLUDED_DIRS].
      */
     val repoFiles: List<File> by lazy {
         AppSourceTree.repoRoot().walkTopDown()

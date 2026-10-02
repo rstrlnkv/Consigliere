@@ -5,15 +5,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The packaging order's citations, in both documents that carry it, name the lines the build
- * file actually declares the copy task on.
+ * The packaging task's citations, in every standing document that carries them, name the lines
+ * the build file actually declares the copy task on.
  *
- * **Why this order is owed a check of its own.** `DocLineTest` pairs an address with an entity
- * its own sentence names, and this sentence names none: a directory, an APK file-name template
+ * **Why these citations are owed a check of their own.** `DocLineTest` pairs an address with an
+ * entity its own sentence names, and the sentence that cites these lines, in `ARCHITECTURE.md § Where a built APK lands`, names none: a directory, an APK file-name template
  * and a glob are not identifiers, and that test says so in its own words rather than pretending
  * otherwise. `DocAddressTest` proves only that a cited line exists, which every number under the
- * file's length does. Between the two, this one order is supervised by nobody — and it is the
- * order most exposed to going wrong without an edit of its own, because it cites the tail of a
+ * file's length does. Between the two, these citations are supervised by nobody — and they are the
+ * ones most exposed to going wrong without an edit of their own, because they cite the tail of a
  * build file: a line added anywhere above moves all three citations at once while every existing
  * check stays green.
  *
@@ -22,13 +22,15 @@ import kotlin.test.assertTrue
  * uniform shift applied to repair the first fell fourteen lines short. Both times a person found
  * it by reading, which is the reading this test now does on every run.
  *
- * **What is compared.** The line numbers the two documents cite, against the line numbers found
+ * **What is compared.** The line numbers the documents cite, against the line numbers found
  * by searching the build file for the three constructs the documents' own words describe: the
  * registration of the copy task, the renaming of the file it copies, and the binding of that
  * task to `assemble*`. No line number is written in this file, so a lawful edit that moves the
- * block reddens this test until both documents follow, and no lawful edit can redden it while
- * the documents are right. Both documents must cite the same three lines, so the two copies of
- * one order cannot drift apart while each stays true of itself.
+ * block reddens this test until every citing document follows, and no lawful edit can redden it while
+ * the documents are right. At least one document must cite the block, and every document that
+ * cites it must cite the same three lines, so two copies of one citation cannot drift apart
+ * while each stays true of itself — and a document that stops citing the block, as `CLAUDE.md`
+ * did when its orders became pointers to their reasons, is not a failure.
  *
  * The search runs over [AppSourceTree.codeLines], comment lines dropped, the same reader
  * `PackagingCacheTest` uses to read this file's code: a comment that merely quoted one of the
@@ -37,13 +39,13 @@ import kotlin.test.assertTrue
  * code now share one filter instead of two copies free to drift.
  *
  * **Why the citations are found by where they point rather than by the words around them.** Every
- * other address into the build file in either document points above the copy-task block; the
+ * other address into the build file in any document points above the copy-task block; the
  * block is the file's tail. Selecting citations by that boundary needs no sentence-finding and no
  * list of which paragraph is the packaging one — and a new citation into the block, added by
  * somebody else for a reason of their own, reddens here and is named, which is what a boundary
  * read off the code rather than declared by hand buys.
  *
- * The build file is a declared Gradle input of this task, as are the four documents.
+ * The build file is a declared Gradle input of this task, as are the standing documents.
  */
 class PackagingAddressTest {
 
@@ -70,14 +72,16 @@ class PackagingAddressTest {
     }
 
     @Test
-    fun `both documents cite the copy task's own lines and cite the same ones`() {
+    fun `every document citing the copy task cites its own lines, and one does`() {
         val code = AppSourceTree.codeLines(BUILD_FILE)
         val expected = setOf(
             "${soleLine(code, "registration")}",
             "${soleLine(code, "renaming")}",
             "${soleLine(code, "binding")}-${soleLine(code, "finalizer")}",
         )
-        for (doc in DOCS) {
+        val citing = StandingDocuments.all().filter { citationsIntoTheBlock(it, blockStart(code)).isNotEmpty() }
+        assertTrue(citing.isNotEmpty(), "no standing document cites the copy task — the comparison below is over nothing")
+        for (doc in citing) {
             assertEquals(
                 expected, citationsIntoTheBlock(doc, blockStart(code)),
                 "$doc cites the packaging task at lines that are not the ones $BUILD_FILE declares it on. " +
@@ -95,7 +99,7 @@ class PackagingAddressTest {
      * else, without a paragraph having to be identified by its words. */
     private fun citationsIntoTheBlock(doc: String, from: Int): Set<String> =
         DocAddresses.addresses
-            .filter { it.doc == doc && it.text.substringBeforeLast(":") == BUILD_FILE }
+            .filter { it.doc == doc && it.kind != DocAddresses.Kind.FILE && it.text.substringBeforeLast(":") == BUILD_FILE }
             .map { it.text.substringAfterLast(":") }
             .filter { DocAddresses.lineNumbers(it).min() >= from }
             .toSet()
@@ -111,12 +115,8 @@ class PackagingAddressTest {
     private companion object {
         const val BUILD_FILE = "app/build.gradle.kts"
 
-        /** The documents that carry this order. Both, deliberately: an order written twice is
-         * checked in both copies or the copy nobody checks is the one that drifts. */
-        val DOCS = listOf("CLAUDE.md", "ARCHITECTURE.md")
-
         /**
-         * The constructs the order describes in words, as they are written in the build file.
+         * The constructs the citing sentence describes in words, as they are written in the build file.
          * Each must occur exactly once, which the canary above requires: a pattern matching twice
          * would make `single()` throw with nothing said about why, and a pattern matching nothing
          * would leave the comparison below reading an empty set.

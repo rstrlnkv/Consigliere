@@ -19,8 +19,9 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * em dash joins clauses of one sentence in this style on purpose and is not a boundary here —
  * only `.`, `!`, `?` (followed by space or the sentence just ending) and a blank line are.
  *
- * **The tolerance is ±1, not ±0 and not ±2.** At ±0, `ARCHITECTURE.md:341`'s own sentence
- * names two entities at its top level — `ArchiveActivity` and `MainActivity` — so the address
+ * **The tolerance is ±1, not ±0 and not ±2.** At ±0, the sentence of
+ * `ARCHITECTURE.md § Reference screens are separate activities, game screens are states of one`, which says the main activity resumes a game and the
+ * archive does not, names two entities at its top level — `ArchiveActivity` and `MainActivity` — so the address
  * `MafiaApp.kt:425` is checked against both under the multi-entity rule below, and neither
  * name sits on line 425 itself: it opens the `rememberLauncherForActivityResult` call, and
  * `ArchiveActivity` (inside `ArchiveActivity.EXTRA_RESUME_GAME`) is one line lower, on 426 —
@@ -83,16 +84,16 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * one line the class itself is declared on, which is a fact about every address into that file
  * and not about this one.
  *
- * **What this test does not hold, and says so rather than papering over it:** three of the
- * addresses this tree's `CLAUDE.md`/`ARCHITECTURE.md` cite for the packaging task
- * (`app/build.gradle.kts:220`, `:226`, `:229-230`) sit in a sentence naming no backticked entity
- * at all — `builds/`, `` `consigliere-<version>-<build>-<variant>.apk` `` and `` `assemble*` ``
- * are paths and a glob, not an entity any of the three shapes above admits. Their correctness is
- * `DocAddressTest`'s to prove (the lines exist) and a reader's to have checked by hand; this test
- * is silent about them by construction, not by oversight.
+ * **What this test does not hold, and says so rather than papering over it:** the three
+ * addresses into `app/build.gradle.kts` cited for the packaging task
+ * (`ARCHITECTURE.md § Where a built APK lands`) sit in a sentence naming no backticked entity at all — `builds/`,
+ * `` `consigliere-<version>-<build>-<variant>.apk` `` and `` `assemble*` `` are paths and a glob,
+ * not an entity any of the three shapes above admits. That they exist is `DocAddressTest`'s to
+ * prove, and that they name the copy task's own lines is `PackagingAddressTest`'s; this test is
+ * silent about them by construction, not by oversight.
  *
- * Shares [DocAddresses] with `DocAddressTest`: the document list, the backtick and fence
- * parsing, the `Kind` classification, path resolution and the `N`/`N-M`/`N,M` line-spec reader.
+ * Shares [DocAddresses] with `DocAddressTest`: the document list ([StandingDocuments.all]),
+ * the backtick and fence parsing, the `Kind` classification, path resolution and the `N`/`N-M`/`N,M` line-spec reader.
  * This test rewrites none of `DocAddressTest`'s existence checks — a dead address is still that
  * test's finding, not this one's.
  */
@@ -109,7 +110,12 @@ class DocLineTest {
             it.kind == Kind.FILE_LINE || it.kind == Kind.BASE_LINE || it.kind == Kind.CONTINUATION
         }
         assertTrue(
-            withLine >= 60,
+            // The floor stood at 60 under a population in the seventies until `CLAUDE.md` gave
+            // its stories to the pages that own them and the checking section moved to a page
+            // with its trail of history addresses cut; the population then read 57 in this
+            // message, and the floor keeps roughly the old proportion under it rather than
+            // sitting at the count.
+            withLine >= 45,
             // Printing `DocAddresses.addresses.size` here once named a different, larger
             // population — every `FILE`/`DIR`/`MODULE`/`ENGINE_TASK`/`MEMBER` address too — while
             // the assertion above it counts only the three kinds that carry a line number.
@@ -119,21 +125,24 @@ class DocLineTest {
         )
         assertTrue(
             // Measured on this tree at 23 (8 single-entity + 12 multi-entity + 3 dash-range),
-            // with no exception list needed for any of the three. One dash-range address that
-            // used to count here (`MOTION_SPEC.md:164` → `AppState.kt:8-25`) no longer does: its
+            // with no exception list needed for any of the three, and at 19 once `CLAUDE.md`
+            // stopped carrying its own copies of cited lines — the copies left, the citations
+            // they duplicated stayed on the pages, and this message printed 19. One dash-range address that
+            // used to count here (`AppState.kt:8-25`, cited by
+            // `MOTION_SPEC.md` § What is left: the phases of a game) no longer does: its
             // only entity, `Screen`, is now excluded by [isTooCommonToDiscriminate] — see that
             // function's own doc for why counting it as coverage was the honesty defect, not
             // the floor.
             //
-            // The floor is set three under that count, on purpose, rather than at the count
+            // The floor is set three under the count, on purpose, rather than at the count
             // itself: `SectionPointerTest` sets its own floors well under its population for the
             // same reason — a floor equal to the population reddens on any lawful edit that
             // removes a single citation, which is not what this guard is for. Three is this
             // population's own small size speaking, not a smaller fraction copied from that
-            // test's much larger one: losing four of twenty-three checkable citations is already
-            // a sixth of what this guard covers, which is a regression this guard should still
+            // test's much larger one: losing four of nineteen checkable citations is already
+            // a fifth of what this guard covers, which is a regression this guard should still
             // catch rather than tolerate.
-            underContentCheck.size >= 20,
+            underContentCheck.size >= 16,
             "found ${underContentCheck.size} addresses paired with a checkable entity",
         )
     }
@@ -161,7 +170,7 @@ class DocLineTest {
 
     private fun mismatches(): List<Finding> {
         val out = mutableListOf<Finding>()
-        for (doc in DocAddresses.DOCS) {
+        for (doc in StandingDocuments.all()) {
             for ((lineRange, sentence) in sentencesOf(doc)) {
                 val (byScope, entitiesByScope) = scopedAddressesAndEntities(sentence)
                 for ((scope, addrs) in byScope) {
@@ -192,7 +201,8 @@ class DocLineTest {
     /**
      * The entities a scope's addresses are checked against — `null` when the scope names no
      * entity at all (an honest boundary: `` `builds/` ``, `` `consigliere-<version>-…` ``,
-     * `` `assemble*` `` beside `app/build.gradle.kts:220`/`:226`/`:229-230` name none), or when
+     * `` `assemble*` `` beside the packaging task's addresses into `app/build.gradle.kts` name
+     * none), or when
      * the only entity the scope names beside [addr] is the base name of the very file [addr]
      * points into — that is a fact about every address into that file, not about this one — or
      * when it is [isTooCommonToDiscriminate] in the very file [addr] points into.
@@ -214,7 +224,8 @@ class DocLineTest {
     /**
      * An entity that stands on this many lines of the very file its own citation points into
      * cannot place that citation anywhere in particular — measured against this tree, `Screen`
-     * sits on 29 of 152 lines of `AppState.kt`, the address `MOTION_SPEC.md:164` cites for it,
+     * sits on 29 of 152 lines of `AppState.kt`, the address
+     * `MOTION_SPEC.md` § What is left: the phases of a game, cites for it,
      * while the widest entity this test otherwise holds an opinion about (`LocalIndication`,
      * `SCREEN_NAMES`) sits on 5 lines of its own file; [TOO_COMMON_LINES] sits with headroom on
      * both sides of that gap. Excluded here rather than counted as coverage: a dash range this
@@ -231,7 +242,7 @@ class DocLineTest {
      * actually holds an opinion about, for the canary. */
     private val underContentCheck: List<Pair<String, AddrRef>> by lazy {
         val out = mutableListOf<Pair<String, AddrRef>>()
-        for (doc in DocAddresses.DOCS) {
+        for (doc in StandingDocuments.all()) {
             for ((_, sentence) in sentencesOf(doc)) {
                 val (byScope, entitiesByScope) = scopedAddressesAndEntities(sentence)
                 for ((scope, addrs) in byScope) {
@@ -371,18 +382,16 @@ class DocLineTest {
         val lines = DocAddresses.documents.first { it.first == doc }.second
         val lineStart = IntArray(lines.size + 1)
         val text = StringBuilder()
-        var fenced = false
         val tableRow = BooleanArray(lines.size)
+        val walked = StandingDocuments.walk(lines.joinToString("\n"))
         for ((i, line) in lines.withIndex()) {
             lineStart[i] = text.length
-            val fenceMarker = line.startsWith("```")
-            if (fenceMarker) fenced = !fenced
-            tableRow[i] = !fenced && !fenceMarker && line.trim().startsWith("|")
-            // The fence marker line itself is never content, on either side of the toggle: a
-            // closing ``` has already flipped `fenced` back to false by the time this runs, and
+            // A fence marker line is fenced on both sides of its toggle (`StandingDocuments.walk`):
             // its three literal backtick characters would otherwise unbalance every inline span
             // parity for the rest of the document.
-            if (!fenced && !fenceMarker && !tableRow[i]) text.append(line)
+            val fenced = walked[i].fenced
+            tableRow[i] = !fenced && line.trim().startsWith("|")
+            if (!fenced && !tableRow[i]) text.append(line)
             text.append('\n')
         }
         lineStart[lines.size] = text.length

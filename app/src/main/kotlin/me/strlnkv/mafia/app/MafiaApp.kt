@@ -272,7 +272,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // раньше доходило до движка и падало в нём «голосование возможно только днём» —
     // приложение закрывалось посреди партии (AUDIT 1.4).
     var busy by remember { mutableStateOf(false) }
-    // Отдача на записанный ход и на отвергнутый — системными типами (MOTION_SPEC A14).
+    // Отдача на записанный ход и на отвергнутый — системными типами (`MOTION_SPEC.md` § How motion is chosen).
     val haptics = LocalHapticFeedback.current
     // Отказ или сбой записи — строка внизу экрана, а не падение (AUDIT 1.5).
     var moveError by remember { mutableStateOf<String?>(null) }

@@ -8,30 +8,18 @@ import kotlin.test.assertTrue
  * Every `§` a source of the three modules writes names a heading that a markdown under `docs/`
  * actually has.
  *
- * **Why not `ARCHITECTURE.md §` and `CLAUDE.md §`.** The family the development standard names
- * — a document naming itself before `§` — is, in this tree, `command grep -rn 'ARCHITECTURE.md
- * §\|CLAUDE.md §'` over `app`, `engine` and `data`: zero occurrences. Narrowing this guard to
- * that family would leave it one pointer wide (`2026-08-29-app-design.md §2`, on `DocOverlapTest`'s
- * own KDoc), and a guard is not written for one pointer. What this tree actually writes instead
- * is a bare `§N` beside the word this tree uses for a design document, or, on most sites, with
- * no document named at all — `command grep -rc '§' app/src engine/src data/src --include='*.kt'
- * --include='*.xml'` finds where; each undocumented site is owed a document by hand, one
- * decision about content
- * apiece, and not a check. What *is* measurable the same way `EverySectionNamedInTheCodeExists`
- * measures `ARCHITECTURE §`/`CLAUDE §` is narrower but real: **the number after `§` must be a
- * heading number some markdown under `docs/` still has.**
- *
- * **Why `docs/` and not the whole tree.** `MOTION_SPEC.md` carries a section number several
- * source files still cite from an earlier edition — already a known-dead citation, named and
- * quarantined by `MOTION_SPEC.md` itself (its fenced list of the files that still write it) and
- * read by `DocAddressTest`'s own `CITATION` pattern — a different, document-aware check for a
- * different family of pointer. This paragraph does not spell that citation out — writing it here
- * would make this very file a new site the quarantine list does not name, which is exactly the
- * finding `DocAddressTest` exists to catch. Reading `MOTION_SPEC.md`, `ARCHITECTURE.md` and
- * `CLAUDE.md` for a bare heading number here would make this guard silently agree that citation
- * is alive because *some* document happens to have a matching heading, which is exactly the
- * document-blindness the quarantine list exists to name instead. This guard's heading source is
- * `docs/` alone, and it does not attempt what the quarantine list already does better.
+ * **Why only numbers, and only `docs/`.** A pointer that names its document by name — the hub,
+ * `CLAUDE.md` or `MOTION_SPEC.md`, followed by the sign and a heading — is `DocPointerTest`'s,
+ * which resolves it against that document's headings. What this tree writes besides is a bare
+ * sign and a number, beside the word this tree uses for a design document or, on most sites,
+ * with no document named at all — `command grep -rc '§' app/src engine/src data/src
+ * --include='*.kt' --include='*.xml'` finds where; each undocumented site is owed a document by
+ * hand, one decision about content apiece, and not a check. What is measurable is narrower but
+ * real: **the number after the sign must be a heading number some markdown under `docs/` still
+ * has.** The standing documents carry named sections and no numbers, so reading them here would
+ * only let a dead number pass because some document happened to have a matching heading; the
+ * numbered form against the motion document is refused outright by `DocAddressTest`'s own
+ * `CITATION` pattern.
  *
  * **The leading-zero family is excluded by form, not by a list.** `docs/design/icon.html §02`
  * and `foundations.html §07` are the HTML mock-ups' own numbering, zero-padded to two digits,
@@ -183,23 +171,14 @@ class SectionPointerTest {
     /** Every numbered heading `docs`' own markdown files write, one entry per heading line —
      * not deduplicated, so the canary above counts what was actually read rather than the
      * smaller set of distinct numbers a duplicate heading number would otherwise hide behind.
-     * A fenced block is skipped, as `DocAddresses.addresses` and `DocLineTest`'s own reader
-     * skip one: a `# 99.` written inside a ``` fence as an example is not a heading `docs/` has,
+     * A fenced block is skipped by [StandingDocuments.walk], the walker every document check
+     * shares: a `# 99.` written inside a ``` fence as an example is not a heading `docs/` has,
      * and reading through the fence would revive whatever dead pointer names it. */
     private fun headingNumbers(docs: List<java.io.File>): List<String> {
         val out = mutableListOf<String>()
         for (file in docs) {
-            var fenced = false
-            for (raw in file.readLines()) {
-                if (raw.trimStart().startsWith("```")) {
-                    fenced = !fenced
-                    continue
-                }
-                if (fenced) continue
-                val trimmed = raw.trimStart()
-                if (!trimmed.startsWith("#")) continue
-                val text = trimmed.trimStart('#').trim()
-                val match = HEADING_NUMBER.find(text) ?: continue
+            for (heading in StandingDocuments.walk(file.readText()).mapNotNull { it.heading }) {
+                val match = HEADING_NUMBER.find(heading) ?: continue
                 out += match.groupValues[1]
             }
         }

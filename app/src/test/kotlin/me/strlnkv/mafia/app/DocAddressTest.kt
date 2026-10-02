@@ -7,14 +7,16 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.DocAddresses.Kind
 
 /**
- * Every backtick address the four documents give, checked against the tree that actually exists.
+ * Every backtick address the standing documents give — `CLAUDE.md`, the hub `ARCHITECTURE.md`
+ * and each page it links, `README.md` and `MOTION_SPEC.md`, as [StandingDocuments.all] names
+ * them — checked against the tree that actually exists.
  *
- * A backtick span is not one thing. Measured over `CLAUDE.md`, `ARCHITECTURE.md`, `README.md`
- * and `MOTION_SPEC.md`, roughly a third of them are prose, a bare type name, a bare member or a
+ * A backtick span is not one thing. Measured over the four documents there were before the
+ * hub had pages, roughly a third of them are prose, a bare type name, a bare member or a
  * command — `Flow.map`, `ANDROID_SERIAL`, `./gradlew test lint` — and checking those too was
  * measured at 28 false reds and zero real defects, payable only in an exception list of the
- * shape `CLAUDE.md:70` forbids by name: *a rule with more exceptions than cases is checking
- * something other than what it is named for*. So this test does not ask "does this name exist
+ * shape refused in `ARCHITECTURE.md § Registries instead of a promise`: *a rule with more
+ * exceptions than cases is checking something other than what it is named for*. So this test does not ask "does this name exist
  * somewhere" — it classifies each span first, by what shape it is, and checks only the shapes
  * that name one fixed place: a path, a `path:line`, a bare `Name.kt:line`, a `Type.member`, a
  * module, an `:engine` task, or a directory under `<module>/src/`.
@@ -25,12 +27,13 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  *
  * What stays deliberately unchecked, each for a stated reason:
  * 1. A bare name with no path and no type — `wakeOrder`, `NightPlanner` alone — because a
- *    substring has superstrings (`CLAUDE.md:71`) and a name-only check needs the exception list
- *    refusal 1 forbids.
+ *    substring has superstrings (`ARCHITECTURE.md § What makes a check`), and a name-only check
+ *    needs the exception list refused above.
  * 2. A cited line being *code* rather than KDoc — several addresses in this tree deliberately
  *    point at a comment, because the reason for a rule lives in the comment next to it.
- * 3. Anything about what a document must not contain — `CLAUDE.md:87` already forbids writing a
- *    count into prose, and a guard over prose content guards nothing a human does not already own.
+ * 3. Anything about what a document must not contain — a count written into prose is refused by
+ *    `ARCHITECTURE.md § How these pages are kept`, and a guard over prose content guards nothing a
+ *    human does not already own.
  * 4. A span inside a fenced block — `MOTION_SPEC.md` lists files precisely because they were
  *    *deleted*; an existence check over them would have been red on the day they were written.
  * 5. Kotlin visibility (`private`/`public`) — one defect caught, a parser to keep afterwards; the
@@ -44,9 +47,13 @@ class DocAddressTest {
     @Test
     fun `the test is actually looking at the documents`() {
         assertEquals(
-            DocAddresses.DOCS,
+            StandingDocuments.all(),
             DocAddresses.documents.filter { it.second.isNotEmpty() }.map { it.first },
-            "at least one of the four documents was not read — the test is looking at nothing",
+            "at least one of the standing documents was not read — the test is looking at nothing",
+        )
+        assertTrue(
+            DocAddresses.documents.any { it.first.startsWith("${StandingDocuments.PAGES}/") && it.second.isNotEmpty() },
+            "no page of the hub was read — the addresses on the pages are checked by nothing",
         )
         assertTrue(
             addresses.count { it.kind == Kind.FILE } >= 40,
@@ -150,23 +157,22 @@ class DocAddressTest {
         )
     }
 
+    /**
+     * `MOTION_SPEC.md` carries named sections and no numbers, and a source once cited it by a
+     * section number and by motion groups that only an earlier edition had — read by nobody,
+     * because that form has no heading for `DocPointerTest` to resolve. The named form is that
+     * test's; this pattern refuses the numbered one, so no source writes it again.
+     */
     @Test
-    fun `the sources citing MOTION_SPEC by a number are exactly the ones the document lists`() {
-        val cited = AppSourceTree.projectFiles().filter { it.extension == "kt" || it.extension == "xml" }
-            .flatMap { f ->
-                f.readLines().withIndex()
-                    .filter { (_, line) -> CITATION.containsMatchIn(line) }
-                    .map { (i, _) -> "${f.relativeTo(AppSourceTree.repoRoot()).path}:${i + 1}" }
-            }.toSortedSet()
-        // The set is taken by shape, not by the document's own line numbers: the two fenced
-        // blocks in MOTION_SPEC.md that list files precisely because they were deleted carry no
-        // line number and never enter this set on either side.
-        val declared = fencedLines("MOTION_SPEC.md").filter { PATH_LINE_ONLY.matches(it) }.toSortedSet()
-        assertEquals(
-            declared,
-            cited,
-            "the code and MOTION_SPEC.md disagree about who cites the spec by number",
-        )
+    fun `no source cites MOTION_SPEC by a number or a group`() {
+        val sources = AppSourceTree.projectFiles().filter { it.extension == "kt" || it.extension == "xml" }
+        assertTrue(sources.size >= 200, "only ${sources.size} sources were read — the walk found almost nothing")
+        val cited = sources.flatMap { f ->
+            f.readLines().withIndex()
+                .filter { (_, line) -> CITATION.containsMatchIn(line) }
+                .map { (i, _) -> "${f.relativeTo(AppSourceTree.repoRoot()).path}:${i + 1}" }
+        }
+        assertEquals(emptyList(), cited, "a source cites MOTION_SPEC.md by a number or a group it does not have")
     }
 
     /** This test's own view of [DocAddresses.addresses] — a `val` and not a re-read per test. */
@@ -195,19 +201,6 @@ class DocAddressTest {
     private fun uncommented(text: String): String =
         text.replace(BLOCK_COMMENT, " ").replace(LINE_COMMENT, "")
 
-    private fun fencedLines(doc: String): List<String> {
-        val out = mutableListOf<String>()
-        var fenced = false
-        for (line in AppSourceTree.file(doc).readLines()) {
-            if (line.startsWith("```")) {
-                fenced = !fenced
-                continue
-            }
-            if (fenced) out += line.trim()
-        }
-        return out
-    }
-
     private val includedModules: Set<String> by lazy {
         DocAddresses.INCLUDE.findAll(AppSourceTree.file("settings.gradle.kts").readText()).map { it.groupValues[1] }.toSet()
     }
@@ -222,6 +215,5 @@ class DocAddressTest {
         val LINE_COMMENT = Regex("""//[^\n]*""")
         val DECL = Regex("""\b(?:class|object|interface)\s+([A-Z]\w*)""")
         val CITATION = Regex("""MOTION_SPEC(\.md)?.{0,4}§\s?\d+|MOTION_SPEC [A-Z]\d+""")
-        val PATH_LINE_ONLY = Regex("""^[\w./-]+\.\w+:\d+$""")
     }
 }

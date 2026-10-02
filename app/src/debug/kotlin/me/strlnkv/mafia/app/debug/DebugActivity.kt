@@ -170,7 +170,7 @@ private fun DebugScreen(data: MafiaData) {
 
             // **Справочные экраны — отдельные активности**, и открываются они своим
             // `Intent`, а не через `DebugRequest`: у них нет `Screen`, потому что `Screen`
-            // описывает экраны одной активности (`MOTION_SPEC.md` §10, `AppState`).
+            // описывает экраны одной активности (`AppState`, `MOTION_SPEC.md` § What was handed to the system).
             Section(stringResource(R.string.debug_section_reference))
             DoorRow(stringResource(R.string.club_title), onClick = {
                 context.startActivity(Intent(context, ClubActivity::class.java))

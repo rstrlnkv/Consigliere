@@ -60,8 +60,8 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
     val gong = rememberGong()
     val haptics = LocalHapticFeedback.current
     val words = speechTimerWords()
-    // Последние десять секунд — цвет цифр уходит в янтарь эффектной пружиной, на десятой
-    // короткая отдача (MOTION_SPEC A8). No ring or bar here on purpose: continuous motion
+    // Последние десять секунд — цвет цифр уходит в янтарь за один кадр, без перехода, на десятой
+    // короткая отдача (`MOTION_SPEC.md § How motion is chosen`, правило 4). No ring or bar here on purpose: continuous motion
     // in darkness would pull attention away from the digits, the colour and the gong that
     // already carry the state.
     val ink = when {

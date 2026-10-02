@@ -1,24 +1,9 @@
 # Mafia — motion
 
 What motion the application has and how it is chosen. It is a declared addition to
-`ARCHITECTURE.md`, which names it. The orders that came out of the same analysis — what
-is refused and why — live in `CLAUDE.md`; the editions that failed are recorded with the
-roles that meet them.
-
-Several source files cite this document by a section number that belongs to an earlier
-edition, `MOTION_SPEC.md §10`, and two cite motion groups `A8` and `A14` that were
-removed together with the edition that defined them. This document carries named sections
-and no numbers, so those citations point at nothing:
-
-```
-app/src/main/AndroidManifest.xml:35
-app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:6
-app/src/main/kotlin/me/strlnkv/mafia/app/settings/SettingsActivity.kt:248
-app/src/debug/kotlin/me/strlnkv/mafia/app/debug/DebugActivity.kt:173
-app/src/test/kotlin/me/strlnkv/mafia/app/settings/AboutFactsTest.kt:135
-app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:275
-app/src/main/kotlin/me/strlnkv/mafia/app/common/SpeechTimer.kt:64
-```
+`ARCHITECTURE.md`, which names it. The orders that came out of the same analysis live in
+`CLAUDE.md`, and their reasons here; the editions that failed are recorded with the roles
+that meet them.
 
 ## The state of it
 
@@ -37,33 +22,16 @@ command grep -rn 'PredictiveBackHandler\|SeekableTransitionState\|rememberTransi
   app/src/main/ | wc -l
 ```
 
-`app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` is the gate back. Its
-first test lists nineteen Compose calls that start motion — `animateDpAsState(`,
-`animateFloatAsState(`, `animateIntAsState(`, `animateColorAsState(`,
-`animateContentSize(`, `AnimatedContent(`, `AnimatedVisibility(`, `Crossfade(`,
-`Animatable(`, `updateTransition(`, `rememberTransition(`, `rememberInfiniteTransition(`,
-`SeekableTransitionState(`, `PredictiveBackHandler(`, `animateTo(`, `spring(`, `tween(`,
-`keyframes(`, `snap(` — and fails on the first one it finds in `:app`, read from both
-`app/src/main/kotlin` and `app/src/debug/kotlin` (`AppSourceTree.appFiles()`). Its second test
-asserts that four deleted files stay deleted:
-
-```
-app/src/main/kotlin/me/strlnkv/mafia/app/theme/Motion.kt
-app/src/main/kotlin/me/strlnkv/mafia/app/theme/ReduceMotion.kt
-app/src/main/kotlin/me/strlnkv/mafia/app/common/ScreenTransitions.kt
-app/src/main/kotlin/me/strlnkv/mafia/app/common/ScreenMotion.kt
-```
-
-and that four names stay absent — `MafiaSpring`, `motionSpec`, `LocalReduceMotion`,
-`MafiaMotionSteps`. Comments are stripped before matching, so writing about the removed
-motion in KDoc is legal while calling it is not. The list carries no exceptions on
-purpose: dragging a sheet or a chip does not count as motion, because those follow the
-finger — a fraction of the path added by the gesture, with no spring settling it — and
-they call none of the nineteen.
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/NoMotionTest.kt` is the gate back. It
+fails on the first Compose call that starts motion it finds in `:app`, read from both
+`app/src/main/kotlin` and `app/src/debug/kotlin` (`AppSourceTree.appFiles()`), and on any
+removed motion file or name coming back; the lists, and why they carry no exception, are its
+own. Comments are stripped before matching, so writing about the removed motion in KDoc is
+legal while calling it is not.
 
 ## What was read, and what follows from it
 
-The analysis cites six pages of Android documentation. Their content is not verifiable
+The analysis cites pages of Android documentation. Their content is not verifiable
 against the tree; what is verifiable is what the code did with the decisive one.
 
 The decisive line is that an `OnBackPressedCallback` or `OnBackInvokedCallback` at
@@ -82,12 +50,14 @@ return animation inside a single Activity.** Back-to-home, cross-task and cross-
 are transitions between tasks and activities, and the application had one activity with
 screens inside it. So the choice lay between two things — the application draws the
 return itself, leading the screen by the finger, which was attempted five times and broke
-five times; or the application leaves the gesture alone, in which case the system plays
+five times — leading the screen by the finger needs exactly the interception the decisive
+line says silences the system, and it also introduces a second source of truth about which
+screen is visible; or the application leaves the gesture alone, in which case the system plays
 back-to-home by itself and, inside the application, a handler pops a screen off the stack
 while the motion is played by the *consequence* rather than by the gesture. The second
 was taken.
 
-Two of the pages also fixed the choice of API for the day motion returns:
+Some of those pages also fixed the choice of API for the day motion returns:
 `AnimatedVisibility` for appearance, `AnimatedContent` for a change of content,
 `animate*AsState` for a single value, `updateTransition` for dependent values,
 `animateItem()` for lists, `Animatable` for a gesture; and for lists, a key per item is
@@ -96,10 +66,11 @@ what makes `animateItem()` work.
 ## How motion is chosen
 
 The host works fast, in half-darkness, often one-handed. Motion is admissible when it
-*reports a change of state* or *joins two screens*; anything merely pretty is refused,
-and the refusals with their reasons are orders, so they live in `CLAUDE.md`.
+*reports a change of state* or *joins two screens*; anything merely pretty is refused. The
+refusals are orders in `CLAUDE.md`, and their reasons are
+`MOTION_SPEC.md § What is refused, and why`.
 
-Four rules come out of the documentation, and they agreed with the visual system's own
+The rules that follow came out of the documentation, and they agreed with the visual system's own
 section on motion:
 
 1. **Position and size take a spatial spring, colour and opacity an effects spring.** A
@@ -112,14 +83,17 @@ section on motion:
    one-and-a-half-percent overshoot is invisible.
 3. **The outgoing screen does not shift.** M3's forward and backward guidance for Android
    has the screens fade as they slide, which reduces the amount of motion.
-4. **Feedback comes from system types, and rarely.** Five system haptic constants are in
-   use across `:app`: `Confirm` twice, `ContextClick` twice, `LongPress`, `Reject`,
-   `SegmentTick`.
+4. **Feedback comes from system types, and rarely.** The constants in use are what
+   `command grep -rhoE 'HapticFeedbackType\.[A-Za-z]+' app/src/main/kotlin | sort | uniq -c`
+   prints.
 
-A fifth line of the same analysis is an order and lives in `CLAUDE.md`: it concerns
-leaving the back gesture alone rather than intercepting it for the sake of an animation.
+The rules group springs by what they move, and that is deliberate. A set named by what its
+members happen to do — "the springs that overshoot", used as "the spatial springs" — once
+forbade exactly what the first bounce-free surface needed. Physics decides what a spring
+does; what it moves is a decision about the surface. The one rule that genuinely follows
+from the physics is the first: opacity has no mass, so it takes no spring with bounce.
 
-The spring table below is the settling time to 0.2 %. It was computed by a test and lived
+The spring table is the settling time to 0.2 %. It was computed by a test and lived
 in a file that was deleted along with the motion:
 
 ```
@@ -149,23 +123,100 @@ single Activity. Five editions in a row drew by hand what was working by itself 
 door.
 
 The owner's decision was that the reference screens become separate activities. That was
-done — nine activities in `app/src/main/AndroidManifest.xml` instead of eight branches of
-a `when` — and the system draws the transition between them as it did for debug. The
+done — separate activities in `app/src/main/AndroidManifest.xml`
+(`command grep -c '<activity' app/src/main/AndroidManifest.xml`) instead of branches of a
+`when` — and the system draws the transition between them as it did for debug. The
 application still writes no animation.
 
-For this document it means that the earlier catalogue of screen, phase and game-entry
-transitions is largely unnecessary: those transitions were handed to the system wherever
-screens became windows.
+The screen, phase and game-entry transitions an earlier edition catalogued (readable with
+`git show 9ceee15:MOTION_SPEC.md`) were handed to the system wherever screens became
+windows.
+
+The question that found it — what makes the neighbour different, when something next door
+already does what is about to be built — took one round and removed five editions. The
+absence of animation is itself a decision taken after those five, so a proposal that needs
+motion starts as a conversation about motion, before any screen is designed around it.
 
 ## What is left: the phases of a game
 
 Inside `MainActivity` the phases of one game remain — night, night summary, day, vote,
 result — and there is no motion there.
-`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-25` names them as `Screen`:
-`Main, Seating, TableSetup, Dealing, Night, NightSummary, Vote, GameOver`.
+`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-25` names them as `Screen`.
 
 They cannot be split into windows: back does not travel between phases, so this is not
 navigation. Motion there would have to be designed afresh, on a different argument — not
-"a transition between screens" but "a change of state of one screen". The earlier
-catalogue described the first and is therefore of no use here; it was removed together
-with the edition it described.
+"a transition between screens" but "a change of state of one screen".
+
+## What is refused, and why
+
+The refusals are older than any table that records them, and a table survives fewer edits
+than the reason under it. The shape table that keeps the seat tile from morphing means
+nothing until the line under it is read: choosing a tile is an instant inversion, because
+the haptic answer and the pixel arrive in the same frame.
+
+That is the first refusal — no motion between a press and its answer. A tile inverts and
+answers with the haptic in the same frame, so any spring there is a delay between the finger
+and the answer. A vote tally is a fact rather than an event, and a counter running up makes
+the host wait for it while reading worse in darkness than a still number; a pause on the
+sheriff's or the don's result hides the answer from the host himself; and feedback on every
+touch ticks away where he does not want attention drawn, which is why vibration stays at
+what is needed.
+
+The role reveal is never animated, on the deal or on a long press: a fraction of a second of
+a half-transparent role is visible to the neighbour.
+
+No light is added that carries no message. A skeleton or a loading shimmer has nothing to
+say, since the snapshot is read before the screen changes, and in darkness a pulsing
+skeleton is light for its own sake. Ripple, glow and press shadow are replaced by a shape
+change in one frame plus haptic feedback. The timer has no ring or bar: continuous motion in
+darkness pulls the host's attention where the digits, the colour and the gong already carry
+the state. Scrolling moves no parallax, scale or background, which is merely pretty and at
+120 Hz also expensive, the more so in a debug build, whose slowness
+is accounted for in `MOTION_SPEC.md § Measuring motion`. There is no theme
+animation and no dynamic colour, there being one theme, dark.
+
+Nothing is animated that did not happen. The layout mode between grid, list and compact
+scale is chosen by screen size once per game, so "rebuilding smoothly" would imply it changes
+mid-game. A list stands whole from the first frame, because staggering rows in was defect
+number one: the same opening looked different each time. Launch is not animated: the
+starting window is already the background colour, and every millisecond before the main
+screen is waiting. The phases of a game share no element, because they are irreversible:
+there is no "same thing" between them, and a container transform would promise a way back.
+
+The premise of a rule is checked as well as its derivation. Physics protects against
+arbitrary numbers and not against a false premise: "in darkness the host waits motion out"
+put the host in the audience, when he is navigating. A conclusion drawn from a picture is
+therefore held as a prediction, which one screenshot refutes together with its premise,
+and not as a rule, which outlives the premise it came from.
+
+## Measuring motion
+
+Motion is judged on a release build only. Compose in debug is an order of magnitude slower,
+through composition instrumentation, the absence of R8 and the absence of baseline profiles,
+so a gesture measured on debug measures the debug build.
+
+A movement's duration is read from `dumpsys gfxinfo <package> framestats`, not derived:
+Compose ends a spring on its own velocity threshold before the mathematical settling, and a
+model of the settling and the phone once disagreed by about a third of the duration.
+
+When the animated number is normalised — a fraction of the path rather than pixels — the
+default `visibilityThreshold` of one hundredth is invisible in pixels but a per cent of the
+path, and it once stopped a sheet short of home by a visible margin. The threshold belongs on
+the spring specification and not on the `Animatable`: a spring specification carries its own
+threshold, which wins under `animateTo` silently, with no error and no warning. Threshold and
+stiffness move together and from measurement, because the settling formula knows neither how
+Compose ends a spring nor what threshold it was given; lowering the threshold alone once
+lengthened a movement by more than half by drawing its last points.
+
+Motion is accepted by what is in the window and not by how much changed in it. The difference
+between frames and the amount of ink are two metrics from one hypothesis, that is one metric,
+and both passed a name showing neither its beginning nor its end. The movement next to the
+one complained about is measured before either is fixed: the complaint named the board
+arriving, while the night wizard's ordinary step was torn as well — which is the whole
+screen.
+
+When an edit that should have helped did not, the animated quantity is logged. Points
+collapsed into one frame are invisible on a still image, and only the log said at what value
+the animation stopped. The behaviour is checked rather than the input: reading a setting back
+and seeing the right value proves nothing when a cache sits between the value and the
+behaviour, and the code's own comment about that cache was false.

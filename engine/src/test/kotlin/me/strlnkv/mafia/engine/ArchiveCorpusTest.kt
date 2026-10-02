@@ -23,6 +23,11 @@ import kotlin.test.assertTrue
  * и они обязаны читаться так же, как читались.
  *
  * Пересобрать ожидаемое (только осознанно): `RECORD=1 ./gradlew :engine:test --tests '*ArchiveCorpusTest*'`
+ *
+ * That door rewrites the expectation and skips the assertion (the `record` branch of the fold
+ * check below), so a check that went red because the meaning of an old recording changed comes
+ * back green having proved nothing. A re-recording is therefore its own commit, whose message
+ * says what changed and why the old reading was wrong.
  */
 class ArchiveCorpusTest {
 

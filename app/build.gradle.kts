@@ -96,13 +96,13 @@ val appVersion = "0.2.0"
  *    this exact `.git`; a submodule is answered by its own `core.worktree`, naming this project's
  *    own root — both measured present. `--separate-git-dir` writes neither, measured against both
  *    `git clone --separate-git-dir` and `git init --separate-git-dir` on an existing tree, so it
- *    is answered a third way: by its target's own name. An ordinary repository's git directory is
- *    always named literally `.git` and always has a worktree of its own — its own parent, which a
- *    hostile redirection targets exactly (`alien/.git`, whose worktree is `alien/`, never this
- *    root) — while a `--separate-git-dir` target is, by the whole point of the flag, placed
- *    somewhere named anything but `.git`, with no worktree of its own to belong to instead. A
- *    target naming a `gitdir` back-pointer or a `core.worktree` elsewhere is refused outright,
- *    without falling through to the name check, since it has already named its true home.
+ *    is refused like the redirection it cannot be told from. An ordinary repository's git
+ *    directory is named literally `.git`, but a name is no fact about contents — a copy of, or a
+ *    symlink to, an alien `.git` under another name passes it as easily as a real one — so a
+ *    gitfile whose target carries neither is refused either way, not as an accusation of attack
+ *    but as a statement that this build cannot clear it. A target naming a `gitdir` back-pointer
+ *    or a `core.worktree` elsewhere is refused outright, since it has already named its true
+ *    home. A `.git` that is itself a symlink is refused too: it may lead to another history.
  *  - a replacement ref under `refs/replace` (`git replace --graft`) or a populated
  *    `info/grafts` file, either of which gives a commit a shorter parent chain than it really
  *    has and undercounts with no error of its own — measured, a graft on a 10-commit history
@@ -612,13 +612,14 @@ tasks.withType<Test> {
     // every resource pack (ResourceQuoteTest, LocaleParityTest, UntranslatedStringTest) now read
     // this directory too, and without this line an edit inside it would leave the task UP-TO-DATE.
     inputs.dir("src/debug/res").withPropertyName("debugResources")
-    // The four standing documents are an input, since DocAddressTest reads them off disk.
+    // The standing documents are an input, since the document checks read them off disk: the
+    // fixed ones here (`StandingDocuments.FIXED`), and the pages the hub links under `Architecture/` just below.
     // `dependsOn` would set an order and say nothing about freshness: an edit to CLAUDE.md would
     // not invalidate the cache, and DocAddressTest would stay green without having run.
     // `app/build.gradle.kts` and `data/build.gradle.kts` are input files here for the same
-    // reason: the documents cite a line of the first eleven times and of the second once
-    // (DocLineTest), and neither was declared, so a line moving in either would have left this
-    // task UP-TO-DATE at the exact moment the target it is checked against moved.
+    // reason: the documents cite their lines (DocLineTest, PackagingAddressTest),
+    // and neither was declared, so a line moving in either would
+    // have left this task UP-TO-DATE at the exact moment the target it is checked against moved.
     // `app/build-number.txt` is declared here on purpose while it does not exist:
     // `AboutFactsTest` asserts its absence, and without this line the file's appearance would
     // not move the key, leaving that assertion UP-TO-DATE and green over a file it never saw.
@@ -629,6 +630,16 @@ tasks.withType<Test> {
             "app/build.gradle.kts", "data/build.gradle.kts", "app/build-number.txt",
         ),
     ).withPropertyName("standingDocuments")
+    inputs.dir(rootProject.layout.projectDirectory.dir("Architecture")).withPropertyName("architecturePages")
+    // `DocPointerTest` reads every `§` pointer the manifests and the root build file write, and
+    // only the merged manifest above was declared — an edit to a pointer in a source manifest
+    // would have left this task UP-TO-DATE.
+    inputs.files(
+        "src/main/AndroidManifest.xml",
+        "src/debug/AndroidManifest.xml",
+        rootProject.layout.projectDirectory.file("data/src/main/AndroidManifest.xml"),
+        rootProject.layout.projectDirectory.file("build.gradle.kts"),
+    ).withPropertyName("sourceManifests")
     // :engine's and :data's tests are not on :app's classpath, and the documents name their
     // files by path — without these two lines, moving an engine test invalidates nothing here.
     inputs.dir(rootProject.layout.projectDirectory.dir("engine/src/test")).withPropertyName("engineTestSources")
