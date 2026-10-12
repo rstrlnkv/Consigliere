@@ -265,7 +265,7 @@ class SettingsActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: настройки уходит под жестовый индикатор (§7б).
+                // Низ отдан экрану: список настроек уходит под жестовый индикатор (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
                 MafiaWindowFrame(bottomInset = false) {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current

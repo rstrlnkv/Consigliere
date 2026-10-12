@@ -240,7 +240,8 @@ internal fun voteDayPhase(event: GameEvent, config: TableConfig, names: SeatName
                         if (event.eliminated.isEmpty()) {
                             listOf(words.nobodyEliminated)
                         } else {
-                            // «Увели», а не «Изгнан 6 — Лена»: имя вместо номера (§9г), и глагол
+                            // «Увели», а не «Изгнан 6 — Лена»: имя вместо номера
+                            // (`ARCHITECTURE.md § A name stands where a seat number would`), и глагол
                             // тот же, что в соседней строке «Никого не увели», — а заодно без рода,
                             // которого строка не знает.
                             //
