@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
- * Две шкалы игрового экрана — §7а.
+ * Две шкалы игрового экрана — `ARCHITECTURE.md § Type and slots shrink together below one measured height`.
  *
  * Кегли, выбранные для 800 dp высоты, на 640 крупны не по замыслу, а по инерции: они
  * съедают ту самую высоту, которой не хватает сетке. Ниже **640 dp доступной высоты**
@@ -23,7 +23,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * | Номер места | 13 | 11 |
  *
  * **Переключается по измеренной высоте, а не по модели устройства** — по той же величине,
- * которой считается всё остальное в §7а: режим навигации меняет доступное на 24 dp,
+ * которой считается всё остальное: режим навигации меняет доступное на 24 dp,
  * и модель устройства про это не знает. Системный масштаб шрифта применяется поверх шкалы,
  * а не вместо неё.
  *
@@ -47,7 +47,7 @@ enum class GameTypeScale {
     /**
      * Подпись действия: 13 → 12.
      *
-     * **13, а не 18.** Таблица §7а пишет в этой строке «18 / слот 18», и восемнадцать там —
+     * **13, а не 18.** Рабочая бумага `docs/specs/2026-08-30-visual-system.md` пишет в этой строке «18 / слот 18», и восемнадцать там —
      * слот, а не кегль: подпись набрана ступенью `label`, и ею же была набрана всегда.
      */
     val label: TextStyle
@@ -71,7 +71,7 @@ enum class GameTypeScale {
          */
         val THRESHOLD = 640.dp
 
-        /** [available] — высота за вычетом системных инсетов, та же, которой живёт §7а. */
+        /** [available] — высота за вычетом системных инсетов, та же, которой живёт `ARCHITECTURE.md § Type and slots shrink together below one measured height`. */
         fun forAvailableHeight(available: Dp): GameTypeScale =
             if (available < THRESHOLD) COMPACT else FULL
     }

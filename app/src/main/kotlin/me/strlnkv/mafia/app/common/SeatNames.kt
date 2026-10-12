@@ -18,7 +18,7 @@ import me.strlnkv.mafia.engine.SeatNo
 fun seatUnnamedTemplate(): String = stringResource(R.string.common_seat_unnamed)
 
 /**
- * Чем экран называет место: именем, если оно известно, и номером, если нет (спека §9г).
+ * Чем экран называет место: именем, если оно известно, и номером, если нет (`ARCHITECTURE.md § A name stands where a seat number would`).
  *
  * Номер — координата, и её сетка уже сообщает позицией. «Шериф проверил место 7» заставляет
  * ведущего перевести номер в человека, хотя человек и есть ответ. Номер остаётся там, где
@@ -57,7 +57,7 @@ fun seatUnnamedTemplate(): String = stringResource(R.string.common_seat_unnamed)
  * так, чтобы забыть про это было **нельзя**: пропущенная ветка не компилируется, а не
  * всплывает потом вслух за столом — ровно тот же довод, по которому у `GenderedPhrase`
  * три поля, а не два. Как именно фраза переписывается, знает сама фраза: приём один
- * и тот же — глагол уступает место назывной конструкции (`club/Gendered.kt`,
+ * и тот же — глагол уступает место назывной конструкции (`Gendered.kt`,
  * `night/NightBreakdown.kt`).
  */
 class SeatNames private constructor(

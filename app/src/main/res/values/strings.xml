@@ -85,7 +85,7 @@
 
     <!-- common/AbilityText.kt: role briefing on the deal card, second person, shared by three
          screens (deal, roles, night) that all import this file rather than each writing its
-         own copy (§10а). "ability_" names it as that shared vocabulary, not any one screen's. -->
+         own copy (`ARCHITECTURE.md § A word two screens say is written once`). "ability_" names it as that shared vocabulary, not any one screen's. -->
     <string name="ability_cadence_every_night">every night</string>
     <string name="ability_cadence_once_per_game">once per game</string>
     <string name="ability_briefing_tonight">Tonight</string>
@@ -206,7 +206,7 @@
     <string name="common_faction_label_mid_black">@string/common_faction_label_black</string>
     <string name="common_faction_label_mid_neutral">@string/common_faction_label_neutral</string>
     <!-- The check's own verdict — "no mafia"/"mafia"/"neutral" — one dictionary for the night
-         master, the breakdown and the game card (§8: a colour is not a verdict). -->
+         master, the breakdown and the game card (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`). -->
     <string name="common_faction_verdict_red">No mafia</string>
     <string name="common_faction_verdict_black">Mafia</string>
     <string name="common_faction_verdict_neutral">Neutral</string>

@@ -62,7 +62,7 @@ class GameSession(
 
     /**
      * Город отказался голосовать. Отдельный ход, а не голосование с пустым результатом:
-     * движок пишет его событием `VoteSkipped` (спека §6). Через тот же `record`, что
+     * движок пишет его событием `VoteSkipped` (`ARCHITECTURE.md § The town may refuse to vote`). Через тот же `record`, что
      * и остальные ходы, — отмена и запись в архив работают здесь как везде.
      */
     suspend fun skipVote(votesFor: Int, rounds: List<VoteRound> = emptyList()) =

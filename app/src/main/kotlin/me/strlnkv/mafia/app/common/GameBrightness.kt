@@ -29,9 +29,9 @@ val GAME_BRIGHTNESS_STEPS: Int =
     ((MAX_GAME_BRIGHTNESS - MIN_GAME_BRIGHTNESS) / GAME_BRIGHTNESS_STEP).roundToInt() - 1
 
 /**
- * Сколько света отдаёт окно на экране [screen] при настройках [settings] — §9б.
+ * Сколько света отдаёт окно на экране [screen] при настройках [settings].
  *
- * Понижение `screenBrightness` при входе в партию §9 направления ставит выше любого решения
+ * Понижение `screenBrightness`, когда лампы гаснут (`ARCHITECTURE.md § The window dims when the lamps go out`), ставится выше любого решения
  * о палитре: экран ведущего это самый яркий предмет за тёмным столом, и убавить его дешевле,
  * чем перекрасить.
  *

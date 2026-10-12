@@ -26,10 +26,10 @@ import kotlinx.coroutines.launch
  * модификаторов *после* заливки (`Modifier.background(...).clickable(...)`,
  * `Material3.Surface`: `.surface(shape, color).clickable(...)`), поэтому `drawContent()`
  * на этом месте — уже только содержимое, без подложки: обрезать форму самой кнопки узел
- * индикации не может. Вдобавок §4 задаёт паре «покой → нажато» свои радиусы для каждого
- * компонента (XS 16→12, M 28→16, лист 28→28), а `LocalIndication` не знает, что именно
- * он украшает. Морф — работа уровня компонента (`Modifier`, обрезающий подложку, плюс
- * `shape` кнопки), и приходит он вместе с кнопками, а не с темой.
+ * индикации не может. Вдобавок у каждого компонента своя пара радиусов «покой → нажато»
+ * (`ARCHITECTURE.md § Each component has its own pair of radii`; сами пары — в `MafiaButtonSize`),
+ * а `LocalIndication` не знает, что именно он украшает. Морф — работа уровня компонента
+ * (`Modifier`, обрезающий подложку, плюс `shape` кнопки), и приходит он вместе с кнопками, а не с темой.
  *
  * Ripple при этом гасится не только здесь: `Surface`, `IconButton`, `DropdownMenuItem`,
  * `Checkbox` и `RadioButton` в Material3 1.4 зашивают `indication = ripple()` прямо в вызов

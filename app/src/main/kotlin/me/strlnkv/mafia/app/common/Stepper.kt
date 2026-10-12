@@ -31,7 +31,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
 @Composable
 fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, step: Int = 1) {
     // Промежуток не украшение: у контурных кнопок счёт стоял вплотную к их линиям
-    // и двузначное число упиралось в «+» (§4 разносит соседние ± и по этой причине тоже).
+    // и двузначное число упиралось в «+» (соседние кнопки разносит вызывающий: `ARCHITECTURE.md § The touch target is reserved outside the outline`).
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(STEP_GAP),

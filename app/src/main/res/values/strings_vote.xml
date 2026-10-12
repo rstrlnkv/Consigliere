@@ -87,8 +87,8 @@
     <string name="vote_role_not_assigned">no role assigned</string>
     <string name="vote_give_foul">Give a foul</string>
     <!-- The faction word in the form this sentence needs — capitalised mid-sentence in
-         English — and not me.strlnkv.mafia.app.common.factionLabel's, which three
-         unmigrated screens (archive, roles, night) still read verbatim (Open). -->
+         English — and not me.strlnkv.mafia.app.common.factionLabel's, which other screens
+         read as a heading; factionLabelMidSentence is not read here. -->
     <string name="vote_faction_red">Red</string>
     <string name="vote_faction_black">Black</string>
     <string name="vote_faction_neutral">Neutral</string>
