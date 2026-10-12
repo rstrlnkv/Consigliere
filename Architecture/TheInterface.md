@@ -100,7 +100,9 @@ The bottom margin of a scrolling screen belongs to the scroll, as its `contentPa
 given to the column around the scroll, it shrinks the viewport and crops the list. A ruler
 that is found without looking is shared — the back sign stands in one place on every
 reference screen while the title differs on each, so the sign keeps the screen's margin and
-the title pays the offset.
+the title pays the offset. What the geometry of the game screens is and what a short screen gives up for it is
+`ARCHITECTURE.md § The game screens on any phone`; what a scroll runs under is
+`ARCHITECTURE.md § The system bars`.
 
 ## A state keyed apart from its effect
 
