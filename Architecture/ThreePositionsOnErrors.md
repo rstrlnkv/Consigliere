@@ -35,6 +35,8 @@ from warnings and runs `RoleValidator` on every role in the roster, because a br
 would otherwise pass the setup silently and bring the engine down in the first night. The setup screen
 holds the start on any error; the facade refuses only what makes a game uncomputable and
 lets through what is merely unwise, so a table with no black is held at the start by the
-screen (`NoBlack` is a `RosterError`) and the engine, if asked, still plays it to its end. The role form derives priority from the action, which
+screen (`NoBlack` is a `RosterError`). The engine is not so lenient with it: with no black and
+no neutral either, `WinChecker.check` returns the red win at once and the facade refuses to
+commit a night; only a table with a neutral plays on. The role form derives priority from the action, which
 makes the range check on priority unreachable from the screen, and the check stays in the
 validator, which does not take the form's word for it.

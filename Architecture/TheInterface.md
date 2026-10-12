@@ -42,15 +42,19 @@ How a string is worded, as distinct from where it is kept, is `ARCHITECTURE.md �
 with `MafiaIndication` and `LocalRippleConfiguration` with `null`.
 `MafiaIndication` is an `IndicationNodeFactory` declared at
 `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Indication.kt:42`; it carries the haptic
-click and nothing visual. The shape change on press is a per-component matter and
-happens in one frame without settling
-(`app/src/main/kotlin/me/strlnkv/mafia/app/common/Buttons.kt:116-133`).
-`app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` is the registry of
-which touch target answers with what.
+click and nothing visual. Where a touch target answers with a shape change on press, it is a
+per-component matter and happens in one frame without settling
+(`app/src/main/kotlin/me/strlnkv/mafia/app/common/Buttons.kt:116-133`); the seat tile answers
+with haptic feedback only, and the role card of the deal with neither.
+`app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` holds those answers for
+the files it names: the two with a raw gesture, the deal card without haptic, the seat tile
+without a morph, and the three that morph; a target it does not name answers through
+`MafiaIndication` and is in no list.
 
 A ripple is moving light on a screen whose light is counted
-(`ARCHITECTURE.md § Light is the budget`); the morph changes the outline and not the
-brightness. The radii it moves between are those of
+(`ARCHITECTURE.md § Light is the budget`): it blooms under the finger a beat after the press and
+keeps moving. The morph moves no light, though a filled button's squarer pressed corner adds
+a little fill, as the note at `Buttons.kt` says. The radii it moves between are those of
 `ARCHITECTURE.md § Each component has its own pair of radii`.
 
 ## Reference screens are separate activities, game screens are states of one
@@ -97,6 +101,9 @@ Consequences of that split are easy to forget:
   `EXTRA_RESUME_GAME = "me.strlnkv.mafia.archive.RESUME_GAME"`), and
   `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:425` reads it; the session and the
   game screens live in `MainActivity`, so a game cannot end up open in two windows.
+- **The game card is a sheet over the archive, not a screen of its own.** One thing opens it,
+  a row of the archive list in `ArchiveActivity`; it is read-only and hands nothing back; the
+  list stays composed beneath it; and it is left by the sheet's scrim or drag, or by back.
 - **One window setup for all.**
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/MafiaWindow.kt` is the single
   definition, and every activity declared in `app/src/main/AndroidManifest.xml` references it: while the setup lived in two copies
@@ -112,7 +119,13 @@ couple of dp short of the computed size, `SeatGridForm.fitInto`
 (`app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGridMetrics.kt:196`) shrinks the
 grid instead of cropping it.
 
-The bottom margin of a scrolling screen belongs to the scroll, as its `contentPadding`:
+Every caller hands the grid a tile for every seat, the dead and the ineligible among them,
+because the form is frozen at seating and a seat that cannot be chosen now is a person and not
+a hole. `app/src/test/kotlin/me/strlnkv/mafia/app/night/NightTilesTest.kt` holds it for the
+night; `SeatGrid` does not check the list it is given.
+
+The bottom margin of a scrolling screen belongs to the scroll: the `contentPadding` of a lazy list, a `padding` inside
+`verticalScroll` in a plain column:
 given to the column around the scroll, it shrinks the viewport and crops the list. A ruler
 that is found without looking is shared — the back sign stands in one place on every
 reference screen while the title differs on each, so the sign keeps the screen's margin and

@@ -165,10 +165,11 @@ what is needed.
 The role reveal is never animated, on the deal or on a long press: a fraction of a second of
 a half-transparent role is visible to the neighbour.
 
-No light is added that carries no message. A skeleton or a loading shimmer has nothing to
+No light is added that carries no message; why light is counted is
+`ARCHITECTURE.md § Light is the budget`, and why the ripple is gone,
+`ARCHITECTURE.md § Ripple is extinguished whole`. A skeleton or a loading shimmer has nothing to
 say, since the snapshot is read before the screen changes, and in darkness a pulsing
-skeleton is light for its own sake. Ripple, glow and press shadow are replaced by a shape
-change in one frame plus haptic feedback. The timer has no ring or bar: continuous motion in
+skeleton is light for its own sake. The timer has no ring or bar: continuous motion in
 darkness pulls the host's attention where the digits, the colour and the gong already carry
 the state. Scrolling moves no parallax, scale or background, which is merely pretty and at
 120 Hz also expensive, the more so in a debug build, whose slowness

@@ -15,7 +15,10 @@ the dark. So a solid bone-coloured fill goes only to what the host has chosen �
 tile, a segment of a toggle, a chip lifted on the seating scheme — and to the main action
 of a screen (the filled button, the floating button, the card that resumes a game on the
 main screen), and all of it wears the same colour,
-because it is one event, a decision the host has made. A second accent would be a brand
+because it is one event, a decision the host has made. The small marks that show a setting, a
+position or a count are filled in that colour too: the selected option dot of the role editor,
+the switch and the slider; the acting ruler of a tile and the foul dots are not: the ruler
+takes the colour of the faction and the dots the ink of the tile's number. A second accent would be a brand
 colour, and a brand colour is light with no message.
 
 Hierarchy is carried by hairlines and by spacing, not by tonal elevation. Material lifts a
@@ -39,11 +42,11 @@ sign in `textDim` and not in the faction colour, because the pale gold of the ne
 faction would stand beside the warning block that owns amber; the faction is carried there
 by the figure and the grouping.
 
-The working paper intends game screens to have no error colour at all; the code draws a
-line in warning amber on a game screen, never in red. A refused move is
-an amber line at the foot of the screen (`MoveErrorBar` in
-`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt`), and the vote and the deal screen
-print their messages in the same amber. The rule about red holds.
+The scheme sets `error` to the warning amber in `Theme.kt`, and a game screen draws a
+fault in that amber, never in red. A refused move is a bar at the foot of the screen with its
+message in amber (`MoveErrorBar` in `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt`);
+the deal screen prints its error, and the vote screen its line about a missed skip, in the same
+amber. The rule about red holds.
 
 ## Inert is only for what cannot be touched
 
@@ -55,16 +58,15 @@ low contrast chosen on purpose from one that slipped. "Dead" and "not allowed in
 are different states, and each is set by its own tokens — opacity is never a state, because
 it makes a thing look unfinished rather than unavailable.
 
-The reference screens also set informing text in `textInert`: the column headings of
+The reference screens also set informing text in `textInert`, among others: the column headings of
 `app/src/main/kotlin/me/strlnkv/mafia/app/stats/StatsScreen.kt`, the counters of
 `app/src/main/kotlin/me/strlnkv/mafia/app/archive/GameCardScreen.kt`, and the arrows and
 unlit stages of `app/src/main/kotlin/me/strlnkv/mafia/app/roles/RoleEditorScreen.kt`. The
-checks hold the rule on the seat tile and the button only.
+checks hold the rule on the seat tile only; no check holds it on the button or on these screens.
 
 The mark that a row can be chosen is set in the `border` token and not in the hairline of a
 divider: in `app/src/main/kotlin/me/strlnkv/mafia/app/roles/RoleEditorScreen.kt` the
-unselected dot of an option is the only sign that the row can be chosen, and on a hairline
-it vanished. The choice of the token is all that establishes this; no check holds it. The rule
+unselected dot of an option is the only sign that the row can be chosen, and a hairline would be too faint for it. The choice of the token is all that establishes this; no check holds it. The rule
 speaks of the state, not of how a dead seat is drawn: that drawing is the seat grid's own
 (`app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt`) and may change without the
 rule changing. `app/src/test/kotlin/me/strlnkv/mafia/app/theme/MafiaThemeTest.kt` holds that
@@ -97,8 +99,8 @@ the component's own object and is not a step of the scale.
 
 The scale is laid onto the Material roles, because a role left unset is filled in by
 Material, and the fill is a size nobody chose. The numbers are in `MafiaType`.
-`app/src/test/kotlin/me/strlnkv/mafia/app/theme/TypeScaleTest.kt` reads them against the
-table of the working paper, and
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/TypeScaleTest.kt` holds that some code
+calls every step of the scale; and
 `app/src/test/kotlin/me/strlnkv/mafia/app/theme/MafiaThemeTest.kt` holds them against a map
 written in the test itself. The count of steps is the one this command prints:
 

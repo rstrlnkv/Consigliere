@@ -1,25 +1,29 @@
 # Buttons and shapes
 
-A button's size and a shape's corner emit no light, so the light budget
+A button's size emits no light, and a corner almost none (the squarer pressed corner of a
+filled button adds a little fill, as the morph note in `Buttons.kt` says), so the light budget
 (`ARCHITECTURE.md § Light is the budget`) does not limit them; it limits the fill. The reasons are for how buttons are sized, shaped and spaced, and for which of them is
 allowed a fill. The numbers — heights, paddings, radii — stay out of the prose:
-`app/src/main/kotlin/me/strlnkv/mafia/app/common/Buttons.kt` declares them, and
-`app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` holds them.
+`app/src/main/kotlin/me/strlnkv/mafia/app/common/Buttons.kt` declares them.
+`app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` pins the four heights and
+holds the orderings: the heights ascend and differ, type size and padding do not fall along the
+ladder, and each step's pressed radius is smaller than its radius at rest.
 
 ## The button ladder
 
 The ladder follows Material 3 Expressive up to its large step, because form and size cost no
-light; `MafiaButtonSize` ends at `L`, and the hold zone of the deal screen is not a step of the
+light; and the hold zone of the deal screen is not a step of the
 ladder: it takes whatever height the screen has left
 (`app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt`). A step is a height, a padding, a type size and a pair of radii, all as one unit; the code
 declares it as `MafiaButtonSize`, with the steps `XS`, `S`, `M` and `L`. A button's type
 size follows its step, not the text scale, which is why the sizes sit in the enum and not in
 `MafiaType`: mixing them would one day need an explanation of why body text became larger.
 
-A row that is too tight for its buttons takes the padding of the neighbouring step rather
-than a number invented for the occasion. What shrinks is the padding; the label is never
-clipped, because a clipped label on the main action is a silent loss. The ladder is held in
-numbers, not in words, by `app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt`.
+A row that is too tight for its buttons takes a tight padding of its own, one literal in
+`app/src/main/kotlin/me/strlnkv/mafia/app/night/NightControls.kt`, in place of its step's padding. What shrinks is the padding; the label is never
+clipped, because a clipped label on the main action is a silent loss. The ladder's heights are
+held by number, and its other fields by order, in
+`app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt`; no check counts the steps.
 
 ## Each component has its own pair of radii
 
@@ -32,10 +36,12 @@ what it decorates. `MafiaIndication` keeps the haptic click and nothing visual.
 and the dependency on someone else's defaults is made visible by a check that fails on the
 library's change rather than on ours
 (`app/src/test/kotlin/me/strlnkv/mafia/app/theme/MafiaThemeTest.kt`). The sheet, the dialog
-and the role-reveal card share one radius and do not morph: they are surfaces looked at, not
-controls pressed (`app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt` holds the
-reveal card's share of it, and `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt`
-the same radius for the seat's card on the vote).
+and the cards do not morph: they are surfaces looked at, not controls pressed. The sheet
+rounds its two top corners (`app/src/main/kotlin/me/strlnkv/mafia/app/common/RisingSheet.kt`),
+the role-reveal card of `app/src/main/kotlin/me/strlnkv/mafia/app/deal/DealScreen.kt` and the
+seat's card on the vote in `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt` have
+the same larger radius, each in a private value of its own with nothing that holds the two
+together, and the dialogs stand on the default shape of Material.
 
 ## The touch target is reserved outside the outline
 

@@ -73,11 +73,15 @@ declares.
 
 The settings switch lets the game screens ignore the system scale whole, so a host at a large
 scale keeps a layout he has learned. The list of those screens is the enum `ScaledGameScreen`,
-kept against the mock-up numbers, not from memory; it holds the screens with a pinned slot and
-also surfaces with nothing to pin: the night board and the foul sheet, which rise over a screen
-and share its scale so that two scales are not seen at once, and the night summary and the
-game-over screen, which are full screens whose header is not pinned. `PinnedHeaderTest` sorts every member into a pinned slot or a stated reason for
-having none. A table is never refused. The one refusal, `GameFontScaleRefusal`, is shown by
+kept against the mock-up numbers, not from memory. It is a registry of call sites: `GameScreenScale`
+does not read the member it is given, and `GameScaleTest` holds that every member is wrapped
+somewhere. It holds the screens with a pinned slot and also surfaces with nothing to pin: the
+night board, the foul sheet, the night summary and the game-over screen. `PinnedHeaderTest`
+sorts every member into a pinned slot or a stated reason for having none. The night board's
+sheet is drawn outside the night screen's wrapper, so it has a wrapper of its own to stand at
+the same scale as the screen it rises over, and two scales are not seen at once; that reason
+holds for the board alone. The vote's two pickers and the foul sheet are called inside
+the vote screen, which the `VOTE` wrapper already holds, so theirs are nested inside it. A table is never refused. The one refusal, `GameFontScaleRefusal`, is shown by
 the night and the vote screens only when the system scale alone is to blame: a refusal that
 offers this switch would mislead if the tile stands on its floor at scale 1.0 as well, since
 the phone is then at fault, not the font, and the host gets a scrolling grid instead of a
@@ -199,5 +203,7 @@ inverted in the grid.
 The wake verb stands above and quieter, the group's name below at full weight: the host looks up
 in mid-phrase and has to catch the name. That is why the verb's row is the first text a short
 screen takes, after the wide gap. A collective step is captioned by its faction, since the
-engine does not keep one representative role from night to night. The caption's tail says how
-often the action may be used, because the line above has already named who acts.
+engine does not keep one representative role from night to night. The tail of the caption of an individual step says how
+often the action may be used, when that is not every night, and the position among several
+bearers of the role; a collective step has no tail. It names no actor, because the line above
+has already named who acts.

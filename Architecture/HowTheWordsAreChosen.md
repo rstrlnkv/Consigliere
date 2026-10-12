@@ -87,7 +87,7 @@ divider: on the role, not in a verb. Held by `MaskedCheckTest.kt` and `NightGend
 ## One fact has one name, and a verdict is not a colour
 
 What a check says of a player is a verdict: "Mafia", "No mafia", "Neutral". It is never a
-colour. The host must not translate a colour while the table watches, and the colour
+colour in the words of a verdict. The host must not translate a colour while the table watches, and the colour
 vocabulary does not cover the domain anyway, since a neutral has no colour to translate.
 
 The same words stand wherever the application states that fact about a person: the answer on
@@ -97,7 +97,13 @@ list and the know-line of the role briefing. They all ask `factionVerdict` in
 check asks for takes `FactionWords.verdictMidBlack`, the same verdict set for the middle of a
 sentence, directly. The host learns a vocabulary once, and must not reconcile two
 names of one thing at one in the morning. Held by `FactionWordTest.kt`: the answer slot, the
-breakdown and the game card speak with one dictionary, and no string names a faction by colour.
+breakdown and the game card speak with one dictionary, and no string of the Russian pack names a
+player's faction by colour in the masculine singular. Nothing holds the English pack, and the
+check lists only the masculine singular forms, so the plural names of groups ("Чёрные",
+"Красные") pass it.
+
+The vote's seat card is outside that list: beside the role name it prints the faction through
+`voteFactionWord` and the vote's own strings, as the name of a group.
 
 The archive's ending line does not ask that dictionary. It states how one game ended, and has
 a key for each cause (`archive/ArchiveText.kt`): "no mafia left", not "the blacks", because a
@@ -114,7 +120,9 @@ A word that two screens in different packages ask for lives in `common`, under a
 named for the vocabulary and not for either screen (the `ability_` and `common_faction_` keys
 of `app/src/main/res/values/strings.xml`), and it reaches each screen through one words type,
 `AbilityWords` or `FactionWords`. A literal kept in each screen has nothing to hold the copies
-together; one key does.
+together; one key does. The standing exception is the faction's name: the role list takes it
+from the `common_faction_label_mid_` keys, the vote from its own `vote_faction_` keys, with the
+same values in both and nothing that holds them together.
 
 The vocabulary is taken from the code, not from the drawn screens: a mock-up shows one
 screen's wording at one moment, and the code is where both screens meet.
@@ -127,9 +135,9 @@ while the player sits up, and one role wakes several times in an evening: a scre
 the same question every night makes the host play against it.
 
 A role that has a bank of questions in `NightWords.questionBanks` varies; a role without one
-is asked the plain question every night. For a role with a bank, `nightQuestion` in
-`NightQuestions.kt` gives the plain question on the first night and a seeded choice from the
-bank afterwards, so undoing a night's resolution redraws the same phrase and not another.
+is asked the plain question (`questionFor`) every night. For a role with a bank,
+`nightQuestion` in `NightQuestions.kt` gives the first phrase of the bank on the first night and
+a seeded choice from the bank afterwards, so undoing a night's resolution redraws the same phrase and not another.
 
 ## A collective step is signed by its faction
 

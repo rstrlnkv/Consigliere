@@ -31,13 +31,17 @@ its own. The dictionary is not tabulated here; the enum `Mark` in
 
 ## A sign follows what the role does
 
-A sign is derived from the leading ability of a role, so one sign on two roles is a truth
+A sign is derived from what the role does, so one sign on two roles is a truth
 about them rather than an accident of drawing. The list of such coincidences is closed, and
 it is kept together with the reason for each in
 `app/src/test/kotlin/me/strlnkv/mafia/app/common/RoleGlyphTest.kt`; a new coincidence is an
 entry there with its reason, not a side effect of a new role. How often an ability may be
-used does not enter the sign. A role with two abilities takes its sign from the one in whose
-decade of `Role.wakeOrder` the role stands.
+used does not enter the sign. A passive comes before an ability: a role with a passive wears the sign of
+the passive, and only a role without one wears the sign of its first ability that is not the
+baseline of its faction. `roleMark` in `app/src/main/kotlin/me/strlnkv/mafia/app/common/RoleGlyph.kt` does not read
+`Role.wakeOrder`; that the sign agrees with the decade the role wakes in is held by
+`RoleGlyphTest.kt` for every role with more than one ability beyond the baseline of its
+faction, and the test names those roles itself.
 
 ## Where a role sign may stand
 
@@ -71,11 +75,13 @@ not admissible or is dead gives none
 A centred closed mark inside a primitive is always somebody's system control: the plus in a
 circle, the two bars of pause, the chevron of an expanding circle, the dot of a radio
 button, the ring in a ring, the three dots in a row. A role drawn that way would be read as
-a button. So the addition sits off the centre of its primitive, or has no axis of symmetry.
+a button. So the addition sits off the centre of its primitive, or fails to be mirrored onto
+itself across at least one of the two axes.
 
-The rule is held by measuring how far the centroid of the mark stands from the centre, and
-the measurement is not enough: a column of dots passes it and reads as the system icon for
-"more", so the drawing is also looked at magnified. The composition of the app's own mark is
+The rule is held by a measurement on the raster of each mark: a mark is taken for a system
+control when the centroid of its ink stands near the centre of the primitive and the ink is
+mirrored onto itself across both the horizontal and the vertical axis; a single stroke leaving
+the primitive is not judged by it. The composition of the app's own mark is
 repeated by no role (`app/src/test/kotlin/me/strlnkv/mafia/app/common/RoleGlyphTest.kt`).
 
 ## Primitives are equalised by emitted light

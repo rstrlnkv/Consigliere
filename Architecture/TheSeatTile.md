@@ -37,7 +37,7 @@ line already points at him.
 
 A cut name lies about its length, and an empty tile says nothing at the moment the host calls by
 name. A name that fits is drawn whole; a longer one stands with its start showing and its edges
-faded, the fade on the right meaning "longer than the window". Only an empty name is not drawn
+faded, the fade on the right meaning "longer than the window". Only an empty or blank name is not drawn
 (`SeatNameFit`). The room is the tile less its inner margins (`SeatNameRule.room`), so the same
 name fits on one width and not on another. The cure is in the data: a club player has a short
 name for the table, and that is the name the seating takes. One rule serves the tile and the
@@ -46,7 +46,7 @@ seating chip, `SeatNameRule.fitInWindow`, each with its own window, drawn by `Sc
 
 ## The vote tile keeps the night tile's geometry
 
-The count takes the place the number gave up, and the name runs under it across the tile. No
+The number stays in its corner; the count stands in the middle above the name, and the name runs under it across the tile. No
 votes is a dash, not a zero, so any lit digit means there are votes and the host looks for
 light. The vote face is drawn in `app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt`
 beside the night face.

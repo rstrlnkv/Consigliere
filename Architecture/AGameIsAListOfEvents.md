@@ -17,8 +17,9 @@ Almost everything else follows from that one decision:
   the log and re-folds the whole thing.
 - The archive keeps the log rather than a snapshot, so a game can be finished from any
   point.
-- The night summary and the board show the same thing, computed from one log by
-  different code.
+- What the night summary, the board and the game card read — the draft, the outcome the
+  commit returned, or the recorded event — is
+  `ARCHITECTURE.md § The board is a journal, and the night is ended from its last step`.
 - One press of the host writes one event. Undo takes back one event, and a press that
   wrote `FoulGiven` and then `PlayerRemoved` gave back the player and kept the foul; the
   fold may derive anything the log itself yields.
