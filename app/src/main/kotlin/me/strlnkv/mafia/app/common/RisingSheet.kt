@@ -56,12 +56,12 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
  * время мастер ночи стоит за ней: полоска экрана над листом — не украшение, а ответ
  * на «куда я вернусь». Пока доска подменяла экран целиком, возврат был предположением.
  *
- * **Поверхность доходит до нижнего края экрана** (§7б, тот же довод, что был у верхнего):
+ * **Поверхность доходит до нижнего края экрана** (`ARCHITECTURE.md § A sheet drawn outside the insets reaches the bottom edge and its content steps back`, тот же довод, что был у верхнего):
  * лист, отступивший вместе с фоном, оставил бы под собой полосу `ground`, а сразу над ней
  * свою поверхность — шов. Поэтому фон рисуется до края, а по инсетам отступает
  * **содержимое** листа.
  *
- * **Появляется и уходит кадром**: движения в приложении нет (решение владельца, §9).
+ * **Появляется и уходит кадром**: движения в приложении нет (`MOTION_SPEC.md § The state of it`).
  * Под пальцем лист всё же едет — за пальцем, и сдвиг живёт в `graphicsLayer`: содержимое
  * собирается один раз, а не пересобирается каждый кадр перетаскивания.
  *
@@ -90,8 +90,8 @@ fun BoxScope.RisingSheet(
     val colors = LocalMafiaColors.current
     val density = LocalDensity.current
     val topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-    // Task 19, Stage 3: the label names only the night board, and the sheet is shared by six
-    // screens (vote/archive/roles/night/stats) — an open mislabel defect, not this migration's
+    // Task 19, Stage 3: the label names only the night board, and the sheet is shared by
+    // several screens (vote/archive/roles/night/stats) — an open mislabel defect, not this migration's
     // to fix; the word moves as it was, the meaning is untouched.
     val dismissLabel = stringResource(R.string.common_rising_sheet_close)
 
