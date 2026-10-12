@@ -32,9 +32,9 @@ fun outcomeLine(outcome: ArchiveOutcome, words: ArchiveWords): String = when (ou
 }
 
 /**
- * What to do about an unreadable row — a hint, not a button. The row has no delete today
+ * What to do about an unreadable row — a hint, not a button. The row has no delete
  * (`ArchiveEntry.deletable`). The hint follows the cause: a game recorded by a newer build is told to
- * update the app, a record whose events do not read is told its data is intact.
+ * update the app, a record whose events do not read is told its data is still there.
  */
 fun unreadableHint(outcome: ArchiveOutcome.Unreadable, words: ArchiveWords): String =
     if (outcome.recordedByNewerBuild) words.hintUpdateApp else words.hintDataIntact

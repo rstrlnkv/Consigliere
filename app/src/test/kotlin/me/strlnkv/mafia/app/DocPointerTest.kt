@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -31,8 +30,10 @@ import me.strlnkv.mafia.app.StandingDocuments.Pointer
  *
  * **One reference form.** In the hub, its pages, `README.md` and `MOTION_SPEC.md` the sign
  * stands only inside a named pointer or on a hub line that lists its page's headings, so a
- * sign in any other shape is a pointer nothing reads. The fixtures below write the sign as an
- * escape and never beside a document's name, since this file is itself read as source.
+ * sign in any other shape is a pointer nothing reads. The source's half of that rule, a sign
+ * outside the named form, is `SectionPointerTest`'s, and both read the one walk
+ * [StandingDocuments.Pointer.sources]. The fixtures below write the sign as an escape and never
+ * beside a document's name, since this file is itself read as source.
  */
 class DocPointerTest {
 
@@ -40,7 +41,7 @@ class DocPointerTest {
     fun `pointers are read from CLAUDE_md and from the code, both`() {
         val (bare, _) = Pointer.arrow(StandingDocuments.text(StandingDocuments.CLAUDE))
         assertTrue(bare.size >= MIN_ARROW_POINTERS, "only ${bare.size} bare pointers read from CLAUDE.md")
-        val files = sourceFiles()
+        val files = Pointer.sources()
         assertTrue(files.size >= MIN_SOURCE_FILES, "only ${files.size} source files — the walk found almost nothing")
         val inCode = codePointers()
         assertTrue(inCode.isNotEmpty(), "no named pointer was read from the source — a guard over nothing")
@@ -176,20 +177,8 @@ class DocPointerTest {
         return headings.count { it.text == name } == 1
     }
 
-    /** The source the pointers are read from: every `.kt` and `.xml` of the three modules'
-     * `src/`, and the Gradle files at the root and of each module. */
-    private fun sourceFiles(): List<File> =
-        AppSourceTree.projectFiles().filter { it.extension == "kt" || it.extension == "xml" } +
-            GRADLE_FILES.map { AppSourceTree.file(it) }.filter { it.isFile }
-
-    private fun codePointers(): List<Pair<String, Pointer.Named>> {
-        val root = AppSourceTree.repoRoot()
-        return sourceFiles().flatMap { file ->
-            val text = file.readText()
-            val joined = if (file.extension == "xml") Pointer.joined(text) else Pointer.joinedCode(text)
-            Pointer.named(joined).map { file.relativeTo(root).path to it }
-        }
-    }
+    private fun codePointers(): List<Pair<String, Pointer.Named>> =
+        Pointer.sources().flatMap { (path, joined) -> Pointer.named(joined).map { path to it } }
 
     /** The section signs of [text] that stand neither inside a named pointer nor on a hub
      * line listing its page's headings, each with the text after it. */
@@ -208,13 +197,9 @@ class DocPointerTest {
         val DOC = "ARCHI" + "TECTURE"
 
         /** The one line of `CLAUDE.md` that writes the sign as notation and names no section. */
-        const val NOTATION = "§ X is a heading"
+        const val NOTATION = "$S X is a heading"
 
         val HUB_LINE = Regex("""^- \[[^\]]+\]\(${StandingDocuments.PAGES}/[A-Za-z0-9]+\.md\)[ \t]— .*$""")
-        val GRADLE_FILES = listOf(
-            "settings.gradle.kts", "build.gradle.kts",
-            "app/build.gradle.kts", "data/build.gradle.kts", "engine/build.gradle.kts",
-        )
 
         /** Floors well under what the tree holds, so that a reader that stopped reading fails
          * here and a lawful edit removing one pointer does not. */

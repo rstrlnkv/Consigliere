@@ -1,238 +1,227 @@
 package me.strlnkv.mafia.app
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.StandingDocuments.Pointer
 
 /**
- * Every `§` a source of the three modules writes names a heading that a markdown under `docs/`
- * actually has.
+ * In the source of the three modules a reason is addressed by name, and the section sign
+ * stands in one of four forms, nowhere else.
  *
- * **Why only numbers, and only `docs/`.** A pointer that names its document by name — the hub,
- * `CLAUDE.md` or `MOTION_SPEC.md`, followed by the sign and a heading — is `DocPointerTest`'s,
- * which resolves it against that document's headings. What this tree writes besides is a bare
- * sign and a number, beside the word this tree uses for a design document or, on most sites,
- * with no document named at all — `command grep -rc '§' app/src engine/src data/src
- * --include='*.kt' --include='*.xml'` finds where; each undocumented site is owed a document by
- * hand, one decision about content apiece, and not a check. What is measurable is narrower but
- * real: **the number after the sign must be a heading number some markdown under `docs/` still
- * has.** The standing documents carry named sections and no numbers, so reading them here would
- * only let a dead number pass because some document happened to have a matching heading; the
- * numbered form against the motion document is refused outright by `DocAddressTest`'s own
- * `CITATION` pattern.
+ * **The fact held.** A pointer into a standing document names a heading
+ * (`ARCHITECTURE.md`, `CLAUDE.md`, `MOTION_SPEC.md`, then the sign and the heading): that
+ * form is `DocPointerTest`'s, which resolves it against the headings. What is left for this
+ * class is every other sign, and each one is exactly one of:
+ *  1. **named**, the form above — not judged here;
+ *  2. **numbered** — the sign and a number — which is lawful only when its owner is named
+ *     right beside it and the owner has that number. An owner is a file name before the sign
+ *     (a name with a `/` is a path from the root, a bare name is the one file of that name
+ *     under `docs/`; a markdown has its numbered headings, an HTML mock-up its section
+ *     numbers), or the word for a mock-up, «макет», before the sign or after the number, and
+ *     then the number must be in some mock-up of `docs/design/`;
+ *  3. **free** — the sign and a word, in no named form: a pointer nothing reads;
+ *  4. a **mention** — the sign followed by neither a letter nor a digit — the character itself,
+ *     as in a constant, a pattern or a quoted word.
+ * Forms 2 without an owner and 3 are refused in `no section sign in the source stands outside
+ * a pointer`; a numbered sign whose owner is not found, or has no such number, in `every
+ * numbered pointer names a section its document has`. Nothing is counted: there is no floor
+ * on the population and no list of the sites that are let through.
  *
- * **The leading-zero family is excluded by form, not by a list.** `docs/design/icon.html §02`
- * and `foundations.html §07` are the HTML mock-ups' own numbering, zero-padded to two digits,
- * and no markdown in this tree ever writes a heading `## 02.` — a leading zero followed by
- * another digit is not a shape any real heading takes here. [TOKEN] therefore never extracts
- * one: its digit group is `\d+`, which happily reads `07`, but [isMockupNumbering] turns every
- * *zero-padded* token away from the pass/fail assertion before it is judged, while still
- * counting it in the canary below — a token read and set aside is a fact this test knows about
- * itself, not a token the reader silently never saw. The bare token `0` is not this shape and is
- * not excluded: `docs/reviews/2026-08-31-doska-ui-ux-2.md` genuinely has a heading numbered `0`
- * for it to mean, and hiding a one-digit token behind the same exclusion as a two-digit one
- * would have hidden that citation from judgement too, correct or not. Every site behind the
- * zero-padded tokens (`command grep -rn '§02\|§07\|§08' app/src engine/src data/src
- * --include='*.kt' --include='*.xml'`) was read by hand: each one names its mock-up in words or
- * by an `.html` file name, and they return to scope only when the mock-ups are numbered again,
- * which is the
- * owner's decision and not a check's.
+ * **How the file reads itself.** The sign is written here only as the constant [S], so that
+ * the fixtures can build every form without this file being one of the sites it judges; the
+ * KDoc says "the sign". That is the mention form's use, and it replaces an exception list.
  *
- * **`SourceLexer` is deliberately not used here.** It offers `codeView` (comments blanked) and
- * `literals`; neither yields comment text, and every pointer this guard reads lives in a
- * comment. Reading raw text instead is correct by the language, not a shortcut around it: `§`
- * is not a legal Kotlin identifier character, so a `§` anywhere in a `.kt` file already sits
- * inside a comment or a string literal — there is no third place for it to hide that a lexer's
- * comment-aware view would need to rule out. One accepted risk this reading carries: the regex
- * literal at `DocAddressTest.kt`'s own `CITATION` pattern spells `§\s?\d+` as characters, and
- * [TOKEN] requires a digit immediately after `§` — so that literal's `§` is followed by a
- * backslash, not a digit, and yields no token today. A second pattern literal carrying `§` in
- * this tree is this guard's trigger to revisit that assumption.
+ * **What it does not catch**, by the owner standing only right beside the sign: the second
+ * number of a range, whether the section says what the comment claims, and the signs inside
+ * the papers under `docs/`. The word «макет» resolves weakly: the number is sought in any
+ * mock-up. The mock-up numbers are read from two class names of the markup (`sec-num` and
+ * `n`); the canary below goes red if the markup changes and they read nothing.
  *
- * **Result, measured against this tree**: six pointers are dead — the token `8а` (written with
- * a leading `§` at `NightViewModel.kt:24,33`) and the token `8б` (likewise at
- * `GameOverScreen.kt:51`, `NightSummaryScreen.kt:59`, `NightBoard.kt:61`) cite a letter a
- * heading in `docs/specs/2026-08-29-app-design.md` never grew, its own section 8 carrying no
- * sub-letter at all; the token `10a` (`app/src/main/res/values/strings.xml:86`) spells its letter in the Latin
- * alphabet where the heading it means, `## 10а.` in `docs/specs/2026-08-30-visual-system.md`,
- * spells it in Cyrillic — two characters that look identical and are not. All six are fixed in
- * the same commit this guard lands in, because a guard proving itself on its own tree's real
- * defects is the proof this test's authors are required to show, not a separate step. This
- * paragraph deliberately never writes any of the three dead tokens with their own leading `§`:
- * this very file is itself one of the sources [pointers] walks, and a live example would be a
- * fourth kind of dead pointer, of this test's own making, on top of the three it exists to name.
+ * **The walk** is [Pointer.sources], the one `DocPointerTest` reads, joined the same way, so
+ * a pointer wrapped over a comment line is one pointer. Joining takes no sign out, so the
+ * k-th sign of the joined text is the k-th of the file, which gives the line of a finding.
  */
 class SectionPointerTest {
 
     @Test
-    fun `the canary reads real sources and real headings`() {
-        val sources = sourceFiles()
-        assertTrue(
-            sources.size >= MIN_SOURCES_WALKED,
-            "only ${sources.size} `.kt`/`.xml` sources under app, data and engine — the walk found almost nothing",
-        )
-
-        val found = pointers(sources)
-        assertTrue(
-            found.size >= MIN_OCCURRENCES,
-            "only ${found.size} `§` pointers were read — the reader is looking at almost nothing",
-        )
-        assertTrue(
-            found.map { it.token }.toSet().size >= MIN_DISTINCT_TOKENS,
-            "only ${found.map { it.token }.toSet().size} distinct `§` tokens were read",
-        )
-
-        val docs = AppSourceTree.docsFiles()
-        assertTrue(
-            docs.isNotEmpty(),
-            "no markdown was found under docs/ — an empty directory would pass every pointer for free",
-        )
-        val headings = headingNumbers(docs)
-        assertTrue(
-            headings.size >= MIN_HEADINGS,
-            "only ${headings.size} numbered headings were read under docs/ — the reader is looking at almost nothing",
-        )
-    }
-
-    /**
-     * The canary above counts what was **read**; this one counts what is actually **judged**.
-     * The two are not the same number, and the gap between them is where a whole guard can go
-     * quiet: [isMockupNumbering] stands between the reader and the assertion, and with it
-     * widened to hold every token — one edit, `|| true`, nothing else touched — the pass/fail
-     * test below ran green over an empty list while every floor above stayed satisfied, because
-     * each of them counts `found`, before the exclusion.
-     *
-     * The floors are set well under today's population, not at it, so that an exclusion growing
-     * by one honest shape does not redden them, and an exclusion that has swallowed the
-     * population does. Read the population itself as the same commands read it, rather than
-     * from a number copied here that a later commit could leave stale and silent:
-     * `command grep -rhoE '§[0-9]+[a-zA-Zа-яёА-ЯЁ]*' app/src engine/src data/src --include='*.kt'
-     * --include='*.xml' | wc -l` for occurrences read and `| sort -u | wc -l` for distinct
-     * tokens; pipe either through `grep -vE '^§[0][0-9]'` first for what survives
-     * [isMockupNumbering] to reach the judged counts below. The exclusion's leading digit sits in
-     * its own character class rather than bare, on purpose: `§` immediately followed by a digit
-     * is exactly the shape [TOKEN] reads as a live pointer, and this file's own doc comment
-     * forbids writing one here three times over — a plain-digit spelling of this same exclusion
-     * would have made this very comment the fourth. A shell reads the two forms identically; only
-     * this source's own reader does not.
-     */
-    @Test
-    fun `the exclusion sets aside a shape, not the population`() {
-        val judged = pointers(sourceFiles()).filterNot { isMockupNumbering(it.token) }
-        assertTrue(
-            judged.size >= MIN_JUDGED_OCCURRENCES,
-            "only ${judged.size} `§` pointers survive the exclusion to be judged at all, floor is " +
-                "$MIN_JUDGED_OCCURRENCES — the check below is green over what is left, not over what was read",
-        )
-        assertTrue(
-            judged.map { it.token }.toSet().size >= MIN_JUDGED_TOKENS,
-            "only ${judged.map { it.token }.toSet().size} distinct `§` tokens survive the exclusion, " +
-                "floor is $MIN_JUDGED_TOKENS",
-        )
+    fun `the walk reads sources, named pointers and the numbering of the mock-ups`() {
+        val sources = Pointer.sources()
+        assertTrue(sources.isNotEmpty(), "the walk found no source — every sign would pass for free")
+        val verdicts = sources.flatMap { (_, joined) -> scan(joined) }.map { it.verdict }
+        assertTrue(verdicts.any { it is Verdict.Named }, "no named pointer was read from the source — the walk reads nothing")
+        assertTrue(AppSourceTree.docsFiles().isNotEmpty(), "nothing under docs/ — a numbered pointer could not be judged")
+        assertTrue(mockupNumbers().isNotEmpty(), "no section number was read from the mock-ups — the markup has changed")
+        assertTrue(verdicts.any { it is Verdict.Lawful }, "no numbered pointer was read as lawful — the owner reader reads nothing")
     }
 
     @Test
-    fun `every section a source points at is a heading some document under docs still has`() {
-        val headings = headingNumbers(AppSourceTree.docsFiles()).toSet()
-        val dead = pointers(sourceFiles())
-            .filterNot { isMockupNumbering(it.token) }
-            .filter { it.token !in headings }
+    fun `no section sign in the source stands outside a pointer`() {
+        val loose = findings { it is Verdict.NoOwner || it is Verdict.Free }
         assertEquals(
             emptyList(),
-            dead,
-            "${dead.size} `§` pointer(s) name a section no markdown under docs/ has:\n" +
-                dead.joinToString("\n") { "${it.file}:${it.line} — §${it.token}" } +
-                "\nEither the section is owed to the document the pointer means, or the letter " +
-                "was written wrong — neither is fixed by deleting the pointer.",
+            loose,
+            "a section sign that no document is named beside, or that no check reads — name the " +
+                "heading as `<DOCUMENT>.md` and the sign and the heading, or name the mock-up beside the number",
         )
+    }
+
+    @Test
+    fun `every numbered pointer names a section its document has`() {
+        val dead = findings { it is Verdict.OwnerMissing || it is Verdict.NoSuchNumber }
+        assertEquals(emptyList(), dead, "a numbered pointer whose document is missing, ambiguous or without that number")
+    }
+
+    @Test
+    fun `the reader tells the four forms and the three owners apart`() {
+        fun verdict(text: String) = scan(text).single().verdict
+
+        assertTrue(verdict("see ARCHITECTURE.md $S The button ladder.") is Verdict.Named)
+        assertTrue(verdict("see `MOTION_SPEC.md` $S Measuring motion.") is Verdict.Named)
+
+        assertTrue(verdict("from docs/design/icon.html ${S}02.") is Verdict.Lawful, "a path from the root")
+        assertTrue(verdict("from `icon.html` ${S}02.") is Verdict.Lawful, "a bare file name, in backticks")
+        assertTrue(verdict("from icon.html ${S}02–03") is Verdict.Lawful, "a range reads its first number")
+        assertTrue(verdict("a name (`docs/specs/2026-08-30-visual-system.md` (${S}4)") is Verdict.Lawful, "a markdown and a bracket")
+        assertTrue(verdict("до 16 dp (макет ${S}02)") is Verdict.Lawful, "the word before")
+        assertTrue(verdict("по макету ${S}02") is Verdict.Lawful, "the word inflected")
+        assertTrue(verdict("в ${S}07 макетов") is Verdict.Lawful, "the word after")
+
+        assertTrue(verdict("числа ${S}4") is Verdict.NoOwner, "no owner beside")
+        assertTrue(verdict("(${S}02)") is Verdict.NoOwner, "the zero does not admit a number")
+        assertTrue(verdict("в ${S}07 и далее") is Verdict.NoOwner, "the word is not beside")
+        assertTrue(verdict("nosuchmockup.html ${S}02") is Verdict.OwnerMissing, "no such file")
+        assertTrue(verdict("docs/design/nosuch.html ${S}02") is Verdict.OwnerMissing, "no such path")
+        assertTrue(verdict("icon.html ${S}99") is Verdict.NoSuchNumber, "the file has no such number")
+        assertTrue(verdict("макет ${S}99") is Verdict.NoSuchNumber, "no mock-up has such a number")
+
+        assertTrue(verdict("see $S The button ladder") is Verdict.Free)
+        assertTrue(verdict("see $S\n The button ladder") is Verdict.Free, "across a line end")
+        assertTrue(verdict("see $S  7") is Verdict.Free, "a number after two blanks is not a number")
+
+        assertTrue(verdict("the character `$S`") is Verdict.Mention)
+        assertTrue(verdict("a \"$S\" in a string") is Verdict.Mention)
+        assertTrue(verdict("'$S'") is Verdict.Mention)
     }
 
     // MARK: - Reading
 
-    private data class Pointer(val file: String, val line: Int, val token: String)
+    private sealed interface Verdict {
+        data object Named : Verdict
+        data object Mention : Verdict
+        data class Lawful(val owner: String) : Verdict
+        data object NoOwner : Verdict
+        data object Free : Verdict
+        data class OwnerMissing(val name: String) : Verdict
+        data class NoSuchNumber(val number: String, val owner: String) : Verdict
+    }
 
-    private fun sourceFiles() = AppSourceTree.projectFiles().filter { it.extension == "kt" || it.extension == "xml" }
+    /** The [ordinal]-th sign of a text, counted from zero, and what it is. */
+    private data class Found(val ordinal: Int, val at: Int, val verdict: Verdict)
 
-    /** Every `§` token in [files], read as raw text — see this file's own doc comment for why
-     * a comment-aware lexer buys nothing here. */
-    private fun pointers(files: List<java.io.File>): List<Pointer> {
-        val root = AppSourceTree.repoRoot()
-        val out = mutableListOf<Pointer>()
-        for (file in files) {
-            file.readLines().forEachIndexed { i, line ->
-                for (match in TOKEN.findAll(line)) {
-                    out += Pointer(file.relativeTo(root).path, i + 1, match.groupValues[1])
-                }
-            }
+    private fun scan(joined: String): List<Found> {
+        val named = Pointer.NAMED.findAll(joined).map { it.range.last }.toSet()
+        val out = mutableListOf<Found>()
+        for (i in joined.indices) {
+            if (joined[i] != S[0]) continue
+            out += Found(out.size, i, verdict(joined, i, i in named))
         }
         return out
     }
 
-    /** Every numbered heading `docs`' own markdown files write, one entry per heading line —
-     * not deduplicated, so the canary above counts what was actually read rather than the
-     * smaller set of distinct numbers a duplicate heading number would otherwise hide behind.
-     * A fenced block is skipped by [StandingDocuments.walk], the walker every document check
-     * shares: a `# 99.` written inside a ``` fence as an example is not a heading `docs/` has,
-     * and reading through the fence would revive whatever dead pointer names it. */
-    private fun headingNumbers(docs: List<java.io.File>): List<String> {
-        val out = mutableListOf<String>()
-        for (file in docs) {
-            for (heading in StandingDocuments.walk(file.readText()).mapNotNull { it.heading }) {
-                val match = HEADING_NUMBER.find(heading) ?: continue
-                out += match.groupValues[1]
-            }
+    private fun verdict(joined: String, at: Int, named: Boolean): Verdict {
+        if (named) return Verdict.Named
+        val after = joined.substring(at + 1)
+        val number = NUMBER.find(after)
+        if (number != null) {
+            val before = joined.substring(maxOf(0, at - WINDOW), at)
+            return numbered(before, number.groupValues[1], after.substring(number.range.last + 1))
         }
-        return out
+        val next = after.firstOrNull { !it.isWhitespace() }
+        return if (next != null && (next.isLetter() || next.isDigit())) Verdict.Free else Verdict.Mention
     }
 
-    /** A *zero-padded* token — a leading `0` followed by another digit — is the HTML mock-ups'
-     * own numbering (`§02`, `§07`, `§08`); see this file's own doc comment for why the exclusion
-     * is a shape and not a list. The bare token `0` is not this shape: it is one digit, not a
-     * pad, and `docs/reviews/2026-08-31-doska-ui-ux-2.md:22` genuinely has a heading `## 0.` for
-     * it to mean. */
-    private fun isMockupNumbering(token: String): Boolean = token.length >= 2 && token[0] == '0'
+    private fun numbered(before: String, number: String, afterNumber: String): Verdict {
+        val file = FILE_BEFORE.find(before)?.groupValues?.get(1)
+        if (file != null) {
+            val owner = ownerFile(file) ?: return Verdict.OwnerMissing(file)
+            return if (number in numbersOf(owner)) Verdict.Lawful(file) else Verdict.NoSuchNumber(number, file)
+        }
+        if (WORD_BEFORE.containsMatchIn(before) || WORD_AFTER.containsMatchIn(afterNumber)) {
+            return if (number in mockupNumbers()) Verdict.Lawful(MOCKUPS) else Verdict.NoSuchNumber(number, MOCKUPS)
+        }
+        return Verdict.NoOwner
+    }
+
+    /** The one file [name] means: a path from the root, or the only file of that name under
+     * `docs/`; `null` when there is none or more than one. */
+    private fun ownerFile(name: String): File? {
+        if ('/' in name) return AppSourceTree.file(name).takeIf { it.isFile }
+        return AppSourceTree.docsFiles().filter { it.name == name }.singleOrNull()
+    }
+
+    private val numbers = mutableMapOf<File, Set<String>>()
+
+    /** The section numbers [file] has: the numbered headings of a markdown outside fences, the
+     * `sec-num` and rail numbers of an HTML mock-up; nothing for any other file. */
+    private fun numbersOf(file: File): Set<String> = numbers.getOrPut(file) {
+        when (file.extension) {
+            "md" -> StandingDocuments.walk(file.readText()).mapNotNull { it.heading }
+                .mapNotNull { HEADING_NUMBER.find(it)?.groupValues?.get(1) }.toSet()
+            "html" -> HTML_NUMBER.findAll(file.readText()).map { it.groupValues[1] }.toSet()
+            else -> emptySet()
+        }
+    }
+
+    private fun mockupNumbers(): Set<String> =
+        AppSourceTree.docsFiles().filter { it.extension == "html" && it.parentFile?.name == "design" }
+            .flatMap { numbersOf(it) }.toSet()
+
+    /** Every sign of the source whose verdict [wanted] takes, as `path:line — reason: text`. */
+    private fun findings(wanted: (Verdict) -> Boolean): List<String> =
+        Pointer.sources().flatMap { (path, joined) ->
+            val hits = scan(joined).filter { wanted(it.verdict) }
+            if (hits.isEmpty()) return@flatMap emptyList()
+            val raw = AppSourceTree.file(path).readText()
+            val signs = raw.indices.filter { raw[it] == S[0] }
+            hits.map { hit ->
+                val line = raw.substring(0, signs[hit.ordinal]).count { it == '\n' } + 1
+                val context = joined.substring(hit.at, minOf(joined.length, hit.at + 50)).replace('\n', ' ')
+                "$path:$line — ${reason(hit.verdict)}: $context"
+            }
+        }
+
+    private fun reason(verdict: Verdict): String = when (verdict) {
+        Verdict.NoOwner -> "no document of the tree is named beside it"
+        Verdict.Free -> "a sign in a form nobody reads"
+        is Verdict.OwnerMissing -> "the file ${verdict.name} is not found or its name is not unique"
+        is Verdict.NoSuchNumber -> "${verdict.owner} has no such number as ${verdict.number}"
+        else -> error("$verdict is lawful")
+    }
 
     private companion object {
+        const val S = "§"
 
-        /** `§` followed immediately by a digit — no whitespace allowed between them, which is
-         * exactly what keeps the `§\s?\d+` regex literal in `DocAddressTest.kt` from reading as
-         * a pointer of its own (its `§` is followed by a backslash). The digit group may carry
-         * trailing letters, Cyrillic or Latin, the shape every real heading sub-number in this
-         * tree takes (`7а`, `9г`, `10а`) — and the token `10a`'s own Latin letter still matches
-         * this shape, which is exactly what lets it fail against a Cyrillic heading rather than
-         * never being read at all. The letter class is `*`, not `?`: a token is read to its own
-         * end rather than truncated at one letter, because a truncated read can itself land on a
-         * real heading and turn a typo into a false green — a token one letter past a real
-         * sub-heading (its first letter matching, its second not) used to be read short, as just
-         * that real sub-heading, and pass; read whole, [HEADING_NUMBER] (itself capped at one
-         * trailing letter, matching every heading this tree actually writes) can never satisfy a
-         * token of two trailing letters, so it reddens honestly instead of confirming the typo. A
-         * token with two or more trailing letters is unsatisfiable by any heading this reader
-         * could ever produce, and that is correct: an unsatisfiable red names a typo in a minute,
-         * where a truncated read had hidden one. This comment does not spell such a token out
-         * with its own leading `§`, for the reason the class doc above gives for not spelling out
-         * the three real dead ones either: writing one here would make this file itself a source
-         * [pointers] reads it from. */
-        val TOKEN = Regex("""§(\d+[а-яёА-ЯЁa-zA-Z]*)""")
+        const val MOCKUPS = "the mock-ups under docs/design"
 
-        /** A markdown heading's own leading number, at the very start of its text after the
-         * `#` markers and surrounding space are stripped — a heading beginning `"7а. …"` yields
-         * `7а`, one beginning `"10. …"` yields `10`. A decimal sub-heading (`"1.1. …"`) yields
-         * its whole-number prefix, which is harmless: no `§` token in this tree is ever shaped
-         * like a decimal, so a heading of that shape can only ever confirm a whole number this
-         * guard already accepts on other grounds. */
-        val HEADING_NUMBER = Regex("""^(\d+[а-яёА-ЯЁa-zA-Z]?)\.""")
+        /** How far back from a sign its owner is looked for. */
+        const val WINDOW = 300
 
-        const val MIN_SOURCES_WALKED = 200
+        /** The number after a sign: one optional blank, then digits and any trailing letters. */
+        val NUMBER = Regex("""^[ \t]?(\d+\p{L}*)""")
 
-        /** Floors on the population that reaches the assertion, past [isMockupNumbering] — read
-         * by the same two commands the KDoc on `the exclusion sets aside a shape, not the
-         * population` gives, piped through its `grep -vE` exclusion, rather than a count copied
-         * here that a later `§` fix or addition could leave stale and silent. */
-        const val MIN_JUDGED_OCCURRENCES = 500
-        const val MIN_JUDGED_TOKENS = 15
-        const val MIN_OCCURRENCES = 500
-        const val MIN_DISTINCT_TOKENS = 20
-        const val MIN_HEADINGS = 50
+        /** A file name, then at most a closing backtick, blanks and an opening bracket, at the
+         * very end of the text before the sign. */
+        val FILE_BEFORE = Regex("""([A-Za-z0-9_./-]+\.(?:md|html))`?[ \t]*\(?$""")
+
+        val WORD_BEFORE = Regex("""(?<!\p{L})макет\p{L}*[ \t]+$""")
+        val WORD_AFTER = Regex("""^[ \t]+макет""")
+
+        /** A markdown heading's own leading number: `"7а. …"` gives `7а`. */
+        val HEADING_NUMBER = Regex("""^(\d+\p{L}?)\.""")
+
+        /** The section number of a mock-up: the heading span, or the rail's. */
+        val HTML_NUMBER = Regex("""<span class="(?:sec-num|n)">([^<]+)</span>""")
     }
 }

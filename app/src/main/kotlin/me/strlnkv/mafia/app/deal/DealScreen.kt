@@ -360,9 +360,9 @@ private fun AppDeal(
     var revealedSeat: SeatNo? by remember { mutableStateOf(null) }
     val revealing = revealedSeat == seat.no
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     // Сброс при любом прерывании жизненного цикла: звонок среди раздачи
     // не должен вернуть телефон с открытой ролью на экране.
-    val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) revealedSeat = null

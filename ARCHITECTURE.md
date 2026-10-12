@@ -5,8 +5,9 @@ night, resolves the votes and keeps the record of a game. One person, one phone,
 room, offline, with vibration as the single permission. The program is split into Gradle
 modules declared in `settings.gradle.kts` — `:engine`, the rules of the game in plain
 Kotlin; `:data`, Room and DataStore; `:app`, a Compose interface in one dark theme. The
-application label at `app/src/main/AndroidManifest.xml:13` is the Russian spelling of
-Consigliere, which is also the repository's name.
+application label at `app/src/main/AndroidManifest.xml:13` is the string `app_name`, which
+the base pack spells Consigliere, the repository's name, and the Russian pack
+«Консильери».
 
 ## How these pages are kept
 
@@ -20,7 +21,15 @@ the same way, as in `MOTION_SPEC.md § How motion is chosen`; `CLAUDE.md` writes
 form, an arrow and the section sign before a heading of `ARCHITECTURE.md` or of one of its pages,
 because its header already says what a sign after an arrow names;
 "see X", a quoted heading, "above" and "this document" are not addresses. A reason tied
-to one file lives in that file's doc comment, not on a page.
+to one file lives in that file's doc comment, not on a page. A number after the section sign
+belongs to a document that numbers its own sections — a working paper named by its path under
+`docs/`, or a mock-up under `docs/design/` named by its file or by the word for it — and stands
+right beside that name; code writes the sign in no other form, and
+`app/src/test/kotlin/me/strlnkv/mafia/app/SectionPointerTest.kt` refuses a comment that does.
+A page without a part under its H1 can only be read whole, so it stays inside a ceiling of
+its own, the standard's rough size for one page, read as a byte count declared beside the check
+in `app/src/test/kotlin/me/strlnkv/mafia/app/DocPagesTest.kt`; a page that has parts is read
+by them and is not measured.
 
 These pages describe and `CLAUDE.md` orders. A sentence that tells what to do and why belongs
 there, a sentence explaining how something is built belongs here, and holding the two genres

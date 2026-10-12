@@ -26,7 +26,7 @@ import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
 class SpeechSecondsHintTest {
 
     /**
-     * Run once per language through [AppSourceTree.eachLanguage] (Standard §6, part b-2). It
+     * Run once per language through [AppSourceTree.eachLanguage]. It
      * read only `values-ru/` before, with [AppSourceTree.russianQuantity] picking the item: a
      * hint that lost its unit word in English, or an English `settings_speech_duration_template`
      * that printed its two arguments the other way round, was outside everything this file said.
@@ -69,7 +69,7 @@ class SpeechSecondsHintTest {
                 // expectation out of the same template it drives, so both sides lose the unit
                 // together: with `%2$s` dropped from `settings_speech_duration_template` in both
                 // packs, the whole of `./gradlew test lint` stayed green while the setting read
-                // "5 for a speech" with nothing saying seconds (tester, Standard §6 part b-2).
+                // "5 for a speech" with nothing saying seconds.
                 val unit = language.plural(readings.single().first, language.quantity(printed))
                 assertTrue(
                     unit in hint,

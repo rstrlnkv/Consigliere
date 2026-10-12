@@ -45,7 +45,7 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * entity beside it is actually inside it.
  *
  * **An entity, not any word.** Unrestricted identifier extraction turns `app/build.gradle.kts`
- * into the bare word `build` and calls that a match at distance one to `app/build.gradle.kts:172`
+ * into the bare word `build` and calls that a match at distance one to any address into `app/build.gradle.kts`
  * — a false positive holding no information, since `build` occurs nearly everywhere. Only three
  * shapes of backtick span count as an entity: a bare identifier standing alone in its own
  * backtick span (`BackHandler`, `fallbackToDestructiveMigration`); `Type.member` where `Type` is
@@ -67,16 +67,16 @@ import me.strlnkv.mafia.app.DocAddresses.Kind
  * form pulled `finish` in as an entity nobody meant to check.
  *
  * **A parenthetical aside is checked against its own parenthetical, not the whole sentence.**
- * `"Inside `MainActivity` handlers exist for the board and for in-game sheets (`MafiaApp.kt:583,598`,
- * `VoteScreen.kt:1085,1329`, `FoulSheet.kt:59`)."` names `MainActivity` before the parenthesis and
- * three addresses inside it, and `MainActivity` occurs at none of those six lines — because
+ * `"Inside `MainActivity` handlers exist for the board and for in-game sheets (`MafiaApp.kt`, `VoteScreen.kt`,
+ * `FoulSheet.kt`, each with its lines and a full path in the document)"` names `MainActivity` before the parenthesis
+ * and three addresses inside it, and `MainActivity` occurs at none of those lines — because
  * `MainActivity` is not what is being proven there, the three files are given as a citation list
  * *for* the claim, not a claim *about* each of the three individually. Splitting the sentence at
  * `(` and `)` and pairing an address only with an entity that shares its own bracket — or, for
  * an address that stands inline with no bracket at all, with an entity in that same inline flow
  * — is what tells a footnote apart from an entity that actually names the line. The same reading
- * is why `` `app/build.gradle.kts:106` `` alone in its own parenthesis, with `` `signingConfig` ``
- * standing before it and not inside it, is left unchecked by this test rather than paired across
+ * is why an address alone in its own parenthesis, with an entity such as `` `signingConfig` `` standing
+ * before the parenthesis and not inside it, is left unchecked by this test rather than paired across
  * the bracket: an unchecked address is a boundary honestly left alone, not a wrong answer.
  *
  * **An entity equal to the base name of the very file it would be checked against does not
@@ -124,24 +124,23 @@ class DocLineTest {
             "found $withLine addresses with a line number",
         )
         assertTrue(
-            // Measured on this tree at 23 (8 single-entity + 12 multi-entity + 3 dash-range),
-            // with no exception list needed for any of the three, and at 19 once `CLAUDE.md`
-            // stopped carrying its own copies of cited lines — the copies left, the citations
-            // they duplicated stayed on the pages, and this message printed 19. One dash-range address that
-            // used to count here (`AppState.kt:8-25`, cited by
-            // `MOTION_SPEC.md` § What is left: the phases of a game) no longer does: its
-            // only entity, `Screen`, is now excluded by [isTooCommonToDiscriminate] — see that
-            // function's own doc for why counting it as coverage was the honesty defect, not
-            // the floor.
-            //
-            // The floor is set three under the count, on purpose, rather than at the count
-            // itself: `SectionPointerTest` sets its own floors well under its population for the
-            // same reason — a floor equal to the population reddens on any lawful edit that
-            // removes a single citation, which is not what this guard is for. Three is this
-            // population's own small size speaking, not a smaller fraction copied from that
-            // test's much larger one: losing four of nineteen checkable citations is already
-            // a fifth of what this guard covers, which is a regression this guard should still
-            // catch rather than tolerate.
+            // Measured once as eight single-entity, twelve multi-entity and three dash-range
+            // addresses, with no exception list needed for any of the three; the population has
+            // fallen since, as `CLAUDE.md` stopped carrying its own copies of cited lines and the
+            // pages were cut, and the message below prints the count it reads on every run. One
+            // dash-range address no longer counts here: the one `Architecture/TheInterface.md`
+            // gives to the `Screen` declarations of `AppState.kt`. Not because an entity was
+            // excluded by [isTooCommonToDiscriminate] — that address stands in a parenthesis of its
+            // own and the sentence's entities (`Screen`, `MainActivity`, `SCREEN_NAMES`) stand
+            // outside it, so the address's scope holds no entity at all and the pairing is dropped
+            // before any entity is weighed (see the class doc on `signingConfig`). Printing the
+            // paired addresses shows that range is not among them.
+            // The floor is set under the population, on purpose, rather than at it: a floor equal
+            // to the population reddens on any lawful edit that removes a single citation, which
+            // is not what this guard is for. The margin is this population's own small size
+            // speaking, not a fraction of a larger one: losing a handful of these checkable
+            // citations is already a large share of what this guard covers, which is a
+            // regression it should still catch rather than tolerate.
             underContentCheck.size >= 16,
             "found ${underContentCheck.size} addresses paired with a checkable entity",
         )
@@ -223,15 +222,18 @@ class DocLineTest {
 
     /**
      * An entity that stands on this many lines of the very file its own citation points into
-     * cannot place that citation anywhere in particular — measured against this tree, `Screen`
-     * sits on 29 of 152 lines of `AppState.kt`, the address
-     * `MOTION_SPEC.md` § What is left: the phases of a game, cites for it,
-     * while the widest entity this test otherwise holds an opinion about (`LocalIndication`,
-     * `SCREEN_NAMES`) sits on 5 lines of its own file; [TOO_COMMON_LINES] sits with headroom on
-     * both sides of that gap. Excluded here rather than counted as coverage: a dash range this
-     * wide is satisfied by such an entity on nearly any 18-line block of the file, proved by
-     * moving the citation to `AppState.kt:100-110` — the back-navigation functions, not the
-     * screen declarations — and finding it still green.
+     * cannot place that citation anywhere in particular. Measured against this tree, `Screen`
+     * stands on a large share of the lines of `AppState.kt`, while the widest entity this test
+     * otherwise holds an opinion about (`LocalIndication`, `SCREEN_NAMES`) stands on a handful of
+     * lines of its own file; [TOO_COMMON_LINES] sits with headroom on both sides of that gap.
+     * Excluded here rather than counted as coverage: a dash range this wide is satisfied by such
+     * an entity on nearly any block of that width in the file, proved once by moving a citation
+     * to a block holding `exitsOnBack` and `go` — navigation, not the screen declarations — and
+     * finding it still green. In today's documents `Screen` is never put to this question (its
+     * sentence gives the `AppState.kt` ranges a scope without entities); what the function
+     * excludes today are words that stand on many lines of the file cited, `import` beside
+     * `SettingsActivity.kt` and `GradleException` beside `app/build.gradle.kts`, the second
+     * beside entities that remain.
      */
     private fun isTooCommonToDiscriminate(entity: String, file: File): Boolean {
         val word = entityRegex(entity)
@@ -260,7 +262,8 @@ class DocLineTest {
 
     /**
      * Every comma-joined part of [spec] must be satisfied on its own — a comma names several
-     * independent citations sharing one sentence (`MafiaApp.kt:583,598`), each of which the
+     * independent citations sharing one sentence (the pair of lines of `MafiaApp.kt` that
+     * `Architecture/TheInterface.md` cites, say), each of which the
      * entity must be found beside. A dash-joined part inside it names a block instead: the
      * entity must occur somewhere within the block's own lines, with no tolerance added past
      * either end, since widening the window there would check lines the citation never named.
@@ -372,8 +375,8 @@ class DocLineTest {
      *
      * A markdown table row is blanked out of the flowing prose the same way, and returned
      * separately as a sentence of its own, one row at a time: a table row holds no closing
-     * period, cells are joined by `|` rather than by grammar, and the layer-cost table
-     * (`ARCHITECTURE.md`) reading two of its rows as one sentence let an entity from one row
+     * period, cells are joined by `|` rather than by grammar, and the layer-cost table in
+     * `Architecture/HowTheCheckingIsArranged.md` reading two of its rows as one sentence let an entity from one row
      * (`checkStep`) validate an address cited in its neighbour (`FacadeFuzzTest.kt:61`) — a row
      * is the unit this table's own author wrote a claim inside, exactly as a sentence is for
      * prose.
@@ -561,7 +564,7 @@ class DocLineTest {
         const val TOO_COMMON_LINES = 10
 
         /** How many lines [callOnLine] joins, at most, looking for a call form that started
-         * wrapped across several — derived from what the four documents actually cite rather
+         * wrapped across several — derived from what the standing documents actually cite rather
          * than asserted as a round number: the widest [wrappedLineCount] of any call-form entity
          * they name today, read fresh on every run through [citedCallForms] rather than pinned
          * to a count copied here that a new citation could outgrow silently. Every call-form
@@ -576,7 +579,7 @@ class DocLineTest {
             citedCallForms().maxOfOrNull(::wrappedLineCount) ?: MIN_CALL_WINDOW_LINES
         }
 
-        /** Every call-form backtick span the four documents cite, read the same raw way
+        /** Every call-form backtick span the standing documents cite, read the same raw way
          * [DocAddresses.SPAN] reads every backtick span, filtered to the one shape [CALL_FORM]
          * admits. A fenced block is not excluded here — an example call inside one still bounds
          * how long a wrapped call this test must be ready to find, which is a safe direction for

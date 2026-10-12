@@ -658,9 +658,9 @@ tasks.withType<Test> {
     // comment or KDoc does not change the compiled bytecode, so without this line the task
     // stayed UP-TO-DATE and green without having read the edit at all.
     inputs.dir("src/test/kotlin").withPropertyName("appTestKotlinSources")
-    // `SectionPointerTest` reads every heading number under `docs/` (`AppSourceTree.docsFiles()`)
-    // to check a `§` pointer against — without this line, renumbering or renaming a heading
-    // there would leave this task UP-TO-DATE and the guard would not have run.
+    // `SectionPointerTest` reads the heading numbers of the `.md` papers and the section numbers of the
+    // `.html` mock-ups under `docs/` (`AppSourceTree.docsFiles()`) — without this line, renumbering
+    // or renaming one there would leave this task UP-TO-DATE and the guard would not have run.
     inputs.dir(rootProject.layout.projectDirectory.dir("docs")).withPropertyName("specDocuments")
 }
 

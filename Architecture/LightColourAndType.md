@@ -12,14 +12,14 @@ live in `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt`, and
 What a screen costs the host is the light it emits, which is area times brightness: it
 lights the host's face for the players across the table and breaks the eye's adaptation to
 the dark. So a solid bone-coloured fill goes only to what the host has chosen — a selected
-tile, a segment of a toggle, a chip lifted on the seating scheme — and to the main action
+tile, a segment of a toggle, a chip lifted on the seating scheme, say — and to the main action
 of a screen (the filled button, the floating button, the card that resumes a game on the
-main screen), and all of it wears the same colour,
+main screen, say), and all of it wears the same colour,
 because it is one event, a decision the host has made. The small marks that show a setting, a
-position or a count are filled in that colour too: the selected option dot of the role editor,
-the switch and the slider; the acting ruler of a tile and the foul dots are not: the ruler
-takes the colour of the faction and the dots the ink of the tile's number. A second accent would be a brand
-colour, and a brand colour is light with no message.
+position or a count are filled in that colour too, as the selected option dot of the role
+editor, the switch and the slider are. Two marks of a tile are the exception: the acting ruler
+takes the colour of the faction and the foul dots the ink of the tile's number. A second accent
+would be a brand colour, and a brand colour is light with no message.
 
 Hierarchy is carried by hairlines and by spacing, not by tonal elevation. Material lifts a
 surface by lightening it, and every such step is one more light turned toward the host, so
@@ -99,10 +99,12 @@ the component's own object and is not a step of the scale.
 
 The scale is laid onto the Material roles, because a role left unset is filled in by
 Material, and the fill is a size nobody chose. The numbers are in `MafiaType`.
-`app/src/test/kotlin/me/strlnkv/mafia/app/theme/TypeScaleTest.kt` holds that some code
-calls every step of the scale; and
-`app/src/test/kotlin/me/strlnkv/mafia/app/theme/MafiaThemeTest.kt` holds them against a map
-written in the test itself. The count of steps is the one this command prints:
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/TypeScaleTest.kt` holds that every step
+stands in the table of `docs/specs/2026-08-30-visual-system.md` with the size the theme
+gives it, that the table names no step the theme lacks, and that some code calls every step;
+`app/src/test/kotlin/me/strlnkv/mafia/app/theme/MafiaThemeTest.kt` holds the size and line
+height of every step against a map written in the test itself, and that the Material roles
+are laid onto the steps. The count of steps is the one this command prints:
 
 ```bash
 command grep -c '^    val [a-zA-Z]* = TextStyle(' app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt

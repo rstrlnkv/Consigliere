@@ -149,6 +149,28 @@ internal object StandingDocuments {
         fun joinedCode(text: String): String =
             LINE_COMMENT_CONTINUATION.replace(KDOC_CONTINUATION.replace(STRING_SPLIT.replace(text, ""), " "), " ")
 
+        /** The Gradle files read as source beside the `.kt` and `.xml` ones. */
+        val GRADLE_FILES = listOf(
+            "settings.gradle.kts", "build.gradle.kts",
+            "app/build.gradle.kts", "data/build.gradle.kts", "engine/build.gradle.kts",
+        )
+
+        /**
+         * The one walk over the source of the three modules, shared by the two checks that read
+         * it (`DocPointerTest` and `SectionPointerTest`): every `.kt` and `.xml` of their `src/`
+         * and the [GRADLE_FILES], as the path from the root and the text joined by the reader
+         * its kind of file needs — [joined] for `.xml`, [joinedCode] for the rest.
+         */
+        fun sources(): List<Pair<String, String>> {
+            val root = AppSourceTree.repoRoot()
+            val files = AppSourceTree.projectFiles().filter { it.extension == "kt" || it.extension == "xml" } +
+                GRADLE_FILES.map { AppSourceTree.file(it) }.filter { it.isFile }
+            return files.map { file ->
+                val text = file.readText()
+                file.relativeTo(root).path to if (file.extension == "xml") joined(text) else joinedCode(text)
+            }
+        }
+
         /** The heading [rest] — everything after a section sign — names among [headings], or
          * `null`. Headings are tried longest first. */
         fun resolve(rest: String, headings: List<String>): String? {

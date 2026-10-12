@@ -5,9 +5,9 @@
 The version name is a person's decision and the build number is derived, not stored.
 `val appVersion` sits at `app/build.gradle.kts:12`. The build number is
 `git rev-list --count HEAD`, read through a dedicated `providers.exec` at configuration
-time (`app/build.gradle.kts:479-487`). `app/build.gradle.kts:144-509` refuses every state of
+time (`app/build.gradle.kts:479-488`). `app/build.gradle.kts:144-509` refuses every state of
 the checkout in which that count would be a plausible but wrong number — each is named,
-with its reason, in the doc comment of `buildNumber` (`app/build.gradle.kts:13-144`) — a
+with its reason, in the doc comment of `buildNumber` (`app/build.gradle.kts:14-143`) — a
 `.git` that is itself a symlink included — and
 throws a `GradleException` naming the git call rather than falling back to `1`, because a
 `versionCode` of `1` is either refused by a phone already holding a higher one or, worse,

@@ -106,6 +106,18 @@ object NightRhythm {
 
     val ACTION_SLOT = 18.dp
     val ACTION_SLOT_COMPACT = 16.dp
+
+    /**
+     * **[QUESTION_SLOT] держит и вопрос, и ответ проверки: отдельного слота у ответа нет.** Карточка стоила 122 dp резерва — слот
+     * вопроса 26, сама карточка 76 и отступ 20, — и резервировать их приходилось на всю
+     * ночь: появляющаяся карточка сдвигает сетку между шагами, а сетка обязана стоять
+     * на месте все шесть шагов (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`). Сто двадцать два зарезервированных dp — больше,
+     * чем даёт вся лестница уплотнения.
+     *
+     * Вопрос и ответ — **один ход разговора и занимают одну строку**: [QUESTION_SLOT]
+     * держит и то, и другое, смену состояния несут появление знака и переход `textDim`
+     * → `text`, а не размер (`ARCHITECTURE.md § A check's answer lives in the question's slot`). Резерв упал со 122 dp до 26.
+     */
     val QUESTION_SLOT = 26.dp
     val QUESTION_SLOT_COMPACT = 22.dp
 
@@ -125,18 +137,7 @@ object NightRhythm {
     fun questionSlot(scale: GameTypeScale): Dp =
         if (scale == GameTypeScale.COMPACT) QUESTION_SLOT_COMPACT else QUESTION_SLOT
 
-    /**
-     * **[QUESTION_SLOT] держит и вопрос, и ответ проверки: отдельного слота у ответа нет.** Карточка стоила 122 dp резерва — слот
-     * вопроса 26, сама карточка 76 и отступ 20, — и резервировать их приходилось на всю
-     * ночь: появляющаяся карточка сдвигает сетку между шагами, а сетка обязана стоять
-     * на месте все шесть шагов (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`). Сто двадцать два зарезервированных dp — больше,
-     * чем даёт вся лестница уплотнения.
-     *
-     * Вопрос и ответ — **один ход разговора и занимают одну строку**: [QUESTION_SLOT]
-     * держит и то, и другое, смену состояния несут появление знака и переход `textDim`
-     * → `text`, а не размер (`ARCHITECTURE.md § A check's answer lives in the question's slot`). Резерв упал со 122 dp до 26. Сам [GAP_UNDER_GRID] — отступ между сеткой и рядом кнопок.
-     */
-
+    /** Отступ между сеткой и рядом кнопок. */
     val GAP_UNDER_GRID = 20.dp
 
     /**

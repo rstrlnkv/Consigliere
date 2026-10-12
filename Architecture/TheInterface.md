@@ -69,9 +69,9 @@ command grep -c '<activity' app/src/main/AndroidManifest.xml
 
 Why motion decides this is `MOTION_SPEC.md § What was handed to the system`.
 
-`Screen` (`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-25`) therefore
+`Screen` (`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:8-26`) therefore
 describes only the screens of `MainActivity`, and `SCREEN_NAMES`
-(`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:37-45`) gives each a saved name,
+(`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:37-46`) gives each a saved name,
 which `app/src/test/kotlin/me/strlnkv/mafia/app/ScreenSaverTest.kt` watches.
 
 Consequences of that split are easy to forget:
@@ -83,7 +83,7 @@ Consequences of that split are easy to forget:
   sheet and is live only while the sheet is open
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:74`). Inside
   `MainActivity` handlers exist for the board and for in-game sheets
-  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:583,598`,
+  (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:583,591`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1085,1329`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:59`). Inside a game the
   common handler is enabled and returns the same state: `AppState.exitsOnBack` is false while
@@ -124,9 +124,9 @@ because the form is frozen at seating and a seat that cannot be chosen now is a 
 a hole. `app/src/test/kotlin/me/strlnkv/mafia/app/night/NightTilesTest.kt` holds it for the
 night; `SeatGrid` does not check the list it is given.
 
-The bottom margin of a scrolling screen belongs to the scroll: the `contentPadding` of a lazy list, a `padding` inside
-`verticalScroll` in a plain column:
-given to the column around the scroll, it shrinks the viewport and crops the list. A ruler
+The bottom margin of a scrolling screen belongs to the scroll — the `contentPadding` of a lazy
+list, a `padding` inside `verticalScroll` in a plain column — because, given to the column
+around the scroll, it shrinks the viewport and crops the list. A ruler
 that is found without looking is shared — the back sign stands in one place on every
 reference screen while the title differs on each, so the sign keeps the screen's margin and
 the title pays the offset. What the geometry of the game screens is and what a short screen gives up for it is

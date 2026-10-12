@@ -67,15 +67,15 @@ internal object AppSourceTree {
             .sortedBy { it.path }
 
     /**
-     * Every `.md` under `docs/` — `SectionPointerTest`'s heading source, [projectFiles]'s
-     * second consumer. A missing `docs/` is not silently "no headings": [SectionPointerTest]'s
-     * own canary asserts a floor on what this returns, so an empty directory fails loudly there
-     * rather than passing every pointer for free.
+     * Every file under `docs/` — the papers and the mock-ups a numbered pointer in the source
+     * may name; `SectionPointerTest` picks the markdown and the HTML out of it. A missing
+     * `docs/` is an empty list, not an error: the pointers' canary reads the numbers these
+     * files give and fails on none, so an empty directory is not a pass for free.
      */
     fun docsFiles(): List<File> {
         val dir = file("docs")
         if (!dir.isDirectory) return emptyList()
-        return dir.walkTopDown().filter { it.isFile && it.extension == "md" }.sortedBy { it.path }.toList()
+        return dir.walkTopDown().filter { it.isFile }.sortedBy { it.path }.toList()
     }
 
     /** Корень репозитория: ближайший вверх каталог, под которым лежит [PACKAGE]. */

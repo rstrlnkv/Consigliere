@@ -87,10 +87,10 @@ class ArchiveActivity : ComponentActivity() {
                         // что успело случиться.
                         onOpen = { entry ->
                             scope.launch {
-                                // **Лист, а не экран.** Карточку смотрят и закрывают
-                                // подряд по нескольким партиям вечера, и экран стоил бы
-                                // каждому взгляду ухода из архива и возврата в него —
-                                // вместе с пересчётом списка.
+                                // **Лист, а не экран** (`ARCHITECTURE.md § Reference screens are
+                                // separate activities, game screens are states of one`). Карточку
+                                // смотрят подряд по нескольким партиям вечера, и экран стоил бы
+                                // каждому взгляду ухода из архива и пересчёта списка.
                                 viewModel.open(entry, clubRoster)?.let { card = it }
                             }
                         },

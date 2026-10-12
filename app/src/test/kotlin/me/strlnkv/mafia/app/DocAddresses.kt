@@ -96,7 +96,7 @@ internal object DocAddresses {
     /**
      * The one place a `path:line` address is turned into a [File] — [existsAsFile], [lineCountOf]
      * and `DocLineTest`'s own line-content check all go through this, rather than each resolving
-     * again: a literal path is checked first, which covers the four documents naming one another
+     * again: a literal path is checked first, which covers the standing documents naming one another
      * and the build files at the repository root; only when no literal path exists does a bare
      * name (`NightBoard.kt`, `screens.html`) fall back to a search of the whole tree by basename,
      * and only a *unique* match counts — two files sharing a name make the address ambiguous,

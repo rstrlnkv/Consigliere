@@ -7,7 +7,8 @@ import kotlin.test.assertTrue
 
 /**
  * `ARCHITECTURE.md` is a hub and its pages live flat in `Architecture/`; this holds the shape
- * of the hub and its pages, and the ceiling on `CLAUDE.md`. The rules it holds are
+ * of the hub and its pages, the ceiling on `CLAUDE.md` and the ceiling on a page that has no
+ * parts. The rules it holds are
  * `ARCHITECTURE.md § How these pages are kept`.
  *
  * **Why it lists the directory itself.** [StandingDocuments] reads the pages the hub links.
@@ -100,6 +101,26 @@ class DocPagesTest {
         val size = StandingDocuments.text(StandingDocuments.CLAUDE).toByteArray(Charsets.UTF_8).size
         assertTrue(size > CLAUDE_FLOOR_BYTES, "CLAUDE.md is $size bytes — the rules are gone")
         assertTrue(size <= CLAUDE_CEILING_BYTES, "CLAUDE.md is $size bytes, ceiling $CLAUDE_CEILING_BYTES")
+    }
+
+    /**
+     * The owner's ceiling for a page without a part under its H1, not a measurement: a page is read whole
+     * or by its parts, and a page without parts can only be read whole, so past the ceiling it
+     * costs every reader all of it. The standard says "~8 KB"; 8 × 1024 is this tree's reading
+     * of it, an assumption the owner may change, taken by analogy with the ceiling of
+     * `CLAUDE.md` in the same standard. A page that has parts is not measured here: it is read
+     * by them.
+     */
+    @Test
+    fun `a page without parts stays inside its ceiling`() {
+        val pages = pagesOnDisk()
+        assertTrue(pages.isNotEmpty(), "Architecture/ holds no page — nothing to measure")
+        val over = pages.mapNotNull { page ->
+            val text = pageText(page)
+            val size = text.toByteArray(Charsets.UTF_8).size
+            "${StandingDocuments.PAGES}/$page is $size bytes".takeIf { subHeadings(text).isEmpty() && size > PAGE_WITHOUT_PARTS_CEILING_BYTES }
+        }
+        assertEquals(emptyList(), over, "a page with no sub-heading is past $PAGE_WITHOUT_PARTS_CEILING_BYTES bytes — give it parts or cut it")
     }
 
     /**
@@ -228,6 +249,7 @@ class DocPagesTest {
         assertEquals(emptyList<String>() to emptyList(), hubLineDefects(" — purpose, no pointer.", emptyList()))
         assertEquals(1, hubLineDefects(" — purpose; $S Alpha.", emptyList()).first.size)
         assertEquals(setOf("A", "B"), subHeadings("# Page\n## A\n```\n# c\n```\n### B\n").toSet())
+        assertEquals(emptyList(), subHeadings("# Page\ntext"))
     }
 
     @Test
@@ -285,6 +307,7 @@ class DocPagesTest {
         const val S = "§"
         const val CLAUDE_CEILING_BYTES = 15_360
         const val CLAUDE_FLOOR_BYTES = 4_000
+        const val PAGE_WITHOUT_PARTS_CEILING_BYTES = 8_192
 
         val FILE_TAIL = Regex("""`([A-Za-z0-9_./-]+)`\.""")
         val HUB_LINE = Regex("""(?m)^- \[([^\]]+)\]\(${StandingDocuments.PAGES}/([A-Za-z0-9]+\.md)\)([ \t]— \S[^\n]*)$""")
