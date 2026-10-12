@@ -22,7 +22,7 @@ import me.strlnkv.mafia.engine.RoleId
  * column below is unchanged character for character; the English column is a free translation,
  * not literal, since Stage 4 reshapes these prompts' gender agreement, not this commit.
  *
- * Analysis — `docs/specs/2026-08-31-phrasebook.md` and the visual system, §9д.
+ * Analysis — `docs/specs/2026-08-31-phrasebook.md`; the rule — `ARCHITECTURE.md § The wake signal is fixed and the question varies`.
  */
 
 /**
@@ -30,7 +30,7 @@ import me.strlnkv.mafia.engine.RoleId
  *
  * A longer phrase is not forbidden, but wraps to a second row and **costs the grid 26 dp of
  * height for the whole night**: the slot is measured by the night's longest phrase, exactly as
- * the cue's slot is (§7).
+ * the cue's slot is (`ARCHITECTURE.md § A pinned slot reserves the most it will ever show`).
  */
 const val NIGHT_QUESTION_LIMIT = 27
 
