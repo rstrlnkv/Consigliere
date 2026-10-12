@@ -34,6 +34,8 @@ reads that key back through `stringResource`, and every plural count and every
 `DateTimeFormatter` the app builds takes its language from what that read returns rather
 than from the phone's configuration.
 
+How a string is worded, as distinct from where it is kept, is `ARCHITECTURE.md § How the words are chosen`.
+
 ## Ripple is extinguished whole
 
 `app/src/main/kotlin/me/strlnkv/mafia/app/theme/Theme.kt:290` provides `LocalIndication`
