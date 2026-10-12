@@ -13,7 +13,7 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
- * Ночь конвейером — то, что доска показывает вместо списка мест (спека §8).
+ * Ночь конвейером — то, что доска показывает вместо списка мест (`ARCHITECTURE.md § What computes what`).
  *
  * Живёт отдельно от экрана по той же причине, по какой отдельно живёт разбор: порядок
  * стадий — утверждение о движке, а не о вёрстке, и проверяется он тестом, а не глазами
@@ -40,14 +40,14 @@ internal val PIPELINE = listOf(
 /**
  * Заявка на стадии. [actorSeat] — место подающего, и `null` у коллективной заявки:
  * стреляет фракция, а не игрок, и любое выбранное из её мест было бы выдумкой — той же,
- * что запрещает печатать `Death.by` (§8).
+ * что запрещает печатать `Death.by` (`ARCHITECTURE.md § A game is a list of events`).
  */
 internal data class BoardClaim(val actorSeat: SeatNo?, val text: String)
 
 /**
  * Стадия конвейера: либо заявки, либо причина, почему их нет.
  *
- * **Пустая стадия не исчезает** (§8): отсутствие заявки — тоже сведение, и молчащая
+ * **Пустая стадия не исчезает** (`ARCHITECTURE.md § An empty stage says why it is empty`): отсутствие заявки — тоже сведение, и молчащая
  * строка заставила бы ведущего гадать, не забыл ли он шаг. [emptyReason] отвечает
  * коротко, [emptyDetails] — местами, если стадии просто некем заняться.
  */
@@ -240,7 +240,7 @@ private fun actionsOf(step: NightStep, catalog: RoleCatalog): Set<ActionKind> {
  * именно доказательство: доктор мёртв или он есть, а шаг потерялся.
  *
  * Про мёртвое место сказано **не словом, а конструкцией**: рода игрока доска не знает
- * (§8, `GenderedPhrase`), и «мёртв» на женском имени соврал бы вслух.
+ * (`ARCHITECTURE.md § A phrase that needs data the application may lack is rewritten`, `GenderedPhrase`), и «мёртв» на женском имени соврал бы вслух.
  */
 private fun idleSeats(kind: ActionKind, players: List<PlayerState>, catalog: RoleCatalog, words: NightWords): List<String> =
     players
@@ -267,7 +267,7 @@ private fun whyIdle(player: PlayerState, role: Role, abilityIndex: Int, words: N
 
 /**
  * Имя стадии. Словарь общий с разбором ночи и со списком ролей: у одного факта одно имя
- * (§8), и «Блокировки» на доске обязаны называться так же, как в разборе через минуту.
+ * (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`), и «Блокировки» на доске обязаны называться так же, как в разборе через минуту.
  *
  * Две защиты разведены словами, а не порядком: соседние «Защита» и «Защита» ведущий
  * читал бы как одну.

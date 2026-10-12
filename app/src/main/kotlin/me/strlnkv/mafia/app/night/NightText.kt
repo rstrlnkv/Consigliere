@@ -21,7 +21,7 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Does the faction word agree with a singular verb. Public because the master's line is split
- * across two rows (§7): the wake verb stands apart from the group's own name, and agreeing them
+ * across two rows (`ARCHITECTURE.md § The night's line is laid out as it is spoken`): the wake verb stands apart from the group's own name, and agreeing them
  * inside one function is no longer possible.
  */
 fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
@@ -31,7 +31,7 @@ fun factionActorIsSingular(faction: Faction): Boolean = when (faction) {
 
 /**
  * The line's top row — spoken first. Quieter and smaller than the group's name below it: the
- * host looks up mid-phrase and must catch the name, not this word (§7).
+ * host looks up mid-phrase and must catch the name, not this word (`ARCHITECTURE.md § The night's line is laid out as it is spoken`).
  */
 fun wakeVerb(singular: Boolean, words: NightWords): String =
     if (singular) words.wakeVerbSingular else words.wakeVerbPlural
@@ -102,7 +102,7 @@ fun actionVerbSingular(action: ActionKind, words: NightWords): String = when (ac
 /**
  * The board's claim row, plural — a collective step with a target.
  *
- * The target is named, not numbered, and the number stands only where a name does not (§9г).
+ * The target is named, not numbered, and the number stands only where a name does not (`ARCHITECTURE.md § A name stands where a seat number would`).
  * Russian's target sits in the accusative, since four of five verbs govern it.
  *
  * The fifth, `BLOCK`, is the one whose verb had to change: "goes to seat 3" with a name becomes
@@ -212,7 +212,7 @@ private fun claimVerbPlural(action: ActionKind, words: NightWords): String = whe
  * the don sees on a check step is exactly what stands in the night's breakdown and the game
  * card.
  *
- * The dictionary answers **with a verdict, not a colour** (§8): "Mafia", "No mafia", "Neutral".
+ * The dictionary answers **with a verdict, not a colour** (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`): "Mafia", "No mafia", "Neutral".
  *
  * `checkVerdict` reaches [factionVerdict] (`common/FactionText.kt`) through [factionWords]
  * (Task 19, Stage 3): that vocabulary is shared by archive, roles and night, and lives in
