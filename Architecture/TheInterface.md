@@ -46,6 +46,11 @@ happens in one frame without settling
 `app/src/test/kotlin/me/strlnkv/mafia/app/common/PressFeedbackTest.kt` is the registry of
 which touch target answers with what.
 
+A ripple is moving light on a screen whose light is counted
+(`ARCHITECTURE.md § Light is the budget`); the morph changes the outline and not the
+brightness. The radii it moves between are those of
+`ARCHITECTURE.md § Each component has its own pair of radii`.
+
 ## Reference screens are separate activities, game screens are states of one
 
 That is a
