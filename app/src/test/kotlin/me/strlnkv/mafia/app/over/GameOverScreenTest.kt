@@ -253,7 +253,7 @@ class GameOverScreenTest {
     }
 
     /**
-     * Расклад из спеки §7: на трёх живых стоят 1 нейтрал + 1 чёрный + 1 красный —
+     * Расклад из правила победы (`ARCHITECTURE.md § The win conditions and their order`): на трёх живых стоят 1 нейтрал + 1 чёрный + 1 красный —
      * паритета нет, идёт ночь. Мафия убивает мирного, маньяк — мафию, живым остаётся
      * один маньяк. Экран обязан назвать нейтрала победителем и при этом рассказать,
      * что случилось с каждым.
@@ -270,7 +270,7 @@ class GameOverScreenTest {
             )
         )
         game.commitNight(listOf(shot(1, BuiltInRoles.MAFIA, 3), shot(2, BuiltInRoles.MANIAC, 4)))
-        // 1 чёрный, 1 нейтрал, 1 красный — по §7 это ещё не победа никому.
+        // 1 чёрный, 1 нейтрал, 1 красный — по порядку условий победы это ещё не победа никому.
         assertEquals(WinState.Continue, game.winState())
         game.endDay()
         game.commitNight(listOf(shot(1, BuiltInRoles.MAFIA, 5), shot(2, BuiltInRoles.MANIAC, 1)))
@@ -349,7 +349,7 @@ class GameOverScreenTest {
     }
 
     /**
-     * **Залита ровно одна, и это «Ещё партия»** (§4). Обе двери равноправны по частоте,
+     * **Залита ровно одна, и это «Ещё партия»** (`ARCHITECTURE.md § At most one filled button on a screen`). Обе двери равноправны по частоте,
      * но не по весу: за столом ждут следующую партию, а разбор смотрят, когда все разойдутся.
      *
      * Счёт залитых на экран держит `ButtonRegistryTest`; здесь проверяется, **какая именно**
@@ -364,7 +364,7 @@ class GameOverScreenTest {
         assertEquals(
             "MafiaOutlinedButton",
             callBefore(archive),
-            "«В архив» залилась — на экране стало два главных действия (§4)",
+            "«В архив» залилась — на экране стало два главных действия, а залитая кнопка на экране не больше одной",
         )
         assertEquals(
             "MafiaButton",
@@ -525,7 +525,7 @@ class GameOverScreenTest {
             reveal.count("padding(start = SeatColumn.GAP).width(columns.") == 4,
             "не все колонки раскрытия отступают до ширины: шапка и строка обязаны совпадать",
         )
-        // Обрезка, если она всё-таки случится, обязана быть видимой: §7 запрещает молчаливую.
+        // Обрезка, если она всё-таки случится, обязана быть видимой (`ARCHITECTURE.md § Nothing is clipped in silence`).
         assertEquals(
             2,
             reveal.split("overflow = TextOverflow.Ellipsis").size - 1 - reveal.count("fate.name"),

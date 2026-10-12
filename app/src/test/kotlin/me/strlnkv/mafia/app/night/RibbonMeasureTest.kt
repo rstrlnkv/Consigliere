@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.common.GameTypeScale
 
 /**
- * **Полоса ролей в ленте меряется, а не задаётся** (§7а).
+ * **Полоса ролей в ленте меряется, а не задаётся** (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`).
  *
  * Числом она была ровно один раз: 36 dp — две строки по 18 **при системном масштабе 1.0**.
  * На 1.5 строка занимает около 27, две около 54, и «Дон» под «Мафией» виден срезанным пополам.
@@ -137,7 +137,7 @@ class RibbonMeasureTest {
 
     /**
      * **Ступень стоит ровно то, что стоит убранное.** Лента до заголовков освобождает
-     * измеренную полосу — 36 dp на 1.0 и около 54 на 1.5, — а не число из таблицы §7.
+     * измеренную полосу — 36 dp на 1.0 и около 54 на 1.5, — а не записанное число (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`).
      */
     @Test
     fun `лента до заголовков освобождает измеренную полосу`() {

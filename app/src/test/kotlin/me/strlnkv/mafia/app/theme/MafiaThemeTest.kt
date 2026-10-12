@@ -126,7 +126,7 @@ class MafiaThemeTest {
     }
 
     /**
-     * Правило контраста из §2: `textInert` — только для того, чего нельзя коснуться.
+     * Правило контраста (`ARCHITECTURE.md § Inert is only for what cannot be touched`): `textInert` — только для того, чего нельзя коснуться.
      * Всё, что сообщает и что можно нажать, живёт не ниже `textDim` (6.4:1).
      * Числа посчитаны к фону и подписаны в спеке; правка палитры «на глаз» их ломает молча.
      */
@@ -182,8 +182,8 @@ class MafiaThemeTest {
     }
 
     /**
-     * Шкала кеглей §3: **десять** ступеней и ни одной сверх. Первая версия объявляла девять,
-     * а макеты насчитали четырнадцать; лишняя ступень заводится ровно так — «здесь нужен
+     * Шкала кеглей (`ARCHITECTURE.md § The type scale`) закрыта: ни одной ступени сверх объявленных.
+     * Макеты насчитали четырнадцать размеров; лишняя ступень заводится ровно так — «здесь нужен
      * промежуточный размер», и заводится молча. Отражение по объекту, а не список руками:
      * иначе новая ступень появится мимо проверки.
      */
@@ -209,7 +209,7 @@ class MafiaThemeTest {
                     (style.fontSize.sp() to style.lineHeight.sp())
             }
 
-        assertEquals(expected, actual, "шкала разъехалась со спекой §3")
+        assertEquals(expected, actual, "шкала кеглей разъехалась с закреплённой здесь (ARCHITECTURE.md § The type scale)")
     }
 
     /**
@@ -313,18 +313,18 @@ class MafiaThemeTest {
     }
 
     /**
-     * §4 назначает листу, диалогу и карточке показа роли радиус **28**, полю ввода — **12**.
-     * Ни то ни другое в теме не объявлено, и это не пропуск: умолчания M3 дают ровно эти
-     * числа, а `MafiaTheme` их не переопределяет — объявить их значило бы переписать
-     * умолчание умолчанием.
+     * Рабочая спека (`docs/specs/2026-08-30-visual-system.md`) назначает диалогу радиус **28**,
+     * полю ввода — **12**; карточка показа роли держит свои 28 как `CARD_RADIUS` в `DealScreen.kt`
+     * (против спеки её держит `DealCardTest`), лист (`RisingSheet`) — своей. В теме `Shapes` не
+     * объявлены, и это не пропуск: `MafiaTheme` их не переопределяет — объявить их значило бы переписать умолчание умолчанием.
      *
      * Но зависимость от чужих умолчаний невидима, и обновление библиотеки сдвинет её молча:
-     * лист поедет с 28 на что-нибудь другое, а дифф покажет только версию в `libs.versions`.
+     * число поедет с 28 на другое, а дифф покажет только версию в `libs.versions.toml`.
      * Проверка делает зависимость видимой — она падает не на нашей правке, а на чужой.
      *
      * Расширенные ступени M3 Expressive (`extraExtraLarge`, `largeIncreased`,
      * `extraLargeIncreased`) помечены `internal`, из нашего кода их не выставить вовсе;
-     * поэтому шкала §4 держится на пяти открытых ступенях, а не на десяти.
+     * поэтому, по спеке (`docs/specs/2026-08-30-visual-system.md`), «шкала держится на пяти открытых ступенях, а не на десяти»; страница (`ARCHITECTURE.md § Each component has its own pair of radii`) — на открытых умолчаниях Material.
      */
     @Test
     fun `the shape scale the app leans on is the one Material still ships`() {
@@ -334,9 +334,9 @@ class MafiaThemeTest {
 
         assertEquals(4f, radius(shapes.extraSmall))
         assertEquals(8f, radius(shapes.small))
-        assertEquals(12f, radius(shapes.medium), "поле ввода §4 просит 12")
+        assertEquals(12f, radius(shapes.medium), "`medium` больше не 12, как в строке «Поле ввода» спеки")
         assertEquals(16f, radius(shapes.large))
-        assertEquals(28f, radius(shapes.extraLarge), "лист, диалог и карточка показа роли §4 просят 28")
+        assertEquals(28f, radius(shapes.extraLarge), "`extraLarge` больше не 28 — число строки «Лист, диалог, карточка показа роли» спеки")
     }
 
     private fun TextUnit.sp(): Int = value.toInt()

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Приложение говорит с одним человеком, которого знает, и говорит ему «ты» (спека §9г).
+ * Приложение говорит с одним человеком, которого знает, и говорит ему «ты» (`ARCHITECTURE.md § One person is addressed, informally`).
  *
  * Проверка нужна не ради одной правки, а потому, что нарушение этого правила невидимо
  * поштучно: «заведи» на одном экране и «заведите» на другом каждое по отдельности читается
@@ -34,7 +34,7 @@ class AddressTest {
         assertEquals(
             emptyList(),
             offenders,
-            "Приложение везде на «ты» (§9г). Найдено обращение на «вы»:\n" + offenders.joinToString("\n"),
+            "Приложение везде на «ты» (ARCHITECTURE.md § One person is addressed, informally). Найдено обращение на «вы»:\n" + offenders.joinToString("\n"),
         )
     }
 

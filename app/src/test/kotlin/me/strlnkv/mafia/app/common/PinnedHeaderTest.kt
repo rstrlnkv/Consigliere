@@ -128,7 +128,7 @@ class PinnedHeaderTest {
         ScaledGameScreen.NIGHT_BOARD to "журнал: конвейер стадий растёт содержимым",
         ScaledGameScreen.NIGHT_SUMMARY to "текст: заголовок переносится, секции въезжают с нулевой высоты",
         ScaledGameScreen.GAME_OVER to "список раскрытия: шапка одна строка, остальное прокручивается",
-        ScaledGameScreen.FOUL_SHEET to "лист: высота по содержимому, слотов нет",
+        ScaledGameScreen.FOUL_SHEET to "лист: во весь экран, список причин берёт остаток и прокручивается, слотов нет",
     )
 
     /** Где закреплён слот экрана: файл и то место в нём, по которому это видно. */
@@ -138,7 +138,7 @@ class PinnedHeaderTest {
 
     /**
      * Ширины — обе из приёмки: нарисованные 360 dp и узкие 320, где расхождение шагов больше.
-     * Масштабы — те же четыре, на которых принимается §7.
+     * Масштабы — те же, что в приёмке спеки (`docs/specs/2026-08-30-visual-system.md`).
      */
     private val widths = listOf(360.dp - 48.dp, 320.dp - 48.dp)
     private val scales = listOf(1f, 1.15f, 1.3f, 1.5f)

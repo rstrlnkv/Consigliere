@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  * тайбрейком, — и стол слышал номер места, которого никто не называл. Стрелявшего
  * теперь определяет способность из заявок: фракция названа фракцией, одиночка — ролью.
  *
- * По §9г из строки ушёл и номер погибшего: его называют именем, а «Погиб игрок 6 — Лена»
+ * Из строки ушёл и номер погибшего (`ARCHITECTURE.md § A name stands where a seat number would`): его называют именем, а «Погиб игрок 6 — Лена»
  * называло человека дважды. Поэтому номеров в строке разбора теперь не бывает вовсе —
  * ни у стрелявшего, ни у погибшего, — и проверка ловит любой из них.
  */
@@ -83,7 +83,7 @@ class NightSummaryTest {
         val line = deathLine(quietOutcome(listOf(Death(SeatNo(5), DeathCause.NIGHT_ATTACK))), actions, players)
 
         assertTrue(line.contains("Мафия"), "стрелял коллективный шаг — его и надо назвать: $line")
-        assertTrue(line.startsWith("Дима"), "погибшего называют именем, а не номером (§9г): $line")
+        assertTrue(line.startsWith("Дима"), "погибшего называют именем, а не номером (`ARCHITECTURE.md § A name stands where a seat number would`): $line")
         assertEquals(
             emptyList(),
             numbersIn(line),
