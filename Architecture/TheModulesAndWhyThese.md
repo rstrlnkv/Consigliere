@@ -25,6 +25,10 @@ its own comment explains why the second is the load-bearing one — with Android
 from the classpath an import would not compile, so the hole that matters is the
 dependency that would make such imports resolve again.
 
+Being free of Android, `:engine` is the one module that could move to another platform
+whole, so a rule of the game left in `:app` is a rule that does not travel — which is why
+the engine, and not the screen, names the reason a vote ended (`VoteResolver.afterRaiseAll`).
+
 ## Who may call the rules
 
 The reverse boundary is written down as a list of names.

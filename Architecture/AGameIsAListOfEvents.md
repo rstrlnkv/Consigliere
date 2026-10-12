@@ -22,6 +22,12 @@ Almost everything else follows from that one decision:
 - One press of the host writes one event. Undo takes back one event, and a press that
   wrote `FoulGiven` and then `PlayerRemoved` gave back the player and kept the foul; the
   fold may derive anything the log itself yields.
+- A night in progress is a draft and writes nothing until the host ends it, so a step of
+  the night goes back freely — a "next" pressed too early is mended by one touch
+  (`NightViewModel.previous`) — while a phase does not: between phases an event is already
+  written and only undo takes it back. The draft survives the recreation of the activity in
+  saved instance state (`nightDraft` in `app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt`)
+  and is never in the archive.
 
 A field of an event that was filled for determinism is never shown as a fact. `Death.by`
 once held a tie-break and the write-up printed it as the hand that fired, with a comment
