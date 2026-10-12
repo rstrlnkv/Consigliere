@@ -95,10 +95,10 @@ class GameCardTest {
                 firstDayNoVote = firstDayNoVote,
                 skipVoteOnMajority = skipVoteOnMajority,
             ),
-            // Имена, а не «Игрок N»: карточка называет игроков по именам (§9г), и вторая
-            // форма («увели Борю») выводится правилом из первой. Все десять кончаются
-            // на гласную, где правило точно, — крупность правила проверяет `AccusativeTest`,
-            // а не этот тест.
+            // Имена, а не «Игрок N»: карточка называет игроков по именам
+            // (`ARCHITECTURE.md § A name stands where a seat number would`), и вторая форма («увели Борю»)
+            // выводится правилом из первой. Все десять кончаются на гласную, где правило точно, —
+            // крупность правила проверяет `AccusativeTest`, а не этот тест.
             roles.mapIndexed { i, _ -> Seat(SeatNo(i + 1), NAMES[i]) },
             roster.keys.map(catalog::role),
         )

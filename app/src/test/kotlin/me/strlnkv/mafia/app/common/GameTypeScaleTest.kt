@@ -8,7 +8,7 @@ import kotlin.test.assertNotEquals
 import me.strlnkv.mafia.app.night.NightRhythm
 
 /**
- * Компактная шкала — §7а.
+ * Компактная шкала (`ARCHITECTURE.md § Type and slots shrink together below one measured height`).
  *
  * Кегли, выбранные для 800 dp высоты, на 640 крупны по инерции и съедают ту самую высоту,
  * которой не хватает сетке. Проверяется здесь не то, как это выглядит, а два утверждения,
@@ -27,7 +27,7 @@ class GameTypeScaleTest {
 
     /**
      * **Шкалу решает замер, а не модель устройства.** Один и тот же телефон в двух режимах
-     * навигации получает разные шкалы: три кнопки стоят 24 dp (§7б), и на этой высоте они
+     * навигации получает разные шкалы: жесты стоят 24 dp, три кнопки 48 (цифры теста; `ARCHITECTURE.md § The navigation mode is measured, not assumed`), и на этой высоте они
      * стоят ровно перехода через порог. Список моделей ответил бы на оба случая одинаково
      * и в одном из них соврал.
      */
@@ -41,7 +41,7 @@ class GameTypeScaleTest {
         assertEquals(GameTypeScale.COMPACT, GameTypeScale.forAvailableHeight(threeButtons))
     }
 
-    /** Кегли — те самые пять ступеней таблицы §7а. */
+    /** Кегли, которые меняет `GameTypeScale.COMPACT`: свои (`cue`, `question`, `label`) и плиточные (`SeatTileType.name`, `SeatTileType.number`). */
     @Test
     fun `компактная шкала — это пять кеглей, а не один`() {
         assertEquals(34.sp, GameTypeScale.FULL.cue.fontSize)

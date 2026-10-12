@@ -13,7 +13,7 @@ import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
- * **Главное действие шага не режется по правому краю** (§7).
+ * **Главное действие шага не режется по правому краю** (`ARCHITECTURE.md § Nothing is clipped in silence`).
  *
  * Ряд «← · Доска · Дальше» посчитан на 320 dp при системном масштабе 1.0 и занимал там
  * 257 из 272 — пятнадцать dp запаса. Запас съедает первый же шаг системной настройки
@@ -65,8 +65,8 @@ class NightControlsTest {
      * вслепую, читался при этом лесенкой из трёх высот — замер на телефоне владельца дал
      * 40.0, 40.0 и 56.1 dp.
      *
-     * Все три кнопки встали ступенью M. Ряд от этого прибавил: возврат 48 → 56 (круг,
-     * как и требовала §9б), поля «Доски» 16 → 24, её подпись 14 → 16 sp. На 320 dp
+     * Все три кнопки встали ступенью M. Ряд от этого прибавил: возврат 48 → 56 (круг;
+     * сам шаг назад — `ARCHITECTURE.md § A game is a list of events`), поля «Доски» 16 → 24, её подпись 14 → 16 sp. На 320 dp
      * запаса не осталось, и первая ступень лестницы включается сразу — та самая, что
      * ужимает **поля, а не подписи**. Обрезки нет ни на одном масштабе, и это проверяется
      * ниже; платит 320 dp, и платит тем, ради чего лестница и построена.
@@ -144,7 +144,7 @@ class NightControlsTest {
 
     /**
      * **Второй этаж — там, где не хватает и тесной ступени.** Дальше уступать нечему:
-     * следующей уступкой была бы сама подпись, а её §7 резать запрещает.
+     * следующей уступкой была бы сама подпись, а резать её запрещает `ARCHITECTURE.md § Nothing is clipped in silence`.
      */
     @Test
     fun `когда не хватает и тесной ступени, Дальше уходит на свой этаж`() {
@@ -160,7 +160,7 @@ class NightControlsTest {
     }
 
     /**
-     * **Ступень не зависит от текущего шага ночи** — как и вся раскладка (§7).
+     * **Ступень не зависит от текущего шага ночи** — как и вся раскладка (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`).
      *
      * Соблазн посчитать шагу без выбора цели свою, короткую ступень прямой: ряд там
      * из одной кнопки и тесен не бывает. Но ступень задаёт высоту, а высота входит
@@ -209,7 +209,7 @@ class NightControlsTest {
     }
 
     /**
-     * **Ночь заканчивают на мастере, и ряд посчитан под самую широкую подпись** (§14).
+     * **Ночь заканчивают на мастере, и ряд посчитан под самую широкую подпись** (`ARCHITECTURE.md § The board is a journal, and the night is ended from its last step`).
      *
      * «Закончить» — девять знаков против шести у «Дальше», и на M это разница в 40 dp
      * по замеру. Ступень, посчитанная по «Дальше», обрезала бы «Закончить» ровно на
@@ -254,8 +254,8 @@ class NightControlsTest {
         // `words.finish`, and the short word itself is checked against the resource's own value.
         assertTrue("text = words.finish" in wizard, "подпись кнопки больше не читает `words.finish`")
         // Task 19, Stage 3, part C, tester's finding 10: pinning the Russian word itself broke
-        // on a legal rewording and never tested the actual argument — that at 320 dp (§14, "332
-        // dp against 312") the row still has room for whatever `night_finish` reads today.
+        // on a legal rewording and never tested the actual argument — that at 320 dp
+        // the row still has room for whatever `night_finish` reads today.
         val board = mafiaButtonTextStyle(MafiaButtonSize.M, filled = false)
         val filled = mafiaButtonTextStyle(MafiaButtonSize.M, filled = true)
         val boardWidth = TypeMetrics.width(boardLabel, board, 1f)
@@ -264,7 +264,7 @@ class NightControlsTest {
         assertTrue(
             !fit.stacked,
             "today's «$finishLabel» pushed the row to a second floor at scale 1.0 — the tight " +
-                "single row §14 relies on is gone",
+                "single row that is relied on (ARCHITECTURE.md § The board is a journal, and the night is ended from its last step) is gone",
         )
         assertTrue(
             NightControls.rowNeeds(fit, boardWidth, finishWidth) <= row,

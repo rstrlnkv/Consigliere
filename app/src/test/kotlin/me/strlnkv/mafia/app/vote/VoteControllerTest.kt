@@ -368,7 +368,7 @@ class VoteControllerTest {
         assertEquals(VoteOutcome.Decided(step as VoteStep.Decided), controller.outcome, "the repeat rewrote the outcome")
     }
 
-    // --- Город отказывается голосовать (спека §6) ---
+    // --- Город отказывается голосовать (`ARCHITECTURE.md § The town may refuse to vote`) ---
 
     @Test
     fun `the skip is not on offer unless the table enabled it`() {
@@ -522,7 +522,7 @@ class VoteControllerTest {
         assertEquals(1, controller.ballots.size, "рука у мэра одна, сколько бы ни весил его голос")
     }
 
-    // ── Ввод счётом (§2) ─────────────────────────────────────────────────────────
+    // ── Ввод счётом ──────────────────────────────────────────────────────────────
 
     /**
      * **Счёт вводится там, где голос весит один, и нигде больше.**

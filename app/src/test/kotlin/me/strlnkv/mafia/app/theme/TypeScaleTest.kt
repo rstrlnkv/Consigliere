@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 
 /**
- * **Шкала §3 и `MafiaType` называют одни и те же числа.**
+ * **Шкала в `docs/specs/2026-08-30-visual-system.md` (проверка читает её) и `MafiaType` — одни и те же числа.**
  *
  * Разошлись они молча и держались так до тех пор, пока кегли не померили по пикселям
  * на живом телефоне. Механика расхождения одна и та же в обоих случаях: **одно имя
@@ -18,12 +18,12 @@ import me.strlnkv.mafia.app.AppSourceTree
  * своим `copy` в `SeatTileType`, а не в теме, и в таблице у них теперь свои строки.
  *
  * Заодно ловится третий вид расхождения: **ступень, которую никто не зовёт**. `answer` (26)
- * простояла мёртвой при том, что §2 отдельно писала, что отдельной ступени под ответ
+ * простояла мёртвой при том, что спека отдельно писала, что отдельной ступени под ответ
  * проверки нет.
  */
 class TypeScaleTest {
 
-    /** Ступень темы и её кегль — то, что таблица §3 обязана печатать без правки. */
+    /** Ступень темы и её кегль — то, что таблица шкалы в спеке обязана печатать без правки. */
     private val scale: List<Pair<String, TextStyle>> = listOf(
         "result" to MafiaType.result,
         "cue" to MafiaType.cue,
@@ -41,11 +41,11 @@ class TypeScaleTest {
         val spec = specText()
         for ((name, style) in scale) {
             val row = Regex("""^\| `$name` \| (\d+) /""", RegexOption.MULTILINE).find(spec)
-            assertTrue(row != null, "ступени `$name` нет в таблице §3")
+            assertTrue(row != null, "ступени `$name` нет в таблице шкалы в $SPEC")
             assertEquals(
                 style.fontSize.value.toInt(),
                 row.groupValues[1].toInt(),
-                "§3 печатает против `$name` не тот кегль, что стоит в теме",
+                "$SPEC печатает против `$name` не тот кегль, что стоит в теме",
             )
         }
     }
@@ -64,7 +64,7 @@ class TypeScaleTest {
         assertEquals(
             emptySet(),
             named - known,
-            "таблица §3 называет ступени, которых в `MafiaType` больше нет",
+            "таблица шкалы в $SPEC называет ступени, которых в `MafiaType` больше нет",
         )
     }
 

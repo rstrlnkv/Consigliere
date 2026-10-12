@@ -32,7 +32,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Имя вместо места, когда имя известно (спека §9г).
+ * Имя вместо места, когда имя известно (`ARCHITECTURE.md § A name stands where a seat number would`).
  *
  * Место — координата, и сетка её уже сообщает позицией. «Шериф проверил место 7» заставляет
  * ведущего перевести номер в человека, хотя человек и есть ответ.
@@ -177,7 +177,7 @@ class SeatNameTest {
         assertEquals(
             emptyList(),
             lines.filter { "мест" in it.lowercase() },
-            "имя известно — координате в строке места нет (§9г): $lines",
+            "имя известно — координате в строке места нет (ARCHITECTURE.md § A name stands where a seat number would): $lines",
         )
         assertTrue(
             lines.all { line -> players.any { it.name in line || it.name.dropLast(1) in line } },
@@ -196,7 +196,7 @@ class SeatNameTest {
         )
     }
 
-    /** Ровно те строки §9г, которые спека называет поимённо. */
+    /** Ровно те строки, которые правило называет поимённо (`ARCHITECTURE.md § A name stands where a seat number would`). */
     @Test
     fun `разбор и заявки говорят именами в нужном падеже`() {
         assertEquals(

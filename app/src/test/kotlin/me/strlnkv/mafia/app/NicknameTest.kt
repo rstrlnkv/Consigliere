@@ -271,7 +271,7 @@ class NicknameTest {
         assertEquals(
             emptyList(),
             lines.filter { "мест" in it.lowercase() },
-            "прозвище известно — координате в строке места нет (§9г): $lines",
+            "прозвище известно — координате в строке места нет (ARCHITECTURE.md § A name stands where a seat number would): $lines",
         )
     }
 
