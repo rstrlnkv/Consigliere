@@ -79,7 +79,16 @@ Consequences of that split are easy to forget:
   `MainActivity` handlers exist for the board and for in-game sheets
   (`app/src/main/kotlin/me/strlnkv/mafia/app/MafiaApp.kt:583,598`,
   `app/src/main/kotlin/me/strlnkv/mafia/app/vote/VoteScreen.kt:1085,1329`,
-  `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:59`).
+  `app/src/main/kotlin/me/strlnkv/mafia/app/common/FoulSheet.kt:59`). Inside a game the
+  common handler is enabled and returns the same state: `AppState.exitsOnBack` is false while
+  a game is on (`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:103`), so the handler
+  takes the gesture and the application is not left in the middle of a game, and
+  `AppState.back` (`app/src/main/kotlin/me/strlnkv/mafia/app/AppState.kt:146-151`) answers
+  with the state it was given, so back closes a sheet or the board and nothing else. Why it
+  does not step a phase back is in `ARCHITECTURE.md § A game is a list of events`. It is
+  silent rather than a "leave?" dialog because the dialog would open exactly when the host brushed the edge of
+  the screen in front of the table. `app/src/test/kotlin/me/strlnkv/mafia/app/GameLockTest.kt`
+  holds the handler that closes the board.
 - **The main activity resumes a game and the archive does not.** `ArchiveActivity`
   returns the identifier as a result
   (`app/src/main/kotlin/me/strlnkv/mafia/app/archive/ArchiveActivity.kt:113`,

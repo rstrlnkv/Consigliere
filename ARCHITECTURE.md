@@ -62,7 +62,7 @@ about a thing is looked up before an edit is made "by the rule".
 
 - [A game is a list of events](Architecture/AGameIsAListOfEvents.md) — why no game state is stored, what follows from the log, and when the schema version rises.
 - [Three positions on errors](Architecture/ThreePositionsOnErrors.md) — how the reducer, the facade and the codec each treat bad input, and why differently.
-- [What computes what](Architecture/WhatComputesWhat.md) — the stages of a game and the engine file that computes each; § The role catalogue, § The engine's ids are the vocabulary, § What an idea costs.
+- [What computes what](Architecture/WhatComputesWhat.md) — the stages of a game and the engine file that computes each; § The role catalogue, § The town may refuse to vote, § The win conditions and their order, § The engine's ids are the vocabulary, § What an idea costs.
 
 ## The application
 

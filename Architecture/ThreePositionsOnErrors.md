@@ -29,3 +29,12 @@ instead, inside a `Flow.map`, kills the screen for the life of the install rathe
 one read. A warning in the reducer that some shape of input has since made unreachable is
 dead code, while the facade's refusal of the same shape is not: the screen can be wrong, and
 an impossible state must not reach the archive.
+
+Before a game starts the roster is judged the same way. `RosterValidator` separates errors
+from warnings and runs `RoleValidator` on every role in the roster, because a broken role
+would otherwise pass the setup silently and bring the engine down in the first night. The setup screen
+holds the start on any error; the facade refuses only what makes a game uncomputable and
+lets through what is merely unwise, so a table with no black is held at the start by the
+screen (`NoBlack` is a `RosterError`) and the engine, if asked, still plays it to its end. The role form derives priority from the action, which
+makes the range check on priority unreachable from the screen, and the check stays in the
+validator, which does not take the form's word for it.
