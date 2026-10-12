@@ -33,9 +33,9 @@ class RosterValidatorTest {
 
     @Test
     fun `a role that fails its own validation blocks the roster`() {
-        // Спека §11 блокирует старт партии за «у CHECK не задан reveals», но эта роль
-        // сама по себе валидна с точки зрения RosterValidator — поломку видит только
-        // RoleValidator, а его раньше никто не звал.
+        // Роль, не прошедшая проверку, блокирует старт партии (`ARCHITECTURE.md § Three positions on errors`), но эта роль
+        // сама по себе валидна с точки зрения состава — поломку видит RoleValidator, который
+        // RosterValidator прогоняет по каждой роли состава.
         val brokenCheck = Ability(
             action = ActionKind.CHECK,
             reveals = null,

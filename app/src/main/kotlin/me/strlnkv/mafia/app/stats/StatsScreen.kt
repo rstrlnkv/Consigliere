@@ -96,7 +96,7 @@ fun StatsScreen(
     val bottom = bottomInsets()
     Box(modifier = modifier.fillMaxSize()) {
     // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
-    // Снаружи — только полоса кнопок, если режим кнопочный (§7б).
+    // Снаружи — только полоса кнопок, если режим кнопочный (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -278,7 +278,7 @@ private fun PlayerRow(
         modifier = Modifier
             .horizontalScroll(sideways)
             .width(tableWidth)
-            // Строка — дверь, и потому её пол поднят до цели касания (§4). Действие тут одно
+            // Строка — дверь, и потому её пол — `ListRow.FLOOR`, не ниже цели касания. Действие тут одно
             // на строку и повторяется во всех четырнадцати; слово, повторённое четырнадцать
             // раз, перестаёт называть — поэтому кнопки «Подробнее» нет, а есть тап по строке,
             // как в клубе.
@@ -481,11 +481,11 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState, words: StatsWor
  * **Знак и слово стоят вместе, и только здесь.** После сокращения таблицы фракционные знаки
  * ушли из её шапки вместе со своими колонками, и карточка осталась единственным местом
  * экрана, где фракция вообще названа. Это словарь классификации, а не ответ проверки —
- * тот случай, который §8 отделяет от «сообщить про человека, что он такой-то».
+ * тот случай, который отделяется от «сообщить про человека, что он такой-то» (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`).
  *
  * **Три строки остаются даже у того, кто играл за одну сторону.** Убрать пустые значило бы
  * сказать «он бывает только красным», то есть высказаться о будущем. Прочерк — прямой пример
- * `textInert` из §2.
+ * `textInert` (`ARCHITECTURE.md § Inert is only for what cannot be touched`).
  */
 @Composable
 private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
@@ -558,8 +558,8 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
                 Text(
                     text = percentText(record.winRate),
                     style = FIGURE,
-                    // Ярче становится число, а не строка и не полоска: §2 выделяет светлотой
-                    // выброс, а выброс — это доля, а не фракция.
+                    // Ярче становится число, а не строка и не полоска: светлотой
+                    // выделяется выброс, а выброс — это доля, а не фракция.
                     color = if (record.outlier) colors.text else colors.textDim,
                     textAlign = TextAlign.End,
                     modifier = Modifier.padding(start = 8.dp).width(FIGURE_COL),

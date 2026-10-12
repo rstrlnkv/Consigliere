@@ -12,8 +12,9 @@ data class TableConfig(
     val firstDayNoVote: Boolean = false,
     val raiseAllOnTie: Boolean = true,
     /**
-     * Город может отказаться голосовать (спека §6). Значение по умолчанию обязательно:
-     * без него старые архивы, записанные до появления поля, перестанут разбираться.
+     * Город может отказаться голосовать. Значение по умолчанию обязательно: без него старые
+     * архивы, записанные до появления поля, перестанут разбираться
+     * (`ARCHITECTURE.md § A game is a list of events`).
      */
     val skipVoteOnMajority: Boolean = false,
     /**

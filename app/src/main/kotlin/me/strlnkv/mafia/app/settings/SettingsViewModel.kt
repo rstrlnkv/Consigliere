@@ -46,7 +46,7 @@ class SettingsViewModel(private val settings: SettingsRepository) {
 
     /**
      * Предложение «Не беспокоить» показано. Оба ответа ведущего — «открыл настройки»
-     * и «не сейчас» — пишут сюда одно и то же: спрашивать второй раз не о чем (§9в).
+     * и «не сейчас» — пишут сюда одно и то же: спрашивать второй раз не о чем (причина — в `HostSettings.doNotDisturbOffered`).
      */
     suspend fun markDoNotDisturbOffered() {
         settings.update { it.copy(doNotDisturbOffered = true) }

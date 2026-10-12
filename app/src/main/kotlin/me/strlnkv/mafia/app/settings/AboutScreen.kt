@@ -109,7 +109,7 @@ fun AboutScreen(
         modifier = modifier
             .fillMaxSize()
             // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
-            // под который содержимому ходить можно (§7б, `bottomInsets`).
+            // под который содержимому ходить можно (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`, `bottomInsets`).
             .padding(bottom = bottom.outer)
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 24.dp)
@@ -147,9 +147,9 @@ fun AboutScreen(
             modifier = Modifier.padding(top = 12.dp),
         )
 
-        // **Две двери наружу.** До сих пор у экрана не было ни одной, кроме стрелки назад:
-        // он рассказывал о себе и на этом кончался. Обе — контурные и в столбец: заливка
-        // §4 отдаётся главному действию экрана, а главного действия у справки нет.
+        // **Две двери наружу.** Обе — контурные и в столбец: заливка принадлежит
+        // одному главному действию экрана
+        // (`ARCHITECTURE.md § At most one filled button on a screen`), а главного действия у справки нет.
         //
         // Правила внутри приложения и без сети: играют там, где интернета может не быть,
         // а вопрос «сколько минут на речь» возникает за столом.
@@ -167,12 +167,12 @@ fun AboutScreen(
         // Мелкий шрифт. Строки копирайта здесь нет: без года она повторила бы плиту автора
         // слово в слово, а год приложению взять неоткуда — только с часов телефона, то есть
         // сочинить. Лицензия шрифтов — другое дело: их текст уезжает в APK вместе с файлами
-        // (`assets/licenses`), и до сих пор приложение об этом нигде не говорило.
+        // (`assets/licenses`).
         Text(
             text = words.fontLicense,
             style = MafiaType.micro,
-            // `textDim`, а не `textInert`: §2 отдаёт inert мёртвому, выключенному
-            // и отсутствующему. Лицензия шрифтов — живой читаемый текст, и на 2.77:1
+            // `textDim`, а не `textInert`: inert — только мёртвому, выключенному
+            // и отсутствующему (`ARCHITECTURE.md § Inert is only for what cannot be touched`). Лицензия шрифтов — живой читаемый текст, и на 2.77:1
             // она была единственной строкой приложения ниже 4.5:1.
             color = colors.textDim,
             textAlign = TextAlign.Center,
@@ -376,7 +376,7 @@ private fun AuthorPlate(authorLabel: String, authorName: String, modifier: Modif
 private fun measured(measurer: TextMeasurer, density: Density, text: String, style: TextStyle): Dp =
     with(density) { measurer.measure(text, style).size.width.toDp() }
 
-/** Числа плиты — моноширинные, как все числа приложения, которые стоят в колонках (§3). */
+/** Числа плиты — моноширинные, как все числа приложения, которые стоят в колонках (`ARCHITECTURE.md § One typeface for language and one for figures`). */
 private val FIGURE = MafiaType.count
 
 /** Размеры значка и метки. */

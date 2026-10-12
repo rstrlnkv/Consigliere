@@ -32,8 +32,9 @@ fun outcomeLine(outcome: ArchiveOutcome, words: ArchiveWords): String = when (ou
 }
 
 /**
- * What to do about an unreadable row — a hint, not a button. There is nothing to delete here:
- * the data is intact, only the reading is broken, and "Delete" would destroy what is recoverable.
+ * What to do about an unreadable row — a hint, not a button. The row has no delete today
+ * (`ArchiveEntry.deletable`). The hint follows the cause: a game recorded by a newer build is told to
+ * update the app, a record whose events do not read is told its data is intact.
  */
 fun unreadableHint(outcome: ArchiveOutcome.Unreadable, words: ArchiveWords): String =
     if (outcome.recordedByNewerBuild) words.hintUpdateApp else words.hintDataIntact
@@ -70,9 +71,9 @@ fun deleteBody(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords, factionWo
 /**
  * `TABLE_CLEARED` says **"no mafia left"**, not "the blacks".
  *
- * This is a line about one particular game, not the name of a group on a game screen, and §8
- * forbids naming a colour where the app states a fact: one fact has one name, and the host
- * must not hold "no mafia left" in the main flow and "the blacks" in the archive. The
+ * This is a line about one particular game, not the name of a group on a game screen, and
+ * the cause of a game's end is not named by a colour (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`):
+ * the host must not hold "no mafia left" in the main flow and "the blacks" in the archive. The
  * argument is stronger still by arithmetic: the colour dictionary does not cover the domain —
  * a neutral has no colour at all, and `LAST_NEUTRAL` right next to it already speaks as an
  * outcome.

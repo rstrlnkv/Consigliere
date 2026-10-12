@@ -33,7 +33,7 @@ class StatsActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: свод статистики уходит под жестовый индикатор (§7б).
+                // Низ отдан экрану: свод статистики уходит под жестовый индикатор (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
                 MafiaWindowFrame(bottomInset = false) {
                     // The two strings StatsViewModel needs from resources, read here where a
                     // composable scope exists — the same shape ClubViewModel's own templates

@@ -93,7 +93,7 @@ fun MainScreen(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Высота окна — то, ниже чего экран перестаёт помещаться. Спрашивается у раскладки,
-        // а не считается по ритму: инсеты системных полос уже вычтены снаружи (§7б),
+        // а не считается по ритму: инсеты системных полос уже вычтены снаружи (`ARCHITECTURE.md § The navigation mode is measured, not assumed`),
         // и вторая копия этого вычитания разошлась бы с первой на следующем телефоне.
         val viewport = maxHeight
         val standing = state.standing
@@ -255,7 +255,7 @@ private fun ResumeCard(standing: Standing, startedAt: Long, onClick: () -> Unit)
  * Четыре справочника мелкими кнопками.
  *
  * Слово под рисунком остаётся: рисунок навигации называет клетку быстрее подписи, но
- * заучивать его не приходится ровно потому, что подпись под ним есть (§5).
+ * заучивать его не приходится ровно потому, что подпись под ним есть (`ARCHITECTURE.md § Words name an action and a sign repeats it`).
  */
 @Composable
 private fun SmallRow(onClub: () -> Unit, onRoles: () -> Unit, onArchive: () -> Unit, onStats: () -> Unit) {

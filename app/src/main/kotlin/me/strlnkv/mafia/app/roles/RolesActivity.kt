@@ -37,7 +37,7 @@ class RolesActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: список уходит под полосу навигации (§7б).
+                // Низ отдан экрану: список уходит под полосу навигации (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     // Task 19, Stage 3: resolved here, where there is a Context, and handed

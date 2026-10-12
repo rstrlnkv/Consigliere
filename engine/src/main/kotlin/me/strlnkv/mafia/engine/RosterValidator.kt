@@ -17,7 +17,7 @@ object RosterValidator {
 
         // Роль с CHECK без reveals, или с любой другой самодельной поломкой, настройку
         // стола проходит молча и роняет движок посреди первой же ночи. RoleValidator
-        // этого не ловит сам — его никто не звал.
+        // этого не ловит сам, поэтому состав зовёт его на каждую известную роль.
         val known = roster.filterKeys { catalog.contains(it) }
         val unusable = known.keys.filter { RoleValidator.validate(catalog.role(it)).isNotEmpty() }
         if (unusable.isNotEmpty()) errors += RosterError.UnusableRole
