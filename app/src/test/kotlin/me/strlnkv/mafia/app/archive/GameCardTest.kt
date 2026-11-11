@@ -412,7 +412,7 @@ class GameCardTest {
 
     /**
      * `FoulReason.label` left the engine, and the card now names
-     * a foul through `ArchiveWords.foulReasonLabels`. No test fed a foul to the card before.
+     * a foul through `ArchiveWords.foulReasonMidLabels`. No test fed a foul to the card before.
      * Every reason goes through a real game here and is rendered with both packs, so a line
      * that reads another reason's label, or ignores the pack it was given, goes red. The
      * expectation is never typed: it is each pack's own label for the event's own reason.
@@ -420,8 +420,8 @@ class GameCardTest {
     @Test
     fun `a foul's line names its own reason in the language of the pack it was rendered with`() {
         val english = words.copy(
-            foulReasonLabels = FoulReason.entries.associateWith {
-                AppSourceTree.englishString("common_foul_reason_${it.name.lowercase()}")
+            foulReasonMidLabels = FoulReason.entries.associateWith {
+                AppSourceTree.englishString("common_foul_reason_${it.name.lowercase()}_mid")
             },
         )
 
@@ -440,10 +440,11 @@ class GameCardTest {
         val englishLines = linesWith(english)
         for ((pack, lines) in listOf(words to russianLines, english to englishLines)) {
             for ((reason, line) in lines) {
-                val label = pack.foulReasonLabels.getValue(reason)
-                assertTrue(
-                    line.contains(label, ignoreCase = true),
-                    "FoulReason.${reason.name} renders \"$line\", which does not carry its own label \"$label\"",
+                val label = pack.foulReasonMidLabels.getValue(reason)
+                assertEquals(
+                    "${NAMES[1]} · $label",
+                    line,
+                    "FoulReason.${reason.name} renders \"$line\", which is not its own mid-sentence form \"$label\"",
                 )
             }
             assertEquals(lines.size, lines.values.toSet().size, "two reasons render one line: $lines")
@@ -453,6 +454,43 @@ class GameCardTest {
                 russianLines.getValue(reason) != englishLines.getValue(reason),
                 "FoulReason.${reason.name} renders the same line under both packs — the card ignores the pack",
             )
+        }
+    }
+
+    /**
+     * A reason in the middle of a card line is a pack word read mid-sentence, so it has its own
+     * key per language: `common_foul_reason_<name>_mid` (the fix adds the family to both packs).
+     * The card must not derive it by lowering the capitalised label in code — that is a Russian
+     * assumption. The expectation is read from the key, never typed.
+     */
+    @Test
+    fun `a foul's line reads the mid-sentence form from the resource in every language`() {
+        AppSourceTree.eachLanguage { language ->
+            val pack = words.copy(
+                foulReasonMidLabels = FoulReason.entries.associateWith {
+                    language.string("common_foul_reason_${it.name.lowercase()}_mid")
+                },
+            )
+            for (reason in FoulReason.entries) {
+                val key = "common_foul_reason_${reason.name.lowercase()}_mid"
+                val mid = try {
+                    language.string(key)
+                } catch (e: IllegalStateException) {
+                    throw AssertionError("missing mid-sentence key $key — the card lowers the label in code instead", e)
+                }
+                val game = game(List(9) { BuiltInRoles.CIVILIAN } + BuiltInRoles.MAFIA)
+                game.giveFoul(SeatNo(2), reason)
+                val card = gameCard(
+                    game.events, ArchiveOutcome.Interrupted(game.state.phase), emptyList(),
+                    pack, fateWords, nightWords, factionWords,
+                )
+                val title = if (reason.disqualifying) pack.phaseTitleRemoval else pack.phaseTitleFoul
+                assertEquals(
+                    "${NAMES[1]} · $mid",
+                    phase(card, title).lines.single(),
+                    "FoulReason.${reason.name}: the line must carry $key from the resource",
+                )
+            }
         }
     }
 

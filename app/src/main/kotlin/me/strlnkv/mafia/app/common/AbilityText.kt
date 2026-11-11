@@ -34,7 +34,7 @@ data class AbilityWords(
     val briefingKnow: String,
     /** «Спишь. Тебя не будят.» — у роли совсем без заявок. */
     val sleepNoWake: String,
-    /** «Отдельно %1$s» — вторая и следующие заявки, добавкой к первой. */
+    /** «%1$s» — вторая и следующие заявки: предложение способности как есть, под заголовком «Дополнительно». */
     val extraPrefix: String,
     /** «Просыпаешься вместе со своими и %1$s.» — открывающая фраза коллективной заявки. */
     val wakesWithFaction: String,
@@ -168,7 +168,7 @@ fun roleBriefing(role: Role, catalog: RoleCatalog, words: AbilityWords, factionW
         tonight = claims.firstOrNull()?.let { tonightLine(it, catalog, words, factionWords) } ?: words.sleepNoWake,
         extra = claims.drop(1).takeIf { it.isNotEmpty() }
             ?.joinToString(" ") { claim ->
-                String.format(words.extraPrefix, sentences(claim, catalog, words, factionWords).joinToString(" ").replaceFirstChar(Char::lowercase))
+                String.format(words.extraPrefix, sentences(claim, catalog, words, factionWords).joinToString(" "))
             },
         know = knowLine(role, words, factionWords),
     )

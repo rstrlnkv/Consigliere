@@ -92,4 +92,65 @@ class ResourcePackTest {
         }
         assertEquals(emptyList(), misplaced, misplaced.joinToString("\n"))
     }
+
+    /**
+     * A `*_mid` key is the form of a pack word that continues a sentence ("Fouled · gestures"),
+     * so by definition it does not open one: its first letter is lower case in every pack of
+     * every source set. The code reads such a value and prints it as is (that is the point of
+     * keeping it as a key rather than lowering the capitalised form), so a capitalised value
+     * ships capitalised, and no check that reads the expected text from the same key can see it.
+     * No `_mid` key holds a proper noun, so there is no exception to list; one that does would
+     * be exempted by that reason, in this check, and not by name.
+     */
+    @Test
+    fun `every mid-sentence form opens with a lower-case letter`() {
+        val mid = AppSourceTree.RESOURCE_PACKS.flatMap { pack ->
+            AppSourceTree.entriesOf(pack).filter { it.key.endsWith("_mid") && !it.raw.startsWith("@") }
+        }
+        assertTrue(mid.size >= 14, "the scan found ${mid.size} _mid entries; a guard over none is green on everything")
+        val wrong = mid.mapNotNull { entry ->
+            val first = AppSourceTree.aapt2Value(entry.raw).firstOrNull { !it.isWhitespace() }
+            if (first == null || !first.isLowerCase()) {
+                "${entry.where} ${entry.key}: a mid-sentence form must open with a lower-case letter, " +
+                    "found `${AppSourceTree.aapt2Value(entry.raw)}`"
+            } else {
+                null
+            }
+        }
+        assertEquals(emptyList(), wrong, wrong.joinToString("\n"))
+    }
+
+    /**
+     * A Russian `*_mid` value is read after "Имя ·", and the seat may be a woman's or a man's:
+     * a past-tense verb («ушёл от стола», «подглядывал ночью») carries the gender of its
+     * subject (-л / -ла / -ло / -лся / -лась) and is wrong for one of them. A noun phrase
+     * («уход из-за стола») needs none. All 14 current values are noun phrases; the one word the pattern
+     * catches is the noun «стола». A real noun that ends that way would be named in [GENDER_FREE_WORDS] with its
+     * reason, as in `NightQuestionsTest`, and not skipped silently.
+     */
+    @Test
+    fun `no Russian mid-sentence form is a past-tense verb that carries a gender`() {
+        val mid = AppSourceTree.RESOURCE_PACKS.filter { it.locale == "ru" }.flatMap { pack ->
+            AppSourceTree.entriesOf(pack).filter { it.key.endsWith("_mid") && !it.raw.startsWith("@") }
+        }
+        assertTrue(mid.size >= 14, "the scan found ${mid.size} Russian _mid entries; a guard over none is green on everything")
+        val gendered = Regex("""\p{L}+(?:лся|лась|ла|ло|л)$""", RegexOption.IGNORE_CASE)
+        val wrong = mid.flatMap { entry ->
+            val value = AppSourceTree.aapt2Value(entry.raw)
+            value.split(Regex("""[^\p{L}]+""")).filter { it.isNotEmpty() }
+                .filter { gendered.matches(it) && it.lowercase() !in GENDER_FREE_WORDS }
+                .map { word ->
+                    "${entry.where} ${entry.key}: `$word` in `$value` is a past-tense form that carries a " +
+                        "gender; word it as a noun phrase, or name a real noun in GENDER_FREE_WORDS with its reason"
+                }
+        }
+        assertEquals(emptyList(), wrong, wrong.joinToString("\n"))
+    }
+
+    private companion object {
+        /** Words that end in л/ла/ло without being a verb; each with its reason. */
+        val GENDER_FREE_WORDS: Set<String> = mapOf(
+            "стола" to "noun, genitive of «стол» («уход из-за стола»)",
+        ).keys
+    }
 }

@@ -193,7 +193,7 @@ private fun phaseOf(
         title = if (event.reason.disqualifying) words.phaseTitleRemoval else words.phaseTitleFoul,
         lines = listOf(
             "${names.nominative(event.seat)} · " +
-                words.foulReasonLabels.getValue(event.reason).replaceFirstChar(Char::lowercase),
+                words.foulReasonMidLabels.getValue(event.reason),
         ),
         gone = if (players.firstOrNull { it.seat == event.seat }?.alive == false) listOf(event.seat) else emptyList(),
     )

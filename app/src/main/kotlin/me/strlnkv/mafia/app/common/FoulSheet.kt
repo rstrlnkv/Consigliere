@@ -150,11 +150,6 @@ internal fun foulReasonLabel(reason: FoulReason): Int = when (reason) {
     FoulReason.OUTSIDE_GAME -> R.string.common_foul_reason_outside_game
 }
 
-/** Every reason's label resolved once, for code with no composition of its own (`archive/GameCard.kt`). */
-@Composable
-fun foulReasonLabels(): Map<FoulReason, String> =
-    FoulReason.entries.associateWith { stringResource(foulReasonLabel(it)) }
-
 @Composable
 private fun ReasonRow(label: String, onClick: () -> Unit) {
     Row(

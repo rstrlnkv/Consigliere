@@ -119,7 +119,7 @@ internal fun testArchiveWords(): ArchiveWords = ArchiveWords(
     noVoteNote = AppSourceTree.russianString("archive_no_vote_note"),
     voteCount = { n -> AppSourceTree.russianPlural("archive_vote_count", AppSourceTree.russianQuantity(n)).format(n) },
     seatUnnamedTemplate = AppSourceTree.russianString("common_seat_unnamed"),
-    foulReasonLabels = FoulReason.entries.associateWith {
-        AppSourceTree.russianString("common_foul_reason_${it.name.lowercase()}")
+    foulReasonMidLabels = FoulReason.entries.associateWith {
+        AppSourceTree.russianString("common_foul_reason_${it.name.lowercase()}_mid")
     },
 )

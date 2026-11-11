@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import java.util.Locale
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.countingResources
-import me.strlnkv.mafia.app.common.foulReasonLabels
 import me.strlnkv.mafia.app.common.refusalReasonUnknown
 import me.strlnkv.mafia.app.common.resourceLocale
 import me.strlnkv.mafia.app.common.seatUnnamedTemplate
@@ -169,9 +168,8 @@ data class ArchiveWords(
     /** `common/SeatNames.kt`'s own fallback for a seat with no known name, borrowed back so
      * `gameCard()` can build one without a composition of its own. */
     val seatUnnamedTemplate: String,
-    /** `common/FoulSheet.kt`'s own reason labels, borrowed back so `GameCard.kt` can show a
-     * foul event's reason without a composition of its own. */
-    val foulReasonLabels: Map<FoulReason, String>,
+    /** The same reasons as they read after "Name · ": a key of their own per language. */
+    val foulReasonMidLabels: Map<FoulReason, String>,
 )
 
 @Composable
@@ -284,6 +282,28 @@ fun archiveWords(): ArchiveWords {
         noVoteNote = stringResource(R.string.archive_no_vote_note),
         voteCount = { n -> resources.getQuantityString(R.plurals.archive_vote_count, n, n) },
         seatUnnamedTemplate = seatUnnamedTemplate(),
-        foulReasonLabels = foulReasonLabels(),
+        foulReasonMidLabels = FoulReason.entries.associateWith { stringResource(foulReasonMid(it)) },
     )
+}
+
+/**
+ * The resource holding [reason] as it reads mid-sentence. It lives here, not in `FoulSheet.kt`,
+ * because `FoulSheetTest.REASON_DICTIONARY` counts the `R.string.common_foul_reason_*` branches there.
+ * A key of its own per language, never the label lowered in code.
+ */
+private fun foulReasonMid(reason: FoulReason): Int = when (reason) {
+    FoulReason.SPOKE_OUT_OF_TURN -> R.string.common_foul_reason_spoke_out_of_turn_mid
+    FoulReason.GESTURES -> R.string.common_foul_reason_gestures_mid
+    FoulReason.DAYTIME_TOUCH -> R.string.common_foul_reason_daytime_touch_mid
+    FoulReason.TABLE_KNOCK -> R.string.common_foul_reason_table_knock_mid
+    FoulReason.UNETHICAL -> R.string.common_foul_reason_unethical_mid
+    FoulReason.ARGUED_WITH_HOST -> R.string.common_foul_reason_argued_with_host_mid
+    FoulReason.PULLED_HAND -> R.string.common_foul_reason_pulled_hand_mid
+    FoulReason.VOTE_SIGNALS -> R.string.common_foul_reason_vote_signals_mid
+    FoulReason.VOTE_ORDER -> R.string.common_foul_reason_vote_order_mid
+    FoulReason.PEEKED -> R.string.common_foul_reason_peeked_mid
+    FoulReason.NIGHT_CONTACT -> R.string.common_foul_reason_night_contact_mid
+    FoulReason.ABUSE -> R.string.common_foul_reason_abuse_mid
+    FoulReason.LEFT_TABLE -> R.string.common_foul_reason_left_table_mid
+    FoulReason.OUTSIDE_GAME -> R.string.common_foul_reason_outside_game_mid
 }
