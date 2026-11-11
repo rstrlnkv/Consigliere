@@ -146,9 +146,9 @@ class PhaseRibbonTest {
     /** Экономия — 36 dp вместо 18: вдвое больше, и при этом форма ночи цела. */
     @Test
     fun `сжатие ленты стоит вдвое больше прежнего`() {
-        assertEquals(36.dp, NightRhythm.RIBBON - NightRhythm.RIBBON_HEADS_ONLY)
-        assertEquals(NightRhythm.RIBBON_ROLES_HEIGHT, NightRhythm.RIBBON - NightRhythm.RIBBON_HEADS_ONLY)
-        assertEquals(29.dp, NightRhythm.RIBBON_HEADS_ONLY, "заголовок с линейкой под ним")
+        assertEquals(36.dp, NightRhythm.RIBBON - NightRhythm.SlotRows().ribbonHead)
+        assertEquals(NightRhythm.RIBBON_ROLES_HEIGHT, NightRhythm.RIBBON - NightRhythm.SlotRows().ribbonHead)
+        assertEquals(29.dp, NightRhythm.SlotRows().ribbonHead, "заголовок с линейкой под ним")
     }
 
     /**

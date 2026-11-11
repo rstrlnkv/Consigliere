@@ -21,5 +21,3 @@ sealed interface VoteStep {
 
 /** Почему день кончился именно так: ведущему это объявлять вслух, и формулировки разные. */
 enum class VoteEnd { ELIMINATED, NOBODY_VOTED, TIE_UNRESOLVED, PROTECTED }
-
-enum class VoteWarning { MoreVotesThanPlayers }

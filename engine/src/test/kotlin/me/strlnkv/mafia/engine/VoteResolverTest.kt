@@ -161,27 +161,6 @@ class VoteResolverTest {
     }
 
     @Test
-    fun `vote count above the living is reported as a warning`() {
-        assertEquals(
-            listOf(VoteWarning.MoreVotesThanPlayers),
-            VoteResolver.warnings(table, catalog, round(1 to 4, 2 to 4)),
-        )
-    }
-
-    @Test
-    fun `a mayor does not trigger the vote-count warning`() {
-        // Пятеро живых, один из них мэр: законный потолок шесть, а не пять.
-        val withMayor = gameWith(listOf(
-            BuiltInRoles.MAFIA, BuiltInRoles.MAYOR, BuiltInRoles.CIVILIAN,
-            BuiltInRoles.CIVILIAN, BuiltInRoles.CIVILIAN))
-        assertEquals(emptyList(), VoteResolver.warnings(withMayor, catalog, round(1 to 6)))
-        assertEquals(
-            listOf(VoteWarning.MoreVotesThanPlayers),
-            VoteResolver.warnings(withMayor, catalog, round(1 to 7)),
-        )
-    }
-
-    @Test
     fun `a vote for someone outside the round's candidates does not count`() {
         // Первый круг — равенство, лидеры 1 и 2 идут в перестрелку. Во втором круге
         // ведущий по ошибке (или потому что перестрелка — это тап по живым, а не только

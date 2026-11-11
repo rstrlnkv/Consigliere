@@ -47,10 +47,14 @@ tasks.register<JavaExec>("play") {
  *
  * Руками и осознанно: корпус существует затем, что он **не меняется** вместе с движком.
  * Пополнять его каждой сборкой значит потерять весь смысл слоя.
+ *
+ * `-Prerecord=<seed>[,<seed>]` вместо пополнения переписывает ожидаемый итог партии по ленте,
+ * что уже лежит в корпусе: единственная дверь к осознанной пересборке ожидаемого.
  */
 tasks.register<JavaExec>("record") {
     group = "verification"
     description = "Сыграть партии и записать их в корпус архивов"
     mainClass.set("me.strlnkv.mafia.engine.ArchiveCorpusTestKt")
     classpath = sourceSets["test"].runtimeClasspath
+    if (project.hasProperty("rerecord")) args(project.property("rerecord").toString())
 }

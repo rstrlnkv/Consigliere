@@ -22,12 +22,14 @@ import kotlin.test.assertTrue
  * партии — это разговор, а не правка ожидаемого файла: у ведущего в архиве лежат вечера,
  * и они обязаны читаться так же, как читались.
  *
- * Пересобрать ожидаемое (только осознанно): `RECORD=1 ./gradlew :engine:test --tests '*ArchiveCorpusTest*'`
+ * Пересобрать ожидаемое (только осознанно): `./gradlew :engine:record -Prerecord=<seed>`
+ * (несколько зёрен — через запятую).
  *
- * That door rewrites the expectation and skips the assertion (the `record` branch of the fold
- * check below), so a check that went red because the meaning of an old recording changed comes
- * back green having proved nothing. A re-recording is therefore its own commit, whose message
- * says what changed and why the old reading was wrong.
+ * That rewrites `fuzz-<seed>.txt` from the tape already on disk and never touches the tape.
+ * The test itself has no way to write an expectation, so a check that went red because the
+ * meaning of an old recording changed cannot come back green having proved nothing. A
+ * re-recording is therefore its own commit, whose message says what changed and why the old
+ * reading was wrong.
  */
 class ArchiveCorpusTest {
 
@@ -47,12 +49,10 @@ class ArchiveCorpusTest {
             val actual = summary(game)
             val expected = File(file.parentFile, file.nameWithoutExtension + ".txt")
 
-            if (record) {
-                expected.writeText(actual)
-                continue
-            }
-
-            assertTrue(expected.isFile, "${file.name}: нет ожидаемого итога — запиши его с RECORD=1")
+            assertTrue(
+                expected.isFile,
+                "${file.name}: нет ожидаемого итога — запиши его: ./gradlew :engine:record -Prerecord=${file.nameWithoutExtension.removePrefix("fuzz-")}",
+            )
             assertEquals(
                 expected.readText().trim(),
                 actual.trim(),
@@ -74,8 +74,6 @@ class ArchiveCorpusTest {
             assertEquals(events, EventCodec.decode(EventCodec.encode(events)), "${file.name}: круг записи потерял событие")
         }
     }
-
-    private val record: Boolean get() = System.getenv("RECORD") == "1"
 
     private val archives: List<File> by lazy {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
@@ -123,13 +121,26 @@ private fun summary(game: Game): String = buildString {
  * and event count, none of which would change on a schema-version bump alone. Growth is
  * adding a seed to the list below, not rewriting what is already there.
  */
-fun main() {
+fun main(args: Array<String>) {
     // Путь ищется вверх от рабочего каталога: у `JavaExec` он — каталог модуля, а не
     // корень репозитория, и относительный путь однажды уже записал корпус не туда.
     var dir: File? = File(".").absoluteFile
     while (dir != null && !File(dir, "settings.gradle.kts").isFile) dir = dir.parentFile
     val root = File(dir ?: File("."), "engine/src/test/resources/corpus").apply { mkdirs() }
     val catalog = RoleCatalog.builtIn()
+
+    // `-Prerecord=<seed>[,<seed>]`: переписать ожидаемый итог по ленте, что уже лежит в корпусе.
+    // Ленту это не трогает; нужно, когда старое прочтение партии было неверным, и это
+    // отдельный коммит с объяснением, что изменилось и почему.
+    if (args.isNotEmpty()) {
+        for (seed in args.flatMap { it.split(",") }.filter { it.isNotBlank() }) {
+            val json = File(root, "fuzz-$seed.json")
+            require(json.isFile) { "нет записанной партии fuzz-$seed.json — нечего пересобирать" }
+            File(root, "fuzz-$seed.txt").writeText(summary(Game.from(EventCodec.decode(json.readText()))))
+            println("ожидаемое fuzz-$seed.txt переписано по ленте fuzz-$seed.json")
+        }
+        return
+    }
 
     // Партии из перебора: разные столы, разные исходы, воспроизводимые по зерну.
     for (seed in listOf(3, 17, 42, 101, 777)) {

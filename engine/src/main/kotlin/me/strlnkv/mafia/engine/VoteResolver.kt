@@ -82,27 +82,6 @@ object VoteResolver {
         return if (passive == Passive.DOUBLE_VOTE) 2 else 1
     }
 
-    /**
-     * Потолок считается по весам, а не по головам: за столом с мэром пятеро живых
-     * законно дают шесть голосов, и сравнение с числом живых ругалось бы зря.
-     *
-     * **Сегодня этот запрос не зовёт ни один клиент, и это записано, а не забыто.**
-     * Android-пульт собирает голоса поимённо: `castVote` отказывает месту не среди живых
-     * и месту, уже голосовавшему, — сумма весов поданных не превосходит суммы весов живых
-     * по построению (перебор всех раскладок в `VoteControllerTest`). Строка предупреждения
-     * с экрана снята вместе со слотом, который держал её высоту зря.
-     *
-     * Запрос остаётся здесь потому, что **движок не знает, как его клиент собирает голоса**.
-     * Веб-клиент, считающий поднятые руки, снова сделает перебор голосов достижимым, и
-     * тогда ответ на «не подали ли больше, чем стол несёт» должен считаться там же, где
-     * веса, а не заново.
-     */
-    fun warnings(state: GameState, catalog: RoleCatalog, round: VoteRound): List<VoteWarning> {
-        val ceiling = state.alivePlayers.sumOf { weightOf(state, catalog, it.seat) }
-        return if (round.votes.values.sum() > ceiling) listOf(VoteWarning.MoreVotesThanPlayers)
-        else emptyList()
-    }
-
     private fun unprotected(state: GameState, leaders: List<SeatNo>): List<SeatNo> =
         leaders.filterNot { it in state.voteProtected }
 }

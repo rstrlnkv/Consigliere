@@ -172,19 +172,6 @@ class CustomRoleRepositoryTest {
     }
 
     @Test
-    fun `roleById fetches one role without filtering the whole list`() = runTest {
-        val repo = repo()
-        repo.save(guard)
-
-        assertEquals(guard, repo.roleById(RoleId("guard")))
-    }
-
-    @Test
-    fun `roleById returns null for a role that does not exist`() = runTest {
-        assertEquals(null, repo().roleById(RoleId("нет такой")))
-    }
-
-    @Test
     fun `renaming a role does not move it to the end of the list`() = runTest {
         // @Insert(onConflict = REPLACE) — это DELETE плюс INSERT: строка получает новый rowid,
         // и обе выборки, отсортированные по нему, кидают её в конец. @Upsert правит на месте.

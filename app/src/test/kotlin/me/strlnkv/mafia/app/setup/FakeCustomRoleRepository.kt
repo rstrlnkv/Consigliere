@@ -49,8 +49,6 @@ class FakeCustomRoleRepository : CustomRoleRepository {
         saved.value = saved.value - id
     }
 
-    override suspend fun roleById(id: RoleId): Role? = saved.value[id]
-
     /**
      * Встроенная роль выигрывает, спорная не играет и из базы не пропадает — ровно как
      * в `RoomCustomRoleRepository`. Без этой строки двойник обещал бы каталогу больше,

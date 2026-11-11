@@ -27,12 +27,6 @@ interface CustomRoleRepository {
     suspend fun delete(id: RoleId)
 
     /**
-     * Одна роль по идентификатору, или null — как для отсутствующей, так и для той,
-     * что эта сборка не может разобрать. Редактору нужна одна запись, а не фильтр по списку.
-     */
-    suspend fun roleById(id: RoleId): Role?
-
-    /**
      * Встроенные роли плюс самодельные. Это и есть каталог, которым играют.
      *
      * [builtIn] comes from the caller rather than being built here: `:data` cannot see
@@ -77,8 +71,6 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
     }
 
     override suspend fun delete(id: RoleId) = dao.delete(id.value)
-
-    override suspend fun roleById(id: RoleId): Role? = dao.byId(id.value)?.let(::decodeOrNull)
 
     /**
      * Спорную роль каталог отбрасывает, а не наследует её отказ.

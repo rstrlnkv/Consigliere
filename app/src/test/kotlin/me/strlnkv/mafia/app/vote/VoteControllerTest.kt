@@ -67,13 +67,13 @@ class VoteControllerTest {
         (1..n).map { PlayerState(SeatNo(it), "И$it", roleId = BuiltInRoles.CIVILIAN) }
 
     /**
-     * **Доказательство, а не наблюдение: с экрана `MoreVotesThanPlayers` недостижимо.**
+     * **Доказательство, а не наблюдение: с экрана перебор голосов недостижим.**
      *
      * Оно недостижимо по построению, и построение это такое:
      * - `castVote` отказывает месту, которого нет среди живых, и месту, уже голосовавшему
      *   в этом круге, — то есть `cast.keys` это подмножество `alive`, каждое место однажды;
      * - `tally` складывает `weightOf` по этим самым ключам;
-     * - потолок в `VoteResolver.warnings` — сумма `weightOf` по **всем** живым.
+     * - потолок, который держит отказ фасада (`Game`), — сумма `weightOf` по **всем** живым.
      *
      * Сумма по подмножеству не превосходит суммы по множеству, и равенство наступает
      * ровно тогда, когда проголосовали все. Мэр ничего не ломает: его двойной вес входит
@@ -106,11 +106,9 @@ class VoteControllerTest {
                 if (choice > 0) controller.castVote(voter, seats[choice - 1])
             }
             assertTrue(
-                VoteResolver.warnings(state(mayorTable), catalog, VoteRound(controller.standing, controller.tally))
-                    .isEmpty(),
+                controller.tally.values.sum() <= ceiling,
                 "раскладка $code подала больше веса, чем стол несёт: ${controller.tally}",
             )
-            assertTrue(controller.tally.values.sum() <= ceiling)
             checked++
         }
         assertEquals(7776, checked, "перебор сжался — проверка смотрит уже не на все раскладки")
@@ -284,13 +282,11 @@ class VoteControllerTest {
      * Раньше здесь лишний голос подделывался повторным `castVote` от того же места —
      * при счётчиках так и выглядел просчёт ведущего. Поимённый ввод такой круг построить
      * не даёт: голосующих не больше, чем живых, каждый голосует не больше раза, и сумма
-     * весов по построению не превышает потолок `VoteResolver.warnings`. Предупреждение
-     * остаётся живым правилом движка (оно проверено в `VoteResolverTest`), но этот экран
-     * его больше не может нарушить — запрет сильнее предупреждения, и тест держит именно
-     * запрет, а не его былую диагностику.
+     * весов по построению не превышает потолок, который держит отказ фасада (`Game`).
+     * Тест держит именно запрет, а не диагностику: предупреждения движка больше нет.
      */
     @Test
-    fun `a full table of named ballots still fits under the ceiling, warning free`() {
+    fun `a full table of named ballots still fits under the ceiling`() {
         val players = civilians(2) + PlayerState(SeatNo(3), "И3", roleId = BuiltInRoles.MAYOR)
         val controller = VoteController(state(players), catalog)
         controller.castVote(SeatNo(1), SeatNo(2))
@@ -298,12 +294,10 @@ class VoteControllerTest {
         controller.castVote(SeatNo(3), SeatNo(2))
 
         assertTrue(controller.remainingVoters.isEmpty(), "проголосовали все, больше некому")
-        assertTrue(
-            VoteResolver.warnings(state(players), catalog, VoteRound(controller.standing, controller.tally)).isEmpty(),
-        )
+        assertTrue(controller.tally.values.sum() <= players.sumOf { controller.weightOf(it.seat) })
 
         val step = controller.finishRound()
-        assertTrue(step is VoteStep.Decided, "предупреждения не блокируют подведение круга")
+        assertTrue(step is VoteStep.Decided, "полный стол подводит круг")
     }
 
     @Test

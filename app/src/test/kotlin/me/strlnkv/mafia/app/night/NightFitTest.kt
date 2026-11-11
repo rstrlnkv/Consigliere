@@ -113,8 +113,8 @@ class NightFitTest {
     @Test
     fun `лента ужимается последней и теряет имена, а не колонки`() {
         assertTrue(layout(available = 550, seats = 16).fit.ribbonHeadsOnly)
-        assertEquals(NightRhythm.RIBBON_HEADS_ONLY, layout(available = 550, seats = 16).fit.ribbon)
-        assertEquals(36.dp, NightRhythm.RIBBON - NightRhythm.RIBBON_HEADS_ONLY)
+        assertEquals(NightRhythm.SlotRows().ribbonHead, layout(available = 550, seats = 16).fit.ribbon)
+        assertEquals(36.dp, NightRhythm.RIBBON - NightRhythm.SlotRows().ribbonHead)
     }
 
     // ── Третья уступка: две строки с боковой прокруткой ──────────────────────────
@@ -407,7 +407,7 @@ class NightFitTest {
     fun `состав ролей не решает, помещается ли стол`() {
         assertEquals(65.dp, NightRhythm.RIBBON)
         assertEquals(36.dp, NightRhythm.RIBBON_ROLES_HEIGHT, "две строки по 18 — и ни строкой больше")
-        assertEquals(29.dp, NightRhythm.RIBBON_HEADS_ONLY, "сжатая лента — заголовки с линейкой")
+        assertEquals(29.dp, NightRhythm.SlotRows().ribbonHead, "сжатая лента — заголовки с линейкой")
     }
 
     /** Лестница даёт 90 dp — 16 + 38 + 36: лента до заголовков вдвое выгоднее прежней. */
@@ -417,7 +417,7 @@ class NightFitTest {
         val tightest = NightRhythm.headerAndControls(
             gapAroundGroup = 20.dp,
             cueSlot = NightRhythm.CUE_ROW,
-            ribbon = NightRhythm.RIBBON_HEADS_ONLY,
+            ribbon = NightRhythm.SlotRows().ribbonHead,
         )
 
         assertEquals(90.dp, full - tightest)

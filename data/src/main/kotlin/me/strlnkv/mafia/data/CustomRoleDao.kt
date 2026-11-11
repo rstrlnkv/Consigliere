@@ -14,9 +14,6 @@ internal interface CustomRoleDao {
     @Query("SELECT * FROM custom_roles ORDER BY rowid")
     suspend fun all(): List<CustomRoleEntity>
 
-    @Query("SELECT * FROM custom_roles WHERE id = :id")
-    suspend fun byId(id: String): CustomRoleEntity?
-
     /** How many custom roles the table holds right now — read inside a transaction where
      * materialising the whole list just to count it would be wasted work. */
     @Query("SELECT COUNT(*) FROM custom_roles")
