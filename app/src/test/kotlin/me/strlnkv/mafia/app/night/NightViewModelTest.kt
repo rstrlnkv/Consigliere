@@ -524,7 +524,7 @@ class NightViewModelTest {
      * оно врёт: заявки ведущий только что ввёл, и они ждут «Закончить».
      *
      * **Ни та, ни другая строка больше не посылает на доску.** Ночь заканчивают кнопкой
-     * в нижнем ряду этого же экрана (`ARCHITECTURE.md § The board is a journal, and the night is ended from its last step`), а доска с тех пор только журнал. Прежний текст
+     * в нижнем ряду этого же экрана ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]), а доска с тех пор только журнал. Прежний текст
      * пережил перенос кнопки и посылал ведущего туда, где действия больше нет, — найдено
      * на телефоне, за живым столом это стоило бы двух лишних касаний.
      */
@@ -555,7 +555,7 @@ class NightViewModelTest {
         }
     }
 
-    // ── Подпись действия (`ARCHITECTURE.md § The night's line is laid out as it is spoken`) ──
+    // ── Подпись действия ([[the-game-screens-on-any-phone#The night's line is laid out as it is spoken]]) ──
 
     private fun solo(roleId: RoleId, position: Int = 1, total: Int = 1) = NightPrompt.Individual(
         step = NightStep(roleId = roleId, abilityIndex = 0, actor = Actor.SOLO, actorSeats = listOf(SeatNo(4))),

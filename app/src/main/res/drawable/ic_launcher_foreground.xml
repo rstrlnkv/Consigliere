@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Слой foreground адаптивной иконки. Перенос docs/design/icon-android-foreground.svg:
+<!-- Слой foreground адаптивной иконки. Перенос [[design/icon-android-foreground.svg]]:
      кольцо `factionRed` r 28 обводкой 6 и ромб `factionBlack` полудиагональю 17.
      Внешний край кольца — радиус 31 при безопасном радиусе 33, обе фигуры внутри
-     гарантированного круга 66 dp. Числа из docs/design/icon.html §02. -->
+     гарантированного круга 66 dp. Числа из [[design/icon.html]] §02. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

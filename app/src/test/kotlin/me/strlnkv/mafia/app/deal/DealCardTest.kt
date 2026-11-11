@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app.deal
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -122,7 +121,7 @@ class DealCardTest {
      * И оно же с другой стороны: **зона удержания одна на оба состояния и гибкая.**
      *
      * Источники не сходятся между собой — макет 05 рисует 220 dp и зовёт это XL, а рабочая спека
-     * `docs/specs/2026-08-30-visual-system.md` задаёт XL = 136, но и сама пишет, что кнопкой он не
+     * [[2026-08-30-visual-system]] задаёт XL = 136, но и сама пишет, что кнопкой он не
      * бывает, его размер занят зоной удержания; оба числа фиксированные, а карточка гибкая. Любая
      * константа вернула бы два размера на два состояния (морф) либо пустой низ под карточкой мирного.
      */
@@ -177,7 +176,7 @@ class DealCardTest {
 
     /**
      * Знак роли на этой поверхности — **64 dp**, и число названо прямо в разделе «Знаки»
-     * `docs/specs/2026-08-30-visual-system.md`. На доске и в редакторе тот же знак живёт в 24:
+     * [[2026-08-30-visual-system]]. На доске и в редакторе тот же знак живёт в 24:
      * размер тут не украшение, а то, чем карточка в руках отличается от справочника через стол.
      */
     @Test
@@ -217,34 +216,5 @@ class DealCardTest {
         /** Поля `AbilityWords`, в порядке, в каком DealScreen.kt читает их для трёх меток. */
         const val BRIEFING_EXTRA_FIELD = "words.briefingExtra"
         val BRIEFING_FIELDS = listOf("words.briefingTonight", BRIEFING_EXTRA_FIELD, "words.briefingKnow")
-    }
-
-    /**
-     * Радиус карточки читается **из `docs/specs/2026-08-30-visual-system.md`**, а не повторяется здесь
-     * числом: она стоит там в одной строке с листом и диалогом, и разойтись с ними ей нечем.
-     *
-     * До этого стояло 12 — радиус поля ввода. Разница не в аккуратности: карточка это
-     * поверхность, на которую смотрят, а не элемент, в который вводят.
-     */
-    @Test
-    fun `радиус карточки равен тому, что спека даёт листу и диалогу`() {
-        val row = Regex("""\|\s*Лист, диалог, карточка показа роли\s*\|\s*(\d+)\s*\|""")
-            .find(spec())
-        assertTrue(row != null, "`docs/specs/2026-08-30-visual-system.md` больше не называет радиус карточки показа роли")
-
-        val drawn = Regex("""CARD_RADIUS = (\d+)\.dp""").find(source)
-        assertTrue(drawn != null, "радиус карточки перестал быть названной величиной")
-
-        assertEquals(
-            row!!.groupValues[1].toInt(),
-            drawn!!.groupValues[1].toInt(),
-            "`docs/specs/2026-08-30-visual-system.md` обещает радиус ${row.groupValues[1]}, карточка рисует ${drawn.groupValues[1]}",
-        )
-    }
-
-    private fun spec(): String {
-        val file = AppSourceTree.file("docs/specs/2026-08-30-visual-system.md")
-        assertTrue(file.isFile, "не найдена спека — тест смотрит в пустоту")
-        return file.readText()
     }
 }

@@ -13,7 +13,7 @@ import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
- * Ответ проверки — самое опасное чтение приложения (`ARCHITECTURE.md § The answer to a check is set in one voice for both outcomes`). Проверяется здесь не то, как он
+ * Ответ проверки — самое опасное чтение приложения ([[what-the-room-decides#The answer to a check is set in one voice for both outcomes]]). Проверяется здесь не то, как он
  * выглядит, а то, **чем два исхода отличаются друг от друга**: за столом игроки читают
  * ведущего по экрану, и любая разница между «нашёл» и «не нашёл», кроме двух слов и формы
  * значка, — это подсказка десяти людям.
@@ -59,7 +59,7 @@ class CheckAnswerTest {
     }
 
     /**
-     * **Формулировка — выводом, а не цветом** (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`): ведущему не приходится переводить цвет
+     * **Формулировка — выводом, а не цветом** ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]): ведущему не приходится переводить цвет
      * в смысл при десяти смотрящих.
      */
     @Test
@@ -83,7 +83,7 @@ class CheckAnswerTest {
     }
 
     /**
-     * У проверок на точную роль знака нет вовсе — ни на успехе, ни на промахе (`ARCHITECTURE.md § The answer to a check is set in one voice for both outcomes`): иначе
+     * У проверок на точную роль знака нет вовсе — ни на успехе, ни на промахе ([[what-the-room-decides#The answer to a check is set in one voice for both outcomes]]): иначе
      * разница между «нашёл» и «не нашёл» видна по площади светлого пятна ещё до того,
      * как прочтено слово.
      */

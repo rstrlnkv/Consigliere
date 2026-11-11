@@ -36,7 +36,7 @@ class ClubActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: список клуба уходит под жестовый индикатор (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
+                // Низ отдан экрану: список клуба уходит под жестовый индикатор ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     // The one string ClubViewModel needs from resources, read here where a

@@ -22,7 +22,7 @@ import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
- * **У одного факта одно имя, и это имя — не цвет** (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`).
+ * **У одного факта одно имя, и это имя — не цвет** ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]).
  *
  * Фракция игрока называется в трёх местах: слот ответа на мастере ночи, разбор ночи
  * и карточка партии. Ветка разработки оставила в первом вывод («Мафия», «Мафии нет»),
@@ -171,7 +171,7 @@ class FactionWordTest {
             emptyList(),
             named,
             "фракция игрока названа цветом: у одного факта одно имя, и это «Мафия», " +
-                "«Мафии нет» или «Нейтрал» (ARCHITECTURE.md § One fact has one name, and a verdict is not a colour)",
+                "«Мафии нет» или «Нейтрал» ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]])",
         )
     }
 

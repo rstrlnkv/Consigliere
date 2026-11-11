@@ -21,7 +21,7 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class PercentFigureTest {
 
-    /** Моноширинная ступень шкалы (`ARCHITECTURE.md § One typeface for language and one for figures`) и она же со знаком, отданным языковой гарнитуре. */
+    /** Моноширинная ступень шкалы ([[light-colour-and-type#One typeface for language and one for figures]]) и она же со знаком, отданным языковой гарнитуре. */
     private val figure = MafiaType.count
     private val sign = MafiaType.count.copy(fontFamily = Golos)
 

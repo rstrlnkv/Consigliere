@@ -18,7 +18,7 @@ import me.strlnkv.mafia.engine.SeatNo
 fun seatUnnamedTemplate(): String = stringResource(R.string.common_seat_unnamed)
 
 /**
- * Чем экран называет место: именем, если оно известно, и номером, если нет (`ARCHITECTURE.md § A name stands where a seat number would`).
+ * Чем экран называет место: именем, если оно известно, и номером, если нет ([[how-the-words-are-chosen#A name stands where a seat number would]]).
  *
  * Номер — координата, и её сетка уже сообщает позицией. «Шериф проверил место 7» заставляет
  * ведущего перевести номер в человека, хотя человек и есть ответ. Номер остаётся там, где

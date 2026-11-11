@@ -13,12 +13,12 @@ import me.strlnkv.mafia.app.AppSourceTree
  *
  * Проверять здесь нужно три вещи, и ни одну из них не видно на скриншоте одного телефона:
  * что рисунок **не вылезает за поле** вместе со своей обводкой, что кластер «Ролей» стоит
- * по центру и собран из **тех же** примитивов (ARCHITECTURE.md § Primitives are equalised by emitted light),
+ * по центру и собран из **тех же** примитивов ([[signs-and-glyphs#Primitives are equalised by emitted light]]),
  * а не из их копии, и что системных иконок в приложении по-прежнему нет ни одной.
  *
  * Последнее особенно: набор значков возвращается **одной строкой в `build.gradle.kts`**,
  * и после неё каждый следующий рисунок дешевле взять готовым, чем нарисовать. Именно этого
- * и не заводит ARCHITECTURE.md § Words name an action and a sign repeats it.
+ * и не заводит [[signs-and-glyphs#Words name an action and a sign repeats it]].
  */
 class MenuGlyphTest {
 
@@ -81,7 +81,7 @@ class MenuGlyphTest {
 
     /**
      * **Рамка у всех трёх одна.** Из этого и следует равный излучаемый свет: доли примитивов
-     * (ARCHITECTURE.md § Primitives are equalised by emitted light) подобраны внутри общей рамки,
+     * ([[signs-and-glyphs#Primitives are equalised by emitted light]]) подобраны внутри общей рамки,
      * и примитив, нарисованный своей, стал бы ярче или тусклее соседей — молча, потому что габарит почти не изменится.
      */
     @Test
@@ -143,7 +143,7 @@ class MenuGlyphTest {
     }
 
     /**
-     * Кластер — единственный рисунок из алфавита (ARCHITECTURE.md § Faction by silhouette and role by one mark),
+     * Кластер — единственный рисунок из алфавита ([[signs-and-glyphs#Faction by silhouette and role by one mark]]),
      * и примитивы в нём **залитые**: контурные читались бы как знаки ролей без метки,
      * то есть как «мирный, мафия, маньяк», а клетка ведёт в каталог целиком.
      */
@@ -154,7 +154,7 @@ class MenuGlyphTest {
             if (mark == MenuMark.ROLES) {
                 assertEquals(3, solids.size)
             } else {
-                assertEquals(emptyList(), solids, "$mark завёл залитый примитив: он достаётся только кластеру ролей (ARCHITECTURE.md § Faction by silhouette and role by one mark)")
+                assertEquals(emptyList(), solids, "$mark завёл залитый примитив: он достаётся только кластеру ролей ([[signs-and-glyphs#Faction by silhouette and role by one mark]])")
             }
         }
     }
@@ -193,7 +193,7 @@ class MenuGlyphTest {
             assertTrue(
                 "material-icons" !in file.readText(),
                 "${file.name} завёл набор значков: после этой строки каждый следующий рисунок " +
-                    "дешевле взять готовым, чем нарисовать (ARCHITECTURE.md § Words name an action and a sign repeats it)",
+                    "дешевле взять готовым, чем нарисовать ([[signs-and-glyphs#Words name an action and a sign repeats it]])",
             )
         }
 

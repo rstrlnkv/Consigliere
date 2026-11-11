@@ -10,16 +10,15 @@ import me.strlnkv.mafia.app.AppSourceTree
  * **Кнопки в приложении — свои, а не Material.**
  *
  * Сырая `Button` выглядит на скриншоте почти так же, и в этом вся беда: она не морфит при
- * нажатии (ARCHITECTURE.md § Ripple is extinguished whole: форма вместо ripple, морф — работа кнопки),
- * берёт радиусы shape scale Material вместо пары «покой → нажато» (ARCHITECTURE.md § Each component
- * has its own pair of radii) и заливается `primary` схемы вместо единственной сплошной заливки экрана.
+ * нажатии ([[the-interface#Ripple is extinguished whole]]: форма вместо ripple, морф — работа кнопки),
+ * берёт радиусы shape scale Material вместо пары «покой → нажато» ([[buttons-and-shapes#Each component has its own pair of radii]]) и заливается `primary` схемы вместо единственной сплошной заливки экрана.
  * Ни одну из трёх разниц нельзя увидеть на неподвижном кадре, и все три возвращаются одной строкой импорта.
  *
  * Поэтому проверяется **исходный текст**: разница между `Button` и `MafiaButton` живёт
  * в вызове, а не в отрисовке. Тем же способом держатся подписи (`ButtonLabelTest`)
  * и строки списков (`ListRowTest`).
  *
- * Проверок здесь три, и это три разных утверждения ARCHITECTURE.md § At most one filled button on a screen:
+ * Проверок здесь три, и это три разных утверждения [[buttons-and-shapes#At most one filled button on a screen]]:
  *
  * 1. кнопку Material напрямую не зовут — ни по имени, ни импортом;
  * 2. текстовый стиль живёт только там, где его оставил этот раздел, — на отмене **в диалоге**;
@@ -52,7 +51,7 @@ class ButtonRegistryTest {
      *
      * - шагов у ночи нет — ряд схлопывается в одну кнопку «Доска», и главная она;
      * - ряд не встал в ширину экрана — «Дальше» уходит на свой этаж во всю ширину
-     *   (третья ступень `NightControls`; подпись молча не режут — ARCHITECTURE.md § Nothing is clipped in silence);
+     *   (третья ступень `NightControls`; подпись молча не режут — [[the-game-screens-on-any-phone#Nothing is clipped in silence]]);
      * - обычный ряд — «Дальше» ступенью M справа.
      *
      * Число здесь — потолок, а не отметка «проверено»: четвёртая залитая в этой функции
@@ -83,7 +82,7 @@ class ButtonRegistryTest {
             if (path in allowedRaw) return@flatMap emptyList()
             val text = file.readText()
             val calls = RAW_CALL.findAll(text)
-                // Отмена в диалоге — единственное место, где остаётся текстовый стиль (ARCHITECTURE.md § At most one filled button on a screen);
+                // Отмена в диалоге — единственное место, где остаётся текстовый стиль ([[buttons-and-shapes#At most one filled button on a screen]]);
                 // её законность проверяется отдельно, ниже.
                 .filterNot { it.groupValues[1] == "TextButton" }
                 .map { "$path:${lineOf(text, it.range.first)} → ${it.groupValues[1]}" }
@@ -95,7 +94,7 @@ class ButtonRegistryTest {
             emptyList(),
             offenders,
             "Сырая кнопка Material не морфит при нажатии, берёт чужие радиусы и чужую " +
-                "заливку — ни одной из трёх разниц не видно на кадре (ARCHITECTURE.md § At most one filled button on a screen). " +
+                "заливку — ни одной из трёх разниц не видно на кадре ([[buttons-and-shapes#At most one filled button on a screen]]). " +
                 "Зови `MafiaButton` или `MafiaOutlinedButton`:\n" + offenders.joinToString("\n"),
         )
     }
@@ -123,7 +122,7 @@ class ButtonRegistryTest {
     // ── Текстовый стиль — только отмена в диалоге ────────────────────────────────
 
     /**
-     * ARCHITECTURE.md § At most one filled button on a screen: текстовый стиль — только отмена в диалогах. Не по имени файла,
+     * [[buttons-and-shapes#At most one filled button on a screen]]: текстовый стиль — только отмена в диалогах. Не по имени файла,
      * а по месту: каждый `TextButton` обязан стоять **внутри вызова `AlertDialog`**.
      *
      * Мест, где текстовая кнопка выглядела уместной, было больше: переключатель вида
@@ -148,7 +147,7 @@ class ButtonRegistryTest {
         assertEquals(
             emptyList(),
             offenders,
-            "текстовый стиль оставлен отмене в диалоге и больше нигде (ARCHITECTURE.md § At most one filled button on a screen): $offenders",
+            "текстовый стиль оставлен отмене в диалоге и больше нигде ([[buttons-and-shapes#At most one filled button on a screen]]): $offenders",
         )
     }
 
@@ -176,7 +175,7 @@ class ButtonRegistryTest {
         assertEquals(
             emptyList(),
             offenders,
-            "Вторая залитая на экране означает, что главных действий два (ARCHITECTURE.md § At most one filled button on a screen). " +
+            "Вторая залитая на экране означает, что главных действий два ([[buttons-and-shapes#At most one filled button on a screen]]). " +
                 "Понизь одну до контурной:\n" + offenders.joinToString("\n"),
         )
     }
@@ -196,7 +195,7 @@ class ButtonRegistryTest {
      * существует и что FAB не завёлся там, где его не звали.
      *
      * Архива в списке нет намеренно: у него главного действия нет вовсе, и ноль честнее
-     * выдуманного главного (ARCHITECTURE.md § At most one filled button on a screen).
+     * выдуманного главного ([[buttons-and-shapes#At most one filled button on a screen]]).
      * `common/Buttons.kt` исключён — там она объявлена, а не позвана.
      */
     @Test
@@ -272,11 +271,11 @@ class ButtonRegistryTest {
 
         /**
          * Кнопки Material поимённо. Tonal и Elevated в приложении не используются
-         * (ARCHITECTURE.md § At most one filled button on a screen), `IconButton` — тоже: системных
+         * ([[buttons-and-shapes#At most one filled button on a screen]]), `IconButton` — тоже: системных
          * иконок нет ни одной. Названы все, чтобы запрет не пришлось дописывать после того, как чужая кнопка уже приедет.
          *
          * **`FloatingActionButton` остаётся в списке и после того, как FAB завёлся.**
-         * Экранам-спискам её отпускает (ARCHITECTURE.md § The floating button starts a new record), по одной на экран — проверка выше,
+         * Экранам-спискам её отпускает ([[buttons-and-shapes#The floating button starts a new record]]), по одной на экран — проверка выше,
          * и живёт она в `common/Buttons.kt` (`MafiaFab`, размеры в `MafiaFabSize`) —
          * то есть ровно в том единственном файле, которому этот список и так всё разрешает.
          * Запрет от этого не ослаб: плавающая кнопка, позванная из экрана напрямую, уронит
@@ -303,7 +302,7 @@ class ButtonRegistryTest {
 
         /**
          * Импорт ловится отдельно от вызова: имя, приехавшее в файл, рано или поздно будет
-         * позвано. `TextButton` в этот запрет не входит — одно законное место ему оставлено (ARCHITECTURE.md § At most one filled button on a screen),
+         * позвано. `TextButton` в этот запрет не входит — одно законное место ему оставлено ([[buttons-and-shapes#At most one filled button on a screen]]),
          * а где оно, решает проверка по месту вызова, не по строке импорта.
          */
         val IMPORT_NAMES = RAW_NAMES - "TextButton"

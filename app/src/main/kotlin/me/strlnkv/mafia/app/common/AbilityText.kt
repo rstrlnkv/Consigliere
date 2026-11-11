@@ -19,7 +19,7 @@ import me.strlnkv.mafia.engine.RoleCatalog
  * разных пакетах (карточка раздачи, список ролей, редактор ролей, мастер ночи).
  *
  * **Task 19, Stage 3.** Название `ability_`, а не имя одного из четырёх экранов: слово живёт
- * здесь, в `common`, с тех пор как вообще существует (`ARCHITECTURE.md § A word two screens say is written once`), и ни один из четырёх — не первый
+ * здесь, в `common`, с тех пор как вообще существует ([[how-the-words-are-chosen#A word two screens say is written once]]), и ни один из четырёх — не первый
  * его автор. `AbilityWords` резолвится один раз вызывающим composable, тем же приёмом,
  * что и `ClubWords`, и передаётся дальше без умолчания — по той же причине, по которой
  * [catalog] в [roleBriefing] умолчания не имеет: язык карточки решает экран, а не эта функция,
@@ -93,7 +93,7 @@ fun abilityWords(): AbilityWords = AbilityWords(
  * Живёт в `common`, а не в словаре ночи: спрашивают об этом двое, и они в разных пакетах —
  * подпись действия у мастера ночи и переключатель «Как часто» в редакторе ролей. Слова
  * стояли в редакторе строкой, и второй экран, написавший их заново, разошёлся бы с первым
- * молча (`ARCHITECTURE.md § A word two screens say is written once`: словарь берётся из кода).
+ * молча ([[how-the-words-are-chosen#A word two screens say is written once]]: словарь берётся из кода).
  *
  * Строчная буква, потому что чаще всего строка идёт хвостом: «Стреляет · один раз за партию».
  * Кому нужна заглавная, поднимает первую букву сам — тем же `replaceFirstChar`, что и
@@ -114,7 +114,7 @@ fun cadenceLabel(cadence: Cadence, words: AbilityWords): String = when (cadence)
  * а не «Способность 1 / Способность 2 / Пассив»: игрок читает инструкцию, а не карточку
  * из справочника.
  *
- * Обращение на «ты» (`ARCHITECTURE.md § One person is addressed, informally`) и **второе лицо во всех трёх строках** — единственное, чем этот
+ * Обращение на «ты» ([[how-the-words-are-chosen#One person is addressed, informally]]) и **второе лицо во всех трёх строках** — единственное, чем этот
  * словарь отличается от соседних. Мастер ночи говорит о носителе роли в третьем лице
  * («Стреляет», «переживает первый выстрел»), потому что читает его ведущий; здесь текст
  * читает сам носитель, и «стреляет» на его карточке означало бы кого-то другого.
@@ -246,7 +246,7 @@ fun abilityVerb(action: ActionKind, words: AbilityWords): String = when (action)
 
 /**
  * Что проверка приносит носителю. Слово «мафия» берётся у `factionVerdict` — того самого
- * словаря, которым приложение отвечает на проверку (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`): игрок читает на карточке ровно
+ * словаря, которым приложение отвечает на проверку ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]): игрок читает на карточке ровно
  * то слово, которое ведущий назовёт ему ночью.
  */
 private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: AbilityWords, factionWords: FactionWords): String? {

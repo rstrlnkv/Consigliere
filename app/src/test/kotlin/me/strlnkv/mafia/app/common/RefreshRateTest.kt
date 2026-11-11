@@ -89,8 +89,8 @@ class RefreshRateTest {
     fun `частота не зашита числом`() {
         val activity = AppSourceTree.codeText(ACTIVITY)
 
-        // A canary, on the model of PackagingCacheTest's and PackagingAddressTest's own line
-        // floors: with the file blanked — a scanner defect, or a file gone empty — `hardcoded`
+        // A canary, on the model of PackagingCacheTest's own line
+        // floor: with the file blanked — a scanner defect, or a file gone empty — `hardcoded`
         // below would be `emptyList()` on nothing having been read at all, and the assertion
         // would pass having proved nothing.
         assertTrue(

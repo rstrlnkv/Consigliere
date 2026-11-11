@@ -138,7 +138,7 @@ class PinnedHeaderTest {
 
     /**
      * Ширины — обе из приёмки: нарисованные 360 dp и узкие 320, где расхождение шагов больше.
-     * Масштабы — те же, что в приёмке спеки (`docs/specs/2026-08-30-visual-system.md`).
+     * Масштабы — те же, что в приёмке спеки ([[2026-08-30-visual-system]]).
      */
     private val widths = listOf(360.dp - 48.dp, 320.dp - 48.dp)
     private val scales = listOf(1f, 1.15f, 1.3f, 1.5f)

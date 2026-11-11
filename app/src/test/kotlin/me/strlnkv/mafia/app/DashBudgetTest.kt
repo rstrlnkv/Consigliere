@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Длинное тире — не универсальный сустав (`ARCHITECTURE.md § Where a dash is lawful`).
+ * Длинное тире — не универсальный сустав ([[how-the-words-are-chosen#Where a dash is lawful]]).
  *
  * Замер по документам проекта дал 2.4–3.7 тире на сто слов при норме русской прозы около
  * одного; по строкам `:app` было 2.03. Тире законно, когда значит «это есть то» («Первая
@@ -35,7 +35,7 @@ class DashBudgetTest {
 
         assertTrue(
             total <= BUDGET,
-            "Тире стало $total при отпущенных $BUDGET (ARCHITECTURE.md § Where a dash is lawful). Каждое живущее тире законно: " +
+            "Тире стало $total при отпущенных $BUDGET ([[how-the-words-are-chosen#Where a dash is lawful]]). Каждое живущее тире законно: " +
                 "определение, противопоставление, пропуск сказуемого или следствие. Новое — " +
                 "разбери и либо замени на точку, запятую или двоеточие, либо подними число " +
                 "здесь и назови причину.\n" + dashed.joinToString("\n"),
@@ -55,7 +55,7 @@ class DashBudgetTest {
         assertTrue(
             perHundred <= NORM,
             "тире на сто слов: ${"%.2f".format(perHundred)} при норме прозы около одного " +
-                "(было 2.03 до правила ARCHITECTURE.md § Where a dash is lawful). Слов $words, тире $total.",
+                "(было 2.03 до правила [[how-the-words-are-chosen#Where a dash is lawful]]). Слов $words, тире $total.",
         )
     }
 
@@ -65,7 +65,7 @@ class DashBudgetTest {
         const val DASH = '—'
 
         /**
-         * Столько тире переживает правило `ARCHITECTURE.md § Where a dash is lawful`, и каждое названо в коммите поимённо.
+         * Столько тире переживает правило [[how-the-words-are-chosen#Where a dash is lawful]], и каждое названо в коммите поимённо.
          *
          * 14 → 15: разбор ночи научился говорить о человеке, чей род не спрошен, и делает
          * это назывной конструкцией с **пропущенным сказуемым** — «Шериф, проверка — Глеб».
@@ -110,7 +110,7 @@ class DashBudgetTest {
          * Точка на его месте разорвала бы одно событие ночи на два предложения, а ведущий
          * читает эту строку вслух одним движением.
                   *
-         * 20 → 25: банк ночных вопросов (`ARCHITECTURE.md § The wake signal is fixed and the question varies`). Пять фраз держат тире на **пропуске
+         * 20 → 25: банк ночных вопросов ([[how-the-words-are-chosen#The wake signal is fixed and the question varies]]). Пять фраз держат тире на **пропуске
          * сказуемого** — третий из законных случаев: «Единственный взгляд — куда?»,
          * «Один взгляд — на кого?», «В кого — единственный?», «Один патрон — чей?»,
          * «Оружие на стол — в кого?».

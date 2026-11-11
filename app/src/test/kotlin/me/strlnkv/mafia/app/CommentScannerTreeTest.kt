@@ -17,9 +17,8 @@ import kotlin.test.assertTrue
  * carry it. The third invariant holds over a smaller set, for the reason given under it.
  *
  * **Invariant one: the answer is the same size as the question.** Every reader of this scanner
- * reports a `file:line` — `PackagingAddressTest` compares the lines two documents cite against the
- * lines the build file declares, `PackagingCacheTest` names the line a task body reads a script
- * declaration on. Both are true only while stripping a comment moves no character to another line.
+ * reports a `file:line` — `PackagingCacheTest` names the line a task body reads a script
+ * declaration on. This is true only while stripping a comment moves no character to another line.
  * The scanner promises this by blanking rather than dropping; the promise is worth what a check on
  * it is worth, and the filter it replaced — a per-line regex that dropped a whole line — broke it
  * on every file with a comment in it.
@@ -64,16 +63,14 @@ import kotlin.test.assertTrue
  * not a sufficient one: a file can lose step in the middle and regain it before the end, and then no
  * probe appended after the last character can tell. The same four-quote shape placed in
  * `app/build.gradle.kts` does exactly that and is *not* caught here. What covers the build file is
- * its two readers themselves: both open by asserting that what they search for is present —
- * `PackagingAddressTest` that each construct is found exactly once, `PackagingCacheTest` that a
- * registration and a body were found at all — so a blanked build file trips those before the search
- * ever runs. It is `RefreshRateTest` that asserts an *absence*, which a blanked file grants for free,
+ * its reader itself: `PackagingCacheTest` opens by asserting that a registration and a body were
+ * found at all, so a blanked build file trips it before the search ever runs. It is `RefreshRateTest` that asserts an *absence*, which a blanked file grants for free,
  * and `:app`'s own sources are what it reads. Hence this set, and hence a check here rather than a
  * fourth canary there.
  *
  * Every file read here is already a declared Gradle input of this task (`app/build.gradle.kts`,
  * the `engineMainSources`, `dataMainSources`, `engineTestSources`, `dataTestSources`,
- * `appMainKotlinSources`, `appDebugKotlinSources`, `appTestKotlinSources` and `standingDocuments`
+ * `appMainKotlinSources`, `appDebugKotlinSources`, `appTestKotlinSources` and `buildFiles`
  * properties), so an edit to any of them re-runs this check instead of leaving it UP-TO-DATE.
  */
 class CommentScannerTreeTest {

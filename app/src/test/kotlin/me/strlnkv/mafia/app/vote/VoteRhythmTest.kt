@@ -376,7 +376,7 @@ class VoteRhythmTest {
      * под тем же пальцем. Замер на телефоне владельца до правки: ряды круга на 1380 / 1698 /
      * 2016 px, ряды листа на 1523 / 1841 / 2159 — **48.1 dp вниз**, ровно высота ряда
      * «Отдано N из M», которого у листа нет. Обратное обещано на всех шести шагах ночи
-     * (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`), а на стыке дня с его же листом обещание не выполнялось.
+     * ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]), а на стыке дня с его же листом обещание не выполнялось.
      *
      * Проверяется равенство **стопок под сеткой**, а не два числа: обе рамки — `weight(1f)`,
      * и кончаются они там, где начинается то, что под ними. Пара чисел прошла бы и на
@@ -507,7 +507,7 @@ class VoteRhythmTest {
         assertEquals(1, slots.size, "заголовок листа поехал между кандидатами: $slots")
     }
 
-    // ── Лестница уступок (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`) ──
+    // ── Лестница уступок ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]) ──
 
     /**
      * Замеры приёмки на устройстве, стол на шестнадцать мест.
@@ -687,7 +687,7 @@ class VoteRhythmTest {
     }
 
     /**
-     * **Порядок уступок фиксирован** (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`): чем больше высоты, тем дешевле раскладка,
+     * **Порядок уступок фиксирован** ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]): чем больше высоты, тем дешевле раскладка,
      * и ни на одном шаге наоборот. Та же проверка, какой держится лестница мастера ночи, —
      * и та же причина: один и тот же стол на одном и том же телефоне обязан выглядеть
      * одинаково от партии к партии.
@@ -708,7 +708,7 @@ class VoteRhythmTest {
     }
 
     /**
-     * **Лестница отрабатывает раньше перестройки сетки** (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`): ступени шапки дешевле
+     * **Лестница отрабатывает раньше перестройки сетки** ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]): ступени шапки дешевле
      * двух строк с боковой прокруткой, и пока хоть одна ступень спасает четыре ряда,
      * сетку не перестраивают.
      */
@@ -822,7 +822,7 @@ class VoteRhythmTest {
 
     /**
      * У листов лестницы нет, и это не забывчивость: отдавать им нечего. Замер и прокрутка
-     * им нужны ровно так же — лестница (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`) стоит везде, где стоит сетка мест.
+     * им нужны ровно так же — лестница ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]) стоит везде, где стоит сетка мест.
      */
     @Test
     fun `лист считает ту же сетку одной ступенью`() {

@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
     private val data by lazy { MafiaData.create(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Полосы не красятся, а убираются (`ARCHITECTURE.md § The bars are removed, not painted`). `Window.statusBarColor` и
+        // Полосы не красятся, а убираются ([[the-system-bars#The bars are removed, not painted]]). `Window.statusBarColor` и
         // `navigationBarColor` объявлены устаревшими и на API 35+ просто игнорируются:
         // система рисует полосы сама. Пока они рисовались системой, приложение стояло
         // на `ground` (#0E0D0C), а полосы — на настоящем `#000000`, и на OLED это два

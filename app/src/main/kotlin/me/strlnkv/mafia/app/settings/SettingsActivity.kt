@@ -246,7 +246,7 @@ internal fun importAddedText(added: Int, words: ExportImportWords): String =
  * со скруглёнными углами, из-под него выходит предыдущее. Внутри одной активности такого
  * перехода **не существует**: с точки зрения системы окно одно и оно не меняется. Пять
  * редакций подряд приложение пыталось нарисовать это руками и ломалось
- * (`MOTION_SPEC.md` § What was handed to the system); шестая — отдать системе то, что она умеет.
+ * ([[motion-spec#What was handed to the system]]); шестая — отдать системе то, что она умеет.
  *
  * Справочные экраны для этого и подходят: они не часть партии, состояния между ними
  * не переносится, и каждый читает свой снимок при открытии.
@@ -265,7 +265,7 @@ class SettingsActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: список настроек уходит под жестовый индикатор (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
+                // Низ отдан экрану: список настроек уходит под жестовый индикатор ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
                 MafiaWindowFrame(bottomInset = false) {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current

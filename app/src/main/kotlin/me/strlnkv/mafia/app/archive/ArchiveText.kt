@@ -72,7 +72,7 @@ fun deleteBody(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords, factionWo
  * `TABLE_CLEARED` says **"no mafia left"**, not "the blacks".
  *
  * This is a line about one particular game, not the name of a group on a game screen, and
- * the cause of a game's end is not named by a colour (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`):
+ * the cause of a game's end is not named by a colour ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]):
  * the host must not hold "no mafia left" in the main flow and "the blacks" in the archive. The
  * argument is stronger still by arithmetic: the colour dictionary does not cover the domain —
  * a neutral has no colour at all, and `LAST_NEUTRAL` right next to it already speaks as an

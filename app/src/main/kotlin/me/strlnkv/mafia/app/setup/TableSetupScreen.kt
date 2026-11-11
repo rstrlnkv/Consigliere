@@ -46,7 +46,7 @@ import me.strlnkv.mafia.engine.RosterError
 import me.strlnkv.mafia.engine.RosterWarning
 
 /**
- * Единственный экран, где живут оба словаря палитры (`ARCHITECTURE.md § Red means a faction and never an error`): счётчики ролей сгруппированы
+ * Единственный экран, где живут оба словаря палитры ([[light-colour-and-type#Red means a faction and never an error]]): счётчики ролей сгруппированы
  * под тремя фракционными заголовками, а фракцию несут значок и группировка — не цвет.
  * Цвет здесь остаётся за предупреждениями (`warn`) и не тратится на роли, чтобы не
  * спорить с ним же в блоке ошибок.
@@ -85,7 +85,7 @@ fun TableSetupScreen(
         .filter { it.id !in hiddenRoles || state.roster.containsKey(it.id) }
         .groupBy { it.faction }
 
-    // **Предела стола по высоте экрана больше нет** (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`). Он тут стоял, потому что мастер
+    // **Предела стола по высоте экрана больше нет** ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]). Он тут стоял, потому что мастер
     // ночи отказывался вести стол, который не помещается, — и объявить об этом надо было
     // до того, как за стол сели. Отказа нет: уступки кончаются полом касания
     // и боковой прокруткой, и стол любого допустимого размера показывается на любом устройстве,
@@ -121,7 +121,7 @@ fun TableSetupScreen(
             }
 
             // Возврат к предложенному составу — действие в строке, а не главное на экране:
-            // главное здесь одно, и это «Дальше» (`ARCHITECTURE.md § At most one filled button on a screen`).
+            // главное здесь одно, и это «Дальше» ([[buttons-and-shapes#At most one filled button on a screen]]).
             MafiaOutlinedButton(
                 text = stringResource(R.string.setup_reset_to_suggestion),
                 onClick = onResetToSuggestion,
@@ -355,7 +355,7 @@ private fun describeWarning(warning: RosterWarning, words: RosterWarningWords): 
  *
  * **Рамка, а не голая строка.** Предупреждение стояло тем же кеглем, что и всё вокруг,
  * отличаясь одним цветом, — то есть единственным каналом. Каналы различия ранжируются
- * по тому, как их читает край глаза (`ARCHITECTURE.md § A seat tile's states are dealt by peripheral legibility`).
+ * по тому, как их читает край глаза ([[the-seat-tile#A seat tile's states are dealt by peripheral legibility]]).
  * На экране, где ниже стоят счётчики ролей, оно читалось ещё одной подписью к ним.
  *
  * **Знак «△», а не «!».** Треугольник — знак предостережения, восклицательный — знак
@@ -363,8 +363,8 @@ private fun describeWarning(warning: RosterWarning, words: RosterWarningWords): 
  * сорта сообщений обязаны выглядеть по-разному, иначе блокировка перестаёт читаться
  * как блокировка.
  *
- * Заливки нет: единственную заливку экрана получает главное действие (`ARCHITECTURE.md § At most one filled button on a screen`), а цвет внимания
- * залитой площадью в бюджет света (`ARCHITECTURE.md § Light is the budget`) не помещается вовсе.
+ * Заливки нет: единственную заливку экрана получает главное действие ([[buttons-and-shapes#At most one filled button on a screen]]), а цвет внимания
+ * залитой площадью в бюджет света ([[light-colour-and-type#Light is the budget]]) не помещается вовсе.
  */
 @Composable
 private fun WarningBox(lines: List<String>, modifier: Modifier = Modifier) {

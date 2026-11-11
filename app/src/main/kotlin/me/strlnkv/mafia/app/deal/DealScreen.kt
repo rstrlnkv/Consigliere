@@ -231,7 +231,7 @@ private fun IntroNight(
         // «Просыпается Дон» — в один, и без слота верх сетки ездил между шагами на 38 dp.
         //
         // Высота снимается замером, а не назначается числом: она зависит и от ширины экрана,
-        // и от системного масштаба, и обе кривые приложению не принадлежат (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`).
+        // и от системного масштаба, и обе кривые приложению не принадлежат ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]).
         //
         // Меряется вся ночь знакомства разом, а не текущий шаг: список вопросов заморожен вместе
         // с составом на рассадке и за ночь не меняется, поэтому слот один и тот же на всех шагах.
@@ -295,7 +295,7 @@ private fun IntroNight(
                 },
                 onTap = onMarkSeat,
                 // Рамкой сетке служит остаток колонки, а внутри рамки она прижата к низу
-                // (`ARCHITECTURE.md § The seat grid stands at the bottom, above the buttons`): до правки `weight(1f)` отдавал ей остаток, а вставала
+                // ([[the-game-screens-on-any-phone#The seat grid stands at the bottom, above the buttons]]): до правки `weight(1f)` отдавал ей остаток, а вставала
                 // она в его верх — на 448 × 997 со столом на четыре под сеткой оставалось
                 // 374 dp пустоты, и та же сетка на соседнем шаге той же ночи стояла внизу.
                 modifier = Modifier.weight(1f).padding(top = IntroRhythm.GRID_TOP),
@@ -374,7 +374,7 @@ private fun AppDeal(
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         // Зона удержания — **всё, что осталось от экрана**, и это не «пока не дошли руки».
         //
-        // Зона удержания не ступень лестницы кнопок (`ARCHITECTURE.md § The button ladder`):
+        // Зона удержания не ступень лестницы кнопок ([[buttons-and-shapes#The button ladder]]):
         // лестница кончается на L, а зона берёт ту высоту, что осталась экрану. Макет 05
         // рисует 220 dp, то есть фиксированную высоту, и здесь это неверно: у карточки
         // роли нет закреплённых слотов, она гибкая и переносит текст.
@@ -419,7 +419,7 @@ private fun AppDeal(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                         Text(
                             // К человеку обращаются по имени, и номер места тут не второе имя,
-                            // а замена ему: «Игрок 3» остаётся только пустому стулу (`ARCHITECTURE.md § A name stands where a seat number would`).
+                            // а замена ему: «Игрок 3» остаётся только пустому стулу ([[how-the-words-are-chosen#A name stands where a seat number would]]).
                             text = stringResource(
                                 R.string.deal_take_the_phone,
                                 seat.name.ifBlank { stringResource(R.string.deal_player_number, seat.no.value) },
@@ -453,11 +453,11 @@ private fun AppDeal(
 }
 
 /**
- * Радиус карточки показа роли — **28**, крупнее, чем у листа (`ARCHITECTURE.md § Each component has its own pair of radii`).
+ * Радиус карточки показа роли — **28**, крупнее, чем у листа ([[buttons-and-shapes#Each component has its own pair of radii]]).
  * В коде было 12, то есть радиус поля ввода: разница не в аккуратности, а в том,
  * что карточка — поверхность, на которую смотрят, а не элемент, в который вводят.
  *
- * Заливку она при этом получает и в покое, и это не спор с правилом о свете (`ARCHITECTURE.md § Light is the budget`): `raised` — приподнятая
+ * Заливку она при этом получает и в покое, и это не спор с правилом о свете ([[light-colour-and-type#Light is the budget]]): `raised` — приподнятая
  * поверхность, а не костяная заливка кнопки, и света у единственной залитой кнопки экрана
  * она не отнимает. Правило «не морфит и заливки не получает» из макета 05 — **про нажатие**,
  * и оно держится отдельным тестом.
@@ -473,7 +473,7 @@ private val CARD_RADIUS = 28.dp
  * ему делать ночью. Одного имени роли для этого не хватает: «Дон» ничего не говорит тому,
  * кто сел за стол сегодня, — поэтому под именем стоит инструкция, а не украшение.
  *
- * Вторая из трёх поверхностей со знаком роли (`ARCHITECTURE.md § Where a role sign may stand`): карточка в руках одного человека. Знак
+ * Вторая из трёх поверхностей со знаком роли ([[signs-and-glyphs#Where a role sign may stand]]): карточка в руках одного человека. Знак
  * опознаёт фракцию издалека, слово называет роль точно, и заменять друг друга они не должны —
  * поэтому здесь оба. Размер знака здесь 64 dp, и он тут единственный: на доске
  * и в редакторе тот же знак мельче (размеры стоят у вызовов `RoleGlyph`).

@@ -98,11 +98,11 @@ import me.strlnkv.mafia.engine.VoteStep
  * Пометка «×2» стоит у **голосующего** мэра в списке, а не у кандидата: вес относится к тому,
  * как мэр голосует, а не к тому, как голосуют против него.
  *
- * Сетка — та же, что ночью и на раздаче (`ARCHITECTURE.md § A seat keeps its place from step to step and from game to game`): место 7 лежит там же, где лежало.
+ * Сетка — та же, что ночью и на раздаче ([[the-game-screens-on-any-phone#A seat keeps its place from step to step and from game to game]]): место 7 лежит там же, где лежало.
  * В режиме голосования плитка отдаёт правую половину счёту, ноль рисуется прочерком,
  * а под именем стоят номера тех, кто за это место поднял руку.
  *
- * Итог круга говорится четырьмя разными фразами, а не одной общей (`ARCHITECTURE.md § Each end of a vote has its own phrase`): «уходит»,
+ * Итог круга говорится четырьмя разными фразами, а не одной общей ([[what-the-room-decides#Each end of a vote has its own phrase]]): «уходит»,
  * «рук не поднял никто», «город не поднимает» и «прикрыт» — разные события для стола.
  * Пятая фраза — «город отказался голосовать»: это не «никто не уходит», это несостоявшийся
  * выбор, и в архиве он лежит отдельным событием.
@@ -207,12 +207,12 @@ fun VoteScreen(
     val words = voteWords()
 
     // Ширина и высота нужны раньше раскладки: по ним считается и шкала, и лестница
-    // уступок (`ARCHITECTURE.md § Type and slots shrink together below one measured height`). Меряется **весь экран**, а не остаток внутри полей, — той же величиной
+    // уступок ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]). Меряется **весь экран**, а не остаток внутри полей, — той же величиной
     // живёт мастер ночи, и разойтись этим двум нельзя: сетка у них общая.
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val available = maxHeight
         val screenWidth = maxWidth
-        // Шкала — по **измеренной доступной высоте**, а не по модели устройства (`ARCHITECTURE.md § Type and slots shrink together below one measured height`).
+        // Шкала — по **измеренной доступной высоте**, а не по модели устройства ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]).
         // Голосование её не выставляло вовсе: на экране 428 dp высотой плитка набирала
         // имя пятнадцатым кеглем, хотя шкала ниже 640 требует тринадцатого. Провайдится
         // на весь экран, включая листы: сетка внутри них та же самая.
@@ -228,7 +228,7 @@ fun VoteScreen(
                             modifier = Modifier.weight(1f),
                         )
                         // Часы встают в **уже существующую** строку дня: сетка мест дороже
-                        // всего остального на этом экране (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`), и своей строки часам не дают.
+                        // всего остального на этом экране ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]), и своей строки часам не дают.
                         SpeechTimer(seconds = speechSeconds)
                     }
 
@@ -397,7 +397,7 @@ private fun ColumnScope.Round(
     ui: VoteUiState,
     players: List<PlayerState>,
     circles: List<PhaseColumn>,
-    /** Высота **всего экрана**, а не остатка: ею же живёт лестница мастера ночи (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`). */
+    /** Высота **всего экрана**, а не остатка: ею же живёт лестница мастера ночи ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]). */
     available: Dp,
     screenWidth: Dp,
     words: VoteWords,
@@ -544,7 +544,7 @@ private fun ColumnScope.Round(
         },
         onTap = onPick,
         // **Долгое нажатие открывает карточку места, а не выдаёт фол сразу.** Жест один,
-        // а что он откроет, решает экран (`ARCHITECTURE.md § A seat tile is read over a shoulder`):
+        // а что он откроет, решает экран ([[signs-and-glyphs#A seat tile is read over a shoulder]]):
         // ночью роль встаёт плашкой на плитке, пока палец прижат; днём открывается карточка,
         // которая называет роль и держит «+ Фол».
         onLongPress = onFoul,
@@ -686,7 +686,7 @@ private fun MissedSkip(skipMissed: Int?, ui: VoteUiState, words: VoteWords) {
 }
 
 /**
- * Кнопки круга: столбиком, как нарисовано, и в один ряд на последней ступени лестницы (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`).
+ * Кнопки круга: столбиком, как нарисовано, и в один ряд на последней ступени лестницы ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]).
  *
  * Ряд — не новый вид кнопок: той же парой стоят «Отмена» и «Готово» на листе выбора
  * и на отказе города. Ступень стоит ровно то, что стоит убранная строка, — 64 dp,
@@ -723,7 +723,7 @@ private fun RoundButtons(
  * Та же пара в один ряд — последняя ступень лестницы круга.
  *
  * Отдельной функцией, а не веткой внутри [RoundButtons]: главное действие на экране одно,
- * и залитая кнопка у него одна (`ARCHITECTURE.md § At most one filled button on a screen`). Две залитых в одном теле — это ровно то, что ловит
+ * и залитая кнопка у него одна ([[buttons-and-shapes#At most one filled button on a screen]]). Две залитых в одном теле — это ровно то, что ловит
  * `ButtonRegistryTest`, и ловит правильно: читающему тело не видно, что они исключают
  * друг друга.
  */
@@ -732,7 +732,7 @@ private fun RoundButtonsInRow(words: VoteWords, onFinishRound: () -> Unit, onAsk
     Row(modifier = Modifier.fillMaxWidth().padding(top = VoteRhythm.GAP_ABOVE_BUTTON)) {
         // Три строки, а не одна: на половине ширины «Не голосовать» в строку не встаёт,
         // и при `maxLines = 1` от подписи оставалось «Не» — обрезок молча, ровно тот,
-        // против которого написано правило (`ARCHITECTURE.md § Nothing is clipped in silence`). Кнопка держит рост минимумом и растёт с подписью;
+        // против которого написано правило ([[the-game-screens-on-any-phone#Nothing is clipped in silence]]). Кнопка держит рост минимумом и растёт с подписью;
         // выросшую высоту берёт и расчёт ([VoteRhythm.buttonHeight]).
         MafiaOutlinedButton(
             text = words.declineToVote,
@@ -862,7 +862,7 @@ private fun roundSlots(
  * Здесь стоят **все живые**, включая уже отдавших голос в круге, — это другой вопрос,
  * а не продолжение прежнего, и рука в нём поднимается заново. По той же причине нет
  * ни пометок «→ 5», ни «×2»: чужой голос ничему не мешает, а вес мэра в этом счёте
- * не участвует (`ARCHITECTURE.md § The town may refuse to vote`).
+ * не участвует ([[what-computes-what#The town may refuse to vote]]).
  */
 @Composable
 private fun SkipPicker(
@@ -876,13 +876,13 @@ private fun SkipPicker(
 ) {
     PickerSheet(
         // Отказ города — свой экран (11c) со своими закреплёнными слотами, а не часть 11.
-        // В списке `ScaledGameScreen` (`ARCHITECTURE.md § Which screens may ignore the system font scale`) его не было, и переключатель до него не доходил.
+        // В списке `ScaledGameScreen` ([[the-game-screens-on-any-phone#Which screens may ignore the system font scale]]) его не было, и переключатель до него не доходил.
         screen = ScaledGameScreen.CITY_SKIP,
         players = players,
         available = available,
         screenWidth = screenWidth,
         // Отдавать этому листу нечего — ступень одна. Но сетка на нём та же, и мерить её
-        // надо так же (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`): порядок стоит везде, где стоит сетка мест, а не только на мастере ночи.
+        // надо так же ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]): порядок стоит везде, где стоит сетка мест, а не только на мастере ночи.
         tileHasNote = false,
         initialChosen = emptySet(),
         words = words,
@@ -983,7 +983,7 @@ private fun VoterPicker(
             // Лист открывают по нескольким кандидатам за круг, и сетка внутри него обязана
             // стоять на месте между открытиями: «Кто голосует за Александру» и «Кто голосует
             // за Яна» — разной высоты. Набор известен заранее: это выставленные места круга.
-            // Имя в винительном, без номера (`ARCHITECTURE.md § A name stands where a seat number would`): номер сетка уже сообщает позицией.
+            // Имя в винительном, без номера ([[how-the-words-are-chosen#A name stands where a seat number would]]): номер сетка уже сообщает позицией.
             val title = pickerTitle(candidate, names, words)
             val titleSlot = VoteRhythm.voterPickerTitleSlot(
                 current = title,
@@ -1029,7 +1029,7 @@ private fun VoterPicker(
  *
  * Существует потому, что шапку **обязан считать тот, кто её рисует**. Слот заголовка нужен
  * лестнице уступок до отрисовки, а нарисован он будет после; посчитай его дважды — и два
- * числа разойдутся молча, а сетка уедет между шагами (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`).
+ * числа разойдутся молча, а сетка уедет между шагами ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]).
  */
 private class SheetMeasure(
     val scale: GameTypeScale,
@@ -1055,7 +1055,7 @@ private class SheetHeader(val height: Dp, val content: @Composable ColumnScope.(
  *
  * Порядок на экране один и тот же и не обсуждается: шапка, **сетка мест во весь остаток**,
  * пустой ряд вместо чужого, ряд «Отмена — подтвердить». Различий у листов ровно пять, и все
- * пять — параметры: какой это экран для шкалы (`ARCHITECTURE.md § Which screens may ignore the system font scale`), что в шапке, что написано на плитке, что
+ * пять — параметры: какой это экран для шкалы ([[the-game-screens-on-any-phone#Which screens may ignore the system font scale]]), что в шапке, что написано на плитке, что
  * на кнопке и с чего начинается набор отмеченных.
  *
  * До этого скелет стоял двумя копиями по сто двадцать строк, и разошлись бы они на первой
@@ -1168,7 +1168,7 @@ private fun ColumnScope.RaiseAllQuestion(
         // Ступень L — единственная её кнопка в приложении: рост 96 стоял здесь и до
         // лесенки, только своим числом и с кеглем реплики. Кегль теперь тоже ступени —
         // 22 вместо 34: лесенка держит высоту и кегль одной парой, и вынуть из неё
-        // половину значило бы завести шкалу, которой никто не следует (`ARCHITECTURE.md § The button ladder`).
+        // половину значило бы завести шкалу, которой никто не следует ([[buttons-and-shapes#The button ladder]]).
         MafiaButton(
             text = words.yes,
             onClick = { onAnswer(true) },
@@ -1254,7 +1254,7 @@ internal fun raiseAllQuestionText(candidates: List<SeatNo>, names: SeatNames, wo
 }
 
 /**
- * Пять исходов — пять фраз (`ARCHITECTURE.md § Each end of a vote has its own phrase`). Четыре причины `VoteEnd` и отказ города голосовать,
+ * Пять исходов — пять фраз ([[what-the-room-decides#Each end of a vote has its own phrase]]). Четыре причины `VoteEnd` и отказ города голосовать,
  * которого среди них нет: «город отказался» — не «никто не уходит», это несостоявшийся
  * выбор. `PROTECTED` называет прикрытого поимённо: `Decided` при защите отдаёт пустой
  * список изгнанных, и без лидеров круга сказать было бы нечего, кроме общего
@@ -1329,7 +1329,7 @@ private fun BoxScope.SeatActionLayer(
     BackHandler { onDismiss() }
 
     // Карточка принадлежит месту, по которому нажали, и встаёт над ним кадром: движения
-    // в приложении нет (`MOTION_SPEC.md § The state of it`).
+    // в приложении нет ([[motion-spec#The state of it]]).
 
     // Подложка гасит остальные плитки и закрывает слой касанием: слой открыт жестом,
     // и закрываться он обязан тем, что под рукой, а не поиском кнопки.
@@ -1408,7 +1408,7 @@ private fun BoxScope.SeatActionLayer(
     }
 }
 
-/** Скругление карточки — то же 28, что у карточки показа роли (`ARCHITECTURE.md § Each component has its own pair of radii`). */
+/** Скругление карточки — то же 28, что у карточки показа роли ([[buttons-and-shapes#Each component has its own pair of radii]]). */
 private val CARD_RADIUS = 28.dp
 
 /** Насколько гаснут плитки под слоем. Та же доля, что у подложки листа. */

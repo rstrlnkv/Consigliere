@@ -49,7 +49,7 @@ enum class SeatState {
 data class SeatTileInk(
     /** Заливка всей плитки — самый сильный канал. Достаётся ровно одному состоянию. */
     val fill: Color,
-    /** Номер места — мелкая служебная метка в углу, и красится он вторым (`ARCHITECTURE.md § On a seat tile the name leads and the number is a mark`). */
+    /** Номер места — мелкая служебная метка в углу, и красится он вторым ([[the-seat-tile#On a seat tile the name leads and the number is a mark]]). */
     val number: Color,
     /** Имя — главное на плитке, и светлота достаётся ему первой. */
     val name: Color,
@@ -91,7 +91,7 @@ fun seatState(tile: SeatTile): SeatState = when {
 }
 
 /**
- * Каналы кодирования по убыванию периферийной читаемости (`ARCHITECTURE.md § A seat tile's states are dealt by peripheral legibility`):
+ * Каналы кодирования по убыванию периферийной читаемости ([[the-seat-tile#A seat tile's states are dealt by peripheral legibility]]):
  * заливка → граница → позиция → светлота текста → мелкий значок. Состояния раздаются
  * строго в этом порядке, поэтому «выбрано» получает инверсию, а не рамку потолще,
  * а «мёртво» и «недопустимо» разведены границей, а не только цветом.
@@ -99,7 +99,7 @@ fun seatState(tile: SeatTile): SeatState = when {
  * **Светлота достаётся имени, а не номеру.** Номер дублирует то, что сетка уже сообщает
  * позицией: порядок построчный и он же порядок рассадки. Имя не сообщает ничего, кроме
  * себя, и заменить его нечем — поэтому на живой плитке `text` носит имя, а номер садится
- * до `textDim` (`ARCHITECTURE.md § On a seat tile the name leads and the number is a mark`). Раньше было наоборот, и самый сильный из оставшихся каналов тратился
+ * до `textDim` ([[the-seat-tile#On a seat tile the name leads and the number is a mark]]). Раньше было наоборот, и самый сильный из оставшихся каналов тратился
  * на то, что и так известно из координаты плитки.
  *
  * `textInert` здесь встречается **один раз** — у мёртвого. Недопустимая цель живёт

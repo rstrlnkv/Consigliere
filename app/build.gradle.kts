@@ -612,36 +612,29 @@ tasks.withType<Test> {
     // every resource pack (ResourceQuoteTest, LocaleParityTest, UntranslatedStringTest) now read
     // this directory too, and without this line an edit inside it would leave the task UP-TO-DATE.
     inputs.dir("src/debug/res").withPropertyName("debugResources")
-    // The standing documents are an input, since the document checks read them off disk: the
-    // fixed ones here (`StandingDocuments.FIXED`), and the pages the hub links under `Architecture/` just below.
-    // `dependsOn` would set an order and say nothing about freshness: an edit to CLAUDE.md would
-    // not invalidate the cache, and DocAddressTest would stay green without having run.
-    // `app/build.gradle.kts` and `data/build.gradle.kts` are input files here for the same
-    // reason: the documents cite their lines (DocLineTest, PackagingAddressTest),
-    // and neither was declared, so a line moving in either would
-    // have left this task UP-TO-DATE at the exact moment the target it is checked against moved.
+    // The build files are inputs because the source checks read them off disk
+    // (`CommentScannerTreeTest`, `AboutFactsTest`, `PackagingCacheTest`, `MenuGlyphTest`): an edit
+    // to one would otherwise leave this task UP-TO-DATE and those checks green without having run.
     // `app/build-number.txt` is declared here on purpose while it does not exist:
     // `AboutFactsTest` asserts its absence, and without this line the file's appearance would
     // not move the key, leaving that assertion UP-TO-DATE and green over a file it never saw.
     inputs.files(
         rootProject.layout.projectDirectory.files(
-            "CLAUDE.md", "ARCHITECTURE.md", "README.md", "MOTION_SPEC.md",
-            "settings.gradle.kts", "engine/build.gradle.kts", ".gitignore",
-            "app/build.gradle.kts", "data/build.gradle.kts", "app/build-number.txt",
+            "engine/build.gradle.kts", "app/build.gradle.kts", "data/build.gradle.kts",
+            "app/build-number.txt",
         ),
-    ).withPropertyName("standingDocuments")
-    inputs.dir(rootProject.layout.projectDirectory.dir("Architecture")).withPropertyName("architecturePages")
-    // `DocPointerTest` reads every `§` pointer the manifests and the root build file write, and
-    // only the merged manifest above was declared — an edit to a pointer in a source manifest
-    // would have left this task UP-TO-DATE.
+    ).withPropertyName("buildFiles")
+    // The source manifests are read straight off disk by `IconTest`, `ManifestTest`,
+    // `AppIdentityTest`, `OrphanStringTest` and `GreppableSourceTest`; only the merged manifest
+    // above was declared, so an edit to a source manifest would have left this task UP-TO-DATE.
     inputs.files(
         "src/main/AndroidManifest.xml",
         "src/debug/AndroidManifest.xml",
         rootProject.layout.projectDirectory.file("data/src/main/AndroidManifest.xml"),
-        rootProject.layout.projectDirectory.file("build.gradle.kts"),
     ).withPropertyName("sourceManifests")
-    // :engine's and :data's tests are not on :app's classpath, and the documents name their
-    // files by path — without these two lines, moving an engine test invalidates nothing here.
+    // :engine's and :data's tests are not on :app's classpath, and `CommentScannerTreeTest` and
+    // `GreppableSourceTest` read them off disk — without these two lines, an edit to an engine
+    // test invalidates nothing here.
     inputs.dir(rootProject.layout.projectDirectory.dir("engine/src/test")).withPropertyName("engineTestSources")
     inputs.dir(rootProject.layout.projectDirectory.dir("data/src/test")).withPropertyName("dataTestSources")
     // `LiteralLanguageTest` reads both lower modules' own sources off disk (Task 19, Stage 5,
@@ -653,15 +646,11 @@ tasks.withType<Test> {
     // manifest and res/ lines above already closed for what those checks read.
     inputs.dir("src/main/kotlin").withPropertyName("appMainKotlinSources")
     inputs.dir("src/debug/kotlin").withPropertyName("appDebugKotlinSources")
-    // `DocAddressTest` and `DocLineTest` read `:app`'s own test sources straight off disk too
-    // (`AppSourceTree.projectFiles()`, the member-declaration scan) — an edit to a test's own
+    // `CommentScannerTreeTest` and `GreppableSourceTest` read `:app`'s own test sources straight
+    // off disk too (`AppSourceTree.projectFiles()`) — an edit to a test's own
     // comment or KDoc does not change the compiled bytecode, so without this line the task
     // stayed UP-TO-DATE and green without having read the edit at all.
     inputs.dir("src/test/kotlin").withPropertyName("appTestKotlinSources")
-    // `SectionPointerTest` reads the heading numbers of the `.md` papers and the section numbers of the
-    // `.html` mock-ups under `docs/` (`AppSourceTree.docsFiles()`) — without this line, renumbering
-    // or renaming one there would leave this task UP-TO-DATE and the guard would not have run.
-    inputs.dir(rootProject.layout.projectDirectory.dir("docs")).withPropertyName("specDocuments")
 }
 
 /**

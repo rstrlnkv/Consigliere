@@ -272,7 +272,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // раньше доходило до движка и падало в нём «голосование возможно только днём» —
     // приложение закрывалось посреди партии (AUDIT 1.4).
     var busy by remember { mutableStateOf(false) }
-    // Отдача на записанный ход и на отвергнутый — системными типами (`MOTION_SPEC.md § How motion is chosen`).
+    // Отдача на записанный ход и на отвергнутый — системными типами ([[motion-spec#How motion is chosen]]).
     val haptics = LocalHapticFeedback.current
     // Отказ или сбой записи — строка внизу экрана, а не падение (AUDIT 1.5).
     var moveError by remember { mutableStateOf<String?>(null) }
@@ -577,7 +577,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     }
 
     // Системное «назад» внутри партии закрывает лист или доску и больше ничего не делает
-    // (`ARCHITECTURE.md § Reference screens are separate activities, game screens are states of one`).
+    // ([[the-interface#Reference screens are separate activities, game screens are states of one]]).
     // Листы голосования это соблюдали своими обработчиками, доска — нет: она живёт не экраном,
     // а флагом, и общий обработчик при `inGame` молчал. Закрыть её можно было только словом в шапке.
     BackHandler(enabled = boardOpen) { boardOpen = false }
@@ -883,11 +883,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             onChoose = vm::choose,
                             onNext = vm::next,
                             // Шаг назад по черновику и только по нему: до «Закончить ночь» черновик
-                            // не записан в партию, откатывать в ней нечего (`ARCHITECTURE.md § A game is a list of events`).
+                            // не записан в партию, откатывать в ней нечего ([[a-game-is-a-list-of-events]]).
                             onBack = vm::previous,
                             onOpenBoard = { boardOpen = true },
                             canFinishNight = vm.finished,
-                            // **Ночь сводится отсюда, а не с доски** (`ARCHITECTURE.md § The board is a journal, and the night is ended from its last step`):
+                            // **Ночь сводится отсюда, а не с доски** ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]):
                             // доска — журнал, и открывать её ради действия, к журналу не относящегося,
                             // значит платить два касания за каждую ночь вечера.
                             onFinishNight = {
@@ -1160,7 +1160,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             // ответ на «куда я вернусь», и до этой правки его не было: доска подменяла экран
             // целиком, и возврат был предположением.
             //
-            // Стоит **вне** отступа по инсетам (`ARCHITECTURE.md § A sheet drawn outside the insets reaches the bottom edge and its content steps back`):
+            // Стоит **вне** отступа по инсетам ([[the-system-bars#A sheet drawn outside the insets reaches the bottom edge and its content steps back]]):
             // поверхность листа обязана доходить до нижнего края экрана, а по полосам системы отступает
             // его содержимое. Внутри общего отступа под листом осталась бы полоса `ground` — тот самый шов.
             //
@@ -1296,7 +1296,7 @@ private const val MOVE_ERROR_SHOWN_MS = 6_000L
 /** Сколько уходящий экран держится погашенным после жеста «назад» — время входа предыдущего. */
 private const val BACK_SETTLE_MS = 450L
 
-/** Отказ хода: строка внизу экрана, янтарём, как предупреждение стола (`ARCHITECTURE.md § Red means a faction and never an error`). Гаснет по касанию. */
+/** Отказ хода: строка внизу экрана, янтарём, как предупреждение стола ([[light-colour-and-type#Red means a faction and never an error]]). Гаснет по касанию. */
 @Composable
 private fun MoveErrorBar(message: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current

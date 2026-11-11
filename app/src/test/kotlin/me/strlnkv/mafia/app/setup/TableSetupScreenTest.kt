@@ -17,19 +17,13 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 
 /**
- * Состав стола против макета 03 — **словами и разметкой макета, а не пересказом**.
- *
- * Читается тот же `screens.html`, что и на рассадке, и по той же причине: пересказанное
- * требование живёт до первой правки макета, а обе редакции — «знак на строке» и «знак
- * в заголовке» — на скриншоте выглядят одинаково осмысленно.
+ * Состав стола: исходный текст экрана и замеры его заголовка и счётчика.
  */
 class TableSetupScreenTest {
 
     private val root: File = run {
         AppSourceTree.repoRoot()
     }
-
-    private val mockups: String by lazy { File(root, SCREENS).readText() }
 
     private val source: String by lazy { File(root, SOURCE).readText() }
 
@@ -39,14 +33,6 @@ class TableSetupScreenTest {
     // Task 19, Stage 3: a font-metric test measures the actual Russian resource, by key —
     // never a second, hand-typed copy of the word (the same shape SeatingScreenTest draws).
     private val resetToSuggestionLabel = AppSourceTree.russianString("setup_reset_to_suggestion")
-
-    /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
-    private fun plate(id: String): String {
-        val from = mockups.indexOf("""<div class="plate" id="$id">""")
-        assertTrue(from >= 0, "в $SCREENS не нашлась плита «$id» — проверка смотрит в пустоту")
-        val to = mockups.indexOf("""<div class="plate""", from + 1).takeIf { it > from } ?: mockups.length
-        return mockups.substring(from, to)
-    }
 
     /** Тело композабла: от объявления до следующего верхнеуровневого объявления. */
     private fun body(declaration: String): String {
@@ -58,8 +44,7 @@ class TableSetupScreenTest {
     }
 
     @Test
-    fun `проверка правда видит макет и экран`() {
-        assertTrue(mockups.length > 10_000, "макеты не прочитались")
+    fun `проверка правда видит экран`() {
         assertTrue("fun TableSetupScreen(" in source, "не нашёлся TableSetupScreen — проверять нечего")
     }
 
@@ -71,17 +56,11 @@ class TableSetupScreenTest {
      * Степпера «Игроков» здесь поэтому нет — контрол стоит там, где кончается его власть,
      * а власть над числом мест кончилась на рассадке.
      *
-     * Макет 03 просил ровно этого и до перестановки экранов: «Игроков **10**» стоит в нём
-     * строкой текста рядом с «По умолчанию», а не парой знаков со счётом. Экран рисовал
-     * степпер вопреки макету — и вместе с ним держал тот порядок, при котором ведущий обязан
-     * назвать число игроков раньше, чем он их посчитал.
+     * Степпер держал бы тот порядок, при котором ведущий обязан назвать число игроков раньше,
+     * чем он их посчитал: «Игроков **10**» стоит строкой текста рядом с «По умолчанию».
      */
     @Test
     fun `число игроков стоит строкой, а не счётчиком`() {
-        val row = plate("stol").substringAfter("Игроков").substringBefore("</div>")
-        assertTrue("mono" in row, "макет 03 перестал писать число игроков рядом со словом")
-        assertTrue("stepper" !in row, "в макете 03 у числа игроков появился счётчик")
-
         assertTrue(
             "onPlayerCountChange" !in source,
             "число игроков снова правится на этом экране — а его назвала рассадка",
@@ -98,9 +77,7 @@ class TableSetupScreenTest {
 
     /**
      * **Кнопка называет, куда ведёт.** За составом стола стоит раздача ролей: подпись приехала
-     * сюда с рассадки, которая теперь идёт первой. Макет 03 подписывает её «Дальше» — так же,
-     * как макеты рассадки всё ещё обещают на ней раздачу ролей: оба описывают прежний порядок
-     * экранов, и правит их владелец.
+     * сюда с рассадки, которая теперь идёт первой.
      */
     @Test
     fun `кнопка внизу состава стола называет, куда ведёт`() {
@@ -114,42 +91,8 @@ class TableSetupScreenTest {
     // ── Знак и счёт живут в заголовке фракции ────────────────────────────────────
 
     /**
-     * **Макет держит знак и счёт в заголовке группы, а не в строке роли.** Ведущий собирает
-     * стол по фракциям и следит за числом на фракцию; знак, повторённый в каждой из
-     * шестнадцати строк, перестаёт называть и становится колонкой одинаковых фигур.
-     *
-     * Слово в заголовке берётся из [factionLabel], а не переписывается сюда: тест, повторивший
-     * слово, стал бы той самой второй копией, из-за которой ряд однажды уже разъехался.
-     */
-    @Test
-    fun `макет 03 ставит знак и счёт в заголовок фракции`() {
-        val stol = plate("stol")
-
-        val factionWords = testFactionWords()
-        for ((faction, count) in listOf(Faction.BLACK to 3, Faction.RED to 7)) {
-            assertTrue(
-                "${factionLabel(faction, factionWords)} · $count" in stol,
-                "макет 03 перестал писать в заголовке «${factionLabel(faction, factionWords)} · $count»",
-            )
-        }
-
-        val heads = SECHEAD.findAll(stol).map { it.value }.toList()
-        assertEquals(2, heads.size, "фракционных заголовков в плите 03 стало ${heads.size}")
-        assertTrue(heads.all { "<svg" in it }, "заголовок фракции в макете 03 остался без знака")
-    }
-
-    /** **Строка роли в макете знака не несёт** — только название и счётчик. */
-    @Test
-    fun `макет 03 не ставит знак в строку роли`() {
-        val rows = ROW.findAll(plate("stol")).map { it.value }.toList()
-        assertTrue(rows.size >= 7, "строк ролей в плите 03 нашлось ${rows.size} — разбор сломался")
-
-        val withGlyph = rows.filter { "<svg" in it }
-        assertEquals(emptyList(), withGlyph, "макет 03 вернул знак в строку роли: $withGlyph")
-    }
-
-    /**
-     * То же самое на экране: знак зовёт заголовок и **только** он.
+     * **Знак зовёт заголовок группы, и только он.** Знак, повторённый в каждой из шестнадцати
+     * строк, перестаёт называть и становится колонкой одинаковых фигур.
      *
      * Проверяется исходный текст, потому что обратная правка — одна строка, и в диффе она
      * выглядит как «вернули фракцию туда, где её видно».
@@ -202,7 +145,7 @@ class TableSetupScreenTest {
     // ── Заголовок помещается в строку ────────────────────────────────────────────
 
     /**
-     * **Меряется самая длинная строка, какую слот может показать**, а не образец с макета.
+     * **Меряется самая длинная строка, какую слот может показать**, а не образец.
      *
      * Длиннее всех «Нейтралы»: слово из восьми знаков плюс счёт, а счёт этой группы ограничен
      * потолком счётчика (20 на роль) и числом нейтральных ролей каталога. Число берётся
@@ -300,7 +243,6 @@ class TableSetupScreenTest {
     }
 
     private companion object {
-        const val SCREENS = "docs/design/screens.html"
         const val SOURCE = "app/src/main/kotlin/me/strlnkv/mafia/app/setup/TableSetupScreen.kt"
         const val STEPPER = "app/src/main/kotlin/me/strlnkv/mafia/app/common/Stepper.kt"
         const val HEADLINE = "app/src/main/kotlin/me/strlnkv/mafia/app/common/FactionHeadline.kt"
@@ -317,8 +259,6 @@ class TableSetupScreenTest {
 
         const val SCREEN_PAD = 24f
 
-        val SECHEAD = Regex("""<div class="sechead"[^>]*>.*?</div>""", RegexOption.DOT_MATCHES_ALL)
-        val ROW = Regex("""<div class="row">.*?<div class="stepper">.*?</div></div>""")
         val NEXT_DECLARATION = Regex("""\n(?:@Composable\n)?(?:private |internal )?(?:fun|val) """)
     }
 }

@@ -92,8 +92,9 @@ JDK 21, Gradle 9.7.1 via the wrapper, Kotlin 2.2, AGP 9.3.
 ./gradlew :app:assembleDebug
 ```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) describes how it is built, [CLAUDE.md](CLAUDE.md)
-says how to work in this tree and why each rule is there.
+The architecture pages (`<Core>/consigliere/docs/architecture.md`) describe how it is built,
+`<Core>/consigliere/CLAUDE.md` says how to work in this tree and why each rule is there.
+A [[x]] in a comment names the page `<Core>/consigliere/docs/…/x.md`.
 
 ## Licence
 

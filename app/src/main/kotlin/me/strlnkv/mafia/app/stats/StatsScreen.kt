@@ -96,7 +96,7 @@ fun StatsScreen(
     val bottom = bottomInsets()
     Box(modifier = modifier.fillMaxSize()) {
     // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
-    // Снаружи — только полоса кнопок, если режим кнопочный (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
+    // Снаружи — только полоса кнопок, если режим кнопочный ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -481,11 +481,11 @@ private fun PlayerCard(player: PlayerStats, state: StatsUiState, words: StatsWor
  * **Знак и слово стоят вместе, и только здесь.** После сокращения таблицы фракционные знаки
  * ушли из её шапки вместе со своими колонками, и карточка осталась единственным местом
  * экрана, где фракция вообще названа. Это словарь классификации, а не ответ проверки —
- * тот случай, который отделяется от «сообщить про человека, что он такой-то» (`ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`).
+ * тот случай, который отделяется от «сообщить про человека, что он такой-то» ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]).
  *
  * **Три строки остаются даже у того, кто играл за одну сторону.** Убрать пустые значило бы
  * сказать «он бывает только красным», то есть высказаться о будущем. Прочерк — прямой пример
- * `textInert` (`ARCHITECTURE.md § Inert is only for what cannot be touched`).
+ * `textInert` ([[light-colour-and-type#Inert is only for what cannot be touched]]).
  */
 @Composable
 private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {

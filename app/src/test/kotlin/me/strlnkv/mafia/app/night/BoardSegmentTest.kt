@@ -10,35 +10,26 @@ import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
- * Ряд сегментов доски против макета 09 — **словами макета, а не пересказом**.
- *
- * Проверка читает `screens.html` и сверяет с исходником: пересказанное требование живёт
- * ровно до первой правки макета, и заметить расхождение по снимку экрана нечем — три
- * осмысленных слова читаются осмысленно в любой редакции.
+ * Ряд сегментов доски: исходный текст экрана, русские ресурсы и замеры ряда.
  */
 class BoardSegmentTest {
 
     private val words = testNightWords()
 
-    // ── Три сегмента, названные макетом ──────────────────────────────────────────
+    // ── Три сегмента, названные словами ──────────────────────────────────────────
 
     @Test
-    fun `проверка правда видит макет и доску`() {
-        assertTrue(mockups.length > 10_000, "макеты не прочитались")
+    fun `проверка правда видит доску`() {
         assertTrue("fun NightBoard(" in source, "не нашлась доска — проверять нечего")
     }
 
     /**
-     * Сегментов три, и все три названы макетом. Порядок тоже его: доску открывают, чтобы
+     * Сегментов три, и все три названы словами. Порядок важен: доску открывают, чтобы
      * свести ночь, изредка — чтобы сверить вчерашний счёт, и совсем редко — чтобы посмотреть,
      * кто за столом.
      */
     @Test
-    fun `сегменты названы и упорядочены макетом`() {
-        assertTrue(
-            """<div class="seg"><div class="on">Ночь</div><div>Голоса</div><div>Все места</div></div>""" in plate("doska"),
-            "макет 09 перестал называть сегменты — сверьте подписи руками",
-        )
+    fun `сегменты названы и упорядочены`() {
         assertEquals(
             listOf(
                 AppSourceTree.russianString("night_board_tab_night"),
@@ -46,7 +37,7 @@ class BoardSegmentTest {
                 AppSourceTree.russianString("night_board_tab_seats"),
             ),
             BoardTab.entries.map { it.title(words) },
-            "сегменты доски разошлись с макетом 09 — подписью или порядком",
+            "сегменты доски разошлись с ожидаемыми — подписью или порядком",
         )
     }
 
@@ -105,8 +96,8 @@ class BoardSegmentTest {
 
     /**
      * Сегмент — **выбор, а не действие**, и потому он пилюлями, как весь остальной выбор
-     * в приложении. Залитый сегмент макета был бы на доске второй сплошной заливкой рядом
-     * с «Закончить ночь», то есть вторым главным действием (`ARCHITECTURE.md § At most one filled button on a screen`).
+     * в приложении. Залитый сегмент был бы на доске второй сплошной заливкой рядом
+     * с «Закончить ночь», то есть вторым главным действием ([[buttons-and-shapes#At most one filled button on a screen]]).
      */
     @Test
     fun `сегмент выбирается пилюлей, а не залитой кнопкой`() {
@@ -133,27 +124,15 @@ class BoardSegmentTest {
         assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
     }
 
-    /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
-    private fun plate(id: String): String {
-        val from = mockups.indexOf("""<div class="plate" id="$id">""")
-        assertTrue(from >= 0, "в $SCREENS не нашлась плита «$id» — проверка смотрит в пустоту")
-        val to = mockups.indexOf("""<div class="plate""", from + 1).takeIf { it > from } ?: mockups.length
-        return mockups.substring(from, to)
-    }
-
     private val root: File = run {
         AppSourceTree.repoRoot()
     }
-
-    private val mockups: String by lazy { File(root, SCREENS).readText() }
 
     private val source: String by lazy {
         File(root, "app/src/main/kotlin/me/strlnkv/mafia/app/night/NightBoard.kt").readText()
     }
 
     private companion object {
-        const val SCREENS = "docs/design/screens.html"
-
         /** Поля пилюли (`ChoicePill.PAD`) — те же 12 dp, что у ряда форм на рассадке. */
         const val PILL_PAD = 12f
 

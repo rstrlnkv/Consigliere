@@ -54,29 +54,13 @@ internal object AppSourceTree {
     fun appFiles(): List<File> = files(MODULE) + files(DEBUG_MODULE)
 
     /**
-     * Every file under the three modules' `src/`, any extension — what a `MOTION_SPEC`
-     * citation is read from, and a document address is resolved by base name against.
-     *
-     * Moved here from a private `allProjectFiles` in `DocAddressTest`, which was its only
-     * reader — a second one (`DocAddresses`, `DocLineTest`'s registry check) is why it now
-     * lives on the tree rather than inside one test.
+     * Every file under the three modules' `src/`, any extension — what `CommentScannerTreeTest`
+     * and `GreppableSourceTest` read their comments and text from.
      */
     fun projectFiles(): List<File> =
         listOf("engine/src", "data/src", "app/src").map { file(it) }.filter { it.isDirectory }
             .flatMap { it.walkTopDown().filter { f -> f.isFile } }
             .sortedBy { it.path }
-
-    /**
-     * Every file under `docs/` — the papers and the mock-ups a numbered pointer in the source
-     * may name; `SectionPointerTest` picks the markdown and the HTML out of it. A missing
-     * `docs/` is an empty list, not an error: the pointers' canary reads the numbers these
-     * files give and fails on none, so an empty directory is not a pass for free.
-     */
-    fun docsFiles(): List<File> {
-        val dir = file("docs")
-        if (!dir.isDirectory) return emptyList()
-        return dir.walkTopDown().filter { it.isFile }.sortedBy { it.path }.toList()
-    }
 
     /** Корень репозитория: ближайший вверх каталог, под которым лежит [PACKAGE]. */
     fun repoRoot(): File {
@@ -305,7 +289,7 @@ internal object AppSourceTree {
      * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
      * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
      * first and silently dropped those five, exactly what is warned against in
-     * `ARCHITECTURE.md § Checks that read the source`: a check that finds no sources goes green on everything.
+     * [[how-the-checking-is-arranged#Checks that read the source]]: a check that finds no sources goes green on everything.
      */
     val STRING_TAG: Regex = Regex(
         """<string\b[^>]*\bname="([^"]+)"[^>]*>(.*?)</string>""",

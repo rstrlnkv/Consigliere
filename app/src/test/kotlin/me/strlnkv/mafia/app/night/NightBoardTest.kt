@@ -26,7 +26,7 @@ import me.strlnkv.mafia.engine.TableConfig
  * Ни один из существующих тестов этого не поймал, потому что ни один не сажал одного
  * игрока в два шага одной ночи — этот делает именно это.
  *
- * Доска с тех пор стала конвейером (`ARCHITECTURE.md § What computes what`), и заявки дона разъехались по двум стадиям —
+ * Доска с тех пор стала конвейером ([[what-computes-what]]), и заявки дона разъехались по двум стадиям —
  * ровно поэтому проверка и осталась: потерять одну из них теперь можно по-новому.
  */
 class NightBoardTest {
@@ -72,7 +72,7 @@ class NightBoardTest {
             checkClaims.single().text.contains("Don") && checkClaims.single().text.contains("Мирный2"),
             "проверка дона потеряла роль или цель: $checkClaims",
         )
-        // Цель названа именем, а не номером (`ARCHITECTURE.md § A name stands where a seat number would`): «Мирный2» на месте 4, «Мирный1» на месте 3.
+        // Цель названа именем, а не номером ([[how-the-words-are-chosen#A name stands where a seat number would]]): «Мирный2» на месте 4, «Мирный1» на месте 3.
         assertEquals(1, attackClaims.size, "коллективный выстрел обязан остаться рядом с проверкой")
         assertTrue(
             attackClaims.single().text.contains("Мафия") && attackClaims.single().text.contains("Мирный1"),
@@ -130,7 +130,7 @@ class NightBoardTest {
 
     /**
      * Рода игрока доска не знает: он приходит из клуба, у гостя его нет вовсе, а у старой
-     * записи он не спрошен (`ARCHITECTURE.md § A phrase that needs data the application may lack is rewritten`). Поэтому про пустое место говорится конструкцией без рода,
+     * записи он не спрошен ([[how-the-words-are-chosen#A phrase that needs data the application may lack is rewritten]]). Поэтому про пустое место говорится конструкцией без рода,
      * а не мужской формой на всякий случай и не скобкой «мёртв(а)».
      */
     @Test
@@ -174,7 +174,7 @@ class NightBoardTest {
     }
 
     /**
-     * **Журнал отвечает на «всё ли я ввёл».** Кнопка ушла на мастер (`ARCHITECTURE.md § The board is a journal, and the night is ended from its last step`), а вместе с ней
+     * **Журнал отвечает на «всё ли я ввёл».** Кнопка ушла на мастер ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]), а вместе с ней
      * пропала и строка под ней — `waitingFor` приходил в доску и не печатался нигде.
      * Найдено на телефоне: параметр был, ответа не было.
      */

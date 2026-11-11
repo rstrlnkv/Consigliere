@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * [AppSourceTree.stripComments] against one fixture holding every shape `PackagingCacheTest`,
- * `PackagingAddressTest` and `RefreshRateTest` rely on it to get right — proof of the filter
+ * [AppSourceTree.stripComments] against one fixture holding every shape `PackagingCacheTest`
+ * and `RefreshRateTest` rely on it to get right — proof of the filter
  * itself, in one place, so the next edit to it is caught here instead of being proved by hand
  * again against a live build file.
  *

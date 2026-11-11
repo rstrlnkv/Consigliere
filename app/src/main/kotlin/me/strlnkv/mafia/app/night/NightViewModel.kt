@@ -21,7 +21,7 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Что показывать на текущем шаге мастера. Две ветки, а не одна с полем «роль или фракция»:
- * у `Collective` нет поля с именем роли, его подпись строится из фракции и действия (`ARCHITECTURE.md § A collective step is signed by its faction`).
+ * у `Collective` нет поля с именем роли, его подпись строится из фракции и действия ([[how-the-words-are-chosen#A collective step is signed by its faction]]).
  * Экрану неоткуда напечатать «Дон просыпается»: роль-представитель шага (`step.roleId`) в `Collective`
  * читается для одного — выбора банка вопросов, никогда для имени.
  */
@@ -30,7 +30,7 @@ sealed interface NightPrompt {
     /**
      * Спрашивать некого: ночь знакомства либо стол, где не просыпается никто. Это
      * **не** то же, что пройденный мастер, хотя шага нет ни там, ни там: здесь ночь
-     * и правда пуста, а там она полна заявок, которые ведущий только что ввёл (`ARCHITECTURE.md § An empty stage says why it is empty`).
+     * и правда пуста, а там она полна заявок, которые ведущий только что ввёл ([[what-the-room-decides#An empty stage says why it is empty]]).
      */
     data object Empty : NightPrompt
 
@@ -113,7 +113,7 @@ class NightViewModel(private val session: GameSession, private val words: NightW
      * Перечисление ролей росло со столом: двадцать просыпающихся ролей каталога дают
      * 212 знаков, то есть четыре строки в 60 dp на поле 312. Строка при этом укорачивалась
      * с каждым шагом, и окно списка над ней прыгало на 16–32 dp — ровно то движение сетки
-     * между шагами, которое запрещено (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`).
+     * между шагами, которое запрещено ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]).
      *
      * Счёт не растёт никогда и не переносится. **Который именно шаг остался, доска говорит
      * и без него**: конвейер доски помечает непройденные стадии словами «Шаг ещё
@@ -134,7 +134,7 @@ class NightViewModel(private val session: GameSession, private val words: NightW
     val canGoBack: Boolean get() = draft.index > 0 || actorIndex > 0
 
     /**
-     * Лента фаз — форма всей ночи, а не только то, что осталось (`ARCHITECTURE.md § The phase ribbon shows the shape of the whole night`).
+     * Лента фаз — форма всей ночи, а не только то, что осталось ([[the-game-screens-on-any-phone#The phase ribbon shows the shape of the whole night]]).
      *
      * План движка отвечает на «кого ещё будить», и этого мало. `NightPlanner` **молча убирает
      * исчерпанный `ONCE_PER_GAME` из плана** — ясновидящий, посмотревший свою одну проверку,

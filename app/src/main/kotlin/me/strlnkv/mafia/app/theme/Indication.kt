@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  * `Material3.Surface`: `.surface(shape, color).clickable(...)`), поэтому `drawContent()`
  * на этом месте — уже только содержимое, без подложки: обрезать форму самой кнопки узел
  * индикации не может. Вдобавок у каждого компонента своя пара радиусов «покой → нажато»
- * (`ARCHITECTURE.md § Each component has its own pair of radii`; сами пары — в `MafiaButtonSize`),
+ * ([[buttons-and-shapes#Each component has its own pair of radii]]; сами пары — в `MafiaButtonSize`),
  * а `LocalIndication` не знает, что именно он украшает. Морф — работа уровня компонента
  * (`Modifier`, обрезающий подложку, плюс `shape` кнопки), и приходит он вместе с кнопками, а не с темой.
  *

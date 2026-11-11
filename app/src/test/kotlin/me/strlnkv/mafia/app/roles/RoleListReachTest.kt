@@ -89,7 +89,7 @@ class RoleListReachTest {
     @Test
     fun `список занимает всю высоту под шапкой`() {
         val body = screenBody()
-        // Список забирает остаток высоты и **уходит под полосу навигации** (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`): высота
+        // Список забирает остаток высоты и **уходит под полосу навигации** ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]): высота
         // полосы отдана ему внутрь, `contentPadding`. Снаружи она обрезала бы прокрутку
         // так же, как отступ окна, и полоса читалась бы сплошным фоном.
         assertTrue(
@@ -107,7 +107,7 @@ class RoleListReachTest {
             "поле экрана вернулось на низ — под списком снова встанет полоса пустого фона",
         )
         // Два режима навигации разводятся вставкой, а не догадкой: под кнопки содержимое
-        // не заходит, под жестовый индикатор — заходит (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
+        // не заходит, под жестовый индикатор — заходит ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
         // Расчёт вставок один на приложение (`common/MafiaWindow.bottomInsets`): повторённый
         // в каждом из семи экранов, он разошёлся бы молча.
         assertTrue(
@@ -171,7 +171,7 @@ class RoleListReachTest {
      * **Удаление своей роли спрашивает, как в клубе и архиве.**
      *
      * До сих пор знак «−» стирал роль сразу: три списка приложения, одно необратимое
-     * действие и три разных ответа. Их сводит к диалогу одного вида `ARCHITECTURE.md § The role catalogue`.
+     * действие и три разных ответа. Их сводит к диалогу одного вида [[what-computes-what#The role catalogue]].
      */
     @Test
     fun `удаление своей роли спрашивает`() {

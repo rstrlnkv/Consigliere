@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Числа ритма шапки (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`) закрепляются здесь, а не в глазах: ошибка в одном отступе не видна на скриншоте,
+ * Числа ритма шапки ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]) закрепляются здесь, а не в глазах: ошибка в одном отступе не видна на скриншоте,
  * а видна только тем, что сетка на шаге проверки стоит на 4 dp ниже, чем на обычном.
  */
 class NightRhythmTest {
@@ -30,7 +30,7 @@ class NightRhythmTest {
 
     /**
      * Резерв под ответ проверки — 26 dp, а не 122: вопрос и ответ занимают одну строку,
-     * потому что это один ход разговора (`ARCHITECTURE.md § A check's answer lives in the question's slot`). Кроме шапки с кнопками, у ритма резервов нет.
+     * потому что это один ход разговора ([[the-game-screens-on-any-phone#A check's answer lives in the question's slot]]). Кроме шапки с кнопками, у ритма резервов нет.
      */
     @Test
     fun `the check answer lives in the question slot and reserves nothing of its own`() {

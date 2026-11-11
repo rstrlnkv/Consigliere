@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
 /**
- * **Имя целиком или началом наружу — но не исчезает** (`ARCHITECTURE.md § A seat's name is drawn whole or start-first, and never vanishes`). Одно место на всё приложение,
+ * **Имя целиком или началом наружу — но не исчезает** ([[the-seat-tile#A seat's name is drawn whole or start-first, and never vanishes]]). Одно место на всё приложение,
  * где это правило исполняется.
  *
  * Правило одно, а окон два, и они не равны: у плитки места это `плитка − 12`

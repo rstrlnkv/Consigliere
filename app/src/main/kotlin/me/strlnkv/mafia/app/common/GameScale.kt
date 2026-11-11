@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
  * Экран, которому переключатель «Не масштабировать игровые экраны» разрешает игнорировать
  * системный масштаб целиком.
  *
- * Список — **по макетам, а не по памяти** (`ARCHITECTURE.md § Which screens may ignore the system font scale`). Прошлая редакция знала три экрана и забыла
+ * Список — **по макетам, а не по памяти** ([[the-game-screens-on-any-phone#Which screens may ignore the system font scale]]). Прошлая редакция знала три экрана и забыла
  * два: лист выбора голосующих и отказ города голосовать. У обоих свои закреплённые слоты,
  * и ровно поэтому они здесь.
  *
@@ -93,7 +93,7 @@ val LocalIgnoreGameFontScale = staticCompositionLocalOf { false }
  * Закреплённый слот и то, что в него намеряли.
  *
  * **Вместимость слота считается по измеренной высоте текста, а не по кеглю, умноженному
- * на масштаб** (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`). Порог не константа и не формула: до Android 14 системный масштаб
+ * на масштаб** ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]). Порог не константа и не формула: до Android 14 системный масштаб
  * линеен, и «76 dp × 1.3» — правда; с Android 14 крупные кегли растут заметно медленнее
  * мелких, `sp → dp` проходит через `FontScaleConverter`, и пропорцией это быть перестаёт.
  * Приложение живёт на обеих сторонах границы, поэтому число, верное на одной стороне,
@@ -101,7 +101,7 @@ val LocalIgnoreGameFontScale = staticCompositionLocalOf { false }
  */
 data class PinnedSlot(val name: String, val slot: Dp, val measured: Dp) {
 
-    /** Строго больше: слот сверяют с замером (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`), и равенство ещё не переполнение. */
+    /** Строго больше: слот сверяют с замером ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]), и равенство ещё не переполнение. */
     val overflows: Boolean get() = measured > slot
 }
 
@@ -130,7 +130,7 @@ fun gameSlotRefusal(slots: List<PinnedSlot>, slotTemplate: String, refusalTempla
  *
  * Меряется **образец, а не текст шага**: решение обязано зависеть от стиля и системного
  * масштаба, но не от того, какое слово стоит на экране сейчас. Иначе отказ появлялся бы
- * и исчезал посреди ночи — а сетка, стоящая на месте (`ARCHITECTURE.md § Pinned header slots hold the seat grid still`), держится ровно на том, что шапка между шагами не меняется.
+ * и исчезал посреди ночи — а сетка, стоящая на месте ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]), держится ровно на том, что шапка между шагами не меняется.
  */
 fun measuredRowsHeight(
     measurer: TextMeasurer,
@@ -159,7 +159,7 @@ private const val SAMPLE_ROW = "Ару"
  *
  * Отличие от [measuredRowsHeight] — в том, что рядов заранее не знают: их считает сам
  * замерщик по переносам, и ответ зависит и от ширины, и от системного масштаба. Именно это
- * и нужно закреплённому слоту (`ARCHITECTURE.md § A pinned slot reserves the most it will ever show`), чья высота не назначена рядами: «Просыпается Мафия»
+ * и нужно закреплённому слоту ([[the-game-screens-on-any-phone#A pinned slot reserves the most it will ever show]]), чья высота не назначена рядами: «Просыпается Мафия»
  * на 360 dp встаёт в два ряда, «Просыпается Дон» — в один, и разницу обязан знать расчёт,
  * а не обнаруживать раскладка.
  *
@@ -253,7 +253,7 @@ fun measuredTextWidth(
  *
  * Без этого одна строка `cue` (34 / 38) занимает 40 dp вместо 38: Golos Text просит под
  * выносные элементы больше, чем задано интерлиньяжем, и Compose по умолчанию эту разницу
- * оставляет. Слоты из таблицы [GameTypeScale] посчитаны по интерлиньяжу (76 = 38 × 2), а не измерены (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`), — то есть **реплика
+ * оставляет. Слоты из таблицы [GameTypeScale] посчитаны по интерлиньяжу (76 = 38 × 2), а не измерены ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]), — то есть **реплика
  * не помещалась в свой слот уже при масштабе 1.0**, и `clipToBounds` срезал 4 dp молча.
  *
  * Применяется и к замеру, и к рисованию — одним и тем же значением: слот, померенный одним
@@ -300,7 +300,7 @@ fun GameScreenScale(screen: ScaledGameScreen, content: @Composable () -> Unit) {
 
 /**
  * Причина обычным текстом с левой линейкой — так в этом приложении выглядит всё, что не
- * получилось (`ARCHITECTURE.md § A dead button instead of an error`). Ни красного, ни значка: **мёртвый путь вперёд громче красной строки.**
+ * получилось ([[buttons-and-shapes#A dead button instead of an error]]). Ни красного, ни значка: **мёртвый путь вперёд громче красной строки.**
  */
 @Composable
 fun ReasonNote(text: String, modifier: Modifier = Modifier) {

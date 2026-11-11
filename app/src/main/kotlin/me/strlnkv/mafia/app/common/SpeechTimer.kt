@@ -46,7 +46,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * (решение владельца). Часы же он вести не может — и это единственное, чего минута требует.
  *
  * Стоит в строке дня, справа от её номера: строка уже есть, и часы не отнимают у сетки мест
- * ни одного dp. Сетка на этом экране дороже всего остального (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`).
+ * ни одного dp. Сетка на этом экране дороже всего остального ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]).
  *
  * Одно касание — пуск и остановка, долгое — сброс к полной минуте. Второй кнопки нет: рука
  * ведущего в этот момент занята столом, а не телефоном.
@@ -61,7 +61,7 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     val words = speechTimerWords()
     // Последние десять секунд — цвет цифр уходит в янтарь за один кадр, без перехода, на десятой
-    // короткая отдача (`MOTION_SPEC.md § How motion is chosen`, правило 4). No ring or bar here on purpose: continuous motion
+    // короткая отдача ([[motion-spec#How motion is chosen]], правило 4). No ring or bar here on purpose: continuous motion
     // in darkness would pull attention away from the digits, the colour and the gong that
     // already carry the state.
     val ink = when {

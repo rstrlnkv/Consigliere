@@ -60,10 +60,10 @@ fun factionWords(): FactionWords = FactionWords(
  *
  * **Живёт в `common`, потому что спрашивают об этом двое и они в разных пакетах** — редактор
  * роли и состав стола. Пока слова стояли в обоих экранах литералами, разойтись им ничего
- * не мешало, и они разошлись (`ARCHITECTURE.md § A word two screens say is written once`: словарь берётся из кода).
+ * не мешало, и они разошлись ([[how-the-words-are-chosen#A word two screens say is written once]]: словарь берётся из кода).
  *
  * **Это не словарь ответа проверки.** Тот отвечает на вопрос «кто он» про конкретного игрока
- * и цвета не называет вовсе — «Мафия / Мафии нет / Нейтрал» (`factionVerdict`, `ARCHITECTURE.md § One fact has one name, and a verdict is not a colour`). Здесь
+ * и цвета не называет вовсе — «Мафия / Мафии нет / Нейтрал» (`factionVerdict`, [[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]). Здесь
  * фракцию классифицируют, и цвет — её имя, а не вывод о человеке.
  *
  * **И не имя группы, которая ходит ночью.** У той чёрные зовутся «Мафией» (`factionActorNoun`):

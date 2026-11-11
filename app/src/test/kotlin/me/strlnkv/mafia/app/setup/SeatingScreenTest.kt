@@ -15,20 +15,13 @@ import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
- * Экран рассадки против макетов 04–04d — **словами макета, а не пересказом**.
- *
- * Проверка читает `screens.html` и сверяет с исходником экрана. Так написано потому, что
- * пересказанное требование живёт ровно до первой правки макета: строка «рассажено» простояла
- * в коде рядом с макетом, который просит «занято», и заметить это было нечем — обе редакции
- * читаются осмысленно, и снимок экрана врёт про обе одинаково.
+ * Экран рассадки: исходный текст экрана, его русские ресурсы и замеры его рядов.
  */
 class SeatingScreenTest {
 
     private val root: File = run {
         AppSourceTree.repoRoot()
     }
-
-    private val mockups: String by lazy { File(root, SCREENS).readText() }
 
     private val source: String by lazy {
         File(root, "app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt").readText()
@@ -52,43 +45,30 @@ class SeatingScreenTest {
     private val nameOrGuestPlaceholder = AppSourceTree.russianString("setup_name_or_guest_placeholder")
     private val nicknamePlaceholder = AppSourceTree.russianString("setup_nickname_placeholder")
 
-    /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
-    private fun plate(id: String): String {
-        val from = mockups.indexOf("""<div class="plate" id="$id">""")
-        assertTrue(from >= 0, "в $SCREENS не нашлась плита «$id» — проверка смотрит в пустоту")
-        val to = mockups.indexOf("""<div class="plate""", from + 1).takeIf { it > from } ?: mockups.length
-        return mockups.substring(from, to)
-    }
-
     @Test
-    fun `проверка правда видит макет и экран`() {
-        assertTrue(mockups.length > 10_000, "макеты не прочитались")
+    fun `проверка правда видит экран`() {
         assertTrue("fun SeatingScreen(" in source, "не нашёлся SeatingScreen — проверять нечего")
     }
 
     /**
-     * **Счётчик отвечает на «всех ли посадили», и слово у него макетное.** «Рассажено» —
+     * **Счётчик отвечает на «всех ли посадили», и слово у него — «занято».** «Рассажено» —
      * причастие от действия, которое ведущий как раз и совершает, и потому читается как
      * отчёт о работе; «занято» отвечает про **места**, то есть про то, о чём спрашивают.
      */
     @Test
-    fun `счётчик рассадки говорит словом макета`() {
-        assertTrue(
-            "занято <span class=\"mono\">5</span> из <span class=\"mono\">10</span>" in plate("rassadka"),
-            "макет 04 перестал называть счётчик — сверьте слово руками",
-        )
+    fun `счётчик рассадки говорит словом «занято»`() {
         // Строка стала условной: на её месте появляется заметка про тёзок, когда имён
         // за столом не хватает так же, как раньше не хватало мест. Task 19, Stage 3: слово
         // само переехало в values-ru/, и здесь проверяются оба конца переезда —
         // вызов правильного ключа в экране и текст ключа в русском ресурсе.
         assertTrue(
             "twins ?: stringResource(R.string.setup_seated_of_required, state.seatedCount, state.requiredCount)" in source,
-            "экран называет счётчик не так, как макет 04",
+            "экран называет счётчик не так",
         )
         assertEquals(
             "занято %1\$d из %2\$d",
             AppSourceTree.russianString("setup_seated_of_required"),
-            "русский текст счётчика разошёлся с макетом 04",
+            "русский текст счётчика разошёлся с экраном",
         )
     }
 
@@ -100,11 +80,6 @@ class SeatingScreenTest {
      * рассадка стоит **перед** составом стола, и за ней идёт он, а не раздача ролей. Подпись
      * «Раздать роли» уехала вместе с ним на следующий экран (`TableSetupScreenTest`).
      *
-     * **Макеты 04–04d этого хода ещё не знают** и подписывают кнопку рассадки «Раздать роли»
-     * — как и плита 03, где под составом стола стоит «Дальше». Сверять подпись с ними здесь
-     * поэтому нечем: они описывают прежний порядок экранов целиком, вплоть до подписи под
-     * счётчиком («место существует с момента, когда задано число игроков»), и правит их
-     * владелец, а не эта проверка.
      */
     @Test
     fun `кнопка внизу рассадки называет, куда ведёт`() {
@@ -192,7 +167,7 @@ class SeatingScreenTest {
     // ── Переключатель формы ──────────────────────────────────────────────────────
 
     /**
-     * **Форма из ряда не пропадает.** Довод макета 04d написан про опции круглого стола:
+     * **Форма из ряда не пропадает.** Довод написан про опции круглого стола:
      * выключены, а не спрятаны, иначе при возврате к длинному столу ведущий не найдёт, куда
      * они делись. Экран делал ту же ошибку ступенью выше — прятал весь ряд, когда несущая
      * форма оставалась одна, — и лечится она тем же: ряд стоит всегда, гаснут сегменты.
@@ -202,10 +177,6 @@ class SeatingScreenTest {
      */
     @Test
     fun `ряд форм не прячется, когда несущая форма остаётся одна`() {
-        assertTrue(
-            "Выключены, а не спрятаны" in plate("round"),
-            "макет 04d перестал требовать выключать вместо прятать",
-        )
         assertTrue(
             "state.tableShapes.size > 1" !in source,
             "ряд форм снова прячется по числу вариантов",
@@ -286,7 +257,7 @@ class SeatingScreenTest {
     /**
      * **Пилюля набрана 13 sp, а не 14 ступени XS, — и это плата, а не оплошность.**
      *
-     * Рост у пилюли тот же 32, что у ступени XS, и кегль 14 у этой ступени объявлен в `MafiaButtonSize.XS` (`common/Buttons.kt`; лесенка — `ARCHITECTURE.md § The button ladder`).
+     * Рост у пилюли тот же 32, что у ступени XS, и кегль 14 у этой ступени объявлен в `MafiaButtonSize.XS` (`common/Buttons.kt`; лесенка — [[buttons-and-shapes#The button ladder]]).
      * Соблазн выровнять велик, и внешний разбор дизайна его уже предлагал. Проверка стоит
      * здесь затем, что довод против — арифметический, а в коде он не виден: 14 sp уводят
      * самую длинную подпись за край **самого узкого телефона проекта при системном шрифте
@@ -447,11 +418,11 @@ class SeatingScreenTest {
         )
     }
 
-    /** Ширина текста стилем поля ввода: `bodyLarge` темы — это `MafiaType.body` (`ARCHITECTURE.md § The type scale`). */
+    /** Ширина текста стилем поля ввода: `bodyLarge` темы — это `MafiaType.body` ([[light-colour-and-type#The type scale]]). */
     private fun text(value: String, fontScale: Float = 1f): Float =
         TypeMetrics.width(value, MafiaType.body, fontScale).value
 
-    /** Ширина текста заданным стилем шкалы (`ARCHITECTURE.md § The type scale`). */
+    /** Ширина текста заданным стилем шкалы ([[light-colour-and-type#The type scale]]). */
     private fun text(value: String, style: androidx.compose.ui.text.TextStyle, fontScale: Float = 1f): Float =
         TypeMetrics.width(value, style, fontScale).value
 
@@ -489,8 +460,6 @@ class SeatingScreenTest {
     }
 
     private companion object {
-        const val SCREENS = "docs/design/screens.html"
-
         /** Поля пилюли (`ChoicePill.PAD`) и зазор между ними в `Segmented`. */
         const val PILL_PAD = 12f
         const val GAP = 8f

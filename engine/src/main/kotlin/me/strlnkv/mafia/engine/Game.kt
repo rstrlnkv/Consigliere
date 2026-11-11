@@ -56,7 +56,7 @@ class Game(private val catalog: RoleCatalog) {
         // **Места приходят в своём порядке, и это обещание, а не пожелание.**
         //
         // Порядок мест — не украшение списка, а то, чем стол читается: ведущий ищет место
-        // не по имени, а по номеру, и место держится на его ряду до конца партии (`ARCHITECTURE.md § A seat keeps its place from step to step and from game to game`). Свёртка
+        // не по имени, а по номеру, и место держится на его ряду до конца партии ([[the-game-screens-on-any-phone#A seat keeps its place from step to step and from game to game]]). Свёртка
         // порядок сохраняет — она только `map` по списку, — значит обещание, данное здесь,
         // держится всю партию, и `GameState.players` можно читать как есть.
         //

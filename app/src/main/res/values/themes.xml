@@ -11,7 +11,7 @@
              замером пикселей на эмуляторе, а не чтением кода: приложение с фиксом выглядело
              ровно так же, как без него. -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <!-- Полосы прозрачны, а не покрашены (`ARCHITECTURE.md § The bars are removed, not painted`). Красить их нечем: на API 35+
+        <!-- Полосы прозрачны, а не покрашены ([[the-system-bars#The bars are removed, not painted]]). Красить их нечем: на API 35+
              `statusBarColor` и `navigationBarColor` игнорируются вовсе, а до него их всё
              равно перезаписывает `enableEdgeToEdge` в `MainActivity`. Прозрачными они
              стоят здесь ради стартового окна: до первого кадра Compose сквозь них видно

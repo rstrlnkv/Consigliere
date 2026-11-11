@@ -132,7 +132,7 @@ class AboutFactsTest {
         val aboutActivity = File(sourceRoot, "settings/AboutActivity.kt").readText()
 
         // «О приложении» — отдельная активность: переход между активностями рисует
-        // система, внутри одной активности его нет вовсе (`MOTION_SPEC.md` § What was handed to the system).
+        // система, внутри одной активности его нет вовсе ([[motion-spec#What was handed to the system]]).
         assertTrue("onClick = onAbout" in settings, "строка «О приложении» никуда не ведёт")
         assertTrue(
             "AboutActivity::class.java" in settingsActivity,

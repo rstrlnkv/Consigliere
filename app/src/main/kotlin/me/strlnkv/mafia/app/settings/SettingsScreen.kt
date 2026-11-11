@@ -160,9 +160,9 @@ private fun settingsWords(): SettingsWords {
  * Настройка, про которую ведущий не понимает, зачем она, — это настройка, которую он
  * не тронет; «Не масштабировать игровые экраны» без слов про закреплённые слоты не сообщает
  * ничего вовсе. Процента в подписи нет намеренно: порога больше нет — вместимость слота
- * меряется, и на разных версиях Android один и тот же процент означает разное (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`).
+ * меряется, и на разных версиях Android один и тот же процент означает разное ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]).
  *
- * **Самая ценная строка здесь — «Яркость в партии»** (`ARCHITECTURE.md § The window dims when the lamps go out`): экран ведущего
+ * **Самая ценная строка здесь — «Яркость в партии»** ([[what-the-room-decides#The window dims when the lamps go out]]): экран ведущего
  * это самый яркий предмет за тёмным столом. Применяется она не тут, а на границе входа
  * в партию, и потому на этом экране её действие увидеть нельзя: лампы гасят на раздаче
  * (`screenBrightnessFor`).
@@ -212,7 +212,7 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
-            // под который содержимому ходить можно (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`, `bottomInsets`).
+            // под который содержимому ходить можно ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]], `bottomInsets`).
             .padding(bottom = bottom.outer)
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 24.dp)
@@ -435,7 +435,7 @@ private fun BrightnessRow(words: SettingsWords, value: Float, onChange: (Float) 
             // границы — при шаге в 5 % между 10 и 100 это девятнадцать точек по 4 dp
             // на полосе шириной с экран: пунктир, а не шкала. Сказать они могут только
             // то, что уже сказано числом справа, а стоят девятнадцать пятен костяного
-            // цвета на экране со считанным световым бюджетом (`ARCHITECTURE.md § Light is the budget`).
+            // цвета на экране со считанным световым бюджетом ([[light-colour-and-type#Light is the budget]]).
             colors = SliderDefaults.colors(
                 activeTickColor = Color.Transparent,
                 inactiveTickColor = Color.Transparent,

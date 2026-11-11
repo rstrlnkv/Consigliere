@@ -253,7 +253,7 @@ class GameOverScreenTest {
     }
 
     /**
-     * Расклад из правила победы (`ARCHITECTURE.md § The win conditions and their order`): на трёх живых стоят 1 нейтрал + 1 чёрный + 1 красный —
+     * Расклад из правила победы ([[what-computes-what#The win conditions and their order]]): на трёх живых стоят 1 нейтрал + 1 чёрный + 1 красный —
      * паритета нет, идёт ночь. Мафия убивает мирного, маньяк — мафию, живым остаётся
      * один маньяк. Экран обязан назвать нейтрала победителем и при этом рассказать,
      * что случилось с каждым.
@@ -323,33 +323,19 @@ class GameOverScreenTest {
     // ── Две двери внизу ──────────────────────────────────────────────────────────
 
     /**
-     * **Дверей две, и обе названы макетом 13.** Одна кнопка «В начало» отвечала не на тот
+     * **Дверей две, и обе названы словами.** Одна кнопка «В начало» отвечала не на тот
      * вопрос: ведущий после партии идёт либо за следующей, либо в архив, а «в начало» —
      * это то, что он сделает по дороге, а не то, зачем он туда идёт.
-     *
-     * Проверка читает макет, а не пересказывает его: подпись, переписанная в тесте руками,
-     * живёт ровно до первой правки макета.
      */
     @Test
-    fun `обе двери названы словами макета`() {
-        val plate = plate("konec")
-
-        assertTrue(
-            """<button class="b o b-m" style="flex:1;padding:0">$ARCHIVE</button>""" in plate,
-            "макет 13 перестал называть контурную дверь — сверьте подпись руками",
-        )
-        assertTrue(
-            """<button class="b b-m" style="flex:1;padding:0">$NEW_GAME</button>""" in plate,
-            "макет 13 перестал называть залитую дверь — сверьте подпись руками",
-        )
-
+    fun `обе двери названы словами`() {
         assertTrue(ARCHIVE_TEXT in source, "экран потерял дверь в архив")
         assertTrue(NEW_GAME_TEXT in source, "экран потерял дверь в следующую партию")
         assertTrue(""""В начало"""" !in source, "«В начало» вернулось на экран конца партии")
     }
 
     /**
-     * **Залита ровно одна, и это «Ещё партия»** (`ARCHITECTURE.md § At most one filled button on a screen`). Обе двери равноправны по частоте,
+     * **Залита ровно одна, и это «Ещё партия»** ([[buttons-and-shapes#At most one filled button on a screen]]). Обе двери равноправны по частоте,
      * но не по весу: за столом ждут следующую партию, а разбор смотрят, когда все разойдутся.
      *
      * Счёт залитых на экран держит `ButtonRegistryTest`; здесь проверяется, **какая именно**
@@ -376,7 +362,7 @@ class GameOverScreenTest {
     /**
      * **Ряд из двух дверей не встаёт, и это замер, а не вкус.**
      *
-     * Макет 13 рисует их рядом на 360 dp: половина ряда — 150 dp, «Ещё партия» просит 143.3
+     * Рядом на 360 dp: половина ряда — 150 dp, «Ещё партия» просит 143.3
      * вместе с полями ступени M. Запас 6.7 dp кончается на первом же щелчке системного
      * шрифта — при 1.15 подпись просит 157.6, — а на самом узком телефоне проекта, 320,
      * ряд не встаёт и при масштабе 1: половина там 130 dp.
@@ -437,27 +423,15 @@ class GameOverScreenTest {
         assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
     }
 
-    /** Плита макета целиком: от её `<div class="plate" id="…">` до следующей плиты. */
-    private fun plate(id: String): String {
-        val from = mockups.indexOf("""<div class="plate" id="$id">""")
-        assertTrue(from >= 0, "в $SCREENS не нашлась плита «$id» — проверка смотрит в пустоту")
-        val to = mockups.indexOf("""<div class="plate""", from + 1).takeIf { it > from } ?: mockups.length
-        return mockups.substring(from, to)
-    }
-
     private val root: File = run {
         AppSourceTree.repoRoot()
     }
-
-    private val mockups: String by lazy { File(root, SCREENS).readText() }
 
     private val source: String by lazy {
         File(root, "app/src/main/kotlin/me/strlnkv/mafia/app/over/GameOverScreen.kt").readText()
     }
 
     private companion object {
-        const val SCREENS = "docs/design/screens.html"
-
         /** Поля экрана конца партии — 24 dp, и двери стоят внутри них. */
         const val SCREEN_PAD = 24f
     }
@@ -525,7 +499,7 @@ class GameOverScreenTest {
             reveal.count("padding(start = SeatColumn.GAP).width(columns.") == 4,
             "не все колонки раскрытия отступают до ширины: шапка и строка обязаны совпадать",
         )
-        // Обрезка, если она всё-таки случится, обязана быть видимой (`ARCHITECTURE.md § Nothing is clipped in silence`).
+        // Обрезка, если она всё-таки случится, обязана быть видимой ([[the-game-screens-on-any-phone#Nothing is clipped in silence]]).
         assertEquals(
             2,
             reveal.split("overflow = TextOverflow.Ellipsis").size - 1 - reveal.count("fate.name"),

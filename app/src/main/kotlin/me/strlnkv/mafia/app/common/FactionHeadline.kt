@@ -29,7 +29,7 @@ import me.strlnkv.mafia.engine.Faction
  *
  * **Цвет знака остаётся нейтральным**, хотя макет красит его фракцией. Причина в соседе:
  * `factionNeutral` — бледный янтарь, и стоит он на одном экране с блоком предупреждений,
- * который янтарём и владеет (`ARCHITECTURE.md § Red means a faction and never an error`). Фракцию здесь несут фигура и группировка.
+ * который янтарём и владеет ([[light-colour-and-type#Red means a faction and never an error]]). Фракцию здесь несут фигура и группировка.
  */
 @Composable
 fun FactionHeadline(faction: Faction, count: String, modifier: Modifier = Modifier) {

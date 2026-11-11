@@ -13,12 +13,9 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
 import me.strlnkv.mafia.engine.Faction
 
 /**
- * Редактор ролей против макета 16 — по разметке макета, а не по пересказу.
+ * Редактор ролей: исходный текст экрана и замеры его пилюль.
  *
- * **Слова макета сюда не переносятся.** Пилюли фракции он подписывает «Красные · Чёрные ·
- * Нейтрал» — тем самым единственным числом, из-за которого ряд однажды уже разъехался
- * и которое `FactionLabelTest` запрещает. Макет — источник правды по устройству экрана,
- * а не по словарю; словарь один, и он в `FactionText.kt`.
+ * **Слова фракций сюда не переносятся:** словарь один, и он в `FactionText.kt`.
  */
 class RoleEditorScreenTest {
 
@@ -26,18 +23,9 @@ class RoleEditorScreenTest {
         AppSourceTree.repoRoot()
     }
 
-    private val mockups: String by lazy { File(root, SCREENS).readText() }
-
     private val source: String by lazy { File(root, SOURCE).readText() }
 
     private val pillSource: String by lazy { File(root, PILL).readText() }
-
-    private fun plate(id: String): String {
-        val from = mockups.indexOf("""<div class="plate" id="$id">""")
-        assertTrue(from >= 0, "в $SCREENS не нашлась плита «$id» — проверка смотрит в пустоту")
-        val to = mockups.indexOf("""<div class="plate""", from + 1).takeIf { it > from } ?: mockups.length
-        return mockups.substring(from, to)
-    }
 
     private fun body(declaration: String): String {
         val from = source.indexOf(declaration)
@@ -48,40 +36,16 @@ class RoleEditorScreenTest {
     }
 
     @Test
-    fun `проверка правда видит макет и экран`() {
-        assertTrue(mockups.length > 10_000, "макеты не прочитались")
+    fun `проверка правда видит экран`() {
         assertTrue("fun RoleEditorScreen(" in source, "не нашёлся RoleEditorScreen — проверять нечего")
     }
 
     // ── Фракция выбирается пилюлями со знаком ────────────────────────────────────
 
     /**
-     * **Довод макета написан прямым текстом, и он не про красоту.** Редактор — одна из трёх
-     * поверхностей, где знак роли учат (`ARCHITECTURE.md § Where a role sign may stand`), и выбор фракции примитивом показывает, из чего
-     * знак собирается: примитив от фракции, модификатор от способности.
-     */
-    @Test
-    fun `макет 16 выбирает фракцию пилюлями со знаком`() {
-        val redaktor = plate("redaktor")
-
-        assertTrue(
-            "Фракция выбирается пилюлями со знаком" in redaktor,
-            "макет 16 перестал требовать пилюли со знаком — сверьте довод руками",
-        )
-
-        val pills = PILL_TAG.findAll(redaktor).map { it.value }.toList()
-        assertEquals(
-            Faction.entries.size,
-            pills.size,
-            "пилюль фракции в макете 16 стало ${pills.size}",
-        )
-        assertTrue(pills.all { "<svg" in it }, "пилюля фракции в макете 16 осталась без знака")
-    }
-
-    /**
-     * То же самое на экране. Проверяется, что выбор фракции идёт **через общую пилюлю
+     * Проверяется, что выбор фракции идёт **через общую пилюлю
      * и общий примитив**: своя пилюля разошлась бы с чужой молча, а свой примитив
-     * разошёлся бы с общим (`ARCHITECTURE.md § Primitives are equalised by emitted light`) — фигура в приложении одна.
+     * разошёлся бы с общим ([[signs-and-glyphs#Primitives are equalised by emitted light]]) — фигура в приложении одна.
      */
     @Test
     fun `фракция выбирается общей пилюлей и общим примитивом`() {
@@ -104,7 +68,7 @@ class RoleEditorScreenTest {
      * и в диффе она выглядит как «привели к остальным полям формы».
      *
      * Общий `Choices` с точками при этом остаётся: у «Особенности» и полей способности свой
-     * разговор с макетом, и он здесь не решается.
+     * разговор, и он здесь не решается.
      */
     @Test
     fun `выбор фракции больше не радио-точка`() {
@@ -242,7 +206,6 @@ class RoleEditorScreenTest {
     private val sourceRoot: File = File(root, SOURCE_PATH)
 
     private companion object {
-        const val SCREENS = "docs/design/screens.html"
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
         const val SOURCE = "$SOURCE_PATH/roles/RoleEditorScreen.kt"
         const val PILL = "$SOURCE_PATH/common/ChoicePill.kt"
@@ -257,7 +220,6 @@ class RoleEditorScreenTest {
 
         const val SCREEN_PAD = 24f
 
-        val PILL_TAG = Regex("""<span class="pill"[^>]*>.*?</span>\s*$""", RegexOption.MULTILINE)
         val NEXT_DECLARATION = Regex("""\n(?:@Composable\n)?(?:private |internal )?(?:fun|val) """)
     }
 }

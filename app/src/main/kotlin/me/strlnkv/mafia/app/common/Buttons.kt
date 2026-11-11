@@ -41,7 +41,7 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
- * Лесенка кнопок M3 Expressive (`ARCHITECTURE.md § The button ladder`): высота, паддинг, кегль и пара радиусов «покой → нажато».
+ * Лесенка кнопок M3 Expressive ([[buttons-and-shapes#The button ladder]]): высота, паддинг, кегль и пара радиусов «покой → нажато».
  *
  * Кегли живут здесь, а не в `MafiaType`: они следуют размеру кнопки, а не тексту, и смешать
  * их с текстовой шкалой значит однажды объяснять, почему `body` вдруг стал 16.
@@ -73,7 +73,7 @@ enum class MafiaButtonSize(
 
     companion object {
         /**
-         * Цель касания: 48 dp, минимум M3 (`ARCHITECTURE.md § The touch target is reserved outside the outline`). Отдельно от [height] потому, что это
+         * Цель касания: 48 dp, минимум M3 ([[buttons-and-shapes#The touch target is reserved outside the outline]]). Отдельно от [height] потому, что это
          * **разные вещи** — рисунок и палец. Кнопка XS рисуется на 32, а касание берёт
          * 48 невидимыми полями; соседние кнопки разносит вызывающий, чтобы расширенные
          * зоны не перекрывались.
@@ -117,11 +117,11 @@ private fun Modifier.touchTarget(): Modifier =
  *
  * Волна ripple живёт 200–300 мс, расцветает под пальцем на такт позже нажатия и добавляет
  * **движущийся источник света** там, где весь световой бюджет посчитан. Морф меняет форму,
- * а не яркость, и приходит в тот же кадр (`ARCHITECTURE.md § Ripple is extinguished whole`).
+ * а не яркость, и приходит в тот же кадр ([[the-interface#Ripple is extinguished whole]]).
  *
  * **Почему это не `LocalIndication`.** Узел индикации стоит в цепочке модификаторов *после*
  * заливки, поэтому подложку кнопки он обрезать не может физически, и вдобавок не знает,
- * что именно украшает, — а пара радиусов своя у каждого компонента (`ARCHITECTURE.md § Each component has its own pair of radii`).
+ * что именно украшает, — а пара радиусов своя у каждого компонента ([[buttons-and-shapes#Each component has its own pair of radii]]).
  * Морф — работа уровня кнопки, и живёт он здесь.
  *
  * **Почему `shape` выставлен в нажатый радиус, а не в радиус покоя.** Обрезка умеет только
@@ -165,7 +165,7 @@ fun mafiaButtonTextStyle(size: MafiaButtonSize, filled: Boolean): TextStyle = Ma
  * которую получает кнопка; вторая на том же экране означала бы, что главных действий два.
  *
  * Недоступная кнопка — контур `hairline` и текст `textInert`, без заливки: **мёртвый путь
- * вперёд громче красной строки** (`ARCHITECTURE.md § A dead button instead of an error`). Ни красного, ни значка.
+ * вперёд громче красной строки** ([[buttons-and-shapes#A dead button instead of an error]]). Ни красного, ни значка.
  */
 @Composable
 fun MafiaButton(
@@ -176,10 +176,10 @@ fun MafiaButton(
     size: MafiaButtonSize = MafiaButtonSize.M,
     maxLines: Int = 1,
     /**
-     * Поля подписи по горизонтали. Умолчание — паддинг ступени (`ARCHITECTURE.md § The button ladder`); мастер ночи ужимает
+     * Поля подписи по горизонтали. Умолчание — паддинг ступени ([[buttons-and-shapes#The button ladder]]); мастер ночи ужимает
      * его до соседней ступени, когда ряд из трёх кнопок не встаёт в ширину экрана
      * (`NightControls`). **Ужимается то, что не текст:** обрезанная подпись главного
-     * действия — та самая молчаливая обрезка (`ARCHITECTURE.md § Nothing is clipped in silence`).
+     * действия — та самая молчаливая обрезка ([[the-game-screens-on-any-phone#Nothing is clipped in silence]]).
      */
     padding: Dp = size.padding,
 ) {
@@ -271,10 +271,10 @@ fun MafiaOutlinedButton(
  * Живёт она здесь, а не в `club/`, по той же причине, по которой здесь живут остальные
  * ступени: `FloatingActionButton` Material приезжает одной строкой импорта и приносит с собой
  * чужие радиусы, чужую заливку и тень. Звать её вправе только экраны-списки, и `ButtonRegistryTest`
- * знает какие (`ARCHITECTURE.md § The floating button starts a new record`).
+ * знает какие ([[buttons-and-shapes#The floating button starts a new record]]).
  *
  * **Тени нет, и это не забытый параметр.** В Material тень рисуется осветлением подложки,
- * то есть стоит фотонов; световой бюджет (`ARCHITECTURE.md § Light is the budget`) конечен, и платить его за подъём кнопки, которая
+ * то есть стоит фотонов; световой бюджет ([[light-colour-and-type#Light is the budget]]) конечен, и платить его за подъём кнопки, которая
  * и так стоит поверх списка, нечем. `shadowElevation = 0` берётся вместе с `tonalElevation`:
  * `FloatingActionButtonDefaults.elevation` задаёт обе величины одним числом.
  *
@@ -295,7 +295,7 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
     // Она плавает поверх списка и не принадлежит потоку строк, но ни въезда,
     // ни роста ей не положено: приложение не пишет ни строки анимации,
     // а движение между справочными экранами рисует система
-    // (`MOTION_SPEC.md § The state of it`). Оба места, где стоит кнопка, —
+    // ([[motion-spec#The state of it]]). Оба места, где стоит кнопка, —
     // экран клуба (`ClubScreen`) и список ролей (`RoleListScreen`) —
     // справочные, отдельные Activity: ни в одном из них своего движения
     // у кнопки нет, как и у списка под ней.
@@ -318,7 +318,7 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
         // иконок в приложении нет ни одной, и заводить их ради одной кнопки незачем.
         //
         // Кегль следует размеру кнопки, а не текстовой шкале, — как у всех остальных
-        // ступеней (`ARCHITECTURE.md § The button ladder`). 26 по макету §02; вес — обычный,
+        // ступеней ([[buttons-and-shapes#The button ladder]]). 26 по макету §02; вес — обычный,
         // потому что «+» это знак, а не подпись: полужирный плюс на 26 читается крестом.
         Text(
             text = RowSign.ADD.glyph,
@@ -327,7 +327,7 @@ fun MafiaFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
-/** Размеры плавающей кнопки (`ARCHITECTURE.md § The floating button starts a new record`): 56 dp, скругление 16, знак 26. */
+/** Размеры плавающей кнопки ([[buttons-and-shapes#The floating button starts a new record]]): 56 dp, скругление 16, знак 26. */
 object MafiaFabSize {
     val SIDE: Dp = 56.dp
     val RADIUS: Dp = 16.dp

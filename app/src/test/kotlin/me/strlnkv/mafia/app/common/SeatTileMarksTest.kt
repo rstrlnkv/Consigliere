@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
- * **Номер места не встаёт под имя** (`ARCHITECTURE.md § On a seat tile the name leads and the number is a mark`).
+ * **Номер места не встаёт под имя** ([[the-seat-tile#On a seat tile the name leads and the number is a mark]]).
  *
  * Номер — метка в правом верхнем углу, имя — по центру плитки, и спорить они начинают
  * там, где плитка перестаёт расти: на 320 dp при системном масштабе 1.5 плитка стоит

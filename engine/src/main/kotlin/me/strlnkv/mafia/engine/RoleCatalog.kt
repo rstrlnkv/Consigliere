@@ -48,7 +48,7 @@ data class RoleName(val name: String, val feminine: String? = null)
  * встроенные (они ими и остались: идентификатор, место в очереди, право не быть
  * удалёнными), но с полями ведущего. Множество нужно списку ролей: он обязан сказать,
  * что роль изменена, и предложить вернуть исходную, — иначе правка встроенной роли
- * необратима на вид, а страница обещает обратное (`ARCHITECTURE.md § The role catalogue`).
+ * необратима на вид, а страница обещает обратное ([[what-computes-what#The role catalogue]]).
  */
 class RoleCatalog private constructor(
     val all: List<Role>,
@@ -70,7 +70,7 @@ class RoleCatalog private constructor(
     fun contains(id: RoleId): Boolean = id in byId
 
     /**
-     * Самодельная роль не может подменить существующую (`ARCHITECTURE.md § The role catalogue`).
+     * Самодельная роль не может подменить существующую ([[what-computes-what#The role catalogue]]).
      * Правку встроенной роли выражает [withOverrides], и это две разные операции нарочно.
      */
     fun withCustom(custom: List<Role>): RoleCatalog {
@@ -86,7 +86,7 @@ class RoleCatalog private constructor(
      * и занимает её место — порядок каталога не меняется, число ролей тоже.
      *
      * Перекрытие ничего не удаляет: снимут его — вернётся оригинал
-     * (`ARCHITECTURE.md § The role catalogue`).
+     * ([[what-computes-what#The role catalogue]]).
      *
      * Перекрытие роли, которой в каталоге нет, — ошибка зовущего, а не повод завести
      * новую: молча превратив его в `withCustom`, каталог пустил бы за стол роль,

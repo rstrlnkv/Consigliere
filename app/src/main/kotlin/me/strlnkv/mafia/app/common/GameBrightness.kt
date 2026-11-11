@@ -31,7 +31,7 @@ val GAME_BRIGHTNESS_STEPS: Int =
 /**
  * Сколько света отдаёт окно на экране [screen] при настройках [settings].
  *
- * Понижение `screenBrightness`, когда лампы гаснут (`ARCHITECTURE.md § The window dims when the lamps go out`), ставится выше любого решения
+ * Понижение `screenBrightness`, когда лампы гаснут ([[what-the-room-decides#The window dims when the lamps go out]]), ставится выше любого решения
  * о палитре: экран ведущего это самый яркий предмет за тёмным столом, и убавить его дешевле,
  * чем перекрасить.
  *

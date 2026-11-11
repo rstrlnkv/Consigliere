@@ -31,7 +31,7 @@ import me.strlnkv.mafia.engine.TableConfig
  *
  * Запрет того же рода, что «плитка места не носит знака роли» (`RoleGlyphTest`), и по той же
  * причине: плитка 72 dp читается через плечо соседа. Значок фракции — 10 dp в углу, и синий
- * ромб выдаёт мафию не хуже слова «Мафия», то есть открытая фракция обходила запрет (`ARCHITECTURE.md § A seat tile is read over a shoulder`)
+ * ромб выдаёт мафию не хуже слова «Мафия», то есть открытая фракция обходила запрет ([[signs-and-glyphs#A seat tile is read over a shoulder]])
  * с другой стороны.
  *
  * Ломалось при этом двое. Приватность — очевидно. И **сама проверка**: ответ «мафии нет»
@@ -157,7 +157,7 @@ class NightTilesTest {
         assertTrue(acting.all { it.faction == null }, "и при этом значка на них по-прежнему нет")
     }
 
-    // ── Линейка достаётся тому, кого реплика не назвала (`ARCHITECTURE.md § The acting ruler marks the seats the line does not name`) ──
+    // ── Линейка достаётся тому, кого реплика не назвала ([[the-seat-tile#The acting ruler marks the seats the line does not name]]) ──
 
     /**
      * Находка со сборки: шаг телохранителя, стол на шестнадцать, и под плиткой действующего —
@@ -319,7 +319,7 @@ class NightTilesTest {
 
     /**
      * Точная роль остаётся: она рисуется только под долгим нажатием и исчезает при отпускании
-     * (`ARCHITECTURE.md § A seat tile is read over a shoulder`). Это показ, а не открытое состояние, и убирать его вместе с фракцией было бы
+     * ([[signs-and-glyphs#A seat tile is read over a shoulder]]). Это показ, а не открытое состояние, и убирать его вместе с фракцией было бы
      * лечением не той болезни.
      */
     @Test
@@ -337,7 +337,7 @@ class NightTilesTest {
     /**
      * Команда не стреляет в своих, и сетка говорит это тем же способом, каким говорит
      * про всякую недопустимую цель: плитка садится в `INELIGIBLE`. Она **остаётся на
-     * столе** — форма сетки заморожена на рассадке (`ARCHITECTURE.md § The layout of the game screens is computed ahead and identically`),
+     * столе** — форма сетки заморожена на рассадке ([[the-interface#The layout of the game screens is computed ahead and identically]]),
      * и место, в которое сейчас нельзя, не дыра, а живой человек.
      *
      * Список целей берётся у планировщика, а не выписан рукой: уедь запрет из движка —

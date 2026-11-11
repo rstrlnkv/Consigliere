@@ -38,12 +38,12 @@ import kotlin.test.assertTrue
  *
  * Comment lines are dropped before anything is searched or balanced, through the shared
  * `AppSourceTree.codeLines`. That is not tidiness — a comment that quoted the construct it
- * documented once reddened `PackagingAddressTest`, the neighbouring check that reads this same
+ * documented once reddened a neighbouring check that read this same
  * file, over a build file that was correct; the two now share one filter rather than each
  * carrying a copy free to drift apart.
  *
  * The build file is a declared Gradle input of this task (`app/build.gradle.kts`, the
- * `standingDocuments` property), so an edit to it re-runs this check instead of leaving it
+ * `buildFiles` property), so an edit to it re-runs this check instead of leaving it
  * UP-TO-DATE and green over a line it never read.
  */
 class PackagingCacheTest {

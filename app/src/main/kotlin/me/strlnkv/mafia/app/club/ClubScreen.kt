@@ -132,7 +132,7 @@ fun ClubScreen(
     val shown = remember(state.players, query) { clubSearch(state.players, query) }
 
     // Поле снизу не кладётся на колонку: оно обрезало бы список так же, как отступ окна.
-    // Снаружи — только полоса кнопок, если режим кнопочный (`ARCHITECTURE.md § A list runs under the gesture indicator and stops above three buttons`).
+    // Снаружи — только полоса кнопок, если режим кнопочный ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -271,7 +271,7 @@ fun ClubScreen(
             }
         }
 
-        // Плавающая кнопка клуба (`ARCHITECTURE.md § The floating button starts a new record`) — и единственная
+        // Плавающая кнопка клуба ([[buttons-and-shapes#The floating button starts a new record]]) — и единственная
         // залитая на этом экране. Стоит она поверх списка, а не в потоке над ним: поле ввода наверху
         // занимало место постоянно ради действия, которое случается раз в вечер.
         //
@@ -389,7 +389,7 @@ private fun DeleteConfirm(
             }
         },
         // Главное действие этого диалога — то, ради чего его открыли, и залитая на нём одна.
-        // «Отмена» осталась текстовой (`ARCHITECTURE.md § At most one filled button on a screen`).
+        // «Отмена» осталась текстовой ([[buttons-and-shapes#At most one filled button on a screen]]).
         confirmButton = {
             MafiaButton(text = stringResource(R.string.club_delete_action), onClick = onConfirm, size = MafiaButtonSize.S)
         },
@@ -453,7 +453,7 @@ private fun GuestsHeader() {
  * Знак в строке гостя — всегда, без «Править» в шапке.
  *
  * Правило «строка списка не носит управления, пока его не позвали»
- * (`ARCHITECTURE.md § Words name an action and a sign repeats it`) выведено на списках,
+ * ([[signs-and-glyphs#Words name an action and a sign repeats it]]) выведено на списках,
  * **которые читают чаще, чем правят**: клуб на сорок человек открывают, чтобы посмотреть,
  * и знак в каждой строке там — текстура. Секция гостей — другой случай во всём, чем это
  * правило меряется: строк две-три, живёт она один вечер, и **показывают её ровно затем,
@@ -472,7 +472,7 @@ internal fun guestRowSign(clubEditing: Boolean): RowSign = RowSign.ADD
  * Тапом по строке не открывается ничего, и это не пропуск: у гостя нет карточки, которую
  * можно было бы открыть, — в приложении о нём известно ровно одно имя. Действие в строке
  * одно, оно повторяется в каждой, и потому это знак, а не слово
- * (`ARCHITECTURE.md § Words name an action and a sign repeats it`): «+ в клуб» текстом —
+ * ([[signs-and-glyphs#Words name an action and a sign repeats it]]): «+ в клуб» текстом —
  * восемьдесят dp, «+» говорит не меньше на тридцати двух. Словами действие называет подпись
  * для TalkBack: знак экономит место на экране, а не смысл.
  */
@@ -518,11 +518,11 @@ internal fun clubRowSign(player: ClubPlayer, editing: Boolean): RowSign? = when 
  * **Удаление не стало третьим знаком в строке.** Строка клуба несёт только «+» или «−»
  * (`clubRowSign`): «+» прибавляет строку в список, «−» убирает; оба говорят про список,
  * и ни один не значит «навсегда» (`RowSign`,
- * `ARCHITECTURE.md § Words name an action and a sign repeats it`). Лишний знак в строке пришлось бы заучивать, а промах пальцем
+ * [[signs-and-glyphs#Words name an action and a sign repeats it]]). Лишний знак в строке пришлось бы заучивать, а промах пальцем
  * по нему стоил бы человека целиком.
  *
  * Живёт оно в карточке — там, где человек уже открыт и назван, — и **только в режиме правки**.
- * То же правило (`ARCHITECTURE.md § Words name an action and a sign repeats it`) проведено по тому, зачем список открыли: клуб читают чаще, чем правят, и строку
+ * То же правило ([[signs-and-glyphs#Words name an action and a sign repeats it]]) проведено по тому, зачем список открыли: клуб читают чаще, чем правят, и строку
  * в спокойном виде трогают, чтобы **посмотреть**. Кнопка, стирающая человека вместе с его
  * статистикой, в карточке, открытой посмотреть, — то же нарушение, что знак в спокойной
  * строке, только этажом ниже. «Править» в шапке — то самое место, где ведущий говорит,
@@ -549,7 +549,7 @@ internal fun clubCardDeletable(editing: Boolean): Boolean = editing
  *
  * **Карточка открывается тапом по строке, а не кнопкой «Карточка».** Действие тут одно
  * на строку и повторяется во всех четырнадцати; слово, повторённое четырнадцать раз, перестаёт
- * называть (`ARCHITECTURE.md § Words name an action and a sign repeats it`). Тап по строке человека — единственный жест, которому не надо учить.
+ * называть ([[signs-and-glyphs#Words name an action and a sign repeats it]]). Тап по строке человека — единственный жест, которому не надо учить.
  *
  * **Строка не переносится, и это не про красоту.** Оба текста в одну строку, поэтому высота
  * строки не зависит от того, сколько ширины у неё отобрал знак справа. Без этого «Править»
@@ -647,7 +647,7 @@ internal fun playerLine(player: ClubPlayer, dim: Color, retiredNote: String) = b
  * Plex Mono. Цифры у него табличные по природе, и колонка партий не едет от строки к строке;
  * ради этого строка и заведена.
  *
- * Своя ступень в шкале (`ARCHITECTURE.md § The type scale`) под это не нужна: шкала задаёт кегли, а не пары «кегль плюс
+ * Своя ступень в шкале ([[light-colour-and-type#The type scale]]) под это не нужна: шкала задаёт кегли, а не пары «кегль плюс
  * гарнитура», и мономер уже стоит на её ступенях.
  */
 private val RECORD = MafiaType.label.copy(fontFamily = PlexMono)
@@ -746,7 +746,7 @@ private fun PlayerCard(
         },
         // «Готово» — главное действие карточки, и залитая на ней ровно одна. «Отмена»
         // осталась текстовой: отмена в диалоге — единственное место, где текстовый стиль
-        // законен (`ARCHITECTURE.md § At most one filled button on a screen`), и это оно.
+        // законен ([[buttons-and-shapes#At most one filled button on a screen]]), и это оно.
         confirmButton = {
             MafiaButton(
                 text = stringResource(R.string.club_done),
@@ -779,7 +779,7 @@ private fun GenderChoice(gender: Gender?, onChange: (Gender?) -> Unit, modifier:
 /**
  * Род — выбор, а не действие, и заливки он не получает: залитой в карточке одна, «Готово».
  * Пока выбранный род был залитой кнопкой, на одной поверхности стояло две
- * (`ARCHITECTURE.md § At most one filled button on a screen`).
+ * ([[buttons-and-shapes#At most one filled button on a screen]]).
  */
 @Composable
 private fun GenderButton(label: String, value: Gender, chosen: Gender?, onChange: (Gender?) -> Unit) {

@@ -41,7 +41,7 @@ import me.strlnkv.mafia.engine.SeatNo
  *    ход, что короткое имя за столом на плитке: чинится содержимое, а не слот.
  *
  * Ни одного числа в dp здесь нет намеренно. Высота слота зависит и от ширины экрана, и от
- * системного масштаба шрифта, и обе кривые приложению не принадлежат (`ARCHITECTURE.md § A slot is measured from its text, not computed from its type size`): слот снимается
+ * системного масштаба шрифта, и обе кривые приложению не принадлежат ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]): слот снимается
  * замером, а константа была бы верна на одной ширине и одном масштабе и молча неверна
  * на остальных.
  */
@@ -189,13 +189,13 @@ object VoteRhythm {
      * под глазами ведущего. Начертание в файле шрифта есть, поэтому это включение
      * существующей возможности, а не просьба к системе подобрать замену.
      *
-     * Стиль живёт здесь, а не в `MafiaType`: ступень шкалы (`ARCHITECTURE.md § The type scale`) не меняется, меняется способ
+     * Стиль живёт здесь, а не в `MafiaType`: ступень шкалы ([[light-colour-and-type#The type scale]]) не меняется, меняется способ
      * набирать в ней числа — и только на этих двух строках.
      */
     val scoreStyle: TextStyle = MafiaType.question.copy(fontFeatureSettings = "tnum")
 
     /**
-     * Он же на компактной шкале: 20 → 17 (`ARCHITECTURE.md § Type and slots shrink together below one measured height`). Шкала выбирается по измеренной доступной
+     * Он же на компактной шкале: 20 → 17 ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]). Шкала выбирается по измеренной доступной
      * высоте и применяется ко всем игровым экранам, где стоит сетка мест, — голосование
      * до сих пор не применяло её ни к одной своей строке.
      */
@@ -360,7 +360,7 @@ object VoteRhythm {
      * Строка одна на все состояния листа, поэтому и слот у неё один: расти ей больше не от
      * чего, кроме системного масштаба.
      */
-    // ── Лестница на дневных экранах ── `ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`.
+    // ── Лестница на дневных экранах ── [[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]].
 
     /**
      * Поля дневных экранов: `Column` голосования, листа и отказа стоит в 24 dp со всех сторон.
@@ -454,7 +454,7 @@ object VoteRhythm {
      * и ряд кнопок.
      *
      * Лестницы у листов нет — отдавать им нечего, — но замер и прокрутка нужны им ровно так же
-     * (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`): порядок стоит **везде, где стоит сетка мест**, а не только на мастере ночи. Без него лист
+     * ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]): порядок стоит **везде, где стоит сетка мест**, а не только на мастере ночи. Без него лист
      * на 320 × 480 терял нижний ряд так же молча, как круг.
      *
      * @param undoRow **чужой ряд, который лист резервирует пустым.** Лист выбора открывается
@@ -540,7 +540,7 @@ object VoteRhythm {
     )
 
     /**
-     * **Лестница круга — в том же порядке, что у мастера ночи** (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`).
+     * **Лестница круга — в том же порядке, что у мастера ночи** ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]).
      *
      * Порядок писался с мастера ночи на уме, и голосование осталось
      * без лестницы вовсе: сетка получала остаток от `weight(1f)`, а помещается он или нет,
@@ -655,7 +655,7 @@ object VoteRhythm {
         val strained: Boolean,
     ) {
         /**
-         * **Чего стоила эта раскладка** — по фиксированному порядку (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`): ступени шапки
+         * **Чего стоила эта раскладка** — по фиксированному порядку ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]): ступени шапки
          * дешевле перестройки сетки, а вертикальная прокрутка дороже и её, потому что
          * забирает у места и строку, и столбец. Поэтому две строки прибавляют сразу через
          * всю лестницу, а зажатая сетка — через две.
@@ -669,7 +669,7 @@ object VoteRhythm {
 
     /**
      * Та же лестница, что у мастера ночи, и в том же порядке: **высота плитки → шапка →
-     * две строки с боковой прокруткой → пол плитки** (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`).
+     * две строки с боковой прокруткой → пол плитки** ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]).
      *
      * @param chrome что занимает экран кроме сетки, ступень за ступенью — от нетронутой
      *   раскладки к самой ужатой. Лист выбора и отказ города передают одну ступень: отдавать

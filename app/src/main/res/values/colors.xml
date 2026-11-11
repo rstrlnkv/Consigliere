@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- `ground` из палитры (`ARCHITECTURE.md § Light is the budget`) — только для
+    <!-- `ground` из палитры ([[light-colour-and-type#Light is the budget]]) — только для
          android:windowBackground, чтобы не мелькнуть светлым до первого кадра Compose. -->
     <color name="ground">#0E0D0C</color>
 </resources>

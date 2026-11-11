@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * **Лестница уступок — одна на все экраны с сеткой мест** (`ARCHITECTURE.md § A short screen is paid for in a fixed order, and refusal is not in it`).
+ * **Лестница уступок — одна на все экраны с сеткой мест** ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]).
  *
  * Правило одно и то же и на мастере ночи, и на голосовании, и на листах: сетка мест
  * важнее всего остального, и место под неё отбирают по фиксированному порядку.
@@ -146,7 +146,7 @@ object GridLadder {
      * **Потолок пропорции поднимается до пола содержимого, когда они пересекаются.** На 320 dp
      * пропорция 80/72 даёт 68.9, а лицо голосования при системном масштабе 1.5 просит 84.3:
      * оставленный потолок означал бы обрезку имени краем плитки — то есть ровно то, против
-     * чего написан `ARCHITECTURE.md § Nothing is clipped in silence`.
+     * чего написан [[the-game-screens-on-any-phone#Nothing is clipped in silence]].
      */
     private fun tile(tileWidth: Dp, space: Dp, rows: Int, floor: Dp): Dp {
         val ceiling = maxOf(SeatGridMetrics.proportionalHeight(tileWidth), floor)

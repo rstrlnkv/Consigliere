@@ -67,11 +67,11 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Одна плитка места — данные, а не решение. Экран, который строит список `SeatTile`,
- * решает, кто мёртв, кто недоступен и что выбрано; сама плитка только рисует. Порядок, в котором состояния раздаются каналам, — `ARCHITECTURE.md § A seat tile's states are dealt by peripheral legibility`.
+ * решает, кто мёртв, кто недоступен и что выбрано; сама плитка только рисует. Порядок, в котором состояния раздаются каналам, — [[the-seat-tile#A seat tile's states are dealt by peripheral legibility]].
  *
  * `faction`/`roleName` независимы: значок фракции рисуется, когда он передан, точная роль —
  * только под долгим нажатием, и то в пилюле рядом, никогда печатью на самой плитке
- * (`ARCHITECTURE.md § A seat tile is read over a shoulder`: на плитке места знака роли нет никогда).
+ * ([[signs-and-glyphs#A seat tile is read over a shoulder]]: на плитке места знака роли нет никогда).
  *
  * **Кому его передавать, решает экран, и «всем живым» — неверный ответ.** Плитка читается
  * через плечо соседа целиком, а не только словом: синий ромб выдаёт мафию не хуже названия
@@ -94,7 +94,7 @@ data class SeatTile(
     val actingColor: Color? = null,
     val roleName: String? = null,
     /**
-     * Режим голосования (`ARCHITECTURE.md § The vote tile keeps the night tile's geometry`): номер остаётся в углу, счёт встаёт посередине над именем, имя под ним
+     * Режим голосования ([[the-seat-tile#The vote tile keeps the night tile's geometry]]): номер остаётся в углу, счёт встаёт посередине над именем, имя под ним
      * во всю ширину. Ноль рисуется прочерком, а не «0», — тогда любая цифра означает,
      * что голоса есть, и ведущий ищет глазами свет.
      */
@@ -131,14 +131,14 @@ data class SeatTile(
  * Обе стороны плитки **вычисляются** ([SeatGridForm]), а не зашиты: 72 × 80 — это размер
  * на 360 dp, а не размер вообще. Ширину задаёт экран, высоту — остаток, и ряд занимает всю
  * ширину контента: потолка у плитки нет, потому что потолок на плитке оставлял дыру
- * в правом краю ряда (`ARCHITECTURE.md § The tile takes its width from the screen and its height from the remainder`).
+ * в правом краю ряда ([[the-game-screens-on-any-phone#The tile takes its width from the screen and its height from the remainder]]).
  *
  * [form] приходит снаружи там, где раскладка экрана уже посчитала её себе, — иначе те же
  * колонки и та же плитка считались бы дважды и разошлись бы молча, а разъехавшись, дали бы
  * **сетку, съехавшую между шагами**. Где формы нет, сетка считает её из отданной ей рамки.
  *
  * Список `tiles` обязан покрывать все места стола, включая мёртвые и недопустимые —
- * фильтровать его нельзя (`ARCHITECTURE.md § The layout of the game screens is computed ahead and identically`): форма сетки замораживается
+ * фильтровать его нельзя ([[the-interface#The layout of the game screens is computed ahead and identically]]): форма сетки замораживается
  * на рассадке, а не пересчитывается по тому, кто сейчас может быть целью.
  */
 @Composable
@@ -168,7 +168,7 @@ fun SeatGrid(
         // границы вовсе. Ровно то, что владелец увидел на экране как «кнопки перекрывают
         // сетку»: перекрытия не было, была срезанная строка.
         //
-        // Ужимается **только высота плитки**. Колонки и ряды заморожены рассадкой (`ARCHITECTURE.md § A seat keeps its place from step to step and from game to game`),
+        // Ужимается **только высота плитки**. Колонки и ряды заморожены рассадкой ([[the-game-screens-on-any-phone#A seat keeps its place from step to step and from game to game]]),
         // и трогать их нельзя: место обязано остаться на своей строке до конца партии.
         val plan = (form ?: seatGridForm(tiles.size, maxWidth, maxHeight)).fitInto(maxHeight)
 
@@ -179,7 +179,7 @@ fun SeatGrid(
                 columns = GridCells.Fixed(plan.columns),
                 horizontalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
                 verticalArrangement = Arrangement.spacedBy(SeatGridMetrics.GAP),
-                // **Вниз, а не вверх** (`ARCHITECTURE.md § The seat grid stands at the bottom, above the buttons`): плитки стоят над кнопками, потому что большой
+                // **Вниз, а не вверх** ([[the-game-screens-on-any-phone#The seat grid stands at the bottom, above the buttons]]): плитки стоят над кнопками, потому что большой
                 // палец достаёт нижнюю треть экрана не сгибаясь, а перехват телефона
                 // в темноте — это выпущенный телефон.
                 //
@@ -209,8 +209,8 @@ fun SeatGrid(
         }
 
         // **Ряд, уехавший вниз, обязан сказать, что он там есть.** Сетка выше отданной ей
-        // рамки прокручивается (четвёртая уступка, `ARCHITECTURE.md § Where the concessions end, the grid scrolls inside its frame`), а обрыв без растушёвки читается как
-        // конец стола — ровно то, за что растушёван (`ARCHITECTURE.md § An edge that hides more is feathered`) правый край ленты и боковой прокрутки.
+        // рамки прокручивается (четвёртая уступка, [[the-game-screens-on-any-phone#Where the concessions end, the grid scrolls inside its frame]]), а обрыв без растушёвки читается как
+        // конец стола — ровно то, за что растушёван ([[the-game-screens-on-any-phone#An edge that hides more is feathered]]) правый край ленты и боковой прокрутки.
         // Разница дороже, чем кажется: «мест больше нет» и «мест не видно» — это разные
         // ответы на один взгляд, и ведущий в темноте различает их только по этой полоске.
         //
@@ -230,7 +230,7 @@ fun SeatGrid(
 
 
 /**
- * Две строки с боковой прокруткой — третья уступка (`ARCHITECTURE.md § Two rows scrolling sideways rather than a grid scrolling down`).
+ * Две строки с боковой прокруткой — третья уступка ([[the-game-screens-on-any-phone#Two rows scrolling sideways rather than a grid scrolling down]]).
  *
  * **Две строки, а не вертикальная прокрутка:** при боковой ряд места не меняется никогда,
  * а вертикальная забирает и строку, и столбец — ведущий теряет и то, и другое разом. Форма
@@ -258,7 +258,7 @@ private fun BoxScope.SideScrollGrid(
     // где ведущий его ищет.
     Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().clipToBounds()) {
         // **Вертикальная прокрутка — не второй вид сетки, а обещание четвёртой уступки**
-        // (`ARCHITECTURE.md § Where the concessions end, the grid scrolls inside its frame`): плитка зажата полом касания, ряды в отданную рамку не помещаются, и страница
+        // ([[the-game-screens-on-any-phone#Where the concessions end, the grid scrolls inside its frame]]): плитка зажата полом касания, ряды в отданную рамку не помещаются, и страница
         // разрешает крупному кеглю стоить возможности видеть все места разом, но не разрешает срезать молча.
         // Без неё ряд, не влезший в рамку, просто исчезал за её краем.
         //
@@ -329,7 +329,7 @@ private fun SeatTileView(
     // существует и уже дожидается отпускания. Второй `clickable` рядом дал бы два пути
     // к одному нажатию, и разошлись бы они молча — тот же корень, что у зависшего
     // голосования и утечки роли на раздаче.
-    // **Морфа здесь нет намеренно, и это не забывчивость.** Плитка места со своей подложкой не морфит (`MOTION_SPEC.md § What is refused, and why`),
+    // **Морфа здесь нет намеренно, и это не забывчивость.** Плитка места со своей подложкой не морфит ([[motion-spec#What is refused, and why]]),
     // и довод у неё
     // из направления: «выбор плитки — 0 мс, мгновенная инверсия; тактильный отклик
     // и пиксель одновременны». Морф — движение краёв длиной 138 мс ровно на том контроле,
@@ -504,7 +504,7 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp, height: Dp, m
     Box(
         // Имя не встаёт под номер: на плитке, зажатой полом касания, оно центрируется
         // в том, что осталось под ним. На высокой плитке отступ равен нулю, и нарисованная
-        // раскладка не двигается ни на dp (`ARCHITECTURE.md § On a seat tile the name leads and the number is a mark`, `SeatNameRule.nameTop`).
+        // раскладка не двигается ни на dp ([[the-seat-tile#On a seat tile the name leads and the number is a mark]], `SeatNameRule.nameTop`).
         modifier = Modifier.fillMaxSize().padding(top = marks.nameTop(height)),
         contentAlignment = Alignment.Center,
     ) {
@@ -517,7 +517,7 @@ private fun NightFace(tile: SeatTile, ink: SeatTileInk, width: Dp, height: Dp, m
 
 /**
  * Голосование — **та же геометрия**: счёт встаёт на место, освобождённое номером, имя под ним
- * во всю ширину плитки. Номер остаётся мелким в углу, как и ночью (`ARCHITECTURE.md § The vote tile keeps the night tile's geometry`).
+ * во всю ширину плитки. Номер остаётся мелким в углу, как и ночью ([[the-seat-tile#The vote tile keeps the night tile's geometry]]).
  *
  * Прежнее лицо ставило номер 20 sp и счёт 22 sp одной строкой сверху, и на 320 dp эта строка
  * просила 50.4 dp при внутренних 50: плитка голосования не помещалась уже при масштабе 1.0,
@@ -547,7 +547,7 @@ private fun VotingFace(
                 color = when {
                     ink.fill == colors.text -> colors.ground
                     count > 0 -> ink.name
-                    // Прочерк сообщает — значит не ниже `textDim` (`ARCHITECTURE.md § Inert is only for what cannot be touched`).
+                    // Прочерк сообщает — значит не ниже `textDim` ([[light-colour-and-type#Inert is only for what cannot be touched]]).
                     else -> colors.textDim
                 },
             )
@@ -563,7 +563,7 @@ private fun VotingFace(
  * Полная строка рисуется, пока помещается; не поместилась — на её место встаёт короткая
  * форма ([SeatTile.noteShort]), а не обрезок. Разница не косметическая: имя, обрезанное
  * посередине, врёт про длину, а список голосовавших, обрезанный посередине, **врёт про то,
- * кто голосовал**, и молчит об этом. `ARCHITECTURE.md § Nothing is clipped in silence`: молчаливой обрезки нет ни при каком масштабе.
+ * кто голосовал**, и молчит об этом. [[the-game-screens-on-any-phone#Nothing is clipped in silence]]: молчаливой обрезки нет ни при каком масштабе.
  *
  * Растушёванный обрез сюда не годится, хотя рядом и стоит: имя за столом одно и его ждут
  * целиком, а список рук, оборванный на середине, врёт про состав. Число вместо перечисления
@@ -633,7 +633,7 @@ private fun rememberSeatTileMarks(): SeatTileMarks {
 
 /**
  * Номер места — **мелкая служебная метка в верхнем правом углу, зеркально знаку фракции**
- * (`ARCHITECTURE.md § On a seat tile the name leads and the number is a mark`). Два маркера по краям, содержание посередине.
+ * ([[the-seat-tile#On a seat tile the name leads and the number is a mark]]). Два маркера по краям, содержание посередине.
  *
  * Из речи номер не уходит — разбор ночи и лента фаз называют места, — но перестаёт быть
  * первым, что видит глаз: сетка сообщает его позицией, потому что порядок построчный
@@ -650,7 +650,7 @@ private fun SeatNumberMark(tile: SeatTile, ink: SeatTileInk, modifier: Modifier 
 }
 
 /**
- * Три кегля плитки (`ARCHITECTURE.md § On a seat tile the name leads and the number is a mark`). Стоят здесь, а не в шкале (`ARCHITECTURE.md § The type scale`): шкала описывает ступени языка
+ * Три кегля плитки ([[the-seat-tile#On a seat tile the name leads and the number is a mark]]). Стоят здесь, а не в шкале ([[light-colour-and-type#The type scale]]): шкала описывает ступени языка
  * и цифр, а это **роли внутри одного компонента**, и берутся они от ступеней шкалы,
  * а не рядом с ними.
  */
@@ -658,14 +658,14 @@ object SeatTileType {
 
     /**
      * Имя: 15 sp / 600. Ступень `note` в emphasized-начертании — тот же способ, каким M3E
-     * получает вторую половину своей шкалы, а не ещё одна ступень шкалы (`ARCHITECTURE.md § The type scale`).
+     * получает вторую половину своей шкалы, а не ещё одна ступень шкалы ([[light-colour-and-type#The type scale]]).
      *
      * Было 13 sp / 500 подписью под цифрой. Иерархия стояла наизнанку: цифра дублировала
      * позицию в сетке, имя не дублировало ничего.
      */
     val name: TextStyle = MafiaType.note.copy(fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
 
-    /** То же имя на компактной шкале: 15 → 13 (`ARCHITECTURE.md § Type and slots shrink together below one measured height`). */
+    /** То же имя на компактной шкале: 15 → 13 ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]). */
     val nameCompact: TextStyle = name.copy(fontSize = 13.sp, lineHeight = 17.sp)
 
     /** Номер места в углу: 13 sp моноширинного — кегль `label`, гарнитура `count`. */
@@ -692,9 +692,9 @@ object SeatTileType {
  * Из чего складывается плитка режима и сколько высоты она поэтому просит.
  *
  * **Пол плитки считается по содержимому, а 48 dp — нижняя граница этого счёта, а не ответ**
- * (`ARCHITECTURE.md § A touch target keeps its floor where the drawing is smaller`). Сорок восемь верны для ночного лица, которое держит одно имя в 18 dp, и неверны
+ * ([[the-game-screens-on-any-phone#A touch target keeps its floor where the drawing is smaller]]). Сорок восемь верны для ночного лица, которое держит одно имя в 18 dp, и неверны
  * для лица голосования, где под номером стоят счёт 26 sp и имя: прижатая к 48, эта плитка
- * режет имя собственным нижним краем — молча, ровно так, как не разрешает `ARCHITECTURE.md § Nothing is clipped in silence`.
+ * режет имя собственным нижним краем — молча, ровно так, как не разрешает [[the-game-screens-on-any-phone#Nothing is clipped in silence]].
  *
  * Считается **то, что стоит одно под другим**. Номер в общий столбик не входит: он стоит
  * в углу рядом со счётом, а не над ним ([SeatNumberMark]), и высоты требует только своей
@@ -725,7 +725,7 @@ data class SeatTileContent(
 }
 
 /**
- * Замер содержимого плитки при текущей плотности, системном масштабе и шкале (`ARCHITECTURE.md § Type and slots shrink together below one measured height`).
+ * Замер содержимого плитки при текущей плотности, системном масштабе и шкале ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]).
  *
  * Меряется **настоящим `TextMeasurer`** — тем же движком, которым плитка потом и рисуется,
  * и теми же стилями. Пересчёт «кегль × масштаб» повторил бы кривую, которая приложению
@@ -791,10 +791,10 @@ private fun SeatNameLine(name: String, color: Color, tileWidth: Dp) {
 
 /**
  * Круг / ромб / треугольник — красные / чёрные / нейтралы, различимы на малом размере даже
- * без цвета (`ARCHITECTURE.md § Faction by silhouette and role by one mark`). Тот же силуэт, что у знака роли, и рисуется он тем же кодом: две почти
+ * без цвета ([[signs-and-glyphs#Faction by silhouette and role by one mark]]). Тот же силуэт, что у знака роли, и рисуется он тем же кодом: две почти
  * одинаковые фигуры хуже одной, потому что расходятся они молча и по одной правке за раз.
  *
- * [glyphSize] — **рамка, а не мера** (`ARCHITECTURE.md § Primitives are equalised by emitted light`). Прежний код рисовал фигуру в габарит рамки,
+ * [glyphSize] — **рамка, а не мера** ([[signs-and-glyphs#Primitives are equalised by emitted light]]). Прежний код рисовал фигуру в габарит рамки,
  * и это ровно та ошибка, из-за которой ромб был вдвое тусклее круга: одинаковый габарит
  * даёт разную площадь. Внутри рамки каждый примитив стоит своей долей, и все трое излучают
  * поровну. Красная точка от этого теряет 5 % диаметра — незаметно глазу; синий ромб
@@ -837,7 +837,7 @@ fun factionColor(faction: Faction, colors: MafiaColors): Color = when (faction) 
 fun factionColor(faction: Faction): Color = factionColor(faction, LocalMafiaColors.current)
 
 /**
- * Радиус 16 из shape scale. **Пара «покой → нажато» плитке не положена** (`MOTION_SPEC.md § What is refused, and why`):
+ * Радиус 16 из shape scale. **Пара «покой → нажато» плитке не положена** ([[motion-spec#What is refused, and why]]):
  * выбор плитки идёт без отклика формы — см. довод в `SeatTileView`.
  */
 private val TILE_SHAPE = RoundedCornerShape(16.dp)

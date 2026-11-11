@@ -84,7 +84,7 @@ class GameLockTest {
 
     /**
      * Системная кнопка «назад» внутри партии закрывает лист или доску, и больше не делает ничего
-     * (`ARCHITECTURE.md § Reference screens are separate activities, game screens are states of one`).
+     * ([[the-interface#Reference screens are separate activities, game screens are states of one]]).
      * Листы голосования соблюдали это своими обработчиками; доска —
      * нет, потому что живёт флагом, а не экраном, и общий обработчик при `inGame` молчал.
      *
