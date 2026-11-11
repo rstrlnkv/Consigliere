@@ -557,11 +557,11 @@ android {
 
     lint {
         // StringFormatCount is a Warning by default — it reaches the lint report but does not
-        // fail `./gradlew test lint`, which is how a five-locale-key arity mismatch (Task 19,
-        // Stage 3, part C, tester's finding 4) would have gone unnoticed by the one check that
-        // sees both `values/` and `values-ru/` at once. Raised to an error here, the same
-        // mismatch stops the build; the five deliberate one-sided templates keep their own
-        // `tools:ignore="StringFormatCount"` and are unaffected.
+        // fail `./gradlew test lint`, which is how a five-locale-key arity mismatch would
+        // have gone unnoticed by the one check that sees both `values/` and `values-ru/` at
+        // once. Raised to an error here, the same mismatch stops the build; the five
+        // deliberate one-sided templates keep their own `tools:ignore="StringFormatCount"`
+        // and are unaffected.
         error += "StringFormatCount"
     }
 }

@@ -9,8 +9,9 @@ night, resolve the votes, keep the record. One person, one phone, a dark room.
 
 ## Install
 
-There is no release, no tag and no store listing yet, so the only way in is to build
-it and put it on the phone yourself. The repository is `Consigliere` — the app itself
+The tag `v0.2.1` and a GitHub release of the same name exist, but the release carries
+no APK and there is no store listing, so the only way in is to build it and put it on
+the phone yourself. The repository is `Consigliere` — the app itself
 is labelled «Консильери» on the phone, and this document calls the project Mafia; one
 thing, three names, said once here.
 
