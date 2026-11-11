@@ -11,11 +11,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This is the first tagged release; earlier history is not listed here. No change to the
 app's behaviour is claimed.
-
-### Changed
-- Screen tests no longer read mock-ups.
-
-### Removed
-- The project's internal documentation (`CLAUDE.md`, `docs/`, `ARCHITECTURE.md`,
-  `Architecture/`, `MOTION_SPEC.md`) moved out of the repository.
-- Tests that checked those documents.

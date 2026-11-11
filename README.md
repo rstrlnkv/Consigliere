@@ -3,9 +3,7 @@
 An Android app for whoever runs the tabletop game of Mafia: deal the roles, run the
 night, resolve the votes, keep the record. One person, one phone, a dark room.
 
-![Version](https://img.shields.io/badge/version-0.2.1-informational)
-![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2-blue)
+![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey) ![Release](https://img.shields.io/github/v/release/rstrlnkv/Consigliere) ![Licence](https://img.shields.io/badge/licence-All%20rights%20reserved-red)
 
 ## Install
 
@@ -38,30 +36,15 @@ That folder is not in the history.
 
 ## Features
 
-- **Sets up the table** — seating by list, or by a picture of the table for up to
-  sixteen players (past that no shape holds it, so the list is the only view), the
-  roster of roles, the rules of the evening: foul threshold, whether the first night
-  is an introduction, whether the first day votes, whether the city may refuse to
-  vote.
-- **Deals the roles** — by the app, or by hand when the host dealt cards himself
-  (`DealMode.MANUAL` / `APP_DEALS`). The dealing screen sets `FLAG_SECURE`, so neither
-  a screenshot nor the task-switcher snapshot shows a role.
-- **Runs the night** — wakes the roles in the order the engine gives, collects the
-  claims and resolves them as one pipeline (blocks → checks → protection → shots),
-  then shows the outcome on a board.
-- **Resolves the day** — voting rounds, a runoff, "raise all", and the case where
-  nobody voted or the eliminated seat was protected.
-- **Keeps the fouls** — by the regulations: a count, the table's threshold, removal;
-  a disqualifying foul removes the seat at once, whatever the count. A long press on
-  a seat opens its card, and the minute of speech is timed in the day's row, with a
-  gong — a tone and a vibration together — at the end.
-- **Remembers** — a club of players, an archive of evenings, statistics, and the
-  host's own roles. The roles from the standard box are built in; custom ones are
-  written in the role editor, and a built-in one that was edited can be returned to
-  its original.
-- **Exports and reads back its own data** — the club, the archive and the custom
-  roles write out to one JSON file from Settings, and the same screen reads that
-  file back, replacing what is on the phone.
+| Feature | What it does |
+| --- | --- |
+| Sets up the table | seating by list, or by a picture of the table for up to sixteen players (past that no shape holds it, so the list is the only view), the roster of roles, the rules of the evening: foul threshold, whether the first night is an introduction, whether the first day votes, whether the city may refuse to vote. |
+| Deals the roles | by the app, or by hand when the host dealt cards himself (`DealMode.MANUAL` / `APP_DEALS`). The dealing screen sets `FLAG_SECURE`, so neither a screenshot nor the task-switcher snapshot shows a role. |
+| Runs the night | wakes the roles in the order the engine gives, collects the claims and resolves them as one pipeline (blocks → checks → protection → shots), then shows the outcome on a board. |
+| Resolves the day | voting rounds, a runoff, "raise all", and the case where nobody voted or the eliminated seat was protected. |
+| Keeps the fouls | by the regulations: a count, the table's threshold, removal; a disqualifying foul removes the seat at once, whatever the count. A long press on a seat opens its card, and the minute of speech is timed in the day's row, with a gong — a tone and a vibration together — at the end. |
+| Remembers | a club of players, an archive of evenings, statistics, and the host's own roles. The roles from the standard box are built in; custom ones are written in the role editor, and a built-in one that was edited can be returned to its original. |
+| Exports and reads back its own data | the club, the archive and the custom roles write out to one JSON file from Settings, and the same screen reads that file back, replacing what is on the phone. |
 
 ## Requirements
 
@@ -93,15 +76,14 @@ JDK 21, Gradle 9.7.1 via the wrapper, Kotlin 2.2, AGP 9.3.
 ./gradlew :app:assembleDebug
 ```
 
-The architecture pages (`<Core>/consigliere/docs/architecture.md`) describe how it is built,
-`<Core>/consigliere/CLAUDE.md` says how to work in this tree and why each rule is there.
-A [[x]] in a comment names the page `<Core>/consigliere/docs/…/x.md`.
+`ARCHITECTURE.md` describes how it is built. A `[[x]]` in a comment names a page of
+the maintainer's notes, which are not part of this repository.
 
 ## Licence
 
-The project has no licence file, so no licence is granted; all rights are reserved
-until the owner chooses one.
+All rights are reserved; no licence is granted to use, copy, modify or distribute the
+code. See [`LICENSE`](LICENSE).
 
 The bundled fonts, Golos Text and IBM Plex Mono, are under the SIL Open Font License
-and keep their own terms; the licence text for each sits in
+and keep their own terms; see [`NOTICE.md`](NOTICE.md), and the licence text for each in
 `app/src/main/assets/licenses/`.
