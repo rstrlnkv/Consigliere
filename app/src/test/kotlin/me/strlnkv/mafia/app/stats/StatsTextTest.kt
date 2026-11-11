@@ -1,7 +1,7 @@
 package me.strlnkv.mafia.app.stats
 
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import me.strlnkv.mafia.app.common.percentText
@@ -16,7 +16,7 @@ import me.strlnkv.mafia.app.common.percentText
  */
 class StatsTextTest {
 
-    private val zone = ZoneId.of("Europe/Moscow")
+    private val zone = TEST_ZONE
 
     // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key and
     // category, never a second, hand-typed copy (StatsTestWords.testStatsWords).

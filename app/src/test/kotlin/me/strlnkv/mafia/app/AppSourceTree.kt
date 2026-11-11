@@ -78,184 +78,42 @@ internal object AppSourceTree {
     fun file(path: String): File = File(repoRoot(), path)
 
     /**
-     * The states [stripComments] threads while it walks a Kotlin file one character at a time.
-     * [BLOCK_COMMENT] carries no depth of its own — the scanner keeps that separately, because
-     * Kotlin nests a block comment's open and close markers and one flag cannot say how many are
-     * still open. (Written as "open marker"/"close marker" throughout this doc rather than the
-     * two-character sequences themselves, because either sequence appearing literally in a KDoc
-     * comment opens or closes a *real* comment for the compiler reading this file.)
-     */
-    private enum class ScanState { CODE, LINE_COMMENT, BLOCK_COMMENT, STRING, RAW_STRING, CHAR }
-
-    /**
-     * One open `${…}` template: [returnState] is the string state to resume when its matching
-     * close brace is found, and [depth] counts every `{`/`}` seen inside it, template's own
-     * opening brace already counted — so a lambda or an object literal written inside a template
-     * closes on its own brace and not on the template's.
-     */
-    private class TemplateFrame(val returnState: ScanState, var depth: Int)
-
-    /**
-     * [text] with every Kotlin comment blanked to spaces, one line at a time in effect but one
-     * character at a time in fact — a block comment can open on one line and close three lines
-     * later, which a check applied line by line cannot see, and a string can hold a `//` that is
-     * not a comment at all.
+     * [text] with every Kotlin comment blanked to spaces — a blank rather than a drop, newlines
+     * kept, so every offset and 1-based line number in the result is [text]'s own and a caller
+     * counting braces across the whole file (`PackagingCacheTest.bodyOf`) never counts one that
+     * only stood in a comment. A block comment can open on one line and close three lines later,
+     * which a check applied line by line cannot see, and a string can hold a `//` that is not a
+     * comment at all.
      *
-     * **Templates.** A `${` met while reading a [ScanState.STRING] or [ScanState.RAW_STRING] is
-     * not string content — it reopens [ScanState.CODE] for what it introduces, pushing a
-     * [TemplateFrame] that remembers which string kind to return to. From there the scan is
-     * ordinary [ScanState.CODE] again: a nested string opens and closes as any string does, a
-     * character literal the same, and a block comment's open marker, or a `//`, inside the
-     * template are real comments once more — which is also the answer to whether a `'` inside
-     * `${…}` is handled: it is, because by the
-     * time the scan meets it the state is already [ScanState.CODE] or, if the `'` sits inside a
-     * string the template itself opened (`${f("it's")}`), [ScanState.STRING], where an apostrophe
-     * is not special at all. Nothing beyond re-entering [ScanState.CODE] is template-specific.
-     * The frame's [TemplateFrame.depth] is what tells the matching `}` from an inner one: entering
-     * the template counts its own opening brace as 1, every further `{` inside it — a lambda's, an
-     * object literal's — counts up, and every `}` counts down; the template ends only when the
-     * count reaches zero, which is also why a lambda closing inside the template does not end it.
-     * A `$identifier` template with no braces needs none of this: nothing between a `$` and the
-     * name that follows it can be a comment marker or a quote, so it is left as ordinary string
-     * content, exactly as before. Nesting one template inside another (`"${ "${y}" }"`) works
-     * unaided: the inner `${` pushes a second frame while the first is still on the stack, and
-     * each `}` closes the frame nearest it.
+     * This is a view of [SourceLexer], the one Kotlin lexer of the tree: [SourceLexer.Scan.codeView]
+     * for the default, and [SourceLexer.Scan.literalContentSpans] blanked on top for
+     * [blankLiterals]. It used to be a second, independent state machine, which had no notion of a
+     * backtick-quoted identifier (an apostrophe in ``fun `lawyer's guard`()`` opened a character
+     * literal and desynchronised the rest of the file) and closed a raw string on the first three
+     * quotes of a run (`"""say hi""""` left a stray quote); [CommentFilterTest] holds both shapes.
+     * Block comments nest, a `${…}` template is code again inside a string, and a `"""` string has
+     * no escapes, all as in [SourceLexer].
      *
-     * **What replaced what.** This used to be [Regex] run per line — `^\s*(//|/` followed by `*|*)`
-     * — dropping a whole line that *starts* with a comment marker. It read a KDoc continuation
-     * correctly and a whole-line `//` correctly, and it was wrong about everything else a comment
-     * can be: a trailing `//` after real code dropped the code with it, `*arrayOf<Any>(appVersion),`
-     * — a spread on its own line, not a comment — was dropped as if it were one, and worst, a
-     * one-line block comment followed by code on the same line dropped the call it was meant to
-     * guard whole, so a search for that call found none and a mutation that broke it passed
-     * `PackagingCacheTest` at EXIT=0. Comment syntax is not a line property in Kotlin; this scanner
-     * tracks it the way the compiler does, character by character, carrying across a newline
-     * exactly the four things that can be open at one: a line comment, a block comment, a string,
-     * a character literal.
-     *
-     * Before templates were parsed back into code, a block comment's open marker or a `//`
-     * sitting inside one read as a real comment marker while [ScanState.STRING] still thought it
-     * owned the input: the whole rest of the string's line, or with a nested string opening a
-     * block comment inside a template, the whole rest of the file, blanked to spaces and silently
-     * unsearched. Left uncaught this reached `MainActivity.kt` itself: a
-     * `.coerceAtLeast(120f)` written after such a template stopped being visible to
-     * `RefreshRateTest`'s hard-coded-hertz search, which passed at EXIT=0 over the literal it
-     * exists to catch.
-     *
-     * **Nesting.** Kotlin block comments nest — an open marker, a nested open marker, a close
-     * marker, then the outer close marker is one comment, not one comment followed by dead code —
-     * so [BLOCK_COMMENT] is left by counting open/close pairs with a depth and not by the first
-     * close marker seen; a KDoc example that itself demonstrates an open marker is exactly the
-     * shape a first-close reading would cut short.
-     *
-     * **What is blanked and what is kept.** Every character of a `//` span or a block comment
-     * span, the delimiters included, becomes a single space — a blank rather than a drop, so a
-     * caller counting braces across the whole file (`PackagingCacheTest.bodyOf`) never has to
-     * reinvent this scan to avoid counting one that only stood in a comment, and every 1-based line
-     * number in the result is [text]'s own. A string or character literal — `"`, `'`, escapes and
-     * all — is kept exactly as written: `"//not-a-comment"` stays code, and a `//` that happens to
-     * sit inside a longer string does not open a comment, because [LINE_COMMENT] and
-     * [BLOCK_COMMENT] can only be entered from [ScanState.CODE].
-     *
-     * A `"""..."""` string is read as one unbroken span with no escape inside it, matching Kotlin
-     * itself, save for the `${…}` it may hold, which is parsed back into code exactly as a plain
-     * string's is.
-     *
-     * **Known remaining gap, named rather than fixed here.** Two other shapes still leave a scan
-     * outside [ScanState.CODE] at end of file, and neither is a template: a backtick-quoted
-     * identifier holding an apostrophe (`` `a block comment's body…` ``, [CommentFilterTest]'s own
-     * name at the time of writing) is read by [ScanState.CODE] as opening [ScanState.CHAR], since
-     * this scanner has no notion of a backtick-quoted identifier at all; and a raw string whose
-     * content ends in more than three consecutive quote characters closes on the first three of
-     * that run rather than the last three, which is where real Kotlin closes it, splitting one
-     * raw string into a shorter one plus stray code. Both are documented, not repaired, in
-     * [CommentScannerTreeTest] — neither is a `${…}` shape, so neither is this fix's task.
+     * A string or character literal is kept exactly as written: `"//not-a-comment"` stays code.
      *
      * `internal` rather than `private` for one reason only: [CommentFilterTest] exercises it
-     * directly, over an inline fixture, without a file on disk — a mutation to this scanner is
-     * proved wrong there before it is ever proved wrong by a citation guard reading the wrong
-     * line.
+     * directly, over an inline fixture, without a file on disk.
      *
      * **`blankLiterals`.** Off by default, so every existing caller — a text search for a literal
      * call, a citation guard — keeps reading string content exactly as written. On, the content of
-     * every string, raw string and character literal is blanked the same way a comment is, quotes
-     * and a `${…}` template's own code kept: a caller balancing braces over the result then treats
-     * a stray `{` or `}` typed inside a plain string, or a `//` inside a URL, as harmless as it
-     * really is, since neither can any longer look like the character it is not. A literal newline
-     * inside a raw string is kept rather than blanked, so line numbers downstream still agree with
-     * the file on disk. `settings.AboutFactsTest`'s own brace-balance search over
-     * `app/build.gradle.kts` runs this mode over its own already comment-stripped text before
-     * counting braces in it, rather than reinventing a second, string-blind scanner beside this
-     * one.
+     * every string, raw string and character literal, escapes included, is blanked the same way a
+     * comment is, quotes and a `${…}` template's own code kept: a caller balancing braces over the
+     * result then treats a stray `{` or `}` typed inside a plain string, or a `//` inside a URL, as
+     * harmless as it really is. A literal newline inside a raw string is kept rather than blanked.
+     * `settings.AboutFactsTest`'s brace-balance search over `app/build.gradle.kts` runs this mode
+     * over its own already comment-stripped text.
      */
     internal fun stripComments(text: String, blankLiterals: Boolean = false): String {
-        val out = StringBuilder(text.length)
-        var i = 0
-        var state = ScanState.CODE
-        var blockDepth = 0
-        val templates = ArrayDeque<TemplateFrame>()
-        fun literal(c: Char) = if (blankLiterals && c != '\n') ' ' else c
-        while (i < text.length) {
-            val c = text[i]
-            when (state) {
-                ScanState.CODE -> when {
-                    templates.isNotEmpty() && c == '{' -> { templates.last().depth++; out.append(c); i++ }
-                    templates.isNotEmpty() && c == '}' -> {
-                        val frame = templates.last()
-                        frame.depth--
-                        out.append(c); i++
-                        if (frame.depth == 0) { templates.removeLast(); state = frame.returnState }
-                    }
-                    text.startsWith("//", i) -> { out.append("  "); i += 2; state = ScanState.LINE_COMMENT }
-                    text.startsWith("/*", i) -> {
-                        out.append("  "); i += 2; blockDepth = 1; state = ScanState.BLOCK_COMMENT
-                    }
-                    text.startsWith("\"\"\"", i) -> { out.append("\"\"\""); i += 3; state = ScanState.RAW_STRING }
-                    c == '"' -> { out.append(c); i++; state = ScanState.STRING }
-                    c == '\'' -> { out.append(c); i++; state = ScanState.CHAR }
-                    else -> { out.append(c); i++ }
-                }
-                ScanState.LINE_COMMENT -> if (c == '\n') {
-                    out.append(c); i++; state = ScanState.CODE
-                } else {
-                    out.append(' '); i++
-                }
-                ScanState.BLOCK_COMMENT -> when {
-                    text.startsWith("/*", i) -> { out.append("  "); i += 2; blockDepth++ }
-                    text.startsWith("*/", i) -> {
-                        out.append("  "); i += 2; blockDepth--
-                        if (blockDepth == 0) state = ScanState.CODE
-                    }
-                    c == '\n' -> { out.append(c); i++ }
-                    else -> { out.append(' '); i++ }
-                }
-                ScanState.STRING -> when {
-                    c == '\\' && i + 1 < text.length -> {
-                        out.append(literal(c)); out.append(literal(text[i + 1])); i += 2
-                    }
-                    text.startsWith("\${", i) -> {
-                        templates.addLast(TemplateFrame(ScanState.STRING, 1))
-                        out.append("\${"); i += 2; state = ScanState.CODE
-                    }
-                    c == '"' -> { out.append(c); i++; state = ScanState.CODE }
-                    else -> { out.append(literal(c)); i++ }
-                }
-                ScanState.RAW_STRING -> when {
-                    text.startsWith("\"\"\"", i) -> { out.append("\"\"\""); i += 3; state = ScanState.CODE }
-                    text.startsWith("\${", i) -> {
-                        templates.addLast(TemplateFrame(ScanState.RAW_STRING, 1))
-                        out.append("\${"); i += 2; state = ScanState.CODE
-                    }
-                    else -> { out.append(literal(c)); i++ }
-                }
-                ScanState.CHAR -> when {
-                    c == '\\' && i + 1 < text.length -> {
-                        out.append(literal(c)); out.append(literal(text[i + 1])); i += 2
-                    }
-                    c == '\'' -> { out.append(c); i++; state = ScanState.CODE }
-                    else -> { out.append(literal(c)); i++ }
-                }
-            }
+        val scan = SourceLexer.scan(text)
+        if (!blankLiterals) return scan.codeView
+        val out = StringBuilder(scan.codeView)
+        for (range in scan.literalContentSpans) {
+            for (k in range) if (out[k] != '\n') out[k] = ' '
         }
         return out.toString()
     }

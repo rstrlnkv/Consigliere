@@ -1,8 +1,7 @@
 package me.strlnkv.mafia.app.archive
 
-import java.io.File
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -87,7 +86,7 @@ class ArchiveDeleteTest {
     private val nightWords = testNightWords()
     private val factionWords = testFactionWords()
 
-    private val zone = ZoneId.of("Europe/Moscow")
+    private val zone = TEST_ZONE
     private val now = at(day = 31, hour = 1)
 
     private fun at(day: Int, hour: Int): Long =

@@ -1,9 +1,5 @@
 package me.strlnkv.mafia.app.vote
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
@@ -25,14 +21,15 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Regression coverage for two findings from the confirming tester's review of `067e93d`: F1, the
+ * Regression coverage for two defects found in review: F1, the
  * skip answer handed to the sheet, and F2, the vote's input mode surviving a controller rebuild.
- * Both were red before the fix; they stay here as permanent checks against a repeat.
+ * They stay here as permanent checks against a repeat.
  *
- * F1 has two halves and a check for each: the model publishes its answer once the queued call has
- * run, and the sheet takes its "not enough" line from that publication and from nothing else.
+ * F1 has two halves and a check for each: the model publishes its answer in
+ * `VoteUiState.lastSkipAttempt`, and the sheet takes its "not enough" line from that
+ * publication and from nothing else.
  */
-class FindingsReproTest {
+class SkipAnswerAndCountModeTest {
 
     private val catalog = RoleCatalog.builtIn()
     private fun w(key: String) = AppSourceTree.russianString(key)
@@ -72,36 +69,22 @@ class FindingsReproTest {
     }
 
     /**
-     * F1, the model's half. `MafiaApp.kt`'s `onPutSkipToCity` handler used to read a `carried`
-     * flag right after `move` returned, and `move` only launches its block: `rememberCoroutineScope`
-     * runs on `AndroidUiDispatcher`, whose `dispatch` posts to a `Handler` and a `Choreographer`
-     * and which does not override `isDispatchNeeded`, so the block had not run when `carried` was
-     * read. `StandardTestDispatcher` queues the same way. What this check holds is that the model
-     * publishes the answer in `VoteUiState.lastSkipAttempt` once the queued call has run. It reads
-     * the model and not the screen, so it stays green with `VoteScreen` back on the synchronous read;
-     * the sheet's half is the next check.
+     * F1, the model's half: the skip's answer is published in `VoteUiState.lastSkipAttempt`, which
+     * is where the sheet reads it. (`MafiaApp.move` only queues the call, so the sheet cannot read
+     * an answer from a return value; it takes it from this publication.) This drives the real
+     * view model. `move` itself is a local of a composable and needs an Android harness this test
+     * tree does not have, so the queueing is not reproduced here: an earlier version of this check
+     * redefined `move` "in shape" and exercised the copy, which stayed green when the real code
+     * regressed, and it was deleted. The sheet's half is the next check.
      */
     @Test
-    fun `F1 the model publishes the skip's answer once the queued call has run`() = runTest {
+    fun `F1 the model publishes the skip's answer`() = runTest {
         val vm = VoteViewModel(session(skipVoteOnMajority = true), words)
-        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
-        var busy = false
-        // MafiaApp.move, in shape: gate, launch, release.
-        fun move(block: suspend () -> Unit) {
-            if (busy) return
-            busy = true
-            scope.launch {
-                try { block() } finally { busy = false }
-            }
-        }
-        val onPutSkipToCity = { voters: Set<SeatNo> -> move { vm.putSkipToTheCity(voters) } }
 
-        onPutSkipToCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(4)))
-        assertEquals(null, vm.ui.lastSkipAttempt, "precondition: the call ran before `move` returned — the probe does not queue")
-        advanceUntilIdle()
+        vm.putSkipToTheCity(setOf(SeatNo(1), SeatNo(2), SeatNo(3), SeatNo(4)))
 
         assertTrue(vm.ui.outcome is VoteOutcome.Skipped, "precondition: four of seven did not carry the skip")
-        assertEquals(true, vm.ui.lastSkipAttempt?.carried, "ui.lastSkipAttempt must say the skip carried once the queued call has run")
+        assertEquals(true, vm.ui.lastSkipAttempt?.carried, "ui.lastSkipAttempt must say the skip carried")
     }
 
     /**
@@ -175,7 +158,8 @@ class FindingsReproTest {
 
     /**
      * F2. A foul that removes a seat in the first round of a vote counted by hand rebuilds the
-     * controller, which starts by name. `MafiaApp.kt:964` re-applies the host's mode only when
+     * controller, which starts by name. The effect in `MafiaApp` that calls
+     * `vm.setByCount(hostSettings?.voteByCount == true)` re-applies the host's mode only when
      * the setting or `vm.ui.round` changes, and neither does, so the round silently turns into a
      * round by name.
      */

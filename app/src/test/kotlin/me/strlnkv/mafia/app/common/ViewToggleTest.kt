@@ -26,6 +26,10 @@ class ViewToggleTest {
         SeatView.entries.forEach { view ->
             assertTrue(viewLabel(view).isNotBlank(), "$view без подписи для TalkBack")
         }
+        assertEquals(
+            SeatView.entries.size, SeatView.entries.map(::viewLabel).toSet().size,
+            "два вида названы одним словом: диктор не отличит их",
+        )
     }
 
     @Test

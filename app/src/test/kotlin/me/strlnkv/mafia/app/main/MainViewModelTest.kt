@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.main
 
+import me.strlnkv.mafia.app.REFUSAL_REASON_UNKNOWN
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.engine.BuiltInRoles
@@ -28,11 +29,6 @@ class MainViewModelTest {
     // message (Task 19, Stage 5, part B) — a test double for `unreadableTemplate`, not the real
     // word, for the same reason [UNREADABLE] is not.
     private val UNREADABLE_TEMPLATE = "unreadable: %1\$s"
-
-    // What [UNREADABLE_TEMPLATE] falls back to when the caught exception's own `message` is
-    // `null` (Task 19, Stage 5, part B, tester's second round) — a test double, not the real
-    // word, for the same reason [UNREADABLE] is not.
-    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
 
     private val catalog = RoleCatalog.builtIn()
 

@@ -187,9 +187,8 @@ class MenuGlyphTest {
     fun `набора системных значков в приложении нет`() {
         val builds = listOf("app/build.gradle.kts", "gradle/libs.versions.toml")
             .map { root.resolve(it) }
-            .filter { it.isFile }
-        assertTrue(builds.isNotEmpty(), "не найдены файлы сборки — проверка смотрит в пустоту")
         builds.forEach { file ->
+            assertTrue(file.isFile, "${file.path} не найден — проверка смотрит в пустоту")
             assertTrue(
                 "material-icons" !in file.readText(),
                 "${file.name} завёл набор значков: после этой строки каждый следующий рисунок " +

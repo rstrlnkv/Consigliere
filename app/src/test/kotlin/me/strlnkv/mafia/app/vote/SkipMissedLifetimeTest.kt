@@ -17,7 +17,7 @@ import kotlin.test.fail
  * cancel returned to.
  *
  * No JVM test composes the screen (`:app` has no Compose bench), so this is held in the source, the
- * same shape [FindingsReproTest] and [ResidualSkipReproTest] use for the half of the fix that is not
+ * same shape [SkipAnswerAndCountModeTest] and [ResidualSkipReproTest] use for the half of the fix that is not
  * the model's.
  */
 class SkipMissedLifetimeTest {

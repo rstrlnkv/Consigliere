@@ -1,8 +1,8 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
@@ -78,7 +78,7 @@ class ArchiveViewModelTest {
         ),
     )
 
-    private val zone = ZoneId.of("Europe/Moscow")
+    private val zone = TEST_ZONE
 
     /** Вечер 30 августа 2026 идёт уже вторые сутки — «сегодня» для всех тестов ниже. */
     private val now = at(day = 31, hour = 1, minute = 15)

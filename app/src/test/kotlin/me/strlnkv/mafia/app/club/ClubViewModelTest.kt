@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.club
 
+import me.strlnkv.mafia.app.REFUSAL_REASON_UNKNOWN
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.FakeArchive
@@ -17,11 +18,6 @@ class ClubViewModelTest {
     // that it is set (Task 19, Stage 5, part B — ClubViewModel takes the resolved template
     // from its caller, the same shape MainViewModelTest's UNREADABLE_TEMPLATE already draws).
     private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
-
-    // What [PLAYER_SAVE_FAILED_TEMPLATE] falls back to when the caught exception's own
-    // `message` is `null` (Task 19, Stage 5, part B, tester's second round) — a test double,
-    // for the same reason [PLAYER_SAVE_FAILED_TEMPLATE] is not the real word.
-    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
 
     /**
      * Клубу нужен архив: секция «Играли гостями сегодня» читает его на каждом `refresh`.

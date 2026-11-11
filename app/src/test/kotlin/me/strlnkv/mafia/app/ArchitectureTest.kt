@@ -265,7 +265,7 @@ class ArchitectureTest {
     fun `no two screen packages hold on to each other`() {
         val edges = mutableMapOf<String, MutableSet<String>>()
         for (file in AppSourceTree.files()) {
-            val own = file.parentFile.name.takeIf { it != "app" } ?: "root"
+            val own = file.parentFile?.name?.takeIf { it != "app" } ?: "root"
             Regex("""^import me\.strlnkv\.mafia\.app\.(\w+)\.""", RegexOption.MULTILINE)
                 .findAll(file.readText())
                 .map { it.groupValues[1] }

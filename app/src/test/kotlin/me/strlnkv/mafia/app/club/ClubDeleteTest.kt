@@ -1,7 +1,8 @@
 package me.strlnkv.mafia.app.club
 
+import me.strlnkv.mafia.app.REFUSAL_REASON_UNKNOWN
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -94,7 +95,7 @@ class ClubDeleteTest {
     private val cardNightWords = testNightWords()
     private val cardFactionWords = testFactionWords()
 
-    private val zone = ZoneId.of("Europe/Moscow")
+    private val zone = TEST_ZONE
     private val now = at(day = 31, hour = 1)
 
     private fun at(day: Int, hour: Int): Long =
@@ -134,10 +135,6 @@ class ClubDeleteTest {
     // A test double, not the real word — Task 19, Stage 5, part B (see MainViewModelTest's
     // UNREADABLE_TEMPLATE for the same shape).
     private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
-
-    // What [PLAYER_SAVE_FAILED_TEMPLATE] falls back to when the caught exception's own
-    // `message` is `null` (Task 19, Stage 5, part B, tester's second round) — a test double.
-    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
 
     private fun viewModel(archive: FakeArchive, repository: FakePlayerRepository) =
         ClubViewModel(repository, archive, PLAYER_SAVE_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN, zone = zone, now = { now })

@@ -127,8 +127,8 @@ class ButtonLabelTest {
                     when {
                         key != null -> node.keys[field] = key
                         callee == null -> Unit
-                        callee.group(1).first().isUpperCase() -> nestedHere += Triple(node, field, callee.end() - 1)
-                        else -> resolverTypes[callee.group(1)]?.singleOrNull()?.let { node.resolved[field] = it }
+                        callee.group(1)!!.first().isUpperCase() -> nestedHere += Triple(node, field, callee.end() - 1)
+                        else -> resolverTypes[callee.group(1)!!]?.singleOrNull()?.let { node.resolved[field] = it }
                     }
                 }
             }

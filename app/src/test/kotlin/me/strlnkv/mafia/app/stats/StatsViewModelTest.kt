@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.stats
 
+import me.strlnkv.mafia.app.REFUSAL_REASON_UNKNOWN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,7 +34,6 @@ class StatsViewModelTest {
     // ClubViewModelTest's PLAYER_SAVE_FAILED_TEMPLATE already draws).
     private val CLUB_READ_FAILED_TEMPLATE = "club read failed: %1\$s"
     private val ARCHIVE_READ_FAILED_TEMPLATE = "archive read failed: %1\$s"
-    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
 
     private fun viewModel(archive: FakeArchive, players: FakePlayerRepository) =
         StatsViewModel(archive, players, CLUB_READ_FAILED_TEMPLATE, ARCHIVE_READ_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN)

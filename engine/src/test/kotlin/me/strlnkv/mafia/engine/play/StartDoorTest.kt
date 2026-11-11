@@ -7,6 +7,7 @@ import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Cadence
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
+import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.Passive
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -16,6 +17,7 @@ import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import me.strlnkv.mafia.engine.TargetRule
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -94,7 +96,10 @@ class StartDoorTest {
             roles = roster.keys.map { catalog.role(it) },
         )
 
-        assertTrue(game.events.isNotEmpty(), "стол без чёрных перестал собираться")
+        assertEquals(
+            listOf(GameEvent.TableSet::class), game.events.map { it::class },
+            "стол без чёрных перестал собираться: старт обязан записать ровно одно событие — рассадку",
+        )
     }
 
     @Test

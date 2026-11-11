@@ -311,7 +311,7 @@ class FullGameTest {
             brokenArchive,
             unreadable = "unreadable",
             unreadableTemplate = "unreadable: %1\$s",
-            refusalReasonUnknown = "unknown reason",
+            refusalReasonUnknown = REFUSAL_REASON_UNKNOWN,
         )
         main.refresh()
         assertEquals("interrupted", main.state.value.resumable?.id, "недоигранная партия обязана предлагаться")

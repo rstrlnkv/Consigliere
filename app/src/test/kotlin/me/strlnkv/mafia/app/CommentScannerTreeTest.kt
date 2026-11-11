@@ -30,17 +30,16 @@ import kotlin.test.assertTrue
  * exactly when the scan reached the end of the file outside a comment.
  *
  * **Invariant three: no file a reader of this scanner actually reads leaves the scan outside
- * `CODE`.** Stronger than invariant two — outside `CODE` covers ending inside a string or a
- * character literal as well as inside a comment — and asserted over a smaller set, because
- * tree-wide it is false today and over the read set it is true. Two shapes still desynchronise
- * the scan, neither of them a template and neither repaired here: a backtick-quoted identifier
- * holding an apostrophe (`CommentFilterTest.kt`'s own name for its `` `a block comment's body…` ``
- * test) is read by `CODE` as opening a character literal, since this scanner has no notion of a
- * backtick-quoted identifier at all; and a raw string whose content ends in more than three
- * consecutive quote characters (`AppStringsCoverageTest.kt:38`,
- * `` Regex("""\bname="([^"]+)"""") ``) closes on the first three quotes of that run rather than
- * the last three, which is where real Kotlin closes it. Both live only under `src/test` today,
- * which no reader of this scanner reads — hence the smaller set rather than a repair.
+ * code.** Stronger than invariant two — outside code covers ending inside a string or a
+ * character literal as well as inside a comment — and asserted over the read set, which is
+ * `:app`'s own sources and the build files, which is what the readers
+ * of this scanner read. Two shapes used to desynchronise the scan, neither a template: a
+ * backtick-quoted identifier holding an apostrophe (`CommentFilterTest.kt`'s own name for its
+ * `` `a block comment's body…` `` test) read as opening a character literal, and a raw string whose
+ * content ends in more than three consecutive quote characters (`AppStringsCoverageTest.kt:37`,
+ * `` Regex("""\bname="([^"]+)"""") ``) closed on the first three quotes of that run. Both are repaired
+ * now that [AppSourceTree.stripComments] is a view of [SourceLexer]; [CommentFilterTest] holds each
+ * shape, and this invariant is what catches the next one nobody thought of.
  *
  * **What it buys over invariant two, measured rather than argued.** Once the scan is a quote out of
  * step, real code is read as string content *and real string content is read as code* — so a block
@@ -61,9 +60,8 @@ import kotlin.test.assertTrue
  *
  * **What it does not promise.** Ending in `CODE` is a necessary condition of a synchronised scan and
  * not a sufficient one: a file can lose step in the middle and regain it before the end, and then no
- * probe appended after the last character can tell. The same four-quote shape placed in
- * `app/build.gradle.kts` does exactly that and is *not* caught here. What covers the build file is
- * its reader itself: `PackagingCacheTest` opens by asserting that a registration and a body were
+ * probe appended after the last character can tell. What covers a build file read by a test is
+ * that test itself: `PackagingCacheTest` opens by asserting that a registration and a body were
  * found at all, so a blanked build file trips it before the search ever runs. It is `RefreshRateTest` that asserts an *absence*, which a blanked file grants for free,
  * and `:app`'s own sources are what it reads. Hence this set, and hence a check here rather than a
  * fourth canary there.
@@ -179,10 +177,9 @@ class CommentScannerTreeTest {
                 "code and its code as strings. A block-comment opener inside an ordinary string " +
                 "literal then blanks every line after it, and a guard asserting an absence over such " +
                 "a file passes having read nothing: `RefreshRateTest` did, at EXIT=0, over a " +
-                "hard-coded refresh rate. Two shapes are known to do this and are named in this " +
-                "file's own doc — a backtick-quoted identifier holding an apostrophe, and a raw " +
-                "string whose content ends in more than three consecutive quote characters. Either " +
-                "teach `AppSourceTree.stripComments` the shape, or write the line another way.",
+                "hard-coded refresh rate. Teach `SourceLexer` the shape " +
+                "(`AppSourceTree.stripComments` is a view of it) and add the shape to " +
+                "`CommentFilterTest`, or write the line another way.",
         )
     }
 

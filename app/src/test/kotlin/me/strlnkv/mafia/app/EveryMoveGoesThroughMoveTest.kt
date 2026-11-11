@@ -433,7 +433,7 @@ private class ClassModel(
 
 /**
  * Just enough of Kotlin's surface to find calls in code and not in its comments or strings.
- * Internal rather than private so a neighbouring source check (`FindingsReproTest`'s sheet
+ * Internal rather than private so a neighbouring source check (`SkipAnswerAndCountModeTest`'s sheet
  * half of F1) reads the same masked text instead of a second masker that could drift from it.
  */
 internal object KotlinCode {

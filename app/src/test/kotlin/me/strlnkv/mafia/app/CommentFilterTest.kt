@@ -179,9 +179,120 @@ class CommentFilterTest {
         )
     }
 
+    /**
+     * A backtick-quoted identifier is code to the next backtick on its line, so an apostrophe in it
+     * (`` `drops the lawyer's guard` ``) opens no character literal. [BACKTICK_TWO_QUOTES] puts a
+     * second `'` near the first; [BACKTICK_QUOTE_BEFORE_COMMENT] puts it inside the comment that
+     * follows, where a pair read as a character literal would hide the comment marker.
+     * [LONE_BACKTICK_THEN_LATER_LINE] holds the same-line limit.
+     */
+    @Test
+    fun `an apostrophe in a backtick identifier does not hide the comments after it`() {
+        val out = AppSourceTree.stripComments(BACKTICK_APOSTROPHE)
+        assertTrue("trailing note" !in out, "a line comment after a backtick name with an apostrophe survived:\n$out")
+        assertTrue("kdoc body" !in out, "a KDoc after a backtick name with an apostrophe survived:\n$out")
+        assertTrue("val afterKdoc = 1" in out, "code after the comments was lost:\n$out")
+    }
+
+    @Test
+    fun `an apostrophe in a backtick identifier does not hide the comments after it, literals blanked`() {
+        val out = AppSourceTree.stripComments(BACKTICK_APOSTROPHE, blankLiterals = true)
+        assertTrue("trailing note" !in out, "a line comment after a backtick name with an apostrophe survived:\n$out")
+        assertTrue("kdoc body" !in out, "a KDoc after a backtick name with an apostrophe survived:\n$out")
+        assertTrue("val afterKdoc = 1" in out, "code after the comments was lost:\n$out")
+        assertTrue("literal text" !in out, "a string literal was not blanked after the desync:\n$out")
+        assertTrue("drops the lawyer's guard" in out, "the identifier is code and must not be blanked as a literal:\n$out")
+        assertEquals(
+            "val s = \"" + " ".repeat("literal text".length) + "\"",
+            out.lines()[3],
+            "the literal's content must be blanked in full, quotes and code around it untouched:\n$out",
+        )
+    }
+
+    @Test
+    fun `a backtick name followed by a comment opening with a quote does not leak the comment`() {
+        val out = AppSourceTree.stripComments(BACKTICK_QUOTE_BEFORE_COMMENT)
+        assertTrue("trailing note" !in out, "a line comment opening with a quote survived:\n$out")
+        assertTrue("kdoc body" !in out, "a block comment opening with a quote survived:\n$out")
+        assertTrue("val afterKdoc = 1" in out, "code after the comments was lost:\n$out")
+    }
+
+    @Test
+    fun `a backtick name followed by a comment opening with a quote does not leak the comment, literals blanked`() {
+        val out = AppSourceTree.stripComments(BACKTICK_QUOTE_BEFORE_COMMENT, blankLiterals = true)
+        assertTrue("trailing note" !in out, "a line comment opening with a quote survived:\n$out")
+        assertTrue("kdoc body" !in out, "a block comment opening with a quote survived:\n$out")
+        assertTrue("val afterKdoc = 1" in out, "code after the comments was lost:\n$out")
+    }
+
+    @Test
+    fun `a backtick name with two apostrophes does not hide the comments after it`() {
+        val out = AppSourceTree.stripComments(BACKTICK_TWO_QUOTES)
+        assertTrue("trailing note" !in out, "a line comment after a backtick name with two apostrophes survived:\n$out")
+        assertTrue("kdoc body" !in out, "a KDoc after a backtick name with two apostrophes survived:\n$out")
+        assertTrue("val afterKdoc = 1" in out, "code after the comments was lost:\n$out")
+    }
+
+    @Test
+    fun `a backtick name with two apostrophes does not hide the comments after it, literals blanked`() {
+        val out = AppSourceTree.stripComments(BACKTICK_TWO_QUOTES, blankLiterals = true)
+        assertTrue("trailing note" !in out, "a line comment after a backtick name with two apostrophes survived:\n$out")
+        assertTrue("kdoc body" !in out, "a KDoc after a backtick name with two apostrophes survived:\n$out")
+        assertTrue("val afterKdoc = 1" in out, "code after the comments was lost:\n$out")
+    }
+
+    /**
+     * A backtick name runs to the next backtick on its own line only. A lone backtick on one line
+     * must not pair with a backtick on a later line: that shifts every pairing after it and
+     * swallows the comment marker of a later line into a "name".
+     */
+    @Test
+    fun `a lone backtick does not pair with a backtick on a later line`() {
+        val out = AppSourceTree.stripComments(LONE_BACKTICK_THEN_LATER_LINE)
+        assertTrue("later note" !in out, "a comment on a later line survived a lone backtick above it:\n$out")
+        assertTrue("val x = 1" in out, "code on the later line was lost:\n$out")
+        assertTrue("val afterLone = 2" in out, "code after the later line was lost:\n$out")
+    }
+
+    /**
+     * A raw string closes on the last three quotes of a run (`"""say hi""""` holds `say hi"`); closing
+     * on the first three would leave a stray quote that opens a string and eats the line break.
+     */
+    @Test
+    fun `a raw string ending in a quote closes on the last three quotes`() {
+        val out = AppSourceTree.stripComments(RAW_FOUR_QUOTES)
+        assertTrue("trailing note" !in out, "a comment after a raw string ending in a quote survived:\n$out")
+        assertTrue("val afterRaw = 1" in out, "code after the raw string was lost:\n$out")
+    }
+
     private val stripped: String get() = AppSourceTree.stripComments(FIXTURE)
 
     private companion object {
+        val BACKTICK_APOSTROPHE =
+            "fun `drops the lawyer's guard`() {} // trailing note\n" +
+                "/** kdoc body */\n" +
+                "val afterKdoc = 1\n" +
+                "val s = \"literal text\"\n"
+
+        val BACKTICK_TWO_QUOTES =
+            "fun `it's a 'x' case`() {} // trailing note\n" +
+                "/** kdoc body */\n" +
+                "val afterKdoc = 1\n"
+
+        val BACKTICK_QUOTE_BEFORE_COMMENT =
+            "fun `a's`()//'trailing note\n" +
+                "fun `c's`() /*'kdoc body*/\n" +
+                "val afterKdoc = 1\n"
+
+        val LONE_BACKTICK_THEN_LATER_LINE =
+            "val a = 1 + ` + 0\n" +
+                "val x = 1 // later note `a`\n" +
+                "val afterLone = 2\n"
+
+        val RAW_FOUR_QUOTES =
+            "val raw = \"\"\"say hi\"\"\"\" // trailing note\n" +
+                "val afterRaw = 1\n"
+
         val FIXTURE = """
             // whole-line comment, dropped entirely
             val kept = 1 // trailing comment, code survives

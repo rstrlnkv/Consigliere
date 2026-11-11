@@ -1,8 +1,9 @@
 package me.strlnkv.mafia.app.club
 
+import me.strlnkv.mafia.app.REFUSAL_REASON_UNKNOWN
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.io.File
 import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -42,12 +43,8 @@ class ClubRecordTest {
     // UNREADABLE_TEMPLATE for the same shape).
     private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
 
-    // What [PLAYER_SAVE_FAILED_TEMPLATE] falls back to when the caught exception's own
-    // `message` is `null` (Task 19, Stage 5, part B, tester's second round) — a test double.
-    private val REFUSAL_REASON_UNKNOWN = "unknown reason"
-
     private val catalog = RoleCatalog.builtIn()
-    private val zone = ZoneId.of("Europe/Moscow")
+    private val zone = TEST_ZONE
     private val now = at(day = 31, hour = 1)
 
     private fun at(day: Int, hour: Int, minute: Int = 0): Long =

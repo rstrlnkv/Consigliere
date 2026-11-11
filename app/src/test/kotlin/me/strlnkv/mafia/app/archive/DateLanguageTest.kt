@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.time.LocalDate
 import java.time.Month
 import java.time.ZoneId
@@ -129,7 +130,7 @@ class DateLanguageTest {
     private companion object {
         const val YEAR = 2026
         val TODAY: LocalDate = LocalDate.of(YEAR, 9, 12)
-        val ZONE: ZoneId = ZoneId.of("Europe/Moscow")
+        val ZONE: ZoneId = TEST_ZONE
         /**
          * Every language the app ships, from [AppSourceTree.LANGUAGES] rather than the two
          * written out here: a hand-kept pair is the shape three files in this tree carried a

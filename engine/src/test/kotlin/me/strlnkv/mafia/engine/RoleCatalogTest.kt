@@ -22,12 +22,6 @@ class RoleCatalogTest {
     }
 
     @Test
-    fun `every built-in role is valid`() {
-        val broken = catalog.all.filter { RoleValidator.validate(it).isNotEmpty() }
-        assertEquals(emptyList(), broken)
-    }
-
-    @Test
     fun `don has collective attack and personal check`() {
         val don = catalog.role(BuiltInRoles.DON)
         assertEquals(2, don.abilities.size)

@@ -1,8 +1,8 @@
 package me.strlnkv.mafia.app.archive
 
+import me.strlnkv.mafia.app.TEST_ZONE
 import java.io.File
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,7 +27,7 @@ import me.strlnkv.mafia.engine.Phase
  */
 class ArchiveRowTest {
 
-    private val zone = ZoneId.of("Europe/Moscow")
+    private val zone = TEST_ZONE
     private val today = LocalDate.of(2026, 8, 30)
 
     // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key

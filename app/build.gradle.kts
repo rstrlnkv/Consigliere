@@ -610,7 +610,8 @@ tasks.withType<Test> {
     // this directory too, and without this line an edit inside it would leave the task UP-TO-DATE.
     inputs.dir("src/debug/res").withPropertyName("debugResources")
     // The build files are inputs because the source checks read them off disk
-    // (`CommentScannerTreeTest`, `AboutFactsTest`, `PackagingCacheTest`, `MenuGlyphTest`): an edit
+    // (`CommentScannerTreeTest`, `AboutFactsTest`, `PackagingCacheTest`, `MenuGlyphTest`, which also reads
+    // `gradle/libs.versions.toml`): an edit
     // to one would otherwise leave this task UP-TO-DATE and those checks green without having run.
     // `app/build-number.txt` is declared here on purpose while it does not exist:
     // `AboutFactsTest` asserts its absence, and without this line the file's appearance would
@@ -618,7 +619,7 @@ tasks.withType<Test> {
     inputs.files(
         rootProject.layout.projectDirectory.files(
             "engine/build.gradle.kts", "app/build.gradle.kts", "data/build.gradle.kts",
-            "app/build-number.txt",
+            "app/build-number.txt", "gradle/libs.versions.toml",
         ),
     ).withPropertyName("buildFiles")
     // The source manifests are read straight off disk by `IconTest`, `ManifestTest`,
