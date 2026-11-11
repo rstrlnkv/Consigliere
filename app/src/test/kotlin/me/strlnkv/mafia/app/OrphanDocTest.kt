@@ -44,7 +44,8 @@ class OrphanDocTest {
 
     @Test
     fun `проверка смотрит на настоящие исходники`() {
-        assertTrue(sources.size >= 60, "файлов нашлось ${sources.size} — так не бывает")
+        val missing = setOf("MainActivity.kt", "AppState.kt", "Theme.kt", "SeatGrid.kt") - sources.map { it.name }.toSet()
+        assertTrue(missing.isEmpty(), "среди исходников нет $missing — так не бывает")
     }
 
     private val sources: List<File> by lazy {

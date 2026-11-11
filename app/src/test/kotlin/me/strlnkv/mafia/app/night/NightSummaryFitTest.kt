@@ -3,11 +3,11 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.RibbonTitleStyle
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -141,13 +141,6 @@ class NightSummaryFitTest {
                 "на $scale пятеро уместились в то же, что и один, — замер потерял хвост фразы",
             )
         }
-    }
-
-    private fun assertDp(expected: Float, actual: Dp, what: String) {
-        assertTrue(
-            abs(actual.value - expected) < 0.5f,
-            "$what: ожидалось $expected dp, вышло ${actual.value} dp",
-        )
     }
 
     /**

@@ -1,12 +1,11 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -90,7 +89,7 @@ class SeatColumnTest {
     fun `на масштабе 0,9 стол на шестнадцать держит пол`() {
         val measured = TypeMetrics.width("16", MafiaType.seatNumber, fontScale = 0.9f)
 
-        assertDp(30.24f, measured)
+        assertDp(30.24f, measured, tolerance = 0.05f) // expected is rounded to two decimals of a measured value
         assertEquals(SeatColumn.DRAWN, SeatColumn.width(measured))
     }
 
@@ -131,12 +130,5 @@ class SeatColumnTest {
         val nine = SeatColumn.width(TypeMetrics.width(SeatColumn.widest((1..9).toList()), MafiaType.seatNumber))
         val ten = SeatColumn.width(TypeMetrics.width(SeatColumn.widest((1..10).toList()), MafiaType.seatNumber))
         assertTrue(ten > nine, "десятое место обязано стоить столбцу ширины")
-    }
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(
-            abs(actual.value - expected) < 0.5f,
-            "ожидалось $expected dp, получено ${actual.value} dp $hint",
-        )
     }
 }

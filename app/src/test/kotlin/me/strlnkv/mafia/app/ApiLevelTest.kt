@@ -45,14 +45,17 @@ class ApiLevelTest {
 
     /**
      * Canary: with the working directory pointed away from the repository, [AppSourceTree]
-     * finds no sources and the test below goes green over an empty read. Half of today's
-     * count, not today's count — a pinned number goes red on the next legitimate file.
+     * finds no sources and the test below goes green over an empty read. The scan must
+     * contain the files that use the java.time names the check is about; a file count would go
+     * red on a lawful deletion and stay green over a wrong tree that happens to be large.
      */
     @Test
     fun `this class actually reads sources`() {
+        val names = sources.map { it.name }.toSet()
+        val missing = setOf("ArchiveViewModel.kt", "ArchiveText.kt", "Evening.kt", "StatsText.kt", "StatsViewModel.kt") - names
         assertTrue(
-            sources.size >= 57,
-            "found only ${sources.size} sources — the root was not found, and everything below is green over nothing",
+            missing.isEmpty(),
+            "the scan does not contain $missing — the root was not found, and everything below is green over nothing",
         )
     }
 

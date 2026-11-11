@@ -1,11 +1,11 @@
 package me.strlnkv.mafia.app.setup
 
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -164,7 +164,7 @@ class TableSetupScreenTest {
             "самой длинной оказалась не эта строка — замер сравнивает не то",
         )
 
-        assertDp(113.3f, headline(longest), "самый длинный заголовок")
+        assertDp(113.3f, headline(longest), "самый длинный заголовок", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(headline(longest) < inner(360f), "заголовок фракции не встал в строку на 360")
         assertTrue(
             headline(longest, fontScale = 2f) < inner(320f),
@@ -184,8 +184,8 @@ class TableSetupScreenTest {
      */
     @Test
     fun `знак счётчика уже минимума Material и потому задан явно`() {
-        assertDp(31.9f, button("−"), "«−» ступени XS")
-        assertDp(31.9f, button("+"), "«+» ступени XS")
+        assertDp(31.9f, button("−"), "«−» ступени XS", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(31.9f, button("+"), "«+» ступени XS", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(button("−") < MATERIAL_MIN_WIDTH, "замер обязан показать, что минимум Material шире")
 
         // Счётчик переехал в общее: его зовёт и настройка стола, и настройки ведущего
@@ -212,12 +212,12 @@ class TableSetupScreenTest {
      */
     @Test
     fun `подпись «По умолчанию» шире минимума Material и ширины не получает`() {
-        assertDp(126.5f, button(resetToSuggestionLabel), "«По умолчанию» ступени XS")
+        assertDp(126.5f, button(resetToSuggestionLabel), "«По умолчанию» ступени XS", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(
             button(resetToSuggestionLabel) > MATERIAL_MIN_WIDTH,
             "минимум Material перестал быть безразличен этой кнопке",
         )
-        assertDp(229.1f, button(resetToSuggestionLabel, fontScale = 2f), "она же при системном шрифте вдвое")
+        assertDp(229.1f, button(resetToSuggestionLabel, fontScale = 2f), "она же при системном шрифте вдвое", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
         val reset = source.substringAfter("text = stringResource(R.string.setup_reset_to_suggestion),").take(200)
         assertTrue(
@@ -237,10 +237,6 @@ class TableSetupScreenTest {
 
     /** Что остаётся строке внутри полей экрана 24 dp. */
     private fun inner(screenWidth: Float): Float = screenWidth - 2 * SCREEN_PAD
-
-    private fun assertDp(expected: Float, actual: Float, hint: String = "") {
-        assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
-    }
 
     private companion object {
         const val SOURCE = "app/src/main/kotlin/me/strlnkv/mafia/app/setup/TableSetupScreen.kt"

@@ -1,11 +1,25 @@
 package me.strlnkv.mafia.data
 
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE)
 class SchemaTest {
+
+    /**
+     * The Room version `MafiaDatabase` declares. The `@Database` annotation does not survive
+     * to run time, so the version is read off the database Room builds from it.
+     */
+    private val DECLARED_VERSION: Int by lazy {
+        val db = testDatabase()
+        db.openHelper.readableDatabase.version.also { db.close() }
+    }
 
     @Test
     fun `the exported schema exists and matches the declared version`() {
@@ -13,12 +27,12 @@ class SchemaTest {
         assertTrue(schemas.isDirectory, "схема не выгружена — проверь room.schemaLocation")
 
         val versions = schemas.listFiles()!!.map { it.nameWithoutExtension.toInt() }.sorted()
-        assertEquals(listOf(1, 2, 3, 4), versions, "каждой выгруженной версии положена своя миграция, написанная руками")
+        assertEquals((1..DECLARED_VERSION).toList(), versions, "каждой выгруженной версии положена своя миграция, написанная руками")
     }
 
     @Test
     fun `every table the app relies on is in the schema`() {
-        val json = File("schemas/me.strlnkv.mafia.data.MafiaDatabase/4.json").readText()
+        val json = File("schemas/me.strlnkv.mafia.data.MafiaDatabase/$DECLARED_VERSION.json").readText()
 
         for (table in listOf("players", "games", "custom_roles")) {
             assertTrue(json.contains("\"tableName\": \"$table\""), "в схеме нет таблицы $table")
@@ -54,7 +68,7 @@ class SchemaTest {
 
     @Test
     fun `the club player keeps all three names, the surname and their gender`() {
-        val json = File("schemas/me.strlnkv.mafia.data.MafiaDatabase/4.json").readText()
+        val json = File("schemas/me.strlnkv.mafia.data.MafiaDatabase/$DECLARED_VERSION.json").readText()
 
         for (column in listOf("name", "shortName", "accusative", "surname", "gender")) {
             assertTrue(json.contains("\"fieldPath\": \"$column\""), "в схеме нет поля $column")

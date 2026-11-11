@@ -5,12 +5,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaPalette
@@ -119,9 +119,9 @@ class NightLineWidthTest {
     @Test
     fun `подпись действия влезает в строку при 1_0 и не влезает при 1_5`() {
         assertDp(228.7f, widestAction(GameTypeScale.FULL, 1f), "обычная шкала, масштаб 1.0")
-        assertDp(343.1f, widestAction(GameTypeScale.FULL, 1.5f), "обычная шкала, масштаб 1.5")
+        assertDp(343.1f, widestAction(GameTypeScale.FULL, 1.5f), "обычная шкала, масштаб 1.5", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertDp(211.1f, widestAction(GameTypeScale.COMPACT, 1f), "компактная шкала, масштаб 1.0")
-        assertDp(316.7f, widestAction(GameTypeScale.COMPACT, 1.5f), "компактная шкала, масштаб 1.5")
+        assertDp(316.7f, widestAction(GameTypeScale.COMPACT, 1.5f), "компактная шкала, масштаб 1.5", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
         for (scale in GameTypeScale.entries) {
             assertTrue(widestAction(scale, 1f) <= room, "$scale: на 1.0 подпись обязана вставать в строку")
@@ -338,14 +338,6 @@ class NightLineWidthTest {
                 fontScale,
             )
         }
-    }
-
-    /** Десятая доля dp: числа сняты с файла шрифта, а не выписаны из макета. */
-    private fun assertDp(expected: Float, actual: Dp, what: String) {
-        assertTrue(
-            abs(actual.value - expected) < 0.1f,
-            "$what: ожидалось $expected dp, намерено ${actual.value} dp",
-        )
     }
 
     private fun source(path: String): File = File(sourceRoot, path).also {

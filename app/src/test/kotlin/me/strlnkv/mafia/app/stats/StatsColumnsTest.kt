@@ -1,14 +1,13 @@
 package me.strlnkv.mafia.app.stats
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.R
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -102,8 +101,8 @@ class StatsColumnsTest {
         val header = TypeMetrics.width(GAMES, MafiaType.micro, fontScale = 1.15f)
         val column = StatsColumns.column(StatsColumns.COUNT_DRAWN, header)
 
-        assertDp(45.03f, header, "«партий» при масштабе 1.15")
-        assertDp(49.03f, column, "колонка = заголовок плюс поле 4")
+        assertDp(45.03f, header, "«партий» при масштабе 1.15", tolerance = 0.05f) // expected is rounded to two decimals of a measured value
+        assertDp(header.value + 4f, column, "колонка = заголовок плюс поле 4")
         assertTrue(column > StatsColumns.COUNT_DRAWN)
     }
 
@@ -349,13 +348,6 @@ class StatsColumnsTest {
             previousColumn = column
             previousTable = table
         }
-    }
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(
-            abs(actual.value - expected) < 0.05f,
-            "ожидалось $expected dp, получено ${actual.value} dp $hint",
-        )
     }
 
     /**

@@ -3,12 +3,12 @@ package me.strlnkv.mafia.app.night
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.GameTypeScale
 import me.strlnkv.mafia.app.common.SeatGridMetrics
 
@@ -40,10 +40,6 @@ class NightFitTest {
     private fun tile(available: Int, seats: Int, screen: Int = 360): Dp =
         layout(available, seats, screen).grid.tileHeight
 
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(abs(actual.value - expected) < 0.5f, "ожидалось $expected dp, получено ${actual.value} dp $hint")
-    }
-
     // ── Первая уступка: платит плитка ────────────────────────────────────────────
 
     /**
@@ -63,7 +59,7 @@ class NightFitTest {
         assertFalse(fit.strained)
 
         assertDp(84.75f, fit.grid.tileWidth, "ширину задаёт экран")
-        assertDp(94.2f, SeatGridMetrics.proportionalHeight(fit.grid.tileWidth), "пропорция просила бы столько")
+        assertDp(94.17f, SeatGridMetrics.proportionalHeight(fit.grid.tileWidth), "пропорция просила бы столько")
         assertDp(72f, fit.grid.tileHeight, "остаток даёт меньше — он и берётся")
     }
 

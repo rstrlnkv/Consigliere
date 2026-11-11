@@ -1,11 +1,11 @@
 package me.strlnkv.mafia.app.night
 
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
@@ -68,10 +68,10 @@ class BoardSegmentTest {
     @Test
     fun `три сегмента встают в строку даже на самом узком телефоне`() {
         assertDp(57.4f, pill("Ночь"))
-        assertDp(71.4f, pill("Голоса"))
-        assertDp(91.9f, pill("Все места"), "самая длинная подпись сегмента")
+        assertDp(71.4f, pill("Голоса"), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(91.9f, pill("Все места"), "самая длинная подпись сегмента", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
-        assertDp(236.7f, row(), "три пилюли и два зазора")
+        assertDp(236.7f, row(), "три пилюли и два зазора", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(row() < inner(320f), "ряд сегментов перестал влезать даже в покое")
     }
 
@@ -82,7 +82,7 @@ class BoardSegmentTest {
      */
     @Test
     fun `ряд сегментов переносится, а не обрезается`() {
-        assertDp(385.4f, row(fontScale = 2f), "три пилюли при системном шрифте вдвое")
+        assertDp(385.4f, row(fontScale = 2f), "три пилюли при системном шрифте вдвое", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(row(fontScale = 2f) > inner(320f), "замер обязан показать, что вдвое ряд не встаёт")
         assertTrue(
             pill("Все места", fontScale = 2f) < inner(320f),
@@ -119,10 +119,6 @@ class BoardSegmentTest {
 
     /** Что остаётся ряду внутри полей доски 24 dp. */
     private fun inner(screenWidth: Float): Float = screenWidth - 2 * SCREEN_PAD
-
-    private fun assertDp(expected: Float, actual: Float, hint: String = "") {
-        assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
-    }
 
     private val root: File = run {
         AppSourceTree.repoRoot()

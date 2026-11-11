@@ -2,12 +2,12 @@ package me.strlnkv.mafia.app.vote
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.FakeTextLayout
 import me.strlnkv.mafia.app.common.PhaseColumn
 import me.strlnkv.mafia.app.common.PhaseWords
@@ -562,13 +562,6 @@ class VoteRhythmTest {
         chrome = VoteRhythm.roundLadder(slots).map { fit -> VoteRhythm.roundChrome(fit, slots) },
         tileFloor = floor,
     )
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(
-            abs(actual.value - expected) < 0.5f,
-            "ожидалось $expected dp, получено ${actual.value} dp $hint",
-        )
-    }
 
     /**
      * **360 × 640 при масштабе 1.0 — тот самый экран из дефекта.** Было: сетке доставалось

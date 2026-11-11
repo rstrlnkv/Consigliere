@@ -18,6 +18,7 @@ import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Cadence
+import me.strlnkv.mafia.engine.Engine
 import me.strlnkv.mafia.engine.EventCodec
 import me.strlnkv.mafia.engine.Faction
 import me.strlnkv.mafia.engine.Game
@@ -369,7 +370,7 @@ class AnExportComesBackTest {
                     finishedAt = 2,
                     playerCount = 3,
                     winner = null,
-                    schemaVersion = 4,
+                    schemaVersion = Engine.SCHEMA_VERSION,
                     events = EventCodec.encode(emptyList()),
                 ),
             )

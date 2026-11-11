@@ -1,12 +1,12 @@
 package me.strlnkv.mafia.app.over
 
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.GenderedPhrase
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
@@ -371,8 +371,8 @@ class GameOverScreenTest {
      */
     @Test
     fun `ряд из двух дверей не помещается ни на 320, ни на выросшем шрифте`() {
-        assertDp(143.3f, button(NEW_GAME, filled = true), "«Ещё партия» ступенью M")
-        assertDp(110.4f, button(ARCHIVE, filled = false), "«В архив» ступенью M")
+        assertDp(143.3f, button(NEW_GAME, filled = true), "«Ещё партия» ступенью M", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(110.4f, button(ARCHIVE, filled = false), "«В архив» ступенью M", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
         assertDp(130f, half(320f), "половина ряда на 320 dp")
         assertTrue(
@@ -418,10 +418,6 @@ class GameOverScreenTest {
 
     /** Что досталось бы одной двери в ряду: экран без полей 24, минус зазор, пополам. */
     private fun half(screenWidth: Float): Float = (screenWidth - 2 * SCREEN_PAD - GameOver.GAP.value) / 2
-
-    private fun assertDp(expected: Float, actual: Float, hint: String = "") {
-        assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
-    }
 
     private val root: File = run {
         AppSourceTree.repoRoot()

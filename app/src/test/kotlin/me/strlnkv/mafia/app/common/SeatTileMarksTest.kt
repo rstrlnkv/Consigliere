@@ -1,11 +1,10 @@
 package me.strlnkv.mafia.app.common
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
@@ -23,10 +22,6 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  * Числа — снятые на устройстве, 320 × 480 dp, API 37, компактная шкала.
  */
 class SeatTileMarksTest {
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(abs(actual.value - expected) < 0.5f, "ожидалось $expected dp, получено ${actual.value} dp $hint")
-    }
 
     /**
      * Сама находка: на плитке, зажатой полом касания, имя обязано отступить под номер,

@@ -13,6 +13,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import me.strlnkv.mafia.engine.BuiltInRoles
+import me.strlnkv.mafia.engine.Engine
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,7 +41,7 @@ class DataExportTest {
                 finishedAt = 200,
                 playerCount = 10,
                 winner = "RED",
-                schemaVersion = 4,
+                schemaVersion = Engine.SCHEMA_VERSION,
                 events = events,
             ),
         )
@@ -52,7 +53,7 @@ class DataExportTest {
 
         assertEquals(1, dump.games.size)
         assertEquals(events, dump.games.single().events, "события выгрузились не тем текстом")
-        assertEquals(4, dump.games.single().schemaVersion, "версия схемы потерялась — читать нечем")
+        assertEquals(Engine.SCHEMA_VERSION, dump.games.single().schemaVersion, "версия схемы потерялась — читать нечем")
         assertEquals(555, dump.exportedAt, "метка времени пришла не снаружи")
         db.close()
     }

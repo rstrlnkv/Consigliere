@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.ListRow
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -134,12 +135,5 @@ class ClubNameFitTest {
         val player = ClubPlayer(id = "1", name = "Глеб", shortName = "Глеб", active = false)
 
         assertEquals("Глеб · в отставке", playerLine(player, Color.Unspecified, RETIRED).text)
-    }
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String) {
-        assertTrue(
-            kotlin.math.abs(actual.value - expected) < 0.01f,
-            "ожидалось $expected dp, получено $actual $hint",
-        )
     }
 }

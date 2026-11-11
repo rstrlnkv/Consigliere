@@ -1,13 +1,12 @@
 package me.strlnkv.mafia.app.night
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -49,10 +48,6 @@ class NightControlsTest {
 
     private fun fit(scale: Float) = measured.getValue(scale).let { (board, next) ->
         NightControls.fit(row, board.dp, next.dp)
-    }
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(abs(actual.value - expected) < 0.5f, "ожидалось $expected dp, получено ${actual.value} dp $hint")
     }
 
     // ── Ступени лестницы ─────────────────────────────────────────────────────────

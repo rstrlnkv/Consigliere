@@ -2,11 +2,11 @@ package me.strlnkv.mafia.app.setup
 
 import androidx.compose.ui.unit.sp
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.SeatView
@@ -138,14 +138,14 @@ class SeatingScreenTest {
     @Test
     fun `подписанные кнопки мест в строку не встают`() {
         assertDp(126.9f, sButton(removeSeatLabel))
-        assertDp(144.3f, sButton(addSeatLabel))
+        assertDp(144.3f, sButton(addSeatLabel), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
         val row = sButton(removeSeatLabel) + sButton(addSeatLabel) + GAP
         assertDp(279.2f, row, "две подписанные кнопки и зазор")
         assertTrue(row < inner(360f), "при масштабе 1.0 они бы ещё поместились")
 
         val bigger = sButton(removeSeatLabel, fontScale = 1.3f) + sButton(addSeatLabel, fontScale = 1.3f) + GAP
-        assertDp(341.2f, bigger, "они же при первом шаге системного масштаба")
+        assertDp(341.2f, bigger, "они же при первом шаге системного масштаба", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(bigger > inner(360f), "замер обязан показать, что при 1.3 ряд уже не влезает")
     }
 
@@ -290,7 +290,7 @@ class SeatingScreenTest {
      */
     @Test
     fun `самая длинная подпись помещается в строку одна — даже при шрифте вдвое`() {
-        assertDp(254.8f, pill(words.facingOnly, fontScale = 2f), "«Только напротив» при масштабе 2")
+        assertDp(254.8f, pill(words.facingOnly, fontScale = 2f), "«Только напротив» при масштабе 2", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(
             pill(words.facingOnly, fontScale = 2f) < inner(320f),
             "самая длинная подпись не помещается даже одна — перенос ничего не решает",
@@ -316,13 +316,13 @@ class SeatingScreenTest {
         assertDp(226.4f, fieldSlot(), "что остаётся полю в строке рассадки на 360 dp")
         assertDp(77.2f, sideBySide(), "текстовая часть каждого из двух полей в ряд")
 
-        assertDp(118.6f, text(nameOrGuestPlaceholder), "подсказка поля имени")
+        assertDp(118.6f, text(nameOrGuestPlaceholder), "подсказка поля имени", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(
             text(nameOrGuestPlaceholder) > sideBySide(),
             "замер обязан показать, что подсказка имени в половину строки не влезает",
         )
         // И это не про длинную подсказку: половина строки не держит и обычного имени.
-        assertDp(100.6f, text("Александра"))
+        assertDp(100.6f, text("Александра"), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(text("Александра") > sideBySide(), "в половину строки не влезает даже имя")
     }
 
@@ -353,7 +353,7 @@ class SeatingScreenTest {
             "длинная подсказка обрезалась бы на первом же шаге системного масштаба",
         )
 
-        assertDp(172.9f, text(nicknamePlaceholder, fontScale = 2f))
+        assertDp(172.9f, text(nicknamePlaceholder, fontScale = 2f), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(text(nicknamePlaceholder, fontScale = 2f) < oneField(), "короткая держится и при шрифте вдвое")
         assertTrue(
             "placeholder = { Text(stringResource(R.string.setup_nickname_placeholder)) }" in source,
@@ -451,13 +451,6 @@ class SeatingScreenTest {
 
     /** Что остаётся ряду внутри полей экрана 24 dp. */
     private fun inner(screenWidth: Float): Float = screenWidth - 2 * SCREEN_PAD
-
-    private fun assertDp(expected: Float, actual: Float, hint: String = "") {
-        assertTrue(
-            abs(expected - actual) < 0.1f,
-            "$hint: ожидалось $expected dp, замер дал $actual",
-        )
-    }
 
     private companion object {
         /** Поля пилюли (`ChoicePill.PAD`) и зазор между ними в `Segmented`. */

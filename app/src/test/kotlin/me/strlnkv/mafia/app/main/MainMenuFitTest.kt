@@ -4,12 +4,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.theme.MafiaType
 import me.strlnkv.mafia.app.theme.TypeMetrics
@@ -71,8 +71,8 @@ class MainMenuFitTest {
      */
     @Test
     fun `самая длинная подпись меряется, а не прикидывается`() {
-        assertDp(151.3f, TypeMetrics.width(RESUME, MainMenu.LABEL), "«Продолжить партию» 15 sp Golos")
-        assertDp(101.3f, TypeMetrics.width(CLUB, MainMenu.LABEL), "«Игроки клуба»")
+        assertDp(151.3f, TypeMetrics.width(RESUME, MainMenu.LABEL), "«Продолжить партию» 15 sp Golos", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(101.3f, TypeMetrics.width(CLUB, MainMenu.LABEL), "«Игроки клуба»", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertDp(84.3f, TypeMetrics.width(STATS, MainMenu.LABEL), "«Статистика»")
 
         assertDp(123f, labelWidth(360.dp), "подписи в клетке на 360 dp остаётся 123")
@@ -263,8 +263,8 @@ class MainMenuFitTest {
         assertEquals(2, rows(RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.11f))
         assertEquals(3, rows(RESUME, MainMenu.LABEL, labelWidth(320.dp), 1.12f))
 
-        assertDp(100.6f, cellHeight(RESUME, 320.dp, 1.11f))
-        assertDp(124.6f, cellHeight(RESUME, 320.dp, 1.12f))
+        assertDp(100.6f, cellHeight(RESUME, 320.dp, 1.11f), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(124.6f, cellHeight(RESUME, 320.dp, 1.12f), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
     }
 
     // ── Экран действительно тот, который посчитали ───────────────────────────────
@@ -531,13 +531,6 @@ class MainMenuFitTest {
      * под большой палец), и от каждой такой правки падал бы замер снятой сетки.
      */
     private val GRID_BOTTOM_PAD: Dp = 24.dp
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(
-            abs(actual.value - expected) < 0.5f,
-            "ожидалось $expected dp, получено ${actual.value} dp $hint",
-        )
-    }
 
     /**
      * Исходный текст экрана **без комментариев**.

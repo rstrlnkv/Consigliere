@@ -40,7 +40,9 @@ class PressFeedbackTest {
 
     @Test
     fun `проверка видит настоящие исходники`() {
-        assertTrue(sources.size >= 40, "файлов нашлось ${sources.size} — так не бывает")
+        val missing = setOf("SeatGrid.kt", "DealScreen.kt", "Buttons.kt", "ChoicePill.kt", "MainScreen.kt") -
+            sources.map { it.name }.toSet()
+        assertTrue(missing.isEmpty(), "среди исходников нет $missing — так не бывает")
     }
 
     /**

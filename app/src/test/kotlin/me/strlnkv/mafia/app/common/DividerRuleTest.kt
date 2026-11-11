@@ -22,15 +22,17 @@ class DividerRuleTest {
 
     /**
      * Canary: with the working directory pointed away from the repository, [AppSourceTree]
-     * finds no sources and every test below goes green over an empty read. Half of today's
-     * count, not today's count — a pinned number goes red on the next legitimate file.
+     * finds no sources and every test below goes green over an empty read. The scan must
+     * contain every file the section list below names; a file count would go red on a lawful
+     * deletion and stay green over a wrong tree that happens to be large.
      */
     @Test
     fun `this class actually reads sources`() {
         val files = AppSourceTree.files()
+        val missing = sectionRules.keys - files.map { it.name }.toSet()
         assertTrue(
-            files.size >= 57,
-            "found only ${files.size} sources — the root was not found, and everything below is green over nothing",
+            missing.isEmpty(),
+            "the scan does not contain $missing — the root was not found, and everything below is green over nothing",
         )
     }
 

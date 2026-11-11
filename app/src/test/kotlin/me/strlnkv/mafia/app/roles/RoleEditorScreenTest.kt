@@ -1,11 +1,11 @@
 package me.strlnkv.mafia.app.roles
 
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.common.testFactionWords
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -120,9 +120,9 @@ class RoleEditorScreenTest {
      */
     @Test
     fun `три пилюли фракции не помещаются в одну строку`() {
-        assertDp(100.4f, pill(Faction.RED))
-        assertDp(92.7f, pill(Faction.BLACK))
-        assertDp(108.5f, pill(Faction.NEUTRAL), "самая длинная пилюля фракции")
+        assertDp(100.4f, pill(Faction.RED), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(92.7f, pill(Faction.BLACK), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(108.5f, pill(Faction.NEUTRAL), "самая длинная пилюля фракции", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
         val row = Faction.entries.sumOf { pill(it).toDouble() } + (Faction.entries.size - 1) * GAP
         assertDp(317.7f, row.toFloat(), "три пилюли и два зазора")
@@ -145,7 +145,7 @@ class RoleEditorScreenTest {
      */
     @Test
     fun `самая длинная пилюля фракции помещается в строку одна при шрифте вдвое`() {
-        assertDp(176.0f, pill(Faction.NEUTRAL, fontScale = 2f), "«Нейтралы» при масштабе 2")
+        assertDp(176.0f, pill(Faction.NEUTRAL, fontScale = 2f), "«Нейтралы» при масштабе 2", tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertTrue(
             pill(Faction.NEUTRAL, fontScale = 2f) < inner(320f),
             "самая длинная пилюля не помещается даже одна — перенос ничего не решает",
@@ -159,10 +159,6 @@ class RoleEditorScreenTest {
             2 * PILL_PAD
 
     private fun inner(screenWidth: Float): Float = screenWidth - 2 * SCREEN_PAD
-
-    private fun assertDp(expected: Float, actual: Float, hint: String = "") {
-        assertTrue(abs(expected - actual) < 0.1f, "$hint: ожидалось $expected dp, замер дал $actual")
-    }
 
     /**
      * **Группы способности свёрнуты до строки со значением.**

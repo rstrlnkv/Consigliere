@@ -4,7 +4,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.io.File
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,6 +11,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.app.assertDp
 import me.strlnkv.mafia.app.theme.Golos
 import me.strlnkv.mafia.app.theme.MafiaPalette
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -40,13 +40,6 @@ class SeatGridTest {
         eligible: Boolean = true,
         selected: Boolean = false,
     ) = seatTileInk(seatState(tile(dead, eligible, selected)), colors)
-
-    private fun assertDp(expected: Float, actual: Dp, hint: String = "") {
-        assertTrue(
-            abs(actual.value - expected) < 0.5f,
-            "ожидалось ${expected} dp, получено ${actual.value} dp $hint",
-        )
-    }
 
     // ── Недопустимая цель против мёртвой ─────────────────────────────────────────
 
@@ -410,15 +403,15 @@ class SeatGridTest {
     fun `плитка вычисляется по ширине экрана`() {
         assertDp(62f, SeatGridMetrics.tileWidthOnScreen(320.dp), "320 dp — нижняя граница реальных телефонов")
         assertDp(72f, SeatGridMetrics.tileWidthOnScreen(360.dp), "360 dp — как нарисовано")
-        assertDp(80f, SeatGridMetrics.tileWidthOnScreen(393.dp), "Pixel")
-        assertDp(85f, SeatGridMetrics.tileWidthOnScreen(411.dp))
+        assertDp(80.25f, SeatGridMetrics.tileWidthOnScreen(393.dp), "Pixel")
+        assertDp(84.75f, SeatGridMetrics.tileWidthOnScreen(411.dp))
     }
 
     @Test
     fun `высота идёт за шириной`() {
-        assertDp(69f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(320.dp)))
+        assertDp(68.89f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(320.dp)))
         assertDp(80f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(360.dp)))
-        assertDp(89f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(393.dp)))
+        assertDp(89.17f, SeatGridMetrics.proportionalHeight(SeatGridMetrics.tileWidthOnScreen(393.dp)))
     }
 
     /**
@@ -483,8 +476,8 @@ class SeatGridTest {
     @Test
     fun `три колонки — та же пропорция, что и четыре`() {
         val tile = SeatGridMetrics.tileWidthOnScreen(360.dp, columns = 3)
-        assertDp(98.7f, tile, "три колонки во всю ширину контента, а не 96 с дырой")
-        assertDp(109.6f, SeatGridMetrics.proportionalHeight(tile))
+        assertDp(98.67f, tile, "три колонки во всю ширину контента, а не 96 с дырой")
+        assertDp(109.63f, SeatGridMetrics.proportionalHeight(tile))
     }
 
     // ── Имя ──────────────────────────────────────────────────────────────────────
@@ -585,12 +578,12 @@ class SeatGridTest {
     fun `шесть букв влезают, семь уже нет`() {
         assertDp(60f, SeatNameRule.room(72.dp), "поле под имя на плитке 360 dp")
 
-        assertDp(28.9f, nameWidth("Аня"))
+        assertDp(28.9f, nameWidth("Аня"), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
         assertDp(36.2f, nameWidth("Глеб"))
         assertDp(55.0f, nameWidth("Ульяна"))
         assertDp(57.8f, nameWidth("Кирилл"))
-        assertDp(72.4f, nameWidth("Светлана"))
-        assertDp(92.3f, nameWidth("Александра"))
+        assertDp(72.4f, nameWidth("Светлана"), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
+        assertDp(92.3f, nameWidth("Александра"), tolerance = 0.05f) // expected is rounded to one decimal of a measured value
 
         for (name in listOf("Аня", "Глеб", "Ульяна", "Кирилл")) {
             assertTrue(SeatNameRule.fits(nameWidth(name), 72.dp), "«$name» обязано влезать")
@@ -827,7 +820,7 @@ class SeatGridTest {
     @Test
     fun `сетка ужимается до рамки, не трогая колонки и ряды`() {
         val form = SeatGridForm(columns = 4, rows = 3, tileWidth = 88.7.dp, tileHeight = 98.8.dp)
-        assertDp(312.6f, form.height, "стол на десять в три ряда")
+        assertTrue(form.height > 311.3.dp, "форма не просит больше рамки — ужимать нечего: ${form.height}")
 
         val fitted = form.fitInto(311.3.dp)
         assertTrue(fitted.height <= 311.3.dp, "сетка так и не влезла в рамку: ${fitted.height}")
@@ -871,7 +864,7 @@ class SeatGridTest {
     fun `высоту задаёт остаток, а не ширина`() {
         val tile = SeatGridMetrics.tileWidthOnScreen(411.dp)
 
-        assertDp(94.2f, SeatGridMetrics.proportionalHeight(tile), "пропорция просит столько")
+        assertDp(94.17f, SeatGridMetrics.proportionalHeight(tile), "пропорция просит столько")
         assertDp(76f, SeatGridMetrics.tileHeight(tile, gridHeight = 328.dp, rows = 4), "остаток даёт столько")
         assertDp(52f, SeatGridMetrics.tileHeight(tile, gridHeight = 232.dp, rows = 4), "и он же уводит под цель")
     }
