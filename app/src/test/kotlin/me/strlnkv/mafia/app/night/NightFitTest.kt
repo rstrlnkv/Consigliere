@@ -322,7 +322,7 @@ class NightFitTest {
             AppSourceTree.russianString("night_scale_refusal_title") in nightText,
             "the refusal came back as a second, hardcoded literal next to the call",
         )
-        assertFalse("maxSeats" in setup.readText(), "предел стола по высоте экрана вернулся на настройку")
+        assertFalse(Regex("""\bmaxSeats\b""").containsMatchIn(AppSourceTree.stripComments(setup.readText(), blankLiterals = true)), "предел стола по высоте экрана вернулся на настройку")
     }
 
     // ── Замер входит в ритм ──────────────────────────────────────────────────────

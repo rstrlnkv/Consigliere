@@ -67,9 +67,7 @@ class CaptionRegistryTest {
 
     /** Комментарии выброшены: подпись, названная в KDoc, — не подпись. */
     private fun code(file: File): String = file.readText()
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .lines()
-        .joinToString("\n") { it.substringBefore("//") }
+        .let { AppSourceTree.stripComments(it) }
 
     private companion object {
         const val CAPTIONS = "app/src/main/kotlin/me/strlnkv/mafia/app/common/Captions.kt"

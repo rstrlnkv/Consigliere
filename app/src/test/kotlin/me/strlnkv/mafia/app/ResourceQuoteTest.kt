@@ -27,14 +27,6 @@ import kotlin.test.assertTrue
 class ResourceQuoteTest {
 
     @Test
-    fun `every resource pack exists and holds entries`() {
-        for (pack in AppSourceTree.RESOURCE_PACKS) {
-            assertTrue(AppSourceTree.file(pack.dir).isDirectory, "no directory at ${pack.dir}")
-            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.dir}")
-        }
-    }
-
-    @Test
     fun `no resource value loses a quote to aapt2's markup mode`() {
         val violations = AppSourceTree.RESOURCE_PACKS.flatMap { pack ->
             AppSourceTree.entriesOf(pack).mapNotNull { entry -> violationOf(entry) }

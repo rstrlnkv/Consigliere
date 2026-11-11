@@ -26,8 +26,7 @@ class AppStringsCoverageTest {
         // Every pack file of the locale, joined: since Task 20 the words are split by screen, and
         // a reader of one file would compare a twelfth of them and pass on the rest.
         val xml = AppSourceTree.MAIN_RUSSIAN_PACK.files
-            .joinToString("\n") { AppSourceTree.file(it).readText() }
-            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+            .joinToString("\n") { AppSourceTree.withoutXmlComments(AppSourceTree.file(it).readText()) }
         assertTrue(
             !Regex("""<string\b[^>]*/>""").containsMatchIn(xml),
             "a self-closing <string/> tag: this check's own pattern would misread it",

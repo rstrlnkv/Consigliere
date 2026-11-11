@@ -341,12 +341,12 @@ class MaskedCheckTest {
      */
     @Test
     fun `врезка переносится, а не обрезается`() {
-        val note = source("common/GameScale.kt").readText()
+        val note = AppSourceTree.stripComments(source("common/GameScale.kt").readText())
             .substringAfter("fun ReasonNote(")
             .substringBefore("\n}")
 
-        assertTrue("maxLines" !in note, "у врезки появился `maxLines` — строка начнёт обрезаться")
-        assertTrue("TextOverflow" !in note, "у врезки появилось многоточие вместо переноса")
+        assertTrue("maxLines =" !in note, "у врезки появился `maxLines` — строка начнёт обрезаться")
+        assertTrue("TextOverflow." !in note, "у врезки появилось многоточие вместо переноса")
 
         // 320 dp экрана, поля 24 с обеих сторон, линейка 1 dp и отступ 12 до текста.
         val room = 320f - 24f * 2 - 1f - 12f

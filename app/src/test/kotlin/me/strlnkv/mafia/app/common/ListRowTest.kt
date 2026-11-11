@@ -220,9 +220,9 @@ class ListRowTest {
     /** Тело функции [name]: от `{` после списка параметров до парной скобки. */
     private fun body(text: String, name: String): String {
         val declared = Regex("fun\\s+$name\\s*\\(").find(text) ?: return ""
-        val params = balanced(text, text.indexOf('(', declared.range.last - 1), '(', ')') ?: return ""
+        val params = AppSourceTree.balanced(text, text.indexOf('(', declared.range.last - 1)) ?: return ""
         val open = text.indexOf('{', params).takeIf { it >= 0 } ?: return ""
-        val end = balanced(text, open, '{', '}') ?: return ""
+        val end = AppSourceTree.balanced(text, open) ?: return ""
         return text.substring(open, end)
     }
 
@@ -235,11 +235,11 @@ class ListRowTest {
     private fun callsOf(text: String): List<Pair<Int, Int>> = BUTTON_CALL.findAll(text)
         .mapNotNull { match ->
             val open = text.indexOf('(', match.range.last - 1).takeIf { it >= 0 } ?: return@mapNotNull null
-            var end = balanced(text, open, '(', ')') ?: return@mapNotNull null
+            var end = AppSourceTree.balanced(text, open) ?: return@mapNotNull null
             var after = end
             while (after < text.length && text[after].isWhitespace()) after++
             if (after < text.length && text[after] == '{') {
-                end = balanced(text, after, '{', '}') ?: end
+                end = AppSourceTree.balanced(text, after) ?: end
             }
             match.range.first to end
         }
@@ -257,32 +257,6 @@ class ListRowTest {
             result = result.removeRange(call.first, call.second)
         }
         return result
-    }
-
-    /** Индекс сразу за парной скобкой. Литералы и комментарии внутри в счёт скобок не идут. */
-    private fun balanced(text: String, from: Int, open: Char, close: Char): Int? {
-        var depth = 0
-        var i = from
-        while (i < text.length) {
-            val c = text[i]
-            when {
-                text.startsWith("//", i) -> while (i < text.length && text[i] != '\n') i++
-                text.startsWith("/*", i) -> {
-                    i = text.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: text.length
-                }
-                c == '"' -> {
-                    i++
-                    while (i < text.length && text[i] != '"' && text[i] != '\n') {
-                        i += if (text[i] == '\\') 2 else 1
-                    }
-                    i++
-                }
-                c == open -> { depth++; i++ }
-                c == close -> { depth--; i++; if (depth == 0) return i }
-                else -> i++
-            }
-        }
-        return null
     }
 
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)

@@ -40,14 +40,6 @@ import kotlin.test.assertTrue
 class UntranslatedStringTest {
 
     @Test
-    fun `every resource pack exists and holds entries`() {
-        for (pack in AppSourceTree.RESOURCE_PACKS) {
-            assertTrue(AppSourceTree.file(pack.dir).isDirectory, "no directory at ${pack.dir}")
-            assertTrue(AppSourceTree.entriesOf(pack).isNotEmpty(), "no entry read from ${pack.dir}")
-        }
-    }
-
-    @Test
     fun `the feminine fallback this guard's exemption relies on is still there`() {
         assertTrue(
             feminineFallbackStillExists,

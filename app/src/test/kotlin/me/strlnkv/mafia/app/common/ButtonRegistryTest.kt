@@ -228,32 +228,8 @@ class ButtonRegistryTest {
     private fun spansOf(text: String, name: String): List<IntRange> =
         Regex("\\b$name\\s*\\(").findAll(text).mapNotNull { match ->
             val open = text.indexOf('(', match.range.last - 1).takeIf { it >= 0 } ?: return@mapNotNull null
-            balanced(text, open)?.let { open..it }
+            AppSourceTree.balanced(text, open)?.let { open..it - 1 }
         }.toList()
-
-    /** Индекс парной закрывающей скобки. Литералы и комментарии внутри в счёт не идут. */
-    private fun balanced(text: String, from: Int): Int? {
-        var depth = 0
-        var i = from
-        while (i < text.length) {
-            when {
-                text.startsWith("//", i) -> while (i < text.length && text[i] != '\n') i++
-                text.startsWith("/*", i) ->
-                    i = text.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: text.length
-                text[i] == '"' -> {
-                    i++
-                    while (i < text.length && text[i] != '"' && text[i] != '\n') {
-                        i += if (text[i] == '\\') 2 else 1
-                    }
-                    i++
-                }
-                text[i] == '(' -> { depth++; i++ }
-                text[i] == ')' -> { depth--; i++; if (depth == 0) return i - 1 }
-                else -> i++
-            }
-        }
-        return null
-    }
 
     private fun ownButtons(text: String): Int = OWN_CALL.findAll(text).count()
 

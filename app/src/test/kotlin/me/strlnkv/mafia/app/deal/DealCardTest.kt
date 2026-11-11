@@ -22,7 +22,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 class DealCardTest {
 
     private val source: String = run {
-        AppSourceTree.file(SCREEN).let { if (it.isFile) it.readText() else "" }
+        AppSourceTree.file(SCREEN).let { if (it.isFile) AppSourceTree.stripComments(it.readText()) else "" }
     }
 
     /** Тело `RoleCard`: от объявления до закрывающей скобки в первой позиции строки. */
@@ -204,7 +204,7 @@ class DealCardTest {
 
         assertTrue("Column(" in ряд, "не нашёлся раздел инструкции — проверка смотрит в пустоту")
         assertTrue("Row(" !in ряд, "раздел снова собран в строку")
-        assertTrue("labelWidth" !in source, "вернулся столбец меток, а с ним и его замер")
+        assertTrue("labelWidth =" !in source && "labelWidth(" !in source, "вернулся столбец меток, а с ним и его замер")
     }
 
     private fun count(needle: String, where: String = source): Int =

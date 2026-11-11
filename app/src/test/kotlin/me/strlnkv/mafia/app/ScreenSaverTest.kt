@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -96,7 +95,6 @@ class ScreenSaverTest {
         val file = AppSourceTree.file(rel)
         assertTrue(file.isFile, "не найден $rel — тест смотрит в пустоту")
         return file.readText()
-            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-            .lines().joinToString("\n") { it.substringBefore("//") }
+            .let { AppSourceTree.stripComments(it) }
     }
 }

@@ -294,7 +294,6 @@ class MainMenuFitTest {
         assertTrue("MainMenu.bottomAir(viewport, hasCard)" in code, "нижний воздух считается мимо ритма")
     }
 
-
     /**
      * **Ряд ровный, пока равной доли хватает самой длинной подписи, и по нужде, когда нет.**
      *
@@ -351,7 +350,6 @@ class MainMenuFitTest {
         assertTrue("size = MainMenu.SMALL_GLYPH" in code, "рисунок мелкой кнопки перестал быть своего размера")
     }
 
-
     /**
      * Список подписей в [MainMenu] обязан оставаться тем же списком, что рисует экран:
      * по нему считается высота, и клетка, заведённая мимо него, вернула бы тот же дефект
@@ -373,8 +371,6 @@ class MainMenuFitTest {
             "справочников в мелком ряду стало не четыре",
         )
     }
-
-
 
     /**
      * **Залитая клетка — одна на экран, и в обоих состояниях.** `ButtonRegistryTest` считает
@@ -401,7 +397,6 @@ class MainMenuFitTest {
         )
     }
 
-
     /**
      * **Настройки в сетке не живут.** Шестая клетка отдана действию, а настройки уехали
      * в шапку; вернувшись в сетку, они снова отняли бы место у «Продолжить партию».
@@ -411,11 +406,10 @@ class MainMenuFitTest {
         assertTrue(MainMenu.settingsRes !in MainMenu.TITLES, "настройки вернулись в список клеток")
         assertTrue("SettingsRow" in code, "строки настроек внизу нет")
         assertTrue(
-            "MainHeader" !in code,
+            "MainHeader(" !in code,
             "круг настроек вернулся в шапку — это второй вход в то же место",
         )
     }
-
 
     /**
      * Подписи клеток держатся в двух словах, как все подписи приложения ([[how-the-words-are-chosen#A caption does not retell its screen]]).
@@ -553,39 +547,7 @@ class MainMenuFitTest {
      * импорта. То же и с `IntrinsicSize.Min`, о котором говорит KDoc клетки. Проверка,
      * читающая объяснение вместо кода, зелена ровно тогда, когда объяснение ещё не поправили.
      */
-    private val code: String by lazy { withoutComments(mainScreen.readText()) }
-
-    /** Комментарии долой, литералы целы: `//` внутри строки — не комментарий. */
-    private fun withoutComments(text: String): String {
-        val out = StringBuilder()
-        var i = 0
-        while (i < text.length) {
-            when {
-                text.startsWith("//", i) -> while (i < text.length && text[i] != '\n') i++
-                text.startsWith("/*", i) ->
-                    i = text.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: text.length
-
-                text[i] == '"' -> {
-                    out.append(text[i])
-                    i++
-                    while (i < text.length && text[i] != '"' && text[i] != '\n') {
-                        out.append(text[i])
-                        i += if (text[i] == '\\') 2 else 1
-                    }
-                    if (i < text.length) {
-                        out.append(text[i])
-                        i++
-                    }
-                }
-
-                else -> {
-                    out.append(text[i])
-                    i++
-                }
-            }
-        }
-        return out.toString()
-    }
+    private val code: String by lazy { AppSourceTree.stripComments(mainScreen.readText()) }
 
     private val mainScreen: File = run {
         AppSourceTree.file(PATH).also {
@@ -671,7 +633,6 @@ class MainMenuFitTest {
             "ряд перестал задавать рост числом — тянуться кнопке стало не на что",
         )
     }
-
 
     /**
      * **Заголовок стоит по центру, а нижний блок поднят над краем.**

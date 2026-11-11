@@ -97,8 +97,7 @@ class SpeechTimerTest {
     @Test
     fun `при нуле часов на экране нет вовсе`() {
         val code = AppSourceTree.file(TIMER).readText()
-            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-            .lines().joinToString("\n") { it.substringBefore("//") }
+            .let { AppSourceTree.stripComments(it) }
 
         assertTrue(
             "if (seconds <= 0) return" in code,
@@ -112,10 +111,10 @@ class SpeechTimerTest {
      */
     @Test
     fun `гонг отпускает свой канал`() {
-        val code = AppSourceTree.file(TIMER).readText()
+        val code = AppSourceTree.stripComments(AppSourceTree.file(TIMER).readText())
 
         assertTrue("ToneGenerator(" in code, "гонга больше нет — проверка смотрит в пустоту")
-        assertTrue("onDispose" in code && "release()" in code, "канал тона не отпускается:\n$code")
+        assertTrue("onDispose {" in code && ".release()" in code, "канал тона не отпускается:\n$code")
     }
 
     private companion object {

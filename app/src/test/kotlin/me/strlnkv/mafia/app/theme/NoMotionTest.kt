@@ -115,7 +115,5 @@ class NoMotionTest {
 
     /** Текст без комментариев: разговор о снятом движении в KDoc законен, вызов — нет. */
     private fun codeOf(file: java.io.File): String = file.readText()
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .lines()
-        .joinToString("\n") { it.substringBefore("//") }
+        .let { AppSourceTree.stripComments(it) }
 }

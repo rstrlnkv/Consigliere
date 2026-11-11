@@ -445,96 +445,10 @@ internal object KotlinCode {
     private val funDecl = Regex("""\bfun\s+(?:<[^>]*>\s*)?(?:[A-Za-z_][\w.]*\.)?([A-Za-z_]\w*)\s*\(""")
 
     /** The text with every comment and every string or char literal blanked to spaces; offsets and lines kept. */
-    fun mask(src: String): String {
-        val out = src.toCharArray()
-        fun blank(from: Int, to: Int) {
-            for (k in from until minOf(to, out.size)) if (out[k] != '\n') out[k] = ' '
-        }
-        var i = 0
-        while (i < src.length) {
-            when {
-                src.startsWith("//", i) -> {
-                    val end = src.indexOf('\n', i).let { if (it < 0) src.length else it }
-                    blank(i, end)
-                    i = end
-                }
-                src.startsWith("/*", i) -> {
-                    var depth = 0
-                    var j = i
-                    while (j < src.length) {
-                        if (src.startsWith("/*", j)) {
-                            depth++
-                            j += 2
-                        } else if (src.startsWith("*/", j)) {
-                            depth--
-                            j += 2
-                            if (depth == 0) break
-                        } else {
-                            j++
-                        }
-                    }
-                    blank(i, j)
-                    i = j
-                }
-                src.startsWith("\"\"\"", i) -> {
-                    var end = src.indexOf("\"\"\"", i + 3).let { if (it < 0) src.length else it }
-                    while (end + 3 < src.length && src[end + 3] == '"') end++
-                    blank(i + 3, end)
-                    i = end + 3
-                }
-                src[i] == '"' -> {
-                    var j = i + 1
-                    while (j < src.length && src[j] != '"' && src[j] != '\n') {
-                        j = when {
-                            src[j] == '\\' -> j + 2
-                            src.startsWith("\${", j) -> templateEnd(src, j + 2)
-                            else -> j + 1
-                        }
-                    }
-                    blank(i + 1, j)
-                    i = j + 1
-                }
-                src[i] == '\'' -> {
-                    var j = i + 1
-                    j += if (j < src.length && src[j] == '\\') 2 else 1
-                    while (j < src.length && src[j] != '\'' && src[j] != '\n') j++
-                    blank(i + 1, j)
-                    i = j + 1
-                }
-                else -> i++
-            }
-        }
-        return String(out)
-    }
-
-    private fun templateEnd(src: String, from: Int): Int {
-        var depth = 1
-        var j = from
-        while (j < src.length && depth > 0) {
-            when (src[j]) {
-                '{' -> depth++
-                '}' -> depth--
-            }
-            j++
-        }
-        return j
-    }
+    fun mask(src: String): String = AppSourceTree.stripComments(src, blankLiterals = true)
 
     /** Index of the bracket closing the one at [open] in masked code, or -1. */
-    fun closing(code: String, open: Int): Int {
-        val o = code[open]
-        val c = if (o == '{') '}' else ')'
-        var depth = 0
-        for (k in open until code.length) {
-            if (code[k] == o) {
-                depth++
-            } else if (code[k] == c) {
-                depth--
-                if (depth == 0) return k
-            }
-        }
-        return -1
-    }
+    fun closing(code: String, open: Int): Int = AppSourceTree.closing(code, open)
 
     /** Index of the `(` opening the `)` at [close] in masked code, or -1. */
     fun opening(code: String, close: Int): Int {

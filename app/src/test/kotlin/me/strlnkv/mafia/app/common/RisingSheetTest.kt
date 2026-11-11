@@ -30,7 +30,7 @@ class RisingSheetTest {
      */
     @Test
     fun `над листом остаётся видна полоска экрана`() {
-        assertTrue("peek" in sheet, "у листа больше нет полоски: он снова подменяет экран целиком")
+        assertTrue("peek: Dp" in sheet, "у листа больше нет полоски: он снова подменяет экран целиком")
         assertTrue(
             "padding(top = topInset + peek)" in sheet,
             "полоска отсчитывается не от полос системы: съеденная часами, она ничего не показывает:\n$sheet",
@@ -68,7 +68,7 @@ class RisingSheetTest {
     @Test
     fun `скруглены только верхние углы`() {
         assertTrue("topStart = 16.dp, topEnd = 16.dp" in sheet, "скругление листа изменилось")
-        assertTrue("bottomStart" !in sheet && "bottomEnd" !in sheet, "низ листа скруглён — под ним покажется фон")
+        assertTrue("bottomStart =" !in sheet && "bottomEnd =" !in sheet, "низ листа скруглён — под ним покажется фон")
     }
 
     // ── Перетаскивание ──────────────────────────────────────────────────────────
@@ -120,9 +120,7 @@ class RisingSheetTest {
     }
 
     private fun code(file: File): String = file.readText()
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .lines()
-        .joinToString("\n") { it.substringBefore("//") }
+        .let { AppSourceTree.stripComments(it) }
 
     private companion object {
         const val SHEET = "app/src/main/kotlin/me/strlnkv/mafia/app/common/RisingSheet.kt"

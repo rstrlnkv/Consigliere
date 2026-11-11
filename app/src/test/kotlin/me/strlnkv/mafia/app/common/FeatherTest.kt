@@ -107,9 +107,7 @@ class FeatherTest {
 
     /** Комментарии выброшены: объяснение растушёвки — не растушёвка. */
     private fun code(file: java.io.File): String = file.readText()
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .lines()
-        .joinToString("\n") { it.substringBefore("//") }
+        .let { AppSourceTree.stripComments(it) }
 
     /**
      * Полоска гаснет в фон **своей** поверхности. Лист фолов лежит на `raised`, экран —

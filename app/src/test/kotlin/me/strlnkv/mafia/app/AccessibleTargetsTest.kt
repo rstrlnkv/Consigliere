@@ -1,6 +1,5 @@
 package me.strlnkv.mafia.app
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -63,7 +62,6 @@ class AccessibleTargetsTest {
         val file = AppSourceTree.file(path)
         assertTrue(file.isFile, "не найден $path — проверка смотрит в пустоту")
         return file.readText()
-            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-            .lines().joinToString("\n") { it.substringBefore("//") }
+            .let { AppSourceTree.stripComments(it) }
     }
 }

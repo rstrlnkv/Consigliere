@@ -206,9 +206,7 @@ class GameScaleTest {
      * написано. Строка «никакого `clipToBounds`» в объяснении рядом со слотом ловилась бы
      * как сам нож, и запрет заставлял бы молчать о себе.
      */
-    private fun String.withoutComments(): String = lineSequence()
-        .map { it.substringBefore("//") }
-        .joinToString("\n")
+    private fun String.withoutComments(): String = AppSourceTree.stripComments(this)
 
     /** Тело функции по имени: от её объявления до парной закрывающей скобки. */
     private fun bodyOf(source: String, function: String): String {

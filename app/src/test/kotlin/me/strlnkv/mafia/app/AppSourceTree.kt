@@ -283,6 +283,36 @@ internal object AppSourceTree {
         StringReader(codeText(path)).readLines().mapIndexed { i, text -> (i + 1) to text }
 
     /**
+     * Index of the bracket that closes the `{` or `(` at [open] in [code], or -1 — [code] being
+     * text already read through [stripComments] with `blankLiterals = true`, so a bracket typed
+     * in a comment, a string or a character literal is a blank and not a bracket. The one
+     * bracket-pairing step of the source checks: three of them used to carry a balancer that
+     * also skipped comments and literals itself, each a third of the work [stripComments]
+     * already does, and a fourth paired brackets over a masker of its own.
+     */
+    fun closing(code: String, open: Int): Int {
+        val o = code[open]
+        val c = if (o == '{') '}' else ')'
+        var depth = 0
+        for (k in open until code.length) {
+            if (code[k] == o) {
+                depth++
+            } else if (code[k] == c) {
+                depth--
+                if (depth == 0) return k
+            }
+        }
+        return -1
+    }
+
+    /**
+     * The index just past the bracket closing the one at [from] in raw source [text], or null:
+     * [closing] over [text] with its comments and literals blanked first.
+     */
+    fun balanced(text: String, from: Int): Int? =
+        closing(stripComments(text, blankLiterals = true), from).takeIf { it >= 0 }?.plus(1)
+
+    /**
      * `<string name="key">value</string>`, wherever `name` sits among the tag's attributes —
      * `tools:ignore` may stand before it as well as after, and five keys of the `values/` pack
      * write it first (Task 19, Stage 3, part C, tester's finding 1). The one pattern every

@@ -81,67 +81,10 @@ class SeatingHintTest {
      */
     private fun body(name: String): String {
         val declared = Regex("fun\\s+$name\\s*\\(").find(source) ?: return ""
-        val params = balanced(source.indexOf('(', declared.range.last - 1), '(', ')') ?: return ""
+        val params = AppSourceTree.balanced(source, source.indexOf('(', declared.range.last - 1)) ?: return ""
         val open = source.indexOf('{', params).takeIf { it >= 0 } ?: return ""
-        val end = balanced(open, '{', '}') ?: return ""
-        return withoutComments(source.substring(open, end))
-    }
-
-    /** Тот же текст, где комментарии заменены пробелами: длины и порядок не съезжают. */
-    private fun withoutComments(text: String): String {
-        val out = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            when {
-                text.startsWith("//", i) -> {
-                    while (i < text.length && text[i] != '\n') { out.append(' '); i++ }
-                }
-                text.startsWith("/*", i) -> {
-                    val close = text.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: text.length
-                    while (i < close) { out.append(if (text[i] == '\n') '\n' else ' '); i++ }
-                }
-                text[i] == '"' -> {
-                    out.append(text[i]); i++
-                    while (i < text.length && text[i] != '"' && text[i] != '\n') {
-                        out.append(text[i]); i += 1
-                    }
-                    if (i < text.length) { out.append(text[i]); i++ }
-                }
-                else -> { out.append(text[i]); i++ }
-            }
-        }
-        return out.toString()
-    }
-
-    /** Индекс сразу за парной скобкой. Литералы и комментарии внутри в счёт скобок не идут. */
-    private fun balanced(from: Int, open: Char, close: Char): Int? {
-        var depth = 0
-        var i = from
-        while (i < source.length) {
-            val c = source[i]
-            when {
-                source.startsWith("//", i) -> while (i < source.length && source[i] != '\n') i++
-                source.startsWith("/*", i) -> {
-                    i = source.indexOf("*/", i + 2).takeIf { it >= 0 }?.plus(2) ?: source.length
-                }
-                c == '"' -> {
-                    i++
-                    while (i < source.length && source[i] != '"' && source[i] != '\n') {
-                        i += if (source[i] == '\\') 2 else 1
-                    }
-                    i++
-                }
-                c == '\'' -> {
-                    i++
-                    while (i < source.length && source[i] != '\'') i += if (source[i] == '\\') 2 else 1
-                    i++
-                }
-                c == open -> { depth++; i++ }
-                c == close -> { depth--; i++; if (depth == 0) return i }
-                else -> i++
-            }
-        }
-        return null
+        val end = AppSourceTree.balanced(source, open) ?: return ""
+        return AppSourceTree.stripComments(source.substring(open, end))
     }
 
     private companion object {

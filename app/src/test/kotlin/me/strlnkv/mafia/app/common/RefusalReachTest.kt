@@ -22,7 +22,7 @@ class RefusalReachTest {
     @Test
     fun `отказ прокручивается и держит высоту не меньше экрана`() {
         val body = bodyOf(source().readText(), "GameFontScaleRefusal")
-            .lineSequence().map { it.substringBefore("//") }.joinToString("\n")
+            .let { AppSourceTree.stripComments(it) }
 
         assertTrue("verticalScroll(" in body, "содержимое отказа обязано прокручиваться:\n$body")
         assertTrue(

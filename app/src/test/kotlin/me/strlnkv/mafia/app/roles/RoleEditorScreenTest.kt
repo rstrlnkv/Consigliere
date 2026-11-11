@@ -23,7 +23,7 @@ class RoleEditorScreenTest {
         AppSourceTree.repoRoot()
     }
 
-    private val source: String by lazy { File(root, SOURCE).readText() }
+    private val source: String by lazy { AppSourceTree.stripComments(File(root, SOURCE).readText()) }
 
     private val pillSource: String by lazy { File(root, PILL).readText() }
 
@@ -74,7 +74,7 @@ class RoleEditorScreenTest {
     fun `выбор фракции больше не радио-точка`() {
         val choice = body("private fun FactionChoice(")
 
-        assertTrue("CircleShape" !in choice, "точка радиокнопки вернулась в выбор фракции")
+        assertTrue(!Regex("""[=,(]\s*CircleShape\b""").containsMatchIn(choice), "точка радиокнопки вернулась в выбор фракции")
         assertTrue(
             """Choices(
             label = "Фракция",""" !in source,

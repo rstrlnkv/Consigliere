@@ -349,8 +349,7 @@ class SeatGridTest {
     @Test
     fun `сетка стоит в низу отданной ей рамки, а не в верху`() {
         val code = seatGridSource.readText()
-            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-            .lines().joinToString("\n") { it.substringBefore("//") }
+            .let { AppSourceTree.stripComments(it) }
 
         // Только `TopCenter`: `TopStart` и `TopEnd` — это метки внутри плитки, знак фракции
         // и номер места, и к рамке сетки они отношения не имеют.
@@ -754,8 +753,7 @@ class SeatGridTest {
     @Test
     fun `длинное имя выкладывается целиком и от начала`() {
         val code = nameInWindowSource.readText()
-            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-            .lines().joinToString("\n") { it.substringBefore("//") }
+            .let { AppSourceTree.stripComments(it) }
 
         val faded = code.substringAfter("private fun FadedName(").substringBefore("\nprivate ")
         assertTrue(faded.isNotEmpty(), "длинного имени в исходнике нет — проверка смотрит в пустоту")
@@ -790,8 +788,7 @@ class SeatGridTest {
     @Test
     fun `третья строка плитки заменяется короткой, а не обрезается`() {
         val code = seatGridSource.readText()
-            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-            .lines().joinToString("\n") { it.substringBefore("//") }
+            .let { AppSourceTree.stripComments(it) }
 
         val line = code.substringAfter("private fun SeatNoteLine(").substringBefore("\n@Composable")
         assertTrue(line.isNotEmpty(), "строки заметки в исходнике нет — проверка смотрит в пустоту")

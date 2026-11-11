@@ -119,7 +119,7 @@ class NightBoardTest {
         for (список in списки) {
             assertTrue("weight(1f)" !in список, "список доски снова тянется в рост экрана: $список")
         }
-        assertTrue("hugContent" in appFile.readText(), "лист доски перестал прилегать по содержимому")
+        assertTrue("hugContent = true" in AppSourceTree.stripComments(appFile.readText()), "лист доски перестал прилегать по содержимому")
     }
 
     /** Спина с точками — та же, что в карточке партии, и на доске она наконец зовётся. */

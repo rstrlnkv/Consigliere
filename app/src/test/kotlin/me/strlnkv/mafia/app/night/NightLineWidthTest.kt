@@ -284,7 +284,7 @@ class NightLineWidthTest {
     @Test
     fun `экран меряет строки на своей ширине, а не образец ряда`() {
         val body = source("night/NightScreen.kt").readText()
-            .lineSequence().map { it.substringBefore("//") }.joinToString("\n")
+            .let { AppSourceTree.stripComments(it) }
 
         assertTrue("val room = width - NightRhythm.SIDE_PAD * 2" in body, "ширина строки — это ширина за полями")
         assertTrue("nightSteps(catalog, players)" in body, "меряется набор шагов этой ночи, а не образец")

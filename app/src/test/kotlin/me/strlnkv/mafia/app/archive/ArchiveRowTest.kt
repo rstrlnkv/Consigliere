@@ -106,7 +106,7 @@ class ArchiveRowTest {
 
     @Test
     fun `знак победителя ведёт строку архива`() {
-        val screen = source("archive/ArchiveScreen.kt").readText()
+        val screen = AppSourceTree.stripComments(source("archive/ArchiveScreen.kt").readText())
 
         assertTrue("WinnerMark(" in screen, "строка архива осталась без знака победителя")
         assertTrue(
@@ -121,9 +121,9 @@ class ArchiveRowTest {
      */
     @Test
     fun `у знака есть подпись словами`() {
-        val screen = source("archive/ArchiveScreen.kt").readText()
+        val screen = AppSourceTree.stripComments(source("archive/ArchiveScreen.kt").readText())
 
-        assertTrue("contentDescription" in screen, "знак победителя онемел для TalkBack")
+        assertTrue("contentDescription = " in screen, "знак победителя онемел для TalkBack")
         assertTrue("markLabel(" in screen, "подпись обязана приходить из словаря, а не собираться в вёрстке")
     }
 

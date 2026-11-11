@@ -82,9 +82,7 @@ class ApiLevelTest {
      * же ложным срабатыванием научило бы следующего не объяснять, а молчать.
      */
     private fun codeOf(file: File): String = file.readText()
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .lines()
-        .joinToString("\n") { it.substringBefore("//") }
+        .let { AppSourceTree.stripComments(it) }
 
     private val sourceRoot: File = AppSourceTree.root(SOURCE_PATH)
 

@@ -36,8 +36,7 @@ class PressFeedbackTest {
     }
 
     private fun codeOf(file: File): String = file.readText()
-        .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
-        .lines().joinToString("\n") { it.substringBefore("//") }
+        .let { AppSourceTree.stripComments(it) }
 
     @Test
     fun `проверка видит настоящие исходники`() {
