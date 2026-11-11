@@ -195,7 +195,7 @@ class AboutFactsTest {
      */
     @Test
     fun `версия плиты совпадает со сборкой`() {
-        assertEquals("0.2.0", BuildConfig.VERSION_NAME, "версия сборки разошлась с проверенной")
+        assertEquals("0.2.1", BuildConfig.VERSION_NAME, "версия сборки разошлась с проверенной")
         assertTrue(BuildConfig.VERSION_CODE > 0, "номер сборки должен быть положительным")
 
         // `AppSourceTree.codeText` — the same instrument `строка настроек ведёт в заведённый

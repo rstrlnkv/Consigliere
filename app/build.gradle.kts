@@ -9,7 +9,7 @@ import org.gradle.process.ExecOutput
 import org.gradle.process.ProcessExecutionException
 
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
-val appVersion = "0.2.0"
+val appVersion = "0.2.1"
 
 /**
  * **The build number is the number of commits in the history — `git rev-list --count HEAD`.**

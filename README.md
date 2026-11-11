@@ -3,7 +3,7 @@
 An Android app for whoever runs the tabletop game of Mafia: deal the roles, run the
 night, resolve the votes, keep the record. One person, one phone, a dark room.
 
-![Version](https://img.shields.io/badge/version-0.2.0-informational)
+![Version](https://img.shields.io/badge/version-0.2.1-informational)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-blue)
 
