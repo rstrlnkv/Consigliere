@@ -24,7 +24,7 @@
          parity was reached. English needs no case agreement, so both ordinal lists below
          carry the same plain word; the Russian pair carries a feminine locative ("на
          четвёртой ночи") and a masculine accusative with its own preposition baked in
-         ("во второй день") — CLAUDE.md's no-branch-on-language rule kept whole by making the
+         ("во второй день") — the no-branch-on-language rule of [[how-the-words-are-chosen#A language is a fact of the resource, not a branch of the code]] kept whole by making the
          choice of preposition a fact of the resource, not of the code. -->
     <string name="archive_phase_setup">before dealing</string>
     <string name="archive_phase_role_assignment">while dealing</string>
@@ -118,7 +118,7 @@
     <string name="archive_phase_title_game_finished">End of the game</string>
     <!-- ArchiveViewModel: the prefix is archive's own, %1$s is the engine's own refusal message,
          reaching the screen verbatim — that message becoming English is Stage 5's work, not
-         this commit's (CLAUDE.md: an engine refusal stays engine text). -->
+         this commit's ([[how-the-words-are-chosen#An engine refusal stays engine text]]). -->
     <string name="archive_read_failed_template">Could not read the game: %1$s</string>
     <string name="archive_game_not_found">Game not found in the archive</string>
     <string name="archive_no_winner_label">Game</string>
@@ -127,7 +127,7 @@
 
     <!-- The day/vote phase (voteDayPhase/roundLines/raiseAllLines in GameCard.kt, Task 19,
          Stage 3, part B) and votesText's own count words. `night/NightBoard.kt`'s "Votes"
-         segment borrows every field below back rather than declaring its own copy (CLAUDE.md: a
+         segment borrows every field below back rather than declaring its own copy ([[the-interface#Visible text and its language]]: a
          word lives where it was first written). archive_seat_votes_template is the dash join
          roundLines builds between a name and its vote count; archive_round_template is the round
          line itself, with archive_no_hands_raised as its own empty fallback. -->

@@ -139,7 +139,7 @@ class NightBoardTest {
 
         // Same word as the pipeline's idle stage (night_out_of_game), read from values-ru
         // rather than typed a second time here. Anchored on the call, not the bare property
-        // name (CLAUDE.md): the bare name also matches the comment line above the real call, so
+        // name ([[how-the-checking-is-arranged#What makes a check]]): the bare name also matches the comment line above the real call, so
         // the real call replaced by a hand-typed literal would have left this green.
         assertTrue(
             "text = words.outOfGame" in text,
@@ -182,7 +182,7 @@ class NightBoardTest {
     fun `журнал говорит, сколько шагов осталось`() {
         val text = board.readText()
 
-        // Anchored on the fallback expression itself, not the bare property name (CLAUDE.md):
+        // Anchored on the fallback expression itself, not the bare property name ([[how-the-checking-is-arranged#What makes a check]]):
         // "words.boardAllStepsDone" alone would still match a KDoc mentioning it after the real
         // fallback was rewired to a different word or dropped.
         assertTrue(

@@ -45,7 +45,7 @@ import kotlin.test.assertNotNull
  *   itself and the host read a sentence that stopped at its own colon.
  *
  * The file sits one package up from any of the screens it drives, because it is a check about
- * a group and belongs to the group (CLAUDE.md): the group is every view model that frames a
+ * a group and belongs to the group [[how-the-checking-is-arranged#What makes a check]]: the group is every view model that frames a
  * `:data` refusal, and it spans `…app.club`, `…app.stats`, `…app.archive` and `…app.main`.
  *
  * **The assertion is structural, not a sentence.** Each view model is handed [FALLBACK] as its

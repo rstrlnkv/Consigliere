@@ -14,7 +14,7 @@ import me.strlnkv.mafia.engine.Phase
  * `values-ru/`, and `standingPhase` itself no longer holds any — resolving a
  * resource id needs `stringResource`, which needs a composable scope this plain-JVM test does
  * not have. So the assertion below is about structure, not a value: which resource, and which
- * number, exactly the rule this tree already applies elsewhere (CLAUDE.md: assert structure,
+ * number, exactly the rule this tree already applies elsewhere ([[how-the-checking-is-arranged#What makes a check]]: assert structure,
  * never pin a value). The words themselves are covered separately, by `AppIdentityTest`'s kind
  * of check reading `values/` and `values-ru/` directly.
  */

@@ -6,7 +6,7 @@
     <!-- setup/: seating, then table composition. "Table composition" itself is not a new key —
          both screens name it with the word `deal/DealScreen.kt` already claimed as
          `deal_table_setup` (its "back to table setup" label), and this pair borrows it back
-         rather than declaring a second copy of the same word (CLAUDE.md: a word lives where
+         rather than declaring a second copy of the same word ([[the-interface#Visible text and its language]]: a word lives where
          it was first written). -->
     <string name="setup_min_players_below_floor">The table has %1$d seats; seating should not have let fewer than four through</string>
     <string name="setup_seating_title">Seating</string>

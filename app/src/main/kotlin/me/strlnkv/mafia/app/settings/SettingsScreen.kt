@@ -60,8 +60,7 @@ internal data class SpeechDurationWords(
     val durationTemplate: String,
     val minuteWord: (Int) -> String,
     /** Borrowed from `common/SpeechTimer.kt`'s own `common_speech_timer_seconds` `<plurals>` —
-     * the same resource, not a second copy of it (`ArchitectureTest.kt`: a word lives where it was first
-     * written). */
+     * the same resource, not a second copy of it ([[the-interface#Visible text and its language]]). */
     val secondWord: (Int) -> String,
 )
 
@@ -73,7 +72,7 @@ internal data class SpeechDurationWords(
  *
  * [ignoreFontScaleTitle] and [dealModeTitle] are borrowed back rather than declared again:
  * `common_ignore_game_font_scale` and `setup_toggle_app_deals` already carry this screen's
- * exact wording (`ArchitectureTest.kt`: a word lives where it was first written).
+ * exact wording ([[the-interface#Visible text and its language]]).
  */
 internal data class SettingsWords(
     val title: String,

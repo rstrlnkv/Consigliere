@@ -214,7 +214,7 @@ class RefusalWrapperTest {
      * Every `val <member>: Throwable` declared under [AppSourceTree.DATA_MODULE], as the
      * top-level type that owns it and the member's own name — `DataImport` and `cause` today.
      *
-     * Read from the declaration rather than written here (CLAUDE.md), and this is what makes the
+     * Read from the declaration rather than written here [[how-the-checking-is-arranged#What makes a check]], and this is what makes the
      * rule above a registry rather than a description of one call site: a caught failure stored
      * in a field and handed across the module boundary is still a caught failure, and `:app`
      * reads it as `problem.cause` where no `catch (` stands anywhere near. [CAUGHT_BINDER] sees

@@ -6,7 +6,7 @@
      an existing screen's own title (`club_title`, `stats_title`, `roles_title`,
      `archive_title`, `settings_title`, `settings_about_title`, `settings_rules_title`) is not
      declared again — the debug screen's `debug_section_reference` group borrows those seven
-     words back by resource id instead, the same rule CLAUDE.md already states for a borrowed word in
+     words back by resource id instead, the same rule [[the-interface#Visible text and its language]] states for a borrowed word in
      Kotlin. The same is true of `RandomData.kt`'s guest seat name: it reads
      `app_debug_guest_template` from the main pair, the exact template `MafiaApp.kt`'s own
      debug-opened table already fills an unseated slot with, rather than declaring a second

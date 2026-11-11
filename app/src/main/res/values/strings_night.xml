@@ -7,7 +7,7 @@
      NightPipeline.kt and NightQuestions.kt only — NightWords.kt bundles every field below
      plus the question banks. NightBoard.kt, NightScreen.kt, NightSummaryScreen.kt and
      NightViewModel.kt keep their own Russian literals for parts B and C; the conjunction is
-     borrowed back from ability_and_conjunction rather than declared twice (CLAUDE.md: a word
+     borrowed back from ability_and_conjunction rather than declared twice ([[the-interface#Visible text and its language]]: a word
      lives where it was first written). -->
     <string name="night_wake_verb_singular">Wakes up</string>
     <string name="night_wake_verb_plural">Wake up</string>
@@ -110,7 +110,7 @@
     <!-- deed()'s own glue, moved out of a plain string join: the nominal fallback ("who, noun,
      tail — target") and the gendered cased line ("who verb target tail"). The cased line's %3$s
      and %4$s are both forms of the target's name, in the same order always — nominative then
-     accusative — with English reading %3$s and Russian's own copy reading %4$s (CLAUDE.md: pass
+     accusative — with English reading %3$s and Russian's own copy reading %4$s ([[how-the-words-are-chosen#A language is a fact of the resource, not a branch of the code]]: pass
      every form, let the locale pick); the tail is %5$s, appended directly after %3$s/%4$s (cased)
      or %2$s (nominal) with no space in the template — the caller who wants no tail passes "", and
      the caller who wants one (only the shield deed, night_shield_tail) supplies its own leading
@@ -342,7 +342,7 @@
     <!-- The night board (Task 19, Stage 3, part B): NightBoard.kt only, added to the same
          NightWords bundle above rather than a second object. night_out_of_game and
          night_dash_join_template above are borrowed back for the board's own "out of the game"
-         seat label and its name-role join (CLAUDE.md: a word lives where it was first written);
+         seat label and its name-role join ([[the-interface#Visible text and its language]]: a word lives where it was first written);
          the "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt instead,
          since those words were first written there. -->
     <string name="night_board_title_template">Night %1$d</string>

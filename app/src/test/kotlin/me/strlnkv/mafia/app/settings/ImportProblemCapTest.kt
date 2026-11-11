@@ -172,8 +172,8 @@ class ImportProblemCapTest {
      * Anchored on the call `report.problems.firstOrNull()` and not on the bare name
      * `firstOrNull` — a bare name has superstrings, and this same file's own
      * `.filterNot { it in driven }`-style code a few lines up shows how easily an unrelated use
-     * would keep a bare-name check green over a switched call (`CLAUDE.md`'s rule against
-     * anchoring on a bare name).
+     * would keep a bare-name check green over a switched call (the rule against
+     * anchoring on a bare name, [[how-the-checking-is-arranged#What makes a check]]).
      */
     @Test
     fun `the screen reads report's own first import problem`() {

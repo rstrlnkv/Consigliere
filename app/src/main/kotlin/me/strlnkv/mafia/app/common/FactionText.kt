@@ -9,7 +9,7 @@ import me.strlnkv.mafia.engine.Faction
  * Every word [factionLabel]/[factionVerdict]/[factionActorNoun] need, resolved once — Task 19,
  * Stage 3: these are plain functions with no `Context` of their own, and the dictionary is read
  * by five packages (deal, archive, roles, stats, night), so the words live here rather than in
- * any one of them (`ArchitectureTest.kt`: a word lives where it was first written, and a screen borrows it
+ * any one of them ([[the-interface#Visible text and its language]], and a screen borrows it
  * back).
  */
 data class FactionWords(

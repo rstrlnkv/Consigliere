@@ -117,8 +117,8 @@ fun NightBoard(
     // same shape `ArchiveActivity` already draws. Part B adds the board's own words (the
     // heading, the segment names, the seat list) to the same bundle.
     val words = nightWords()
-    // The "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt (`ArchitectureTest.kt`:
-    // a word lives where it was first written) — the same shape `ArchiveActivity` resolves for
+    // The "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt ([[the-interface#Visible text and its language]])
+    // — the same shape `ArchiveActivity` resolves for
     // `GameCardScreen`.
     val archiveWords = archiveWords()
 

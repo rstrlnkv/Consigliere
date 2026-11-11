@@ -32,8 +32,7 @@
     <string name="role_judge_feminine"></string>
     <string name="role_beauty_name">Beauty</string>
     <string name="role_beauty_feminine"></string>
-    <!-- The box game's shooting sheriff — same word as ours, opposite deed (CLAUDE.md,
-         RoleCatalog.kt: BuiltInRoles.SHERIFF_SHOOTER). Named by what it does, same as at
+    <!-- The box game's shooting sheriff — same word as ours, opposite deed (RoleCatalog.kt: BuiltInRoles.SHERIFF_SHOOTER). Named by what it does, same as at
          the table. -->
     <string name="role_sheriff_shooter_name">Sheriff (shoots)</string>
     <string name="role_sheriff_shooter_feminine"></string>

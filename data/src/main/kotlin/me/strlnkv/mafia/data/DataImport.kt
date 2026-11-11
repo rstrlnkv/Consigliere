@@ -66,8 +66,8 @@ class DataImport internal constructor(
      * verbatim, an English word standing inside an otherwise Russian frame. Renamed from
      * `DuplicateKind` when [ImportProblem.WouldOnlyErase] became its second user — a set named
      * for what its members happened to do (`DuplicateKind`) forbade exactly the row kind an
-     * empty-file refusal needed next (`CLAUDE.md`'s rule against naming a set by what its
-     * members happen to do).
+     * empty-file refusal needed next (the rule against naming a set by what its
+     * members happen to do, [[motion-spec#How motion is chosen]]).
      */
     enum class RowKind { PLAYER, GAME, ROLE }
 

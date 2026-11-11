@@ -131,7 +131,7 @@ internal class ArchiveViewModel(
      */
     private val words: ArchiveWords,
     /** [gameCard]'s own words, borrowed back from `over/Reveal.kt` where they were first
-     * written (`ArchitectureTest.kt`: a word lives where it was first written) — the same phrases the
+     * written ([[the-interface#Visible text and its language]]) — the same phrases the
      * game-over screen already reads for "alive"/"gone"/"killed on night N". */
     private val fateWords: SeatFateWords,
     /** [gameCard]'s `claimText`/`buildSections` words (Task 19, Stage 3, part A), borrowed back

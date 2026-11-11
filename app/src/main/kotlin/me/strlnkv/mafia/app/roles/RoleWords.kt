@@ -135,7 +135,7 @@ data class RoleWords(
     /** What [roleSaveFailedTemplate] falls back to when the caught exception's own `message`
      * is `null` (Stage 5, part B, tester's second round) — borrowed back from
      * `common/Refusal.kt`, the same total fallback every other display site of the family
-     * reads (`ArchitectureTest.kt`: a word lives where it was first written). */
+     * reads ([[the-interface#Visible text and its language]]). */
     val refusalReasonUnknown: String,
     val revertHint: String,
     val editOrCopyHint: String,

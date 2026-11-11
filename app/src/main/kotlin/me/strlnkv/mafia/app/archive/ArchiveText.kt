@@ -192,7 +192,7 @@ fun eveningHeading(date: LocalDate, today: LocalDate, games: Int, words: Archive
  * [words.yesterday] (Task 19, Stage 3) are this function's own pair, sentence-initial; the
  * overload below takes the pair as plain strings so `stats/StatsText.kt`'s `lastCalledText`
  * can pass the mid-sentence pair its own [me.strlnkv.mafia.app.stats.StatsWords] resolves,
- * defined here first (`ArchitectureTest.kt`: a word lives where it was first written) and borrowed back
+ * defined here first ([[the-interface#Visible text and its language]]) and borrowed back
  * without either screen lower-casing the other's word.
  */
 fun eveningTitle(date: LocalDate, today: LocalDate, words: ArchiveWords): String =

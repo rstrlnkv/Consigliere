@@ -7,7 +7,7 @@
      NightPipeline.kt and NightQuestions.kt only — NightWords.kt bundles every field below
      plus the question banks. NightBoard.kt, NightScreen.kt, NightSummaryScreen.kt and
      NightViewModel.kt keep their own Russian literals for parts B and C; the conjunction is
-     borrowed back from ability_and_conjunction rather than declared twice (CLAUDE.md: a word
+     borrowed back from ability_and_conjunction rather than declared twice ([[the-interface#Visible text and its language]]: a word
      lives where it was first written). -->
     <string name="night_wake_verb_singular">Просыпается</string>
     <string name="night_wake_verb_plural">Просыпаются</string>
