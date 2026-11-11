@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,17 +32,15 @@ import androidx.compose.ui.unit.Dp
  * а не выводится из плитки: вывести его из плитки значило бы завести схеме стола вторую,
  * поддельную «плитку» ради того, чтобы вычитание сошлось.
  *
- * До этого имя под фишкой просто **пропадало**, если не влезало в 52 dp, — и довод
- * «обрезок читается хуже пустого места» верен ровно наполовину: пустое место не врёт
- * про длину, но и не говорит ничего в тот момент, когда ведущий зовёт по имени.
- * Растушёванный край закрывает обе стороны: начало имени показано, а растушёвка справа
- * и означает «слово длиннее окна» — ровно так же, как растушёванный низ сетки означает
- * «ряды есть ниже».
+ * Имя, не влезшее в окно, не пропадает: пустое место не говорит ничего в тот момент,
+ * когда ведущий зовёт по имени. Растушёванный край закрывает обе стороны: начало имени
+ * показано, а растушёвка справа и означает «слово длиннее окна» — ровно так же, как
+ * растушёванный низ сетки означает «ряды есть ниже».
  *
  * @param window ширина окна, в котором имя живёт.
  */
 @Composable
-fun ScrollingName(
+fun NameInWindow(
     name: String,
     style: TextStyle,
     color: Color,

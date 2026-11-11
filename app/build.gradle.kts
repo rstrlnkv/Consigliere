@@ -579,12 +579,9 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
-    // debugImplementation(libs.compose.ui.tooling)   ← removed: it declares an exported
-    // PreviewActivity with no permission and no filter, reachable in the shipped debug APK
-    // by any installed app naming a composable to invoke inside this process. Nothing in
-    // app/src/main uses previews (`command grep -rn '@Preview' app/src/main` finds nothing),
-    // so the tooling was a door with no room behind it.
-    implementation(libs.compose.ui.tooling.preview)
+    // No compose ui-tooling: it declares an exported PreviewActivity with no permission and no
+    // filter, which any installed app could use to invoke a composable inside this process, and
+    // the app has no previews (`command grep -rn '@Preview' app/src` finds nothing).
 
     testImplementation(libs.kotlin.test)
     // AGP 9's built-in Kotlin does not run the Kotlin Gradle plugin's automatic test-framework

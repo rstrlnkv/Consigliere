@@ -11,7 +11,6 @@ import me.strlnkv.mafia.data.Gender
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.Game
-import me.strlnkv.mafia.engine.GameEvent
 import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.engine.NightPlanner
@@ -144,12 +143,4 @@ object RandomData {
             val targets = NightPlanner.allowedTargets(game.state, catalog, step, actor)
             if (targets.isEmpty()) null else NightAction(actor, step.roleId, step.abilityIndex, targets.random(random))
         }
-
-    /** Последнее событие партии — для подписи в списке отладки. */
-    fun describe(context: Context, game: Game): String = when (val last = game.events.lastOrNull()) {
-        is GameEvent.NightResolved -> context.getString(R.string.debug_status_night_resolved_template, last.night)
-        is GameEvent.VoteResolved -> context.getString(R.string.debug_status_day_voted_template, last.day)
-        is GameEvent.GameFinished -> context.getString(R.string.debug_status_closed)
-        else -> game.state.phase.toString()
-    }
 }

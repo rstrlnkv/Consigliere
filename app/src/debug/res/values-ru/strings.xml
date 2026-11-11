@@ -29,8 +29,4 @@
     <string name="debug_door_night_summary">Разбор ночи</string>
     <string name="debug_door_vote">Голосование</string>
     <string name="debug_door_game_over">Итог партии</string>
-
-    <string name="debug_status_night_resolved_template">ночь %1$d сведена</string>
-    <string name="debug_status_day_voted_template">день %1$d проголосован</string>
-    <string name="debug_status_closed">закрыта</string>
 </resources>

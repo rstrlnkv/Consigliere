@@ -77,7 +77,7 @@ import me.strlnkv.mafia.app.common.ChoicePill
 import me.strlnkv.mafia.app.common.MafiaButton
 import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
-import me.strlnkv.mafia.app.common.ScrollingName
+import me.strlnkv.mafia.app.common.NameInWindow
 import me.strlnkv.mafia.app.common.SeatColumn
 import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.common.ViewToggle
@@ -571,7 +571,7 @@ private fun TableView(
                     // номер: довод «обрезок врёт про длину» верен, но пустое место врёт
                     // сильнее — оно не говорит ничего в тот момент, когда ведущий ищет
                     // человека за столом глазами. Растушёванный край закрывает обе стороны,
-                    // и это тот же компонент, что на плитках мест ([ScrollingName]).
+                    // и это тот же компонент, что на плитках мест ([NameInWindow]).
                     //
                     // Окно — вся колонка имени: шире неё ячейки начинают наезжать друг
                     // на друга, и это проверяет `TableSchema.spots`.
@@ -582,7 +582,7 @@ private fun TableView(
                     // (`Twins.tableNames`, `SeatingViewModel.seats`).
                     val name = names.getOrNull(index)?.takeIf { it.isNotBlank() }
                     if (name != null) {
-                        ScrollingName(
+                        NameInWindow(
                             name = name,
                             style = MafiaType.micro.copy(
                                 fontSize = (TableSchema.NAME_SIZE_SP * scale).sp,

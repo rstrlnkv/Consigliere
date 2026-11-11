@@ -405,7 +405,7 @@ class SeatingScreenTest {
     @Test
     fun `длинное имя под фишкой едет, а не исчезает`() {
         assertTrue(
-            "ScrollingName(" in source,
+            "NameInWindow(" in source,
             "подпись под фишкой снова рисуется сама — длинное имя опять пропадёт",
         )
         assertTrue(

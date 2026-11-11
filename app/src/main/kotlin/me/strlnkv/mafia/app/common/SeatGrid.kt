@@ -778,7 +778,7 @@ private const val DIGIT_SAMPLE = "8"
  */
 @Composable
 private fun SeatNameLine(name: String, color: Color, tileWidth: Dp) {
-    ScrollingName(
+    NameInWindow(
         name = name,
         style = SeatTileType.name(LocalGameTypeScale.current),
         color = color,

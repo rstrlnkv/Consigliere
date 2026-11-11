@@ -318,15 +318,15 @@ class SeatGridTest {
         AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/SeatGrid.kt")
     }
 
-    private val scrollingNameSource: File = run {
-        AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/ScrollingName.kt")
+    private val nameInWindowSource: File = run {
+        AppSourceTree.file("app/src/main/kotlin/me/strlnkv/mafia/app/common/NameInWindow.kt")
     }
 
     /** Тест, не нашедший исходника, зелен по той же причине, по какой зелен тест без утверждений. */
     @Test
     fun `проверка правда видит SeatGrid`() {
         assertTrue(seatGridSource.isFile, "не найден SeatGrid.kt из ${System.getProperty("user.dir")}")
-        assertTrue(scrollingNameSource.isFile, "не найден ScrollingName.kt — правило имени ищут не там")
+        assertTrue(nameInWindowSource.isFile, "не найден NameInWindow.kt — правило имени ищут не там")
     }
 
     // ── Куда сетка встаёт в отданной ей рамке ────────────────────────────────────
@@ -753,7 +753,7 @@ class SeatGridTest {
      */
     @Test
     fun `длинное имя выкладывается целиком и от начала`() {
-        val code = scrollingNameSource.readText()
+        val code = nameInWindowSource.readText()
             .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
             .lines().joinToString("\n") { it.substringBefore("//") }
 
