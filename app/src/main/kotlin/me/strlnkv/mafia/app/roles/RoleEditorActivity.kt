@@ -47,7 +47,7 @@ class RoleEditorActivity : ComponentActivity() {
             MafiaTheme {
                 MafiaWindowFrame {
                     val scope = rememberCoroutineScope()
-                    // Task 19, Stage 3: resolved here, where there is a Context, and handed
+                    // Resolved here, where there is a Context, and handed
                     // down to the plain view model — the same shape `ArchiveActivity`'s
                     // `words` already draws.
                     val words = roleWords()

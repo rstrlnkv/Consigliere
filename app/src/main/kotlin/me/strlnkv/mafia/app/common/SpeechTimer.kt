@@ -109,8 +109,8 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
 internal fun speechTimerLine(left: Int): String = "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
 
 /**
- * Слова [speechTimerAloud] и подписей касания нужны, а `Context` у неё нет — Task 19,
- * Stage 3, тот же приём, что и `ClubWords`: снимаются один раз вызывающим composable
+ * Слова [speechTimerAloud] и подписей касания нужны, а `Context` у неё нет, тот же приём, что и
+ * `ClubWords`: снимаются один раз вызывающим composable
  * ([speechTimerWords]). [remainingSecondsTemplate] reads the platform's own `<plurals>`
  * resource — `Resources.getQuantityString` — so the whole phrase, verb and noun together,
  * follows the device's own plural rule rather than a noun picked apart from a fixed verb;
@@ -133,7 +133,7 @@ data class SpeechTimerWords(
 fun speechTimerWords(): SpeechTimerWords {
     // Resources.getQuantityString needs a Context speechTimerAloud() does not have; grabbed
     // once here and closed over, the same shape archive/ArchiveWords.kt's archiveWords()
-    // already draws (Task 19, Stage 4, part B).
+    // already draws.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
     // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).

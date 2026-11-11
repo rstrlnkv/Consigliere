@@ -21,11 +21,11 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Regression coverage for two defects found in review: F1, the
- * skip answer handed to the sheet, and F2, the vote's input mode surviving a controller rebuild.
+ * Regression coverage for two defects found in review: the
+ * skip answer handed to the sheet, and the vote's input mode surviving a controller rebuild.
  * They stay here as permanent checks against a repeat.
  *
- * F1 has two halves and a check for each: the model publishes its answer in
+ * The skip answer has two halves and a check for each: the model publishes its answer in
  * `VoteUiState.lastSkipAttempt`, and the sheet takes its "not enough" line from that
  * publication and from nothing else.
  */
@@ -69,7 +69,7 @@ class SkipAnswerAndCountModeTest {
     }
 
     /**
-     * F1, the model's half: the skip's answer is published in `VoteUiState.lastSkipAttempt`, which
+     * The model's half: the skip's answer is published in `VoteUiState.lastSkipAttempt`, which
      * is where the sheet reads it. (`MafiaApp.move` only queues the call, so the sheet cannot read
      * an answer from a return value; it takes it from this publication.) This drives the real
      * view model. `move` itself is a local of a composable and needs an Android harness this test
@@ -88,7 +88,7 @@ class SkipAnswerAndCountModeTest {
     }
 
     /**
-     * F1, the sheet's half, which is what the confirming tester's repro asserted: the sheet is told
+     * The sheet's half: the sheet is told
      * the answer the model gave. `onPutSkipToCity` goes through `move`, which only queues the call,
      * so nothing it could hand back has been answered yet. The "not enough" line (`skipMissed`)
      * therefore has one lawful source: `ui.lastSkipAttempt`, read in an effect keyed on it, and
@@ -157,7 +157,7 @@ class SkipAnswerAndCountModeTest {
     }
 
     /**
-     * F2. A foul that removes a seat in the first round of a vote counted by hand rebuilds the
+     * A foul that removes a seat in the first round of a vote counted by hand rebuilds the
      * controller, which starts by name. The effect in `MafiaApp` that calls
      * `vm.setByCount(hostSettings?.voteByCount == true)` re-applies the host's mode only when
      * the setting or `vm.ui.round` changes, and neither does, so the round silently turns into a
@@ -178,7 +178,7 @@ class SkipAnswerAndCountModeTest {
         assertTrue(vm.ui.byCount, "the host counts by hand; after the rebuild the round takes names, and nothing sets the mode back")
     }
 
-    /** F2's neighbour: the removal taken back is a second rebuild, onto round one again. */
+    /** The neighbour of the removal case: the removal taken back is a second rebuild, onto round one again. */
     @Test
     fun `F2 taking the removal back keeps the count mode as well`() = runTest {
         val s = session()
@@ -197,7 +197,7 @@ class SkipAnswerAndCountModeTest {
     }
 
     /**
-     * F2's other door: `cancel()` rebuilds the controller too, after a skip that carried in round
+     * The other door: `cancel()` rebuilds the controller too, after a skip that carried in round
      * one — both before it was recorded (the outcome's own "cancel") and after (taken back from the
      * night). Round one stays round one, so `MafiaApp`'s mode effect is not keyed to run again.
      */
@@ -222,7 +222,7 @@ class SkipAnswerAndCountModeTest {
     }
 
     /**
-     * F2's refusal. A rebuild onto a table that can no longer be counted — the mayor back after
+     * The refusal. A rebuild onto a table that can no longer be counted — the mayor back after
      * his removal is taken back — swallows `setByCount`'s refusal. What it leaves has to be a whole
      * vote by name: no count carried over, the mayor's hand weighing what the table says, a count
      * refused, the host's mode effect a silent no-op, and a vote the facade takes.

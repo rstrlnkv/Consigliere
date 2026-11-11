@@ -98,7 +98,7 @@ data class DealUiState(
  */
 
 /**
- * Words [DealViewModel] needs but has no `Context` to resolve — Task 19, Stage 3: a plain
+ * Words [DealViewModel] needs but has no `Context` to resolve: a plain
  * class takes the resolved word from whichever caller does have a scope, the same shape
  * `MainViewModel.unreadable` already draws. Every field keeps its `%1$s`/`%2$s`/`%2$d`
  * placeholder unresolved, since the seat name and the role name are not known until the host
@@ -115,7 +115,7 @@ data class DealWords(
     val incompleteManual: String,
     val incompleteApp: String,
     /** `common/SeatNames.kt`'s own fallback for a seat with no known name, borrowed back so
-     * [DealViewModel]'s own club-less table can build one (Task 19, Stage 3). */
+     * [DealViewModel]'s own club-less table can build one. */
     val seatUnnamedTemplate: String,
 )
 

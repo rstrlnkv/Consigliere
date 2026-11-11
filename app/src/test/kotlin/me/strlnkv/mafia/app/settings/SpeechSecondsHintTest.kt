@@ -7,8 +7,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.data.MAX_SPEECH_SECONDS
 
 /**
- * **The speech duration hint reads back as the setting it describes** (Task 19, Stage 4, part B,
- * tester).
+ * **The speech duration hint reads back as the setting it describes**.
  *
  * `speechSecondsHint` picks between two `<plurals>` — `settings_speech_minute` for a whole number
  * of minutes, the borrowed `common_speech_timer_seconds` otherwise — and must feed each the very

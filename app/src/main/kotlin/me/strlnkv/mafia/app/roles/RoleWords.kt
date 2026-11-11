@@ -7,7 +7,7 @@ import me.strlnkv.mafia.app.common.refusalReasonUnknown
 
 /**
  * Every word `RoleDraft.kt`, `RoleEditorViewModel.kt`, `RoleEditorScreen.kt` and
- * `RoleListScreen.kt` need, resolved once — Task 19, Stage 3. One object rather than several:
+ * `RoleListScreen.kt` need, resolved once. One object rather than several:
  * `RoleDraft.problem`/`consequenceOf`/`nightChain` and `RoleListScreen`'s `actionLabel`/
  * `passiveLabel`/`describe` are plain functions with no `Context` of their own,
  * `RoleEditorViewModel` has none either, and both screens read the same words the plain
@@ -106,8 +106,8 @@ data class RoleWords(
     // ── RoleDraft.kt: problem/consequenceOf/nightChain ───────────────────────────
     val problemBlankName: String,
     val problemBlankId: String,
-    /** "The service name %1$s is taken by a built-in role" — %1$s is the id itself
-     * (Task 19, Stage 5, part B); ru is verbatim what a Russian phone showed before this
+    /** "The service name %1$s is taken by a built-in role" — %1$s is the id itself; ru is verbatim
+     * what a Russian phone showed before this
      * fault had a field of its own, RoleEditorViewModel.kt's old `:data` refusal. */
     val problemIdTakenTemplate: String,
     val problemCheckWithoutReveals: String,
@@ -130,10 +130,10 @@ data class RoleWords(
     val stageAttack: String,
     // ── RoleEditorViewModel.kt ────────────────────────────────────────────────────
     /** "Could not save the role: %1$s" — %1$s is the `:data` refusal `RoleEditorViewModel`
-     * did not anticipate, whole and untranslated (Task 19, Stage 5, part B). */
+     * did not anticipate, whole and untranslated. */
     val roleSaveFailedTemplate: String,
     /** What [roleSaveFailedTemplate] falls back to when the caught exception's own `message`
-     * is `null` (Stage 5, part B, tester's second round) — borrowed back from
+     * is `null` — borrowed back from
      * `common/Refusal.kt`, the same total fallback every other display site of the family
      * reads ([[the-interface#Visible text and its language]]). */
     val refusalReasonUnknown: String,

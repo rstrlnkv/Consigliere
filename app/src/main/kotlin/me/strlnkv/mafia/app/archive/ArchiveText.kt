@@ -16,7 +16,7 @@ import me.strlnkv.mafia.engine.Phase
  * Words to what the archive knows by structure. Same trick as `night/NightText.kt` and the
  * name cases: the engine knows nothing of language and should not — `EndingCause` names the
  * rule that fired, and the screen picks the phrase, resolved once by the caller into
- * [ArchiveWords] (Task 19, Stage 3) since these are plain functions with no `Context`.
+ * [ArchiveWords] since these are plain functions with no `Context`.
  *
  * The second line's dictionary is exactly five values, one per `WinChecker` outcome plus
  * "the game is not over". There is no sixth, and there should not be one: a phrase with no
@@ -169,7 +169,7 @@ fun cardCounters(seats: Int, nights: Int, events: Int, words: ArchiveWords): Str
  * "3 votes" — in a voting round and in the city's refusal to vote.
  *
  * Its only caller, [voteDayPhase] in `GameCard.kt`, is shared with `night/NightBoard.kt`'s
- * "Votes" segment (Task 19, Stage 3, part B): both sides pass the same [ArchiveWords] they
+ * "Votes" segment: both sides pass the same [ArchiveWords] they
  * already resolve for the rest of the day/vote phase, so this function needed no signature
  * change beyond the words parameter itself.
  */
@@ -189,7 +189,7 @@ fun eveningHeading(date: LocalDate, today: LocalDate, games: Int, words: Archive
  * The heading alone, with no count.
  *
  * [today] is the evening under way right now, not the calendar's "today" — [words.today] and
- * [words.yesterday] (Task 19, Stage 3) are this function's own pair, sentence-initial; the
+ * [words.yesterday] are this function's own pair, sentence-initial; the
  * overload below takes the pair as plain strings so `stats/StatsText.kt`'s `lastCalledText`
  * can pass the mid-sentence pair its own [me.strlnkv.mafia.app.stats.StatsWords] resolves,
  * defined here first ([[the-interface#Visible text and its language]]) and borrowed back

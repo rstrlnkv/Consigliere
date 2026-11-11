@@ -9,7 +9,7 @@ import me.strlnkv.mafia.app.common.GenderedPhrase
  * `clubWords()`/`Resources.getQuantityString` with. One object, not one copy per test file:
  * the same shape `night/NightTestWords.kt`'s `testNightWords` already draws.
  *
- * Task 19, Stage 4, part A: [personCount]/[gameCount]/[playedWord] are each read a category
+ * [personCount]/[gameCount]/[playedWord] are each read a category
  * at a time from a `<plurals>` element ([AppSourceTree.russianPlural]) rather than as three
  * fixed strings — [AppSourceTree.russianQuantity] picks the category for a given count the
  * same way the platform's own rule does.

@@ -27,7 +27,7 @@ import me.strlnkv.mafia.engine.RoleId
  */
 class RoleEditorViewModelTest {
 
-    // Task 19, Stage 3: words read from values-ru/ by key — the view model takes
+    // Words read from values-ru/ by key — the view model takes
     // them from the caller now, the same shape `ArchiveViewModelTest`'s `words` already draws.
     private val words = testRoleWords()
 
@@ -92,7 +92,7 @@ class RoleEditorViewModelTest {
     }
 
     /**
-     * Task 19, Stage 5, part B: this id clash is now caught by `RoleDraft.problem` itself —
+     * This id clash is now caught by `RoleDraft.problem` itself —
      * `RoleDraft.kt`'s `idTakenByBuiltIn` mirrors `CustomRoleRepository.kt:65` — so it never
      * reaches `roles.save` at all. `saves == 0` is the proof: a refusal caught here and a
      * refusal caught by `:data` both leave the same words on screen, and only the counter

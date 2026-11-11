@@ -109,7 +109,7 @@ class BackReachTest {
     fun `стрелка называет себя словом`() {
         val arrow = codeOf("common/BackArrow.kt")
         assertTrue("contentDescription = label" in arrow, "стрелка возврата осталась без имени")
-        // Task 19, Stage 3: слово переехало в values-ru/ под ключом common_back —
+        // слово переехало в values-ru/ под ключом common_back —
         // проверяются оба конца переезда, вызов правильного ключа и текст ключа в ресурсе.
         assertTrue(
             "val label = stringResource(R.string.common_back)" in arrow,

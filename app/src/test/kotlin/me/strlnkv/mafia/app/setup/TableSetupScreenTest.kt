@@ -30,7 +30,7 @@ class TableSetupScreenTest {
     /** Счётчик живёт в общем: его зовут два экрана. */
     private val stepperSource: String by lazy { File(root, STEPPER).readText() }
 
-    // Task 19, Stage 3: a font-metric test measures the actual Russian resource, by key —
+    // A font-metric test measures the actual Russian resource, by key —
     // never a second, hand-typed copy of the word (the same shape SeatingScreenTest draws).
     private val resetToSuggestionLabel = AppSourceTree.russianString("setup_reset_to_suggestion")
 

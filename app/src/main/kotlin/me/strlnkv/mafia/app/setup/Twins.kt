@@ -101,7 +101,7 @@ private fun distinguishingPrefix(surname: String, others: List<String>): String?
  * к каждой из них, и повторять её по разу на пару значит удлинять строку ровно там,
  * где ведущий уже понял.
  *
- * **Task 19, Stage 3.** [quotedName] and [noteTemplate] are the two `String.format` templates
+ * [quotedName] and [noteTemplate] are the two `String.format` templates
  * `R.string.setup_twins_name_quoted`/`R.string.setup_twins_note` resolve to — a plain function
  * with no `Context`, so the caller ([me.strlnkv.mafia.app.setup.SeatingScreen], itself a
  * composable) resolves them and hands them in, the same shape `ClubWords` already draws.

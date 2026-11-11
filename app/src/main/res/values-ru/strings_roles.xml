@@ -4,7 +4,7 @@
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
     <!-- Verbatim, character for character, from the RoleCatalog.builtIn Russian literals this
-         file replaces (Task 19, Stage 2) — today's names, unchanged; on a Russian phone not
+         file replaces — today's names, unchanged; on a Russian phone not
          one pixel moves. Feminine forms exist for exactly the roles that had one before: the
          rest carry the same empty key as in values/, and ifBlank { null } reads both alike. -->
     <string name="role_civilian_name">Мирный</string>
@@ -50,7 +50,7 @@
     <string name="role_maniac_name">Маньяк</string>
     <string name="role_maniac_feminine"></string>
 
-    <!-- The role library and role editor (Task 19, Stage 3). Verbatim, character for
+    <!-- The role library and role editor. Verbatim, character for
          character, from the Kotlin literals this file replaces — today's Russian, unchanged. -->
     <string name="roles_title">Роли</string>
     <string name="roles_custom_section">Твои роли</string>

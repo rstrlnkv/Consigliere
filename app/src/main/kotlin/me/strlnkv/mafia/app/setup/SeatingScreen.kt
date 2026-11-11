@@ -123,7 +123,7 @@ fun SeatingScreen(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Слова формы и рассадки стола — Task 19, Stage 3: `formTitle`/`seatingTitle` остаются
+    // Слова формы и рассадки стола: `formTitle`/`seatingTitle` остаются
     // обычными функциями без `Context` (их меряет `SeatingScreenTest`), а ресурс читается
     // здесь, один раз на экран.
     val shapeWords = shapeWords()
@@ -427,8 +427,8 @@ private fun SeatCounter(
 }
 
 /**
- * Слова [formTitle]/[seatingTitle]/[shapeTitle] нужны, а `Context` у них нет — Task 19,
- * Stage 3, тот же приём, что и `ClubWords`: снимается один раз вызывающим composable
+ * Слова [formTitle]/[seatingTitle]/[shapeTitle] нужны, а `Context` у них нет, тот же приём, что и
+ * `ClubWords`: снимается один раз вызывающим composable
  * и передаётся дальше.
  *
  * Одно поле на слово, а не на функцию: `TableForm.SQUARE` и `TableShape.SQUARE` называют

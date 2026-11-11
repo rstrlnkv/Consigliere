@@ -117,8 +117,8 @@ fun ribbonRows(column: PhaseColumn, headsOnly: Boolean): List<WakeItem> =
  * Как шаг подписан в ленте. Коллективный — фракцией, а не ролью-представителем: она не
  * закреплена между ночами, и «Дон» сменялся бы на «Мафию» просто потому, что дон умер.
  *
- * Used to be a property, not a function: the faction dictionary moved onto `stringResource`
- * (Task 19, Stage 3), and a composition needs a call, not a field.
+ * Used to be a property, not a function: the faction dictionary moved onto `stringResource`, and a
+ * composition needs a call, not a field.
  */
 internal fun wakeItemLabel(item: WakeItem, words: FactionWords): String =
     item.faction?.let { factionActorNoun(it, words) } ?: item.roleName.orEmpty()
@@ -145,7 +145,7 @@ fun phaseColumns(stack: List<WakeItem>, words: PhaseWords): List<PhaseColumn> = 
     .map { (decade, items) -> PhaseColumn(phaseTitle(decade, words), items.sortedBy { it.wakeOrder }) }
 
 /**
- * Слова [phaseTitle] нужны, а `Context` у неё нет — Task 19, Stage 3, тот же приём,
+ * Слова [phaseTitle] нужны, а `Context` у неё нет, тот же приём,
  * что и `ClubWords`: снимаются один раз вызывающим composable ([phaseWords]).
  */
 data class PhaseWords(

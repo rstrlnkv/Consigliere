@@ -18,7 +18,7 @@ class StatsTextTest {
 
     private val zone = TEST_ZONE
 
-    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key and
+    // Words read from values-ru/'s <plurals> by key and
     // category, never a second, hand-typed copy (StatsTestWords.testStatsWords).
     private val words = testStatsWords()
 

@@ -111,7 +111,7 @@ internal fun seatFates(
 }
 
 /**
- * Words [seatFates] needs but cannot resolve itself — Task 19, Stage 3: a plain function has
+ * Words [seatFates] needs but cannot resolve itself: a plain function has
  * no `Context`, so the composable caller resolves each once via `stringResource` and hands the
  * whole set down, the same shape `MainViewModel.unreadable` already draws for a caller with
  * no scope of its own. The `*Template` fields keep their `%1$d` placeholder unresolved:

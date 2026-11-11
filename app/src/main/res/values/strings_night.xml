@@ -3,12 +3,11 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The night package (Task 19, Stage 3, part A): NightText.kt, NightBreakdown.kt,
+    <!-- The night package: NightText.kt, NightBreakdown.kt,
      NightPipeline.kt and NightQuestions.kt only — NightWords.kt bundles every field below
-     plus the question banks. NightBoard.kt, NightScreen.kt, NightSummaryScreen.kt and
-     NightViewModel.kt keep their own Russian literals for parts B and C; the conjunction is
-     borrowed back from ability_and_conjunction rather than declared twice ([[the-interface#Visible text and its language]]: a word
-     lives where it was first written). -->
+     plus the question banks. The conjunction is borrowed back from ability_and_conjunction
+     rather than declared twice ([[the-interface#Visible text and its language]]: a word lives
+     where it was first written). -->
     <string name="night_wake_verb_singular">Wakes up</string>
     <string name="night_wake_verb_plural">Wake up</string>
     <string name="night_question_attack">Who is being shot?</string>
@@ -162,8 +161,7 @@
     <!-- night/NightPipeline.kt: the board's conveyor. night_stage_block/check/protect_vote are
      shared with NightBreakdown's section titles above — one fact, one name.
      night_dash_join_template is claimsOf's own "claim — verdict" join; NightBoard.kt's seat
-     list reads the same key back once that file is migrated (part B), rather than declaring
-     its own copy. -->
+     list reads the same key back, rather than declaring its own copy. -->
     <string name="night_stage_block">Blockages</string>
     <string name="night_stage_check">Checks</string>
     <string name="night_stage_protect_night">Night protection</string>
@@ -182,9 +180,8 @@
     <string name="night_not_acting_tonight">not acting tonight</string>
     <string name="night_dash_join_template">%1$s — %2$s</string>
 
-    <!-- night/NightQuestions.kt's question banks, moved verbatim (Stage 4 reshapes their gender
-     agreement, not this commit) — 152 English lines are free translations, not literal;
-     the Russian column is unchanged character for character. -->
+    <!-- night/NightQuestions.kt's question banks, moved verbatim — 152 English lines are free
+     translations, not literal; the Russian column is unchanged character for character. -->
 
     <string name="night_bank_doctor_01">Who are you treating?</string>
     <string name="night_bank_doctor_02">Who are you treating tonight?</string>
@@ -339,7 +336,7 @@
     <string name="night_bank_defender_08">Who are you answering for?</string>
     <string name="night_bank_defender_09">Show who you stand behind.</string>
 
-    <!-- The night board (Task 19, Stage 3, part B): NightBoard.kt only, added to the same
+    <!-- The night board: NightBoard.kt only, added to the same
          NightWords bundle above rather than a second object. night_out_of_game and
          night_dash_join_template above are borrowed back for the board's own "out of the game"
          seat label and its name-role join ([[the-interface#Visible text and its language]]: a word lives where it was first written);
@@ -354,7 +351,7 @@
     <string name="night_board_aside_note">takes effect at tomorrow\'s vote</string>
     <string name="night_alive_fraction_template">Alive · %1$s</string>
 
-    <!-- The night wizard's own screen (Task 19, Stage 3, part C): NightScreen.kt only. -->
+    <!-- The night wizard's own screen: NightScreen.kt only. -->
     <string name="night_scale_refusal_title">The night wizard does not fit</string>
     <string name="night_scale_refusal_fallback">The system font grew so much that the seat grid has no height left.</string>
     <string name="night_scale_refusal_cue_slot_name">cue</string>
@@ -370,7 +367,7 @@
     <string name="night_done_who">Claims collected</string>
     <string name="night_done_question">All claims are in, the night can be finished</string>
 
-    <!-- The night breakdown screen (Task 19, Stage 3, part C): NightSummaryScreen.kt only. -->
+    <!-- The night breakdown screen: NightSummaryScreen.kt only. -->
     <string name="night_summary_title_template">Night breakdown · Night %1$d</string>
     <string name="night_summary_aloud_caption">Aloud</string>
     <string name="night_summary_aloud_end">Nothing else aloud.</string>
@@ -378,12 +375,12 @@
     <string name="night_summary_nothing_changed">The night changed nothing</string>
     <string name="night_summary_cancel_label">Cancel resolving the night</string>
 
-    <!-- The night wizard's view model (Task 19, Stage 3, part C): NightViewModel.kt only —
+    <!-- The night wizard's view model: NightViewModel.kt only —
          a plain class with no Context, its words resolved once by its caller and passed in. -->
     <string name="night_wrong_phase_template">The night wizard opens only at night, currently %1$s</string>
     <!-- The count of steps `NightBoard`'s "Finish" waits on — one <plurals> resource with %d,
          the whole phrase rather than a bare noun: Russian's own verb ending agrees with the
-         same count as the noun, not with the screen (Task 19, Stage 4, part B). -->
+         same count as the noun, not with the screen. -->
     <plurals name="night_waiting_for">
         <item quantity="one">%d step left</item>
         <item quantity="other">%d steps left</item>

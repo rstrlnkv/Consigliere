@@ -41,7 +41,7 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
- * Every word `AboutScreen.kt` needs, resolved once — Task 19, Stage 3: the tagline, the two
+ * Every word `AboutScreen.kt` needs, resolved once: the tagline, the two
  * buttons, the font licence and the author plate. [AboutFigureWords] stays separate
  * (`AboutFacts.kt`): it feeds a plain function with no `Context`, while everything here is
  * read directly by a composable.

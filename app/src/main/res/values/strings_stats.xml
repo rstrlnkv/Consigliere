@@ -3,14 +3,14 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The statistics screen (Task 19, Stage 3): app/src/main/kotlin/.../app/stats/. -->
+    <!-- The statistics screen: app/src/main/kotlin/.../app/stats/. -->
     <string name="stats_title">Statistics</string>
     <string name="stats_empty_club_title">No players in the club yet</string>
-    <!-- Task 19, Stage 3: was `"…«${stringResource(MainMenu.clubRes)}»."` — one template now,
+    <!-- Was `"…«${stringResource(MainMenu.clubRes)}»."` — one template now,
          %1$s taking the word main_club_short already resolves. -->
     <string name="stats_empty_club_hint">Statistics are counted by club players. Add them on the \"%1$s\" screen.</string>
     <string name="stats_empty_counted_title">Nothing to count yet</string>
-    <!-- Task 19, Stage 3: was two literals glued by `+` across a line break — one string now. -->
+    <!-- Was two literals glued by `+` across a line break — one string now. -->
     <string name="stats_empty_counted_hint">Only completed games count: an open one has no winner, and crediting anyone with a win or a loss would be invention.</string>
     <string name="stats_not_called_title">Long since called</string>
     <string name="stats_column_player">player</string>
@@ -21,14 +21,14 @@
     <string name="stats_card_no_games">no games yet</string>
     <string name="stats_card_breakdown_hint">The breakdown appears after the first completed game.</string>
     <string name="stats_card_partial_prefix">"Only completed games count: "</string>
-    <!-- Task 19, Stage 3: was `"партий $games · побед $wins · $percent"` — word order kept
+    <!-- Was `"партий $games · побед $wins · $percent"` — word order kept
          verbatim (the label before the number, as today), one template with three placeholders. -->
     <string name="stats_card_summary">games %1$d · wins %2$d · %3$s</string>
     <string name="stats_card_retired_suffix">" · retired"</string>
     <string name="stats_section_roles">Roles</string>
     <!-- StatsText.kt: statsScope/count/lastCalledText take these as a StatsWords parameter —
          a plain function with no Context, resolved once by the composable caller, the same
-         shape MainViewModel.unreadable already draws. Task 19, Stage 4, part A: the count and
+         shape MainViewModel.unreadable already draws. The count and
          the word it picks between are one <plurals> resource now, not a number glued to a word
          by string interpolation — stats_game_count carries the number itself, with %d, and
          stats_counted_template takes the whole resolved phrase as %1$s instead of a separate
@@ -56,7 +56,7 @@
     </plurals>
     <string name="stats_never">never</string>
     <string name="stats_last_called_prefix">"last — "</string>
-    <!-- Task 19, Stage 5, part B, tester's third round: StatsViewModel.refresh() glued these
+    <!-- StatsViewModel.refresh() glued these
          two raw, the shape RefusalWrapperTest's widened scan now catches on any screen. -->
     <string name="stats_club_read_failed_template">Could not read the club: %1$s</string>
     <string name="stats_archive_read_failed_template">Could not read the archive: %1$s</string>

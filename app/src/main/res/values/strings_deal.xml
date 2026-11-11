@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The dealing screen (Task 19, Stage 3): app/src/main/kotlin/.../app/deal/. -->
+    <!-- The dealing screen: app/src/main/kotlin/.../app/deal/. -->
     <string name="deal_title_manual">The night of introductions</string>
     <string name="deal_title_app">Dealing roles</string>
     <string name="deal_dnd_message">A notification will land on top of the role card. Turn on \"Do not disturb\"?</string>
@@ -11,7 +11,7 @@
     <string name="deal_dnd_not_now">Not now</string>
     <string name="deal_no_questions">No one left to ask about</string>
     <string name="deal_who_is_it">Who is this?</string>
-    <!-- Task 19, Stage 3: this used to be built by gluing a prefix, a count and a total
+    <!-- This used to be built by gluing a prefix, a count and a total
          together with `+`/`$`; it is one template with two placeholders now. -->
     <string name="deal_who_is_it_marked">Who is this? Marked %1$d of %2$d</string>
     <string name="deal_previous_role">Previous role</string>
@@ -23,25 +23,25 @@
     <!-- A seat with no name yet — the fallback %1$s of deal_take_the_phone, never a second
          name for a seated player (DealScreen.kt, AppDeal). -->
     <string name="deal_player_number">Player %1$d</string>
-    <!-- Task 19, Stage 3: `seat.name.ifBlank { "Player N" } + ", take the phone"` was a plain
+    <!-- `seat.name.ifBlank { "Player N" } + ", take the phone"` was a plain
          concatenation of a resolved name and a suffix; %1$s takes whichever name deal_player_number
          or the seat itself already resolved, and the sentence is not reassembled from two pieces. -->
     <string name="deal_take_the_phone">%1$s, take the phone</string>
     <string name="deal_hold_to_reveal">Press and hold to see the role</string>
     <string name="deal_finish_dealing">Finish dealing</string>
     <string name="deal_passed">Passed</string>
-    <!-- Task 19, Stage 3: `"Просыпается $roleName"` becomes one template; IntroRhythm.cue
+    <!-- `"Просыпается $roleName"` becomes one template; IntroRhythm.cue
          formats it, since the object has no Context of its own to resolve it with. -->
     <string name="deal_cue_wakes">%1$s wakes up</string>
-    <!-- Task 19, Stage 3: DealViewModel is a plain class with test callers and no Context;
+    <!-- DealViewModel is a plain class with test callers and no Context;
          MafiaApp.kt resolves these and passes the whole set in, the same shape
          MainViewModel.unreadable already draws. %1$s below is a case-inflected name from
          Accusative.kt, not translated here or anywhere. -->
     <string name="deal_seat_taken_with">%1$s is already named: %2$s</string>
-    <!-- Task 19, Stage 3: was `"Уже назвали: " + name + " — " + role` joined by a dash;
+    <!-- Was `"Уже назвали: " + name + " — " + role` joined by a dash;
          one template with two placeholders now, in the order the dash joined them. -->
     <string name="deal_seat_taken">Already named: %1$s — %2$s</string>
-    <!-- Task 19, Stage 3: was two literals glued by `+` across a line break. -->
+    <!-- Was two literals glued by `+` across a line break. -->
     <string name="deal_role_full">\"%1$s\" takes %2$d. Take the mark off if you named the wrong seat</string>
     <string name="deal_incomplete_manual">The roster is not fully dealt</string>
     <string name="deal_incomplete_app">Not every seat has seen its role</string>

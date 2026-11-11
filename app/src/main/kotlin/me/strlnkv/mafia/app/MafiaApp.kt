@@ -159,17 +159,17 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     // The strings MainViewModel needs from resources, read here where a composable scope
-    // exists (Task 19, Stage 3; the template joined at Stage 5, part B): a view model has no
+    // exists: a view model has no
     // Context of its own.
     val unreadableGame = stringResource(R.string.main_unreadable)
     val unreadableTemplate = stringResource(R.string.main_unreadable_template)
     // Shared across every `…Template.format(x.message ?: …)` site in this file and beyond it
-    // (Task 19, Stage 5, part B, tester's second round) — `common/Refusal.kt`.
+    // — `common/Refusal.kt`.
     val refusalReasonUnknown = refusalReasonUnknown()
     val mainViewModel = remember(unreadableGame, unreadableTemplate, refusalReasonUnknown) {
         MainViewModel(data.archive, unreadableGame, unreadableTemplate, refusalReasonUnknown)
     }
-    // DealViewModel's words, resolved the same way and for the same reason (Task 19, Stage 3):
+    // DealViewModel's words, resolved the same way and for the same reason:
     // the view model has no Context, and three construction sites below all need the same set.
     val dealWords = DealWords(
         seatTakenWith = stringResource(R.string.deal_seat_taken_with),
@@ -179,11 +179,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         incompleteApp = stringResource(R.string.deal_incomplete_app),
         seatUnnamedTemplate = seatUnnamedTemplate(),
     )
-    // SeatViewModel/TableSetupViewModel have no Context either (Task 19, Stage 3): the same
+    // SeatViewModel/TableSetupViewModel have no Context either: the same
     // two messages, resolved here once and handed to every construction and every call site.
     val setupMinPlayersMessage = stringResource(R.string.setup_min_players_below_floor)
     val setupSeatAlreadyTakenMessage = stringResource(R.string.setup_seat_already_taken)
-    // VoteViewModel/VoteController have no Context either (Task 19, Stage 3): one bundle,
+    // VoteViewModel/VoteController have no Context either: one bundle,
     // resolved here once and handed to every construction below.
     val voteViewModelWords = VoteViewModelWords(
         dayOnly = stringResource(R.string.vote_view_model_day_only),
@@ -206,11 +206,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             skipStrangers = stringResource(R.string.vote_error_skip_strangers),
         ),
     )
-    // NightViewModel has no Context either (Task 19, Stage 3, part C): one bundle, resolved
+    // NightViewModel has no Context either: one bundle, resolved
     // here once and handed to every construction below — the same shape [nightWords] already
     // hands to `NightScreen`/`NightSummaryScreen`.
     val nightViewModelWords = nightWords()
-    // The root's own words (Task 19, Stage 3): `move`, `openForDebug`'s random seeding and the
+    // The root's own words: `move`, `openForDebug`'s random seeding and the
     // `restoredGameId` LaunchedEffect below all run outside composition — a plain `fun`, a
     // suspend lambda — so `stringResource` cannot be called where they use these, and they are
     // resolved here instead, once, and read through the closure the way `dealWords` already is.
@@ -264,7 +264,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var nightDebrief by remember { mutableStateOf<NightDebrief?>(null) }
     val context = LocalContext.current
     // Язык встроенного каталога решается тут, один раз: `roleNamePack` читает ресурсы,
-    // которых нет ни у `TableSetupViewModel`, ни у `:data` (Task 19, Stage 2).
+    // которых нет ни у `TableSetupViewModel`, ни у `:data`.
     val builtInCatalog = remember { RoleCatalog.builtIn(roleNamePack(context.resources)) }
     // `LocalActivity`, а не каст контекста: при обёрнутом контексте каст возвращал null.
     val activity = LocalActivity.current
@@ -309,7 +309,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
                 moveError = when (failure) {
                     // `block()` reaches `GameSession.record`, which rethrows `archive.save`'s
-                    // own failure past this catch (Stage 5, part B, tester's second round):
+                    // own failure past this catch:
                     // a `:data` refusal is caught here as surely as the engine's own, and its
                     // message can be null or blank on either side of this `when`.
                     is IllegalArgumentException, is IllegalStateException ->
@@ -561,7 +561,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                 // Запись новее сборки или испорчена. `MainViewModel.resume` это ловит, а этот
                 // путь ронял приложение при каждом открытии из недавних (AUDIT 1.5).
                 // `broken.message` can be null or blank on a raw `kotlinx.serialization`
-                // exception (Stage 5, part B, tester's second round) — the same seam `resume`
+                // exception — the same seam `resume`
                 // reads.
                 moveError = gameOpenFailedTemplate.format(reasonOf(broken, refusalReasonUnknown))
                 returnToMain()
@@ -1035,7 +1035,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // which always posts rather than running an undispatched block
                             // before `launch` returns — so a value read from this handler right
                             // after `move` would read it before the model has written anything
-                            // (finding F1). The sheet reads `ui.lastSkipAttempt` instead, once
+                            // The sheet reads `ui.lastSkipAttempt` instead, once
                             // the model actually publishes it.
                             onPutSkipToCity = { voters, ask -> move { vm.putSkipToTheCity(voters, ask) } },
                             onContinue = {

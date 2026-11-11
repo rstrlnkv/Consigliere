@@ -48,15 +48,15 @@ import me.strlnkv.mafia.data.MIN_GAME_BRIGHTNESS
 import me.strlnkv.mafia.engine.DealMode
 
 /**
- * The one-hour/one-minute/one-second phrasing [speechSecondsHint] picks between — Task 19,
- * Stage 3. A plain data holder rather than a `Context` lookup: the function that reads it has
+ * The one-hour/one-minute/one-second phrasing [speechSecondsHint] picks between. A plain data
+ * holder rather than a `Context` lookup: the function that reads it has
  * neither a `Context` nor a composable scope of its own, the same reason `ArchiveWords`' fields
  * exist for `ArchiveText.kt`'s plain functions.
  */
 internal data class SpeechDurationWords(
     val noTimer: String,
     /** "%1$d %2$s for a speech" — %2$s is [minuteWord] or the (borrowed) [secondWord], each
-     * carrying no digit of its own (Task 19, Stage 4, part B). */
+     * carrying no digit of its own. */
     val durationTemplate: String,
     val minuteWord: (Int) -> String,
     /** Borrowed from `common/SpeechTimer.kt`'s own `common_speech_timer_seconds` `<plurals>` —
@@ -65,7 +65,7 @@ internal data class SpeechDurationWords(
 )
 
 /**
- * Every word `SettingsScreen.kt` needs, resolved once — Task 19, Stage 3. One object rather
+ * Every word `SettingsScreen.kt` needs, resolved once. One object rather
  * than several: every row reads from the same screen, and threading a dozen separate
  * `stringResource` parameters through `SwitchRow`/`ValueRow`/`BrightnessRow`/`SpeechRow` would
  * duplicate what one object already says once.
@@ -108,7 +108,7 @@ internal data class SettingsWords(
 @Composable
 private fun settingsWords(): SettingsWords {
     // Resources.getQuantityString needs a Context SpeechDurationWords' plain functions do not
-    // have; grabbed once here and closed over (Task 19, Stage 4, part B), the same shape
+    // have; grabbed once here and closed over, the same shape
     // archive/ArchiveWords.kt's archiveWords() already draws.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching

@@ -29,7 +29,7 @@ import me.strlnkv.mafia.data.DataImport
 import me.strlnkv.mafia.data.MafiaData
 
 /**
- * Words the export/import result callbacks below need — Task 19, Stage 3.
+ * Words the export/import result callbacks below need.
  *
  * Resolved once by the composable, not by `context.getString` inside the callback itself:
  * `LocalContext.current` read from a launcher callback is not configuration-aware (lint's
@@ -55,7 +55,7 @@ internal data class ExportImportWords(
     val importCorrupted: String,
     /**
      * [cappedForDisplay]'s own fallback for a value the file's author left blank — empty or
-     * whitespace only (Task 19, Stage 5, part B, tester's confirmation round): the same hole
+     * whitespace only: the same hole
      * [me.strlnkv.mafia.app.common.reasonOf] already closes for a caught [Throwable]'s message,
      * closed here for every other value that passes through [cappedForDisplay] instead.
      */
@@ -68,10 +68,10 @@ internal data class ExportImportWords(
     /**
      * The eight [DataImport.ImportProblem] shapes, one localized template each — see
      * [importProblemText]. [DataImport.ImportProblem.Unreadable], `.BrokenGame` and `.BrokenRole`
-     * carry a [Throwable] and never a `String` (Task 19, Stage 5, part B, repair round): `:data`
+     * carry a [Throwable] and never a `String`: `:data`
      * stopped gluing a sentence out of a caught message, so the sentence is built here, through
      * [reasonOf], and nowhere else. [DataImport.ImportProblem.UnknownGender] carries no
-     * [Throwable] at all (tester's confirmation round): the gender value the file named is data,
+     * [Throwable] at all: the gender value the file named is data,
      * not a caught failure, so it reaches text through [cappedForDisplay] like every other plain
      * field of the file. [DataImport.ImportProblem.NothingToRestore] takes no template at all —
      * it carries no field to format, so [importNothingToRestore] is a plain sentence.
@@ -95,7 +95,7 @@ internal data class ExportImportWords(
     /**
      * The noun [importDuplicateIdTemplate]'s first slot takes, one per
      * [DataImport.RowKind] constant, resolved here rather than named by the constant
-     * itself (Task 19, Stage 5, part B, repair round, second gap) — the word is `:app`'s own
+     * itself — the word is `:app`'s own
      * visible text, and `RowKind.PLAYER.name` is an English identifier, not a sentence.
      */
     val importDuplicateKindPlayer: String,
@@ -106,8 +106,8 @@ internal data class ExportImportWords(
 @Composable
 private fun exportImportWords(): ExportImportWords {
     // Resources.getQuantityString needs a Context this composable's own callbacks do not have
-    // (LocalContextGetResourceValueCall) — grabbed once here and closed over, the same shape
-    // the rest of this class already reads Context by (Task 19, Stage 4, part B).
+    // (LocalContextGetResourceValueCall) — grabbed once here and closed over, the same way
+    // the rest of this class reads Context.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
     // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).
@@ -152,14 +152,13 @@ internal fun exportSuccessText(characters: Int, words: ExportImportWords): Strin
 /**
  * Caps and single-lines one value the imported file's own author chose — a player's name, a
  * game or role id, a gender value, or the ids [DataImport.ImportProblem.DuplicateId] lists —
- * before [importProblemText] formats it into a template (Task 19, Stage 5, part B, repair round,
- * security's first gap). [reasonOf] already does this for a caught [Throwable]'s own message;
- * this is the same discipline for every other field of [DataImport.ImportProblem] that is plain
+ * before [importProblemText] formats it into a template. [reasonOf] already does this for a
+ * caught [Throwable]'s own message; this is the same discipline for every other field of [DataImport.ImportProblem] that is plain
  * data straight from the file rather than a caught exception, so the host is never shown a name
  * or an id running the length of a file whoever wrote it chose to make long. Shares
  * [REASON_LENGTH_CAP]'s ground with [reasonOf] rather than a second `200`.
  *
- * [blank] is [reasonOf]'s own repair, brought here (tester's confirmation round): a field the
+ * [blank] is [reasonOf]'s own rule, brought here: a field the
  * file's author left empty or whitespace-only is checked by type, [String.isNotBlank], and
  * never against a particular blank value, because [reasonOf] found the same "blank is not the
  * same absence as null" hole and this is the sibling of that fix rather than a second one.
@@ -172,8 +171,7 @@ private fun cappedForDisplay(value: String, blank: String): String =
 
 /**
  * The noun [ExportImportWords.importDuplicateIdTemplate]'s first slot takes for [kind] — resolved
- * from resources and never from [kind]'s own English constant name (Task 19, Stage 5, part B,
- * repair round, second gap).
+ * from resources and never from [kind]'s own English constant name.
  */
 private fun duplicateKindText(kind: DataImport.RowKind, words: ExportImportWords): String =
     when (kind) {

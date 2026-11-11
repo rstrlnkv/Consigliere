@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class ClubViewModelTest {
 
     // A test double, not the real word: none of the tests below inspect the error's text, only
-    // that it is set (Task 19, Stage 5, part B — ClubViewModel takes the resolved template
+    // that it is set (ClubViewModel takes the resolved template
     // from its caller, the same shape MainViewModelTest's UNREADABLE_TEMPLATE already draws).
     private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
 

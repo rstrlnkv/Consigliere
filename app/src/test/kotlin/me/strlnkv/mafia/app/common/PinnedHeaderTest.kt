@@ -57,7 +57,7 @@ class PinnedHeaderTest {
      */
     private val sampleRow = "Ару"
 
-    /** Task 19, Stage 3: `IntroRhythm.cue`/`cueSlot` take their template from the caller now — read by key, not retyped. */
+    /** `IntroRhythm.cue`/`cueSlot` take their template from the caller now — read by key, not retyped. */
     private val cueTemplate = AppSourceTree.russianString("deal_cue_wakes")
 
     private val registry = listOf(
@@ -245,7 +245,7 @@ class PinnedHeaderTest {
         /** Стол, на котором меряется голосование: десять мест — стол этого приложения по умолчанию. */
         const val SEATS = 10
 
-        // Task 19, Stage 3: words read from values-ru/ by key, the same shape
+        // Words read from values-ru/ by key, the same shape
         // VoteRhythmTest already draws.
         val words = VoteWords(
             roundOne = AppSourceTree.russianString("vote_round_one"),

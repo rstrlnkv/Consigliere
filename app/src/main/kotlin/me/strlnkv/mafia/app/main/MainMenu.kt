@@ -227,7 +227,7 @@ object MainMenu {
         return air - minOf(TOP_AIR_CAP, air / 2)
     }
 
-    // ── Labels (Task 19, Stage 3) ────────────────────────────────────────────────
+    // ── Labels ────────────────────────────────────────────────
     //
     // Each of these used to be the word itself, a `const val String`; it is now the resource
     // id that holds the word, exactly as `AppIdentity.nameRes` already does for the app's own

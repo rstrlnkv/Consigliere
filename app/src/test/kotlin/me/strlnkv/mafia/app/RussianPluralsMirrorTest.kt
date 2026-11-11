@@ -5,8 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Every Russian `<plurals>` keeps its `other` item as a copy of its `many` item** (Task 19,
- * Stage 4, part A2, tester).
+ * **Every Russian `<plurals>` keeps its `other` item as a copy of its `many` item**.
  *
  * An `Int` count never selects `other` in Russian — CLDR keeps that category for fractions — so
  * the tree writes it as a second copy of `many`, and that copy is the only witness a resource has

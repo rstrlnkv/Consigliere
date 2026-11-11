@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Task 19, Stage 3: the debug screen's own words. This pair lives in `app/src/debug/res`
+<!-- The debug screen's own words. This pair lives in `app/src/debug/res`
      rather than the main `values`/`values-ru` pair — the resource merger folds it into a
      debug build only, so a release build carries none of it, the same way `RandomData.kt`
      and `DebugActivity.kt` themselves never reach a release build. A key here that duplicates
@@ -13,7 +13,7 @@
      copy of "Guest %1$d" here.
 
      values/ holds English; values-ru/ holds today's Russian verbatim, the same two conventions
-     the main pair states in full — in `values/strings.xml`'s own header, which Task 20's split
+     the main pair states in full — in `values/strings.xml`'s own header, which the split
      of that pair into a pack file per screen left standing as the one place they are written.
 
      This pair is not split with it: a pack file per screen separates the screens that edit one

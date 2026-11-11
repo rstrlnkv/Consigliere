@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 /**
  * **A call that formats a resource passes enough arguments for every locale's copy of it.**
  *
- * `lint`'s `StringFormatCount` — an error in this project since Task 19, Stage 3, part C
+ * `lint`'s `StringFormatCount` — an error in this project
  * (`app/build.gradle.kts`) — compares a key's locales *with each other*, and `StringFormatMatches`
  * compares the argument's type with the conversion. Neither ever looks at how many arguments the
  * call passes: `String.format("%1$s and %2$s", one)` is a clean build and a

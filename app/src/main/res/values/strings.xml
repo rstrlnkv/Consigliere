@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Task 19, Stage 3 conventions — the ones every pack in `values/` and `values-ru/` follows
+<!-- Conventions — the ones every pack in `values/` and `values-ru/` follows
      from the first migrated screen onward, so the next one does not have to reinvent them.
      They are written here once, and every other pack file of both directories carries a
      one-line pointer back to this header rather than a copy of it:
@@ -229,18 +229,18 @@
     <string name="common_seat_unnamed">seat %1$d</string>
 
     <!-- common/Refusal.kt: what a `…Template.format(x.message ?: …)` site shows in place of a
-         null exception message (Task 19, Stage 5, part B) — a `:data` refusal is a legal
+         null exception message — a `:data` refusal is a legal
          instance with none, and the host must read something rather than the word "null". -->
     <string name="common_refusal_reason_unknown">the reason was not recorded</string>
 
-    <!-- MafiaApp.kt/Drafts.kt (Task 19, Stage 3): the root of the Compose tree, not any one
+    <!-- MafiaApp.kt/Drafts.kt: the root of the Compose tree, not any one
          screen — `move`'s refusal bar, the "session not open" fallback and its debug seeding
          run across every game screen or before one is even chosen, so they take the `app_`
          prefix the conventions above reserve for a word belonging to no screen. -->
     <!-- `move`'s two refusal messages: the facade's own refusal (an `IllegalArgumentException`/
          `IllegalStateException` `GameSession.record` rethrows) and a write that failed outright.
-         %1$s is that exception's own message, reaching the screen verbatim — becoming English is
-         Stage 5's concern, the same split archive_read_failed_template already draws. -->
+         %1$s is that exception's own message, reaching the screen verbatim — turning it into
+         English is not done yet, the same split archive_read_failed_template already draws. -->
     <string name="app_move_rejected_template">Move rejected: %1$s</string>
     <string name="app_move_not_recorded_template">Move not recorded: %1$s</string>
     <!-- openForDebug's random seating: a slot the club fill left empty is named a guest number,

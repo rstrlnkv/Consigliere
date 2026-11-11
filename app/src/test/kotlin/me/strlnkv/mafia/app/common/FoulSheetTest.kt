@@ -17,7 +17,7 @@ import me.strlnkv.mafia.engine.FoulReason
  */
 class FoulSheetTest {
 
-    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
+    // Words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     private val foulLimitWords = FoulLimitWords(
         zero = AppSourceTree.russianString("setup_foul_limit_zero"),
@@ -96,7 +96,7 @@ class FoulSheetTest {
 
     /**
      * Every reason must carry a label in both languages, and no two reasons may share one —
-     * otherwise the table could not tell them apart (Task 19, Stage 5, part A: `FoulReason.label`
+     * otherwise the table could not tell them apart (`FoulReason.label`
      * left the engine for `stringResource`).
      */
     @Test

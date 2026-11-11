@@ -18,9 +18,9 @@ import me.strlnkv.mafia.engine.RoleId
  * Each bank's zeroth phrase is the plain question: the first night gets it, while the table is
  * still learning who is who and playing with words would be too soon.
  *
- * The banks themselves live in [NightWords.questionBanks] (Task 19, Stage 3) — the Russian
+ * The banks themselves live in [NightWords.questionBanks] — the Russian
  * column below is unchanged character for character; the English column is a free translation,
- * not literal, since Stage 4 reshapes these prompts' gender agreement, not this commit.
+ * not literal.
  *
  * Analysis — [[2026-08-31-phrasebook]]; the rule — [[how-the-words-are-chosen#The wake signal is fixed and the question varies]].
  */

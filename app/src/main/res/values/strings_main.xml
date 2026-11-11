@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The main screen (Task 19, Stage 3): app/src/main/kotlin/.../app/main/. -->
+    <!-- The main screen: app/src/main/kotlin/.../app/main/. -->
     <string name="main_resume">Continue the game</string>
     <string name="main_new_game">New game</string>
     <string name="main_club">Club players</string>

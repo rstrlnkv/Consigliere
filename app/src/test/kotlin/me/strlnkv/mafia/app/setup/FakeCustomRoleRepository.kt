@@ -19,7 +19,7 @@ class FakeCustomRoleRepository : CustomRoleRepository {
 
     /**
      * How many times [save] was entered — counted before any `require`, so a caller can prove
-     * a refusal caught earlier (the screen's own `RoleDraft.problem`, Task 19, Stage 5, part B)
+     * a refusal caught earlier (the screen's own `RoleDraft.problem`)
      * never reached this door at all, rather than merely reaching it and being turned away.
      */
     var saves: Int = 0

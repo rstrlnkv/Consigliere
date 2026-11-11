@@ -40,7 +40,7 @@ class FactionWordTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: nightCopy needs AbilityWords, NightWords and FactionWords, none of
+    // NightCopy needs AbilityWords, NightWords and FactionWords, none of
     // which has a Context — read from values-ru/ by key, the same shape
     // ClubRecordTest already draws.
     private val words = testNightWords()
@@ -178,10 +178,10 @@ class FactionWordTest {
     /**
      * **There is no second dictionary in the sources.**
      *
-     * Before Task 19, Stage 3 "no mafia" stood as a Kotlin literal in `FactionText.kt`, and
+     * Once "no mafia" stood as a Kotlin literal in `FactionText.kt`, and
      * `AppStrings.all` saw it there directly. The verdict now lives in `values-ru/`,
      * and `FactionText.kt` reads it through the field `words.verdictRed` — `AppStrings.all`
-     * still finds it (it reads resources too, Task 19, Stage 3), but exactly once and exactly
+     * still finds it (it reads resources too), but exactly once and exactly
      * in `strings.xml`, not as a second Kotlin literal beside it.
      *
      * "Mafia" and "Neutral" are not counted the same way: the first is also the app's own name

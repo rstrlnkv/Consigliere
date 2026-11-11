@@ -90,7 +90,7 @@ fun BoxScope.RisingSheet(
     val colors = LocalMafiaColors.current
     val density = LocalDensity.current
     val topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-    // Task 19, Stage 3: the label names only the night board, and the sheet is shared by
+    // The label names only the night board, and the sheet is shared by
     // several screens (vote/archive/roles/night/stats) — an open mislabel defect, not this migration's
     // to fix; the word moves as it was, the meaning is untouched.
     val dismissLabel = stringResource(R.string.common_rising_sheet_close)

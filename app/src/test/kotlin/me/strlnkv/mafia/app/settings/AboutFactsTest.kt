@@ -22,13 +22,13 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
 class AboutFactsTest {
 
     /**
-     * Task 19, Stage 3: `aboutFigures` no longer carries its own Russian literals — it takes
+     * `aboutFigures` no longer carries its own Russian literals — it takes
      * them from the caller ([AboutFigureWords]), the same shape `ArchiveWords`/`StatsWords`
      * already draw. Expected values come from `values-ru/` by key rather than a
      * second, hand-typed copy of the word, so a resource-only wording change cannot leave
      * this test green over a discarded expectation.
      *
-     * Task 19, Stage 4, part B: [AboutFigureWords.roleWord] is read a category at a time from
+     * [AboutFigureWords.roleWord] is read a category at a time from
      * a `<plurals>` element ([AppSourceTree.russianPlural]) rather than as three fixed
      * strings — [AppSourceTree.russianQuantity] picks the category for a given count the same
      * way the platform's own rule does.

@@ -49,7 +49,7 @@ data class TableSetupUiState(
  * число вместе с составом. Единственное, что подсказчик трогает по своей воле, — состав
  * на **старте** экрана, и только когда запомненному верить нечему ([rememberedState]).
  *
- * **Task 19, Stage 3.** [minPlayersMessage] is `R.string.setup_min_players_below_floor`'s
+ * [minPlayersMessage] is `R.string.setup_min_players_below_floor`'s
  * `String.format` template — a view model has no `Context`, so the caller resolves it once,
  * before construction, the same shape [me.strlnkv.mafia.app.main.MainViewModel.unreadable]
  * already draws.

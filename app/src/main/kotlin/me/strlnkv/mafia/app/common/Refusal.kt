@@ -6,7 +6,7 @@ import me.strlnkv.mafia.app.R
 
 /**
  * What every `…Template.format(x.message ?: …)` site falls back to when the caught exception
- * carries no message of its own (Task 19, Stage 5, part B, tester's second round).
+ * carries no message of its own.
  *
  * `Throwable.message` is nullable by type, and a `:data` refusal (`GameArchive`,
  * `EventCodec.decode`'s raw `kotlinx.serialization` exceptions) is a legal instance with no
@@ -23,8 +23,7 @@ import me.strlnkv.mafia.app.R
 fun refusalReasonUnknown(): String = stringResource(R.string.common_refusal_reason_unknown)
 
 /**
- * How much of a value the file's own author chose a screen ever shows (Task 19, Stage 5, part B,
- * repair round, security's finding).
+ * How much of a value the file's own author chose a screen ever shows.
  *
  * A `kotlinx.serialization` failure's `message` is attacker-influenced text: version 1.9.0
  * inlines the input it failed on — the whole document, verbatim, when it is under 200
@@ -38,7 +37,7 @@ fun refusalReasonUnknown(): String = stringResource(R.string.common_refusal_reas
  * file's author chooses freely and without limit — a player's name, a game or role id, and the
  * ids [me.strlnkv.mafia.data.DataImport.ImportProblem.DuplicateId] lists are plain fields of the
  * same file, read by `:app`'s `settings.importProblemText` through its own capping helper next
- * to it, and the second round found them still unbounded after this door alone was closed. One
+ * to it, and they would stay unbounded if only this door were closed. One
  * number, read from its declaration by both, rather than the same `200` written twice.
  */
 internal const val REASON_LENGTH_CAP = 200

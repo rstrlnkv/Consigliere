@@ -5,7 +5,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 /**
  * `RoleWords`, read from `values-ru/` by key — the shared fixture this package's
  * tests need, since a plain-JVM test has no `Context` to resolve `roleWords()` with
- * (Task 19, Stage 3). One object, not one copy per test file: the same shape
+ * One object, not one copy per test file: the same shape
  * `night/NightTestWords.kt`'s `testAbilityWords` already draws, borrowed rather than written
  * again in `RoleDraftTest`, `RoleEditorViewModelTest` and `RoleLibraryNoteTest`.
  */

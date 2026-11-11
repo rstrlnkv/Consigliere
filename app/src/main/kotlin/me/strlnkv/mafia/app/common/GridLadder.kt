@@ -69,7 +69,7 @@ object GridLadder {
         chrome: List<Dp>,
         floor: Dp = SeatGridMetrics.FLOOR,
     ): Rung {
-        // Task 19, Stage 3: left in English, not moved to values-ru/. Both callers
+        // Left in English, not moved to values-ru/. Both callers
         // (VoteRhythm.layout, NightRhythm.layout) always pass a non-empty chrome — always at
         // least one step, "nothing to give up" — so this never actually reaches a phone; moving
         // it to a resource would mean threading AbilityWords-shaped state through vote/ and

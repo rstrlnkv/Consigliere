@@ -45,14 +45,14 @@ import me.strlnkv.mafia.engine.TableConfig
  *    за столом.
  *
  * **Каталог здесь русский, а не встроенный английский сборки.** На телефоне ведущего
- * `roleBriefing` всегда получает язык интерфейса (Task 19, Stage 2 repair) — тест смотрит
+ * `roleBriefing` всегда получает язык интерфейса — тест смотрит
  * на карточку тем же каталогом, каким её увидит игрок, а не каталогом, которого никто
  * не покажет. Имена читаются из `values-ru/` напрямую, как уже делает
  * `AppIdentityTest`: у голого JVM-теста нет `Resources`, которых просит `roleNamePack`.
  */
 class AbilityTextTest {
 
-    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
+    // Words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the words.
     private val abilityWords = AbilityWords(
         cadenceEveryNight = AppSourceTree.russianString("ability_cadence_every_night"),
@@ -93,7 +93,7 @@ class AbilityTextTest {
 
     private fun passiveSelfLabel(passive: Passive) = passiveSelfLabel(passive, abilityWords)
 
-    // Task 19, Stage 3: `roles.actionLabel` takes its words from the caller now — read from
+    // `roles.actionLabel` takes its words from the caller now — read from
     // values-ru/ by key via the roles package's own test fixture, not a second,
     // hand-typed copy (`RoleTestWords.kt`).
     private val roleWords = testRoleWords()
@@ -195,7 +195,7 @@ class AbilityTextTest {
     }
 
     /**
-     * **Регрессия Task 19, Stage 2**: имя искомой роли в вопросе дона бралось из умолчания
+     * **Регрессия**: имя искомой роли в вопросе дона бралось из умолчания
      * `roleBriefing`, а умолчанием был английский каталог сборки — на русском телефоне
      * дон спрашивал «Узнаёшь, sheriff ли он.». Умолчание убрано, и этот тест — не столько
      * про `RoleName`, сколько про сам довод: **одна и та же роль дона**, прогнанная через

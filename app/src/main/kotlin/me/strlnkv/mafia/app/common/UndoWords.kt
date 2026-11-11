@@ -20,7 +20,7 @@ import me.strlnkv.mafia.app.R
  * лежало у дня, ночь импортировала день, а день импортировал у ночи меры ленты — два экрана
  * держались кольцом ради двух слов и двух чисел.
  *
- * Resolved once by every calling composable ([undoWords]) — Task 19, Stage 3: the same trick
+ * Resolved once by every calling composable ([undoWords]): the same trick
  * [AbilityWords]/[FactionWords] already draw.
  */
 data class UndoWords(

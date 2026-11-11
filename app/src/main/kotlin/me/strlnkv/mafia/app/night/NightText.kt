@@ -15,7 +15,7 @@ import me.strlnkv.mafia.engine.SeatNo
  * here, so that "Mafia shoots" on the step and "Mafia shoots at Lena" on the board never drift
  * apart as two independently written strings.
  *
- * Every word below comes from [NightWords] (Task 19, Stage 3): these are plain functions with
+ * Every word below comes from [NightWords]: these are plain functions with
  * no `Context` of their own, so a caller resolves the words once and passes them down.
  */
 
@@ -214,8 +214,8 @@ private fun claimVerbPlural(action: ActionKind, words: NightWords): String = whe
  *
  * The dictionary answers **with a verdict, not a colour** ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]): "Mafia", "No mafia", "Neutral".
  *
- * `checkVerdict` reaches [factionVerdict] (`common/FactionText.kt`) through [factionWords]
- * (Task 19, Stage 3): that vocabulary is shared by archive, roles and night, and lives in
+ * `checkVerdict` reaches [factionVerdict] (`common/FactionText.kt`) through [factionWords]: that
+ * vocabulary is shared by archive, roles and night, and lives in
  * `common` for the same reason every one of them borrows it back rather than declaring
  * its own copy.
  *

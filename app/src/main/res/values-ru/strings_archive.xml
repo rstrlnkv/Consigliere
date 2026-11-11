@@ -56,7 +56,7 @@
     <string name="archive_draw">ничья</string>
     <string name="archive_mark_unfinished">не доиграна</string>
     <string name="archive_mark_unreadable">не открывается</string>
-    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the string triplets
+    <!-- Verbatim, character for character, from the string triplets
          these <plurals> replace — today's Russian, unchanged. -->
     <plurals name="archive_player_count">
         <item quantity="one">%d игрок</item>
@@ -118,7 +118,7 @@
     <string name="archive_all_roles_section">все роли</string>
     <string name="archive_left_off_note">здесь партию оставили: она не доиграна</string>
 
-    <!-- The day/vote phase (Task 19, Stage 3, part B). Verbatim, character for character, from
+    <!-- The day/vote phase. Verbatim, character for character, from
          the GameCard.kt literals this file replaces. -->
     <string name="archive_day_phase_title_template">День %1$d</string>
     <string name="archive_section_voting">Голосование</string>
@@ -137,7 +137,7 @@
     <string name="archive_did_not_raise_all">город не стал поднимать всех</string>
     <string name="archive_first_day_no_vote_note">первый день без голосования: так собран стол</string>
     <string name="archive_no_vote_note">голосования не было</string>
-    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the archive_vote_*
+    <!-- Verbatim, character for character, from the archive_vote_*
          triplet this <plurals> replaces — today's Russian, unchanged. -->
     <plurals name="archive_vote_count">
         <item quantity="one">%d голос</item>

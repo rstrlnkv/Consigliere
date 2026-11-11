@@ -21,7 +21,7 @@ import me.strlnkv.mafia.engine.RoleCatalog
  */
 class RoleLibraryNoteTest {
 
-    // Task 19, Stage 3: the note's text moved to a resource; the expected value comes from
+    // The note's text moved to a resource; the expected value comes from
     // `values-ru/` by key rather than a second, hand-typed copy (the former
     // `emptyCustomNote` constant is gone with it).
     private val emptyCustomNote = AppSourceTree.russianString("roles_empty_custom_note")

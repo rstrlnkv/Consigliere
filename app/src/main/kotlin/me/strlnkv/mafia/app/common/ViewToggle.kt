@@ -30,7 +30,7 @@ enum class SeatView { LIST, TABLE }
 /**
  * Подпись вида для экранного диктора. Называет **вид**, а не действие над ним.
  *
- * **Task 19, Stage 3.** [listLabel]/[tableLabel] are `R.string.common_view_list`/
+ * [listLabel]/[tableLabel] are `R.string.common_view_list`/
  * `R.string.common_view_table` — this file has no `Context`, so [ViewToggle], its one caller,
  * resolves them and hands them in; both the setup screens and `over/GameOverScreen.kt` call
  * [ViewToggle] itself and never this function directly.

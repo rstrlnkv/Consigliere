@@ -93,7 +93,7 @@ object ListRow {
      * Подпись переключателя вида в шапке списка. «Готово» — не «Отмена»: правка в списке
      * применяется сразу, и выход из вида ничего не отменяет.
      *
-     * **Task 19, Stage 3.** [doneLabel]/[editLabel] are `R.string.common_list_mode_done`/
+     * [doneLabel]/[editLabel] are `R.string.common_list_mode_done`/
      * `R.string.common_list_mode_edit` — this object has no `Context`, so [ListModeButton],
      * its one caller, resolves them and hands them in.
      */

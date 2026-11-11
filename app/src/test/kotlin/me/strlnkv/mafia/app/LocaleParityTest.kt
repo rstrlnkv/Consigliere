@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 class LocaleParityTest {
 
     /**
-     * The canary of the pack scan itself, which since Task 19, Stage 5, part B-1 reads the
+     * The canary of the pack scan itself, which reads the
      * `values…` directories rather than naming them: a root that yields nothing fails inside
      * [AppSourceTree.RESOURCE_PACKS] itself, and here the derived directories are held against
      * the two the fixtures still name by hand, so a scan that found *other* directories than the

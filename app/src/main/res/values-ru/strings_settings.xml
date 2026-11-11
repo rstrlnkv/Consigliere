@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The settings screen (Task 19, Stage 3). Verbatim, character for character, from the
+    <!-- The settings screen. Verbatim, character for character, from the
          Kotlin literals this file replaces — today's Russian, unchanged. -->
     <string name="settings_title">Настройки</string>
     <string name="settings_group_in_game_screen">Экран в партии</string>
@@ -32,7 +32,7 @@
     <string name="settings_speech_timer_title">Таймер речи</string>
     <string name="settings_speech_no_timer">часов на экране дня нет</string>
     <string name="settings_speech_duration_template">%1$d %2$s на речь</string>
-    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+    <!-- Verbatim, character for character, from the
          settings_speech_minute_* triplet this <plurals> replaces — today's Russian, unchanged.
          tools:ignore: deliberately carries no %d — settings_speech_duration_template's own
          %1$d carries it. -->
@@ -70,7 +70,7 @@
         <item quantity="other">Заведено %d записей</item>
     </plurals>
     <string name="settings_import_failed_template">Не завелось: %1$s</string>
-    <!-- One per DataImport.ImportProblem shape (Task 19, Stage 5, part B, repair round) — see
+    <!-- One per DataImport.ImportProblem shape — see
          values/strings_settings.xml's matching comment for what %1$s/%2$s hold. -->
     <string name="settings_import_unreadable_template">Файл не читается: %1$s</string>
     <string name="settings_import_newer_version_template">Выгрузка сделана более новой версией приложения: %1$d</string>
@@ -115,7 +115,7 @@
     <string name="settings_about_build_mark">ОТЛАДКА</string>
     <string name="settings_about_figure_version">версия</string>
     <string name="settings_about_figure_build">сборка</string>
-    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+    <!-- Verbatim, character for character, from the
          settings_about_figure_role_* triplet this <plurals> replaces — today's Russian,
          unchanged. tools:ignore: deliberately carries no %d on "one" — the digit stands in the
          plate's own value cell, never here. -->

@@ -31,7 +31,7 @@ class NightControlsTest {
 
     /**
      * The row's own labels, read from `values-ru/` rather than a hand-typed copy
-     * (Task 19, Stage 3, part C, tester's finding 6): changing the resource word now changes
+     * Changing the resource word now changes
      * the measurement too.
      */
     private val boardLabel = AppSourceTree.russianString("night_open_board_label")
@@ -245,10 +245,10 @@ class NightControlsTest {
         ).readText()
 
         assertTrue("onClick = onFinishNight" in wizard, "the night wizard lost the end-of-night call")
-        // Task 19, Stage 3, part C: the caption moved to a resource — the source now calls
+        // The caption moved to a resource — the source now calls
         // `words.finish`, and the short word itself is checked against the resource's own value.
         assertTrue("text = words.finish" in wizard, "подпись кнопки больше не читает `words.finish`")
-        // Task 19, Stage 3, part C, tester's finding 10: pinning the Russian word itself broke
+        // Pinning the Russian word itself broke
         // on a legal rewording and never tested the actual argument — that at 320 dp
         // the row still has room for whatever `night_finish` reads today.
         val board = mafiaButtonTextStyle(MafiaButtonSize.M, filled = false)

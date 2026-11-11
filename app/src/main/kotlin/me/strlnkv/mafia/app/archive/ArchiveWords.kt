@@ -13,7 +13,7 @@ import me.strlnkv.mafia.engine.FoulReason
 
 /**
  * Every word `ArchiveScreen.kt`, `ArchiveText.kt`, `ArchiveViewModel` and `GameCard.kt` need,
- * resolved once — Task 19, Stage 3. One object rather than several: the plain functions in
+ * resolved once. One object rather than several: the plain functions in
  * `ArchiveText.kt` and `GameCard.kt` have no `Context` of their own, `ArchiveViewModel` has
  * none either, and `ArchiveScreen`/`GameCardScreen` read the same words the plain functions
  * do — splitting them would mean threading several parameters everywhere one already goes.
@@ -127,10 +127,10 @@ data class ArchiveWords(
     val phaseTitleLeftTable: String,
     val phaseTitleGameFinished: String,
     // ── ArchiveViewModel's refusals ──────────────────────────────────────────────
-    /** "Could not read the game: %1$s" — %1$s is the engine's own message, untouched (Stage 5). */
+    /** "Could not read the game: %1$s" — %1$s is the engine's own message, untouched. */
     val readFailedTemplate: String,
     /** What [readFailedTemplate] falls back to when the caught exception's own `message` is
-     * `null` (Stage 5, part B, tester's second round) — `resume`/`open` reach here through
+     * `null` — `resume`/`open` reach here through
      * `GameSession.restore`/`archive.loadEvents`, a `:data` seam whose refusal is a legal
      * instance with none. Borrowed back from `common/Refusal.kt` ([[the-interface#Visible text and its language]]). */
     val refusalReasonUnknown: String,
@@ -140,8 +140,8 @@ data class ArchiveWords(
     val noWinnerLabel: String,
     val allRolesSection: String,
     val leftOffNote: String,
-    // ── The day/vote phase (voteDayPhase/roundLines/raiseAllLines/votesText), Task 19, Stage 3,
-    // part B — borrowed back by night/NightBoard.kt's "Votes" segment ([[the-interface#Visible text and its language]]).─────────────────────────────────────────────
+    // ── The day/vote phase (voteDayPhase/roundLines/raiseAllLines/votesText),
+    // borrowed back by night/NightBoard.kt's "Votes" segment ([[the-interface#Visible text and its language]]) ──
     /** "Day %1$d" */
     val dayPhaseTitleTemplate: String,
     val sectionVoting: String,
@@ -164,20 +164,20 @@ data class ArchiveWords(
     val didNotRaiseAll: String,
     val firstDayNoVoteNote: String,
     val noVoteNote: String,
-    /** "3 votes" — one `<plurals>` resource with `%d` (Task 19, Stage 4, part A). */
+    /** "3 votes" — one `<plurals>` resource with `%d`. */
     val voteCount: (Int) -> String,
     /** `common/SeatNames.kt`'s own fallback for a seat with no known name, borrowed back so
-     * `gameCard()` can build one without a composition of its own (Task 19, Stage 3). */
+     * `gameCard()` can build one without a composition of its own. */
     val seatUnnamedTemplate: String,
     /** `common/FoulSheet.kt`'s own reason labels, borrowed back so `GameCard.kt` can show a
-     * foul event's reason without a composition of its own (Task 19, Stage 5, part A). */
+     * foul event's reason without a composition of its own. */
     val foulReasonLabels: Map<FoulReason, String>,
 )
 
 @Composable
 fun archiveWords(): ArchiveWords {
     // Resources.getQuantityString needs a Context the plain functions above do not have;
-    // grabbed once here and closed over (Task 19, Stage 4, part A), the same shape
+    // grabbed once here and closed over, the same shape
     // club/ClubText.kt's clubWords() already draws.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching

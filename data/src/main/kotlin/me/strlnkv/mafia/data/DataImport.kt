@@ -61,9 +61,8 @@ class DataImport internal constructor(
      * The kind of row a [ImportProblem.DuplicateId] repeats, or a [ImportProblem.WouldOnlyErase]
      * would only erase — a type, not a word, because the word a screen shows for it is `:app`'s
      * own business (a `<string>` resource per constant, one language each) and not a noun this
-     * module glues into a sentence for it. Task 19, Stage 5, part B, repair round, second gap:
-     * the three names used to be a raw `String` ("player"/"game"/"role") that reached the host
-     * verbatim, an English word standing inside an otherwise Russian frame. Renamed from
+     * module glues into a sentence for it. The three names used to be a raw `String` ("player"/"game"/"role") that
+     * reached the host verbatim, an English word standing inside an otherwise Russian frame. Renamed from
      * `DuplicateKind` when [ImportProblem.WouldOnlyErase] became its second user — a set named
      * for what its members happened to do (`DuplicateKind`) forbade exactly the row kind an
      * empty-file refusal needed next (the rule against naming a set by what its
@@ -74,15 +73,15 @@ class DataImport internal constructor(
     /**
      * One thing wrong with an imported file, structured rather than a pre-rendered sentence —
      * `:data` decides *what* is wrong and `:app`'s [me.strlnkv.mafia.app.common.reasonOf] decides
-     * how much of a caught [Throwable]'s own words a screen shows (Task 19, Stage 5, part B,
-     * repair round). A `SerializationException` message from a corrupted document is chosen by
+     * how much of a caught [Throwable]'s own words a screen shows. A `SerializationException`
+     * message from a corrupted document is chosen by
      * whoever wrote the file and unbounded in length; gluing it into a `String` here, the way the
      * six lines below this class used to, is the channel the repair closes. Every subtype below
      * carries [cause] exactly where something was genuinely caught, and the record's own data —
      * a game id, a role id, a player's name, or a gender value naming no [Gender] variant — as
      * plain fields, so `:app` can name and cap them without anyone in `:data` composing a sentence
-     * out of a value that was never an exception in the first place (tester's confirmation round:
-     * a `String` a file's author wrote is not a reason to invent one).
+     * out of a value that was never an exception in the first place (a `String` a file's
+     * author wrote is not a reason to invent one).
      */
     sealed class ImportProblem {
         /** The document did not parse at all — [DataExport.serializer] itself refused it. */
@@ -113,8 +112,8 @@ class DataImport internal constructor(
 
         /**
          * [playerName]'s own `gender` field named [gender], which [Gender] has no variant for —
-         * [gender] is data straight from the file and never a [Throwable] (Task 19, Stage 5,
-         * part B, tester's confirmation round): the only thing wrong with it is the value
+         * [gender] is data straight from the file and never a [Throwable]: the only thing wrong
+         * with it is the value
          * itself, so there is nothing here for a caught exception to explain.
          */
         data class UnknownGender(val playerName: String, val gender: String) : ImportProblem()

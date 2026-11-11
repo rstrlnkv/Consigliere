@@ -11,7 +11,7 @@ import me.strlnkv.mafia.engine.FoulReason
  * ninety-field literal: the same shape `night/NightTestWords.kt`'s `testNightWords` already
  * draws.
  *
- * Task 19, Stage 4, part A: [ArchiveWords.playerCount]/[ArchiveWords.gameCount]/
+ * [ArchiveWords.playerCount]/[ArchiveWords.gameCount]/
  * [ArchiveWords.seatCount]/[ArchiveWords.nightCount]/[ArchiveWords.eventCount]/
  * [ArchiveWords.voteCount] are each read a category at a time from a `<plurals>` element
  * ([AppSourceTree.russianPlural]) rather than as three fixed strings —

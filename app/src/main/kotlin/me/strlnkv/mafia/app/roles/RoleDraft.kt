@@ -96,7 +96,7 @@ data class RoleDraft(
     /**
      * Whether there is a reason to refuse saving — without the words. `problem` builds its
      * text from this same condition, and `ready` takes no words at all: the form's fitness
-     * does not depend on the language the reason is named in (Task 19, Stage 3).
+     * does not depend on the language the reason is named in.
      */
     private val hasFault: Boolean get() = name.isBlank() || id.isBlank() || idTakenByBuiltIn || fault() != null
 
@@ -106,7 +106,7 @@ data class RoleDraft(
      * meant as an override. An override ([builtInOrigin]) is exempt: its id is frozen at
      * [withId] and is a built-in id by construction. The call mirrors
      * `CustomRoleRepository.kt:65` so the screen and `:data` read one source rather than two
-     * copies of "is this id built in" (Task 19, Stage 5, part B).
+     * copies of "is this id built in".
      */
     private val idTakenByBuiltIn: Boolean
         get() = !builtInOrigin && RoleCatalog.builtIn().contains(RoleId(id))
@@ -171,7 +171,7 @@ data class RoleDraft(
      * форма дойти не даёт, всё равно перечислены — экран может ошибиться, и тогда
      * пусть кнопка гаснет, а не фасад бросает.
      *
-     * The words come from the caller ([words]) — Task 19, Stage 3: this file has no `Context`
+     * The words come from the caller ([words]): this file has no `Context`
      * of its own to read them with.
      */
     fun problem(words: RoleWords): String? = when {
@@ -250,7 +250,7 @@ fun priorityOf(action: ActionKind): Int = when (action) {
  * называется тем, что она значит за столом.
  *
  * The words come from the caller ([words]) — this function has no `Context` of its own to
- * read them with (Task 19, Stage 3).
+ * read them with.
  */
 fun consequenceOf(action: ActionKind, words: RoleWords): String = when (action) {
     ActionKind.BLOCK -> words.consequenceBlock
@@ -274,8 +274,7 @@ data class NightStage(val label: String, val priority: Int)
  * цепочка, а не разойдётся с ним молча. Ровно эта развязка и позволила убрать поле
  * приоритета из формы: у проверки не бывает другого места в конвейере.
  *
- * A function rather than a `val` now that the labels come from the caller's words
- * (Task 19, Stage 3).
+ * A function rather than a `val` now that the labels come from the caller's words.
  */
 fun nightChain(words: RoleWords): List<NightStage> = listOf(
     NightStage(words.stageBlock, Priority.BLOCK),

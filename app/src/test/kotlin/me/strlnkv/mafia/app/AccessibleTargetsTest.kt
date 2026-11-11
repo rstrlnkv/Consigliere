@@ -25,7 +25,7 @@ class AccessibleTargetsTest {
      * его вести, — тест сам проверяет, что каждый его пункт ещё существует.
      */
     private val glyphTargets = listOf(
-        // Task 19, Stage 3: the settings row resolves its word once, into a local
+        // The settings row resolves its word once, into a local
         // `settingsLabel`, and reuses it for both the semantics and the click label — `MainMenu`
         // now holds a resource id, not the word itself, and `contentDescription` cannot take one.
         "main/MainScreen.kt" to "settingsLabel",

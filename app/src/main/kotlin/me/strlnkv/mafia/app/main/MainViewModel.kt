@@ -34,20 +34,20 @@ data class MainUiState(
  * Битый архив — не исключение экрану, а состояние: ведущему нужен рабочий главный экран,
  * а не краш при запуске.
  *
- * **Task 19, Stage 3.** [unreadable] is the one word this class needs from resources, and it
+ * [unreadable] is the one word this class needs from resources, and it
  * is handed in by the caller rather than looked up here: a view model has no `Context`, and
- * Stage 2 already drew this line once for `CustomRoleRepository.catalog` — a resource is read
+ * The same line is drawn for `CustomRoleRepository.catalog`: a resource is read
  * where there is a `Context` or a composable scope, never reached for from a plain class.
  * `MafiaApp.kt`, which builds this view model, has that scope and reads `R.string.main_unreadable`
  * with `stringResource` before the constructor call.
  *
  * [unreadableTemplate] is [unreadable]'s companion for the two places below that also carry the
- * broken archive's own message ([refresh], [resume]) — Task 19, Stage 5, part B: `:data`'s
+ * broken archive's own message ([refresh], [resume]): `:data`'s
  * refusal now stands inside a localized `%1$s` wrapper rather than glued onto [unreadable] by
  * hand with a bare `$` interpolation.
  *
  * [refusalReasonUnknown] is what [unreadableTemplate] falls back to when the caught exception's
- * own `message` is `null` (Stage 5, part B, tester's second round): a `:data` refusal reaching
+ * own `message` is `null`: a `:data` refusal reaching
  * here through `Game.from`/`GameSession.restore` is a legal instance with none, and
  * `broken::class.simpleName` — tried first — is nullable too (an anonymous subclass has none).
  * `common/Refusal.kt`, resolved by the same caller as [unreadableTemplate].

@@ -9,7 +9,7 @@ import me.strlnkv.mafia.engine.RoleId
 
 /**
  * Every word `NightText.kt`, `NightBreakdown.kt`, `NightPipeline.kt` and `NightQuestions.kt`
- * need, resolved once — Task 19, Stage 3, part A. One object rather than several: these are
+ * need, resolved once. One object rather than several: these are
  * plain functions with no `Context` of their own, and most of them call each other (`nightCopy`
  * calls `wakeVerb`/`actionLabel`/`nightQuestion`, `buildSections` calls `deed` and
  * `checkVerdict`) — splitting the words by file would mean threading two or three parameters
@@ -19,8 +19,8 @@ import me.strlnkv.mafia.engine.RoleId
  * `ArchiveActivity.kt:56` each resolve [nightWords] once themselves, where there is a
  * composition, and pass it down to the plain functions in these four files (`boardStages`,
  * `claimText`, `nightQuestion`, `buildSections`, `nightAloud`, `checkVerdict`) — that is the
- * whole of part A's wiring in those callers. `NightViewModel` has no composition of its own
- * (Task 19, Stage 3, part C): its caller resolves [nightWords] once and passes it to the
+ * whole of the wiring in those callers. `NightViewModel` has no composition of its own: its
+ * caller resolves [nightWords] once and passes it to the
  * constructor, the same shape every other caller already uses. A field this type does not yet
  * carry is added when that file's own commit needs it, not before, so a field with no reader
  * never sits in this type on trust.
@@ -166,12 +166,12 @@ data class NightWords(
     val abilitySpent: String,
     val notActingTonight: String,
     /** "%1$s — %2$s" — a generic dash join: a solo claim and the check verdict appended to it
-     * on the pipeline. `NightBoard.kt`'s seat list reads the same key back (part B) rather
+     * on the pipeline. `NightBoard.kt`'s seat list reads the same key back rather
      * than declaring its own copy. */
     val dashJoinTemplate: String,
     // ── NightQuestions.kt's phrase banks, moved verbatim ────────────────────────
     val questionBanks: Map<RoleId, List<String>>,
-    // ── NightBoard.kt's own words (Task 19, Stage 3, part B) ────────────────────
+    // ── NightBoard.kt's own words ────────────────────
     /** "Night %1$d" — the sheet's own heading, above the segment row. */
     val boardTitleTemplate: String,
     /** The header's second line once every step of the night has an answer. */
@@ -186,7 +186,7 @@ data class NightWords(
     /** "Alive · %1$s" — %1$s is the seats fraction ([aliveOf]), which carries no language of
      * its own. */
     val aliveFractionTemplate: String,
-    // ── NightScreen.kt's own words (Task 19, Stage 3, part C) ───────────────────
+    // ── NightScreen.kt's own words ───────────────────
     val scaleRefusalTitle: String,
     val scaleRefusalFallback: String,
     val scaleRefusalCueSlotName: String,
@@ -201,7 +201,7 @@ data class NightWords(
     val emptyQuestion: String,
     val doneWho: String,
     val doneQuestion: String,
-    // ── NightSummaryScreen.kt's own words (Task 19, Stage 3, part C) ────────────
+    // ── NightSummaryScreen.kt's own words ────────────
     /** "Night breakdown · Night %1$d" */
     val summaryTitleTemplate: String,
     val summaryAloudCaption: String,
@@ -209,11 +209,11 @@ data class NightWords(
     val summaryPrivateCaption: String,
     val summaryNothingChanged: String,
     val summaryCancelLabel: String,
-    // ── NightViewModel.kt's own words (Task 19, Stage 3, part C) ────────────────
+    // ── NightViewModel.kt's own words ────────────────
     /** "The night wizard opens only at night, currently %1$s" */
     val wrongPhaseTemplate: String,
-    /** "3 steps left" — the whole "count + word" phrase, one `<plurals>` resource with `%d`
-     * (Task 19, Stage 4, part B). Russian's own verb ending splits on the same category as
+    /** "3 steps left" — the whole "count + word" phrase, one `<plurals>` resource with `%d`.
+     * Russian's own verb ending splits on the same category as
      * the noun, which is why the phrase is one resource item and not two. */
     val waitingForCount: (Int) -> String,
 )
@@ -222,7 +222,7 @@ data class NightWords(
 fun nightWords(): NightWords {
     // Resources.getQuantityString needs a Context NightViewModel.kt's plain waitingFor
     // getter does not have; grabbed once here and closed over, the same shape
-    // archive/ArchiveWords.kt's archiveWords() already draws (Task 19, Stage 4, part B).
+    // archive/ArchiveWords.kt's archiveWords() already draws.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
     // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).

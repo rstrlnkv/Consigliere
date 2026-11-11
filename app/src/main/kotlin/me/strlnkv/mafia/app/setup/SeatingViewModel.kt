@@ -191,7 +191,7 @@ class SeatViewModel(seatCount: Int) {
      * где-то сидит, попытка тихо его не двигает — место, откуда его хотели забрать, экран
      * должен освободить сам ([assignGuest] с пустым именем), и тогда пересадка пройдёт.
      *
-     * **Task 19, Stage 3.** [alreadySeatedMessage] is `R.string.setup_seat_already_taken`'s
+     * [alreadySeatedMessage] is `R.string.setup_seat_already_taken`'s
      * `String.format` template — this class has no `Context`, so the caller resolves it once
      * and hands it in at the point of use, the same shape [me.strlnkv.mafia.app.main.MainViewModel]
      * already draws for [me.strlnkv.mafia.app.main.MainViewModel.unreadable].

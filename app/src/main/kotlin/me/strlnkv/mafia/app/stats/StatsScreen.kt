@@ -89,7 +89,7 @@ fun StatsScreen(
     // его в `LaunchedEffect` при входе на статистику, — а лист экрана не покидает.
     var opened: PlayerStats? by remember { mutableStateOf<PlayerStats?>(null) }
 
-    // Task 19, Stage 3: resolved once here — the composable scope `StatsText.kt`'s plain
+    // Resolved once here — the composable scope `StatsText.kt`'s plain
     // functions do not have — and passed down to them and to the rows below.
     val words = statsWords()
 
@@ -151,8 +151,8 @@ fun StatsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp + bottom.underBar),
                 ) {
                     if (state.notCalled.isNotEmpty()) {
-                        // The two keys below are internal Compose item identity, never shown —
-                        // Task 19, Stage 3 moves visible text, and these were never that.
+                        // The two keys below are internal Compose item identity, never shown,
+                        // so not visible text.
                         item(key = "not-called-header") {
                             SectionTitle(text = stringResource(R.string.stats_not_called_title), top = 16.dp)
                         }

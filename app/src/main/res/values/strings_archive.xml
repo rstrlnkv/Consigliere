@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The archive screen (Task 19, Stage 3): app/src/main/kotlin/.../app/archive/. -->
+    <!-- The archive screen: app/src/main/kotlin/.../app/archive/. -->
     <string name="archive_title">Archive</string>
     <string name="archive_open_card_label">Game card</string>
     <string name="archive_empty_title">No games yet</string>
@@ -63,7 +63,7 @@
     <string name="archive_draw">draw</string>
     <string name="archive_mark_unfinished">not finished</string>
     <string name="archive_mark_unreadable">cannot be opened</string>
-    <!-- Task 19, Stage 4, part A: the count and the word it picks between are one <plurals>
+    <!-- The count and the word it picks between are one <plurals>
          resource now, not a number glued to a word by string interpolation — each carries the
          number itself, with %d. -->
     <plurals name="archive_player_count">
@@ -103,7 +103,7 @@
          word there and not only a different case. -->
     <string name="archive_today_mid_sentence">today</string>
     <string name="archive_yesterday_mid_sentence">yesterday</string>
-    <!-- GameCard.kt's phases. seat_line_template is the dash join Task 19 named directly
+    <!-- GameCard.kt's phases. seat_line_template is the dash join
          (was "${it.no.value} — ${it.name}"): one resource now, identical in both locales
          since a seat number and a name join the same way regardless of language. -->
     <string name="archive_seat_line_template">%1$d — %2$s</string>
@@ -117,18 +117,17 @@
     <string name="archive_phase_title_left_table">Left the table</string>
     <string name="archive_phase_title_game_finished">End of the game</string>
     <!-- ArchiveViewModel: the prefix is archive's own, %1$s is the engine's own refusal message,
-         reaching the screen verbatim — that message becoming English is Stage 5's work, not
-         this commit's ([[how-the-words-are-chosen#An engine refusal stays engine text]]). -->
+         reaching the screen verbatim — turning that message into English is not done yet
+         ([[how-the-words-are-chosen#An engine refusal stays engine text]]). -->
     <string name="archive_read_failed_template">Could not read the game: %1$s</string>
     <string name="archive_game_not_found">Game not found in the archive</string>
     <string name="archive_no_winner_label">Game</string>
     <string name="archive_all_roles_section">all roles</string>
     <string name="archive_left_off_note">the game was left off here: it is not finished</string>
 
-    <!-- The day/vote phase (voteDayPhase/roundLines/raiseAllLines in GameCard.kt, Task 19,
-         Stage 3, part B) and votesText's own count words. `night/NightBoard.kt`'s "Votes"
-         segment borrows every field below back rather than declaring its own copy ([[the-interface#Visible text and its language]]: a
-         word lives where it was first written). archive_seat_votes_template is the dash join
+    <!-- The day/vote phase (voteDayPhase/roundLines/raiseAllLines in GameCard.kt) and votesText's own count
+         words. `night/NightBoard.kt`'s "Votes" segment borrows every field below back rather than
+         declaring its own copy ([[the-interface#Visible text and its language]]: a word lives where it was first written). archive_seat_votes_template is the dash join
          roundLines builds between a name and its vote count; archive_round_template is the round
          line itself, with archive_no_hands_raised as its own empty fallback. -->
     <string name="archive_day_phase_title_template">Day %1$d</string>
@@ -153,7 +152,7 @@
     <string name="archive_did_not_raise_all">the city did not raise everyone</string>
     <string name="archive_first_day_no_vote_note">first day, no vote: that\'s how the table was set</string>
     <string name="archive_no_vote_note">there was no vote</string>
-    <!-- Task 19, Stage 4, part A: one <plurals> resource with %d, replacing the count + word
+    <!-- One <plurals> resource with %d, replacing the count + word
          string triplet votesText used to glue by interpolation. -->
     <plurals name="archive_vote_count">
         <item quantity="one">%d vote</item>

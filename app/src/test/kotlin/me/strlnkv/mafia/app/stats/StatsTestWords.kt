@@ -8,7 +8,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  * `statsWords()`/`Resources.getQuantityString` with. The same shape `club/ClubTestWords.kt`'s
  * `testClubWords` already draws.
  *
- * Task 19, Stage 4, part A: [gameCount] and the three verbs are each read a category at a time
+ * [gameCount] and the three verbs are each read a category at a time
  * from a `<plurals>` element ([AppSourceTree.russianPlural]) rather than as fixed strings —
  * [AppSourceTree.russianQuantity] picks the category for a given count the same way the
  * platform's own rule does.

@@ -22,11 +22,11 @@ class MainViewModelTest {
 
     // A test double, not the real word: none of the tests below inspect the error's text, only
     // that it is set, so this stays decoupled from whatever values/values-ru actually say
-    // (Task 19, Stage 3 — MainViewModel takes the resolved word from its caller).
+    // (MainViewModel takes the resolved word from its caller).
     private val UNREADABLE = "unreadable"
 
     // [UNREADABLE]'s companion for the two catch blocks that carry the broken archive's own
-    // message (Task 19, Stage 5, part B) — a test double for `unreadableTemplate`, not the real
+    // message — a test double for `unreadableTemplate`, not the real
     // word, for the same reason [UNREADABLE] is not.
     private val UNREADABLE_TEMPLATE = "unreadable: %1\$s"
 

@@ -222,7 +222,7 @@ private fun IntroNight(
         val density = LocalDensity.current
         // Шаблон реплики резолвится тут, а не внутри `cue`/`cueSlot`: обе функции — плоские,
         // без `Context`, и вызываются также из `remember`, чей расчёт не композируем
-        // (Task 19, Stage 3, тот же приём, каким `MainViewModel.unreadable` получает слово
+        // (тот же приём, каким `MainViewModel.unreadable` получает слово
         // от вызывающего с областью видимости).
         val cueTemplate = stringResource(R.string.deal_cue_wakes)
         // Слот реплики закреплён по высоте — по той же причине, по какой всегда занято место
@@ -483,7 +483,7 @@ private val CARD_RADIUS = 28.dp
  * которым ведущий ответит на проверку ночью. Второй словарь тут разошёлся бы с первым молча.
  *
  * `catalog` — тот же экземпляр, что и у `DealScreen`: имя проверяемой роли в «Знай» должно
- * стоять на языке этого стола, а не на языке сборки (Task 19, Stage 2 repair).
+ * стоять на языке этого стола, а не на языке сборки.
  */
 private fun RoleCard(role: Role, catalog: RoleCatalog, modifier: Modifier = Modifier) {
     val colors = LocalMafiaColors.current

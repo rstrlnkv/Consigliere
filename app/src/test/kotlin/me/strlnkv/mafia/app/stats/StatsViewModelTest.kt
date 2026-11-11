@@ -29,8 +29,7 @@ class StatsViewModelTest {
     private val catalog = RoleCatalog.builtIn()
 
     // Test doubles, not the real words: none of the tests below inspect an error's text, only
-    // that the read still completes (Task 19, Stage 5, part B, tester's third round —
-    // StatsViewModel takes both resolved templates from its caller, the same shape
+    // that the read still completes (StatsViewModel takes both resolved templates from its caller, the same shape
     // ClubViewModelTest's PLAYER_SAVE_FAILED_TEMPLATE already draws).
     private val CLUB_READ_FAILED_TEMPLATE = "club read failed: %1\$s"
     private val ARCHIVE_READ_FAILED_TEMPLATE = "archive read failed: %1\$s"

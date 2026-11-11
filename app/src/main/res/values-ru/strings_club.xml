@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The club screen (Task 19, Stage 3). Verbatim, character for character, from the
+    <!-- The club screen. Verbatim, character for character, from the
          ClubScreen.kt/ClubText.kt Kotlin literals this file replaces — today's wording,
          unchanged. -->
     <string name="club_title">Игроки</string>
@@ -32,7 +32,7 @@
     <string name="club_gender_male">Мужской</string>
     <string name="club_gender_female">Женский</string>
     <string name="club_save_failed_template">Игрока сохранить не удалось: %1$s</string>
-    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the club_person_*/
+    <!-- Verbatim, character for character, from the club_person_*/
          club_game_*/club_played_* string triplets this pair of <plurals> replaces — today's
          Russian, unchanged; "other" only exists to satisfy the platform, since one/few/many
          already cover every integer the CLDR ru rule can produce. -->

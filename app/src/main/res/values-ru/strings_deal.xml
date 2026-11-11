@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The dealing screen (Task 19, Stage 3). Verbatim, character for character, from the
+    <!-- The dealing screen. Verbatim, character for character, from the
          DealScreen.kt/DealViewModel.kt/IntroRhythm.kt Kotlin literals this file replaces —
          today's wording, unchanged. -->
     <string name="deal_title_manual">Ночь знакомства</string>

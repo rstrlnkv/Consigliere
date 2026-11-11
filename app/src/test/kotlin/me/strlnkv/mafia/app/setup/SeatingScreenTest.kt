@@ -27,7 +27,7 @@ class SeatingScreenTest {
         File(root, "app/src/main/kotlin/me/strlnkv/mafia/app/setup/SeatingScreen.kt").readText()
     }
 
-    // Task 19, Stage 3: the words a font-metric test measures come from values-ru/
+    // The words a font-metric test measures come from values-ru/
     // by key — a pen-width measurement fed today's English default would stay green while
     // proving the wrong language's layout, since English is shorter than Russian throughout.
     private val words = ShapeWords(
@@ -58,7 +58,7 @@ class SeatingScreenTest {
     @Test
     fun `счётчик рассадки говорит словом «занято»`() {
         // Строка стала условной: на её месте появляется заметка про тёзок, когда имён
-        // за столом не хватает так же, как раньше не хватало мест. Task 19, Stage 3: слово
+        // за столом не хватает так же, как раньше не хватало мест. Слово
         // само переехало в values-ru/, и здесь проверяются оба конца переезда —
         // вызов правильного ключа в экране и текст ключа в русском ресурсе.
         assertTrue(
@@ -83,7 +83,7 @@ class SeatingScreenTest {
      */
     @Test
     fun `кнопка внизу рассадки называет, куда ведёт`() {
-        // Task 19, Stage 3: слово переехало в ресурс, заимствованный `R.string.deal_table_setup`
+        // слово переехало в ресурс, заимствованный `R.string.deal_table_setup`
         // (`deal/DealScreen.kt` назвало его первым), а не набрано здесь заново.
         assertTrue(
             "text = stringResource(R.string.deal_table_setup)," in source,

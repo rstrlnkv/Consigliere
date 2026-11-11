@@ -10,7 +10,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  */
 class TwinsTest {
 
-    // Task 19, Stage 3: read from values-ru/ by key, the same shape ClubRecordTest
+    // Read from values-ru/ by key, the same shape ClubRecordTest
     // already draws — never a second, hand-typed copy of the templates.
     private val quotedName = AppSourceTree.russianString("setup_twins_name_quoted")
     private val noteTemplate = AppSourceTree.russianString("setup_twins_note")

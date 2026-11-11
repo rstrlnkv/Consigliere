@@ -207,10 +207,9 @@ class AnExportComesBackTest {
     /**
      * `erasuresIn` (`DataImport.kt`) checks games, then players, then roles. Nothing tied
      * that order to anything until the first of the three tests below: a file this same
-     * shape but with games and players swapped passed the whole suite (tester's repair-round
-     * finding), and — because that first test named only that one boundary — roles hoisted
-     * above games stayed green across the entire tree afterwards (tester's confirmation
-     * round). The order is not cosmetic: `SettingsActivity` shows the host only
+     * shape but with games and players swapped passed the whole suite, and — because that first test named only that one
+     * boundary — roles hoisted above games stayed green across the entire tree. The order is
+     * not cosmetic: `SettingsActivity` shows the host only
      * `report.problems.firstOrNull()` (`SettingsActivity.kt:315`, a plain read with no
      * reordering of its own, pinned from the caller's side in `ImportProblemCapTest`), and the
      * archive is the one of the three kinds nothing else on the phone holds a copy of.

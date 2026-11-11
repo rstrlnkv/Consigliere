@@ -23,7 +23,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  */
 class GameScaleTest {
 
-    // Task 19, Stage 3: words read from values-ru/ by key — the same shape
+    // Words read from values-ru/ by key — the same shape
     // ClubRecordTest already draws, never a second, hand-typed copy of the templates.
     private val slotTemplate = AppSourceTree.russianString("common_game_slot_template")
     private val refusalTemplate = AppSourceTree.russianString("common_game_slot_refusal")
@@ -228,7 +228,7 @@ class GameScaleTest {
     // ── One composition site for `content` ───────────────────────────────────────
 
     /**
-     * **`content` composes from exactly one call site.** Task 19, Stage 3: found while fixing
+     * **`content` composes from exactly one call site.** Found while fixing
      * the vote screen's double-tap crash (cd3fc1d..292bac1), predating it.
      *
      * A bare `content()` in the early-return branch and `content = content` forwarded into
@@ -237,7 +237,7 @@ class GameScaleTest {
      * `LocalIgnoreGameFontScale` mid-screen while the system font scale is not 1 switches which
      * branch runs, and Compose reads that as `content` moving: everything it `remember`s is
      * dropped, while the model underneath keeps its own state — the vote screen's `skipAsk`
-     * (`VoteScreen.kt`) among it, bringing the skip-miss regression this task closes right back.
+     * (`VoteScreen.kt`) among it, bringing the skip-miss regression closed in the vote screen right back.
      * No control that flips `LocalIgnoreGameFontScale` can appear after a skip attempt today, so
      * nothing yet proves this against a running screen; the check is anchored on the call
      * shapes themselves rather than a bare `content` — a comment naming the risk would not stop

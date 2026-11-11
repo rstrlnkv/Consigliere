@@ -10,7 +10,7 @@ import me.strlnkv.mafia.engine.RevealedInfo
 import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
- * `night_verdict_not_template` in both locales (Task 19, Stage 3, part C, tester).
+ * `night_verdict_not_template` in both locales.
  *
  * `roleVerdict` passes the role name twice — as written, then with its first letter lowered —
  * and each locale's copy picks one: English the name verbatim, Russian the lowered one. The key

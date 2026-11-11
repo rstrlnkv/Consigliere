@@ -62,7 +62,7 @@
     <string name="common_speech_timer_stop">Остановить минуту</string>
     <string name="common_speech_timer_start">Пустить минуту</string>
     <string name="common_speech_timer_expired">минута вышла</string>
-    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+    <!-- Verbatim, character for character, from the
          common_speech_timer_seconds_* triplet this <plurals> replaces — today's Russian,
          unchanged. tools:ignore: deliberately carries no %d — its only caller now,
          settings_speech_duration_template (SettingsScreen.kt:147), carries it. -->
@@ -128,7 +128,7 @@
     <string name="common_refusal_reason_unknown">причина не записана</string>
 
     <!-- Verbatim, character for character, from the MafiaApp.kt/Drafts.kt literals this file
-         replaces (Task 19, Stage 3). -->
+         replaces. -->
     <string name="app_move_rejected_template">Ход отвергнут: %1$s</string>
     <string name="app_move_not_recorded_template">Ход не записан: %1$s</string>
     <string name="app_debug_guest_template">Гость %1$d</string>

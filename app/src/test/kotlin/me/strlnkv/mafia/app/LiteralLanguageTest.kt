@@ -8,8 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Neither `:engine` nor `:data` speaks Russian in a string literal (Task 19, Stage 5,
- * parts A and B): a refusal is English text shown inside `:app`'s localized wrapper, and
+ * Neither `:engine` nor `:data` speaks Russian in a string literal: a refusal is English text shown inside `:app`'s localized wrapper, and
  * a visible label is `:app`'s own business, read from its resources, not a lower
  * module's. A Cyrillic literal back in either module's `src/main/kotlin` is therefore
  * either a refusal a Russian phone reads inside an English sentence and an English phone
@@ -147,8 +146,7 @@ class LiteralLanguageTest {
 
     /**
      * Every string and char literal of [source], with the line it opens on; template holes are
-     * blanked. `SourceLexer` is the one lexer this file and `RefusalWrapperTest` both read
-     * (Task 19, Stage 5, part B, tester's third round): this file used to carry its own copy.
+     * blanked. `SourceLexer` is the one lexer this file and `RefusalWrapperTest` both read: this file used to carry its own copy.
      */
     private fun literalsOf(source: String): List<Literal> = SourceLexer.scan(source).literals
 

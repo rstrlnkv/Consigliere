@@ -7,7 +7,7 @@ import me.strlnkv.mafia.engine.BuiltInRoles
 /**
  * `NightWords`, read from `values-ru/` by key — the shared fixture this package's
  * tests need for `NightText.kt`, `NightBreakdown.kt`, `NightPipeline.kt` and
- * `NightQuestions.kt` (Task 19, Stage 3, part A), since a plain-JVM test has no `Context` to
+ * `NightQuestions.kt`, since a plain-JVM test has no `Context` to
  * resolve `nightWords()` with. One object, not one copy per test file: the same shape
  * `roles/RoleTestWords.kt`'s `testRoleWords` already draws.
  */
@@ -160,7 +160,7 @@ internal fun testNightWords(): NightWords = NightWords(
 /**
  * `AbilityWords`, read from `values-ru/` by key — the shared fixture `nightCopy`'s
  * callers in this package need, since a plain-JVM test has no `Context` to resolve
- * `abilityWords()` with (Task 19, Stage 3). One object, not one copy per test file: the same
+ * `abilityWords()` with. One object, not one copy per test file: the same
  * shape `AppSourceTree.russianString` already draws for `AppIdentityTest`, borrowed rather
  * than written again in `FactionWordTest`, `NightLineWidthTest` and `NightViewModelTest`.
  */

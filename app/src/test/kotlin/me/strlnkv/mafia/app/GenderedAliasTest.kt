@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 /**
  * Every English alias inside the `values/` pack — a value written as `@string/<key>` rather
  * than as its own literal text — names the sibling it stands for, and not merely some other key
- * whose reference happens to resolve (Task 19, Stage 4, part A, decision 3).
+ * whose reference happens to resolve.
  *
  * English answers with aliases where a language without grammatical gender says one thing and
  * pays no branch: `<base>_f` (and `<base>_f_template`) points at `<base>_m` (`<base>_m_template`),

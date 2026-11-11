@@ -33,7 +33,7 @@ import kotlin.test.assertNull
 /** Черновики переживают круг «в Bundle и обратно» без потерь, а чужой список отбрасывают. */
 class DraftsTest {
 
-    // Task 19, Stage 3: words read from values-ru/ by key — the round trip below
+    // Words read from values-ru/ by key — the round trip below
     // never triggers a refusal, so any value would do, but a hand-typed one would still be
     // a second copy of a word that already lives in the resource pair.
     private val voteControllerWords = VoteControllerWords(

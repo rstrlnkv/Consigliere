@@ -9,11 +9,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The engine's refusals are English since Task 19, Stage 5, part A, and the owner accepted that
+ * The engine's refusals are English, and the owner accepted that
  * on one condition: on screen they stand inside `:app`'s own localized wrapper. This file holds
  * the condition, on the caller and on the words.
  *
- * Part B widened the condition from the engine's own refusals to `:data`'s, and gave the app one
+ * The condition was widened from the engine's own refusals to `:data`'s, and the app got one
  * door for both: `common/Refusal.kt`'s `reasonOf(failure, unknown)`. The first two rules below
  * are that door written as a registry — "here is who may", enumerated, with no list of
  * exceptions — rather than as a description of the one shape a mistake happened to take. The
@@ -30,8 +30,7 @@ import kotlin.test.assertTrue
  * 2. A caught failure reaches text only as the **first argument of `reasonOf(`**. "Reaches text"
  *    is two things, both anchored on a construct and not on a name: the failure interpolated
  *    into a string literal, and the failure standing anywhere inside a `.format(` call's own
- *    arguments. "A caught failure" is likewise two things, and the second is the repair round's
- *    own hole: a binder caught here — `catch (x: …)`, `getOrElse { x ->`, `onFailure { x ->` —
+ *    arguments. "A caught failure" is likewise two things, and the second is easy to miss: a binder caught here — `catch (x: …)`, `getOrElse { x ->`, `onFailure { x ->` —
  *    **and** a `Throwable` caught in a lower module, stored in a field and handed over the
  *    boundary, which `:app` reads as `problem.cause` with no `catch (` anywhere near it. The
  *    second half is derived from `:data`'s own declarations ([throwableCarriers]) and not
@@ -45,7 +44,7 @@ import kotlin.test.assertTrue
  * 4. Nothing under `:data` names a caught failure's own words at all — neither `.message` nor a
  *    binder reaching text by any of the four constructs. There is no `reasonOf(` down there to
  *    go through: a sentence built in `:data` is one `:app` cannot cap, localize or refuse, and
- *    that is exactly what the repair round took out of `DataImport`.
+ *    that is exactly what was taken out of `DataImport`.
  *
  * What `reasonOf` then *does* with a null or blank message is behaviour and not text, and is
  * held where behaviour is held: `DataRefusalMessageTest` drives seven display sites through the

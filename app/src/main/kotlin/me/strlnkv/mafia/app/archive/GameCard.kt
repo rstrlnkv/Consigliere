@@ -80,11 +80,11 @@ internal fun gameCard(
      * "alive"/"gone"/"killed on night N" phrases, unchanged.
      */
     fateWords: SeatFateWords,
-    /** `claimText`/`buildSections`'s own words (Task 19, Stage 3, part A), borrowed back from
+    /** `claimText`/`buildSections`'s own words, borrowed back from
      * `night/NightWords.kt` where they were first written — the same dictionary the night's
      * own screens read from. */
     nightWords: NightWords,
-    /** `factionLabel`/`checkVerdict`/`factionActorNoun`'s own words (Task 19, Stage 3), borrowed
+    /** `factionLabel`/`checkVerdict`/`factionActorNoun`'s own words, borrowed
      * back from `common/FactionText.kt` — shared by night's own claims and checks, and by the
      * winner's own colour on a seat with no known name. */
     factionWords: FactionWords,

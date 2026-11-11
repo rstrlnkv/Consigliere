@@ -3,12 +3,11 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The night package (Task 19, Stage 3, part A): NightText.kt, NightBreakdown.kt,
+    <!-- The night package: NightText.kt, NightBreakdown.kt,
      NightPipeline.kt and NightQuestions.kt only — NightWords.kt bundles every field below
-     plus the question banks. NightBoard.kt, NightScreen.kt, NightSummaryScreen.kt and
-     NightViewModel.kt keep their own Russian literals for parts B and C; the conjunction is
-     borrowed back from ability_and_conjunction rather than declared twice ([[the-interface#Visible text and its language]]: a word
-     lives where it was first written). -->
+     plus the question banks. The conjunction is borrowed back from ability_and_conjunction
+     rather than declared twice ([[the-interface#Visible text and its language]]: a word lives
+     where it was first written). -->
     <string name="night_wake_verb_singular">Просыпается</string>
     <string name="night_wake_verb_plural">Просыпаются</string>
     <string name="night_question_attack">Кого стреляют?</string>
@@ -155,8 +154,7 @@
     <!-- night/NightPipeline.kt: the board's conveyor. night_stage_block/check/protect_vote are
      shared with NightBreakdown's section titles above — one fact, one name.
      night_dash_join_template is claimsOf's own "claim — verdict" join; NightBoard.kt's seat
-     list reads the same key back once that file is migrated (part B), rather than declaring
-     its own copy. -->
+     list reads the same key back, rather than declaring its own copy. -->
     <string name="night_stage_block">Блокировки</string>
     <string name="night_stage_check">Проверки</string>
     <string name="night_stage_protect_night">Защита ночью</string>
@@ -175,9 +173,8 @@
     <string name="night_not_acting_tonight">этой ночью не ходит</string>
     <string name="night_dash_join_template">%1$s — %2$s</string>
 
-    <!-- night/NightQuestions.kt's question banks, moved verbatim (Stage 4 reshapes their gender
-     agreement, not this commit) — 152 English lines are free translations, not literal;
-     the Russian column is unchanged character for character. -->
+    <!-- night/NightQuestions.kt's question banks, moved verbatim — 152 English lines are free
+     translations, not literal; the Russian column is unchanged character for character. -->
 
     <string name="night_bank_doctor_01">Кого лечишь?</string>
     <string name="night_bank_doctor_02">Кого сегодня лечишь?</string>
@@ -332,7 +329,7 @@
     <string name="night_bank_defender_08">За кого отвечаешь?</string>
     <string name="night_bank_defender_09">Покажи, за кем стоишь.</string>
 
-    <!-- The night board (Task 19, Stage 3, part B). Verbatim, character for character, from the
+    <!-- The night board. Verbatim, character for character, from the
          NightBoard.kt literals this file replaces. -->
     <string name="night_board_title_template">Ночь %1$d</string>
     <string name="night_board_all_steps_done">все шаги пройдены</string>
@@ -343,7 +340,7 @@
     <string name="night_board_aside_note">сработает на голосовании назавтра</string>
     <string name="night_alive_fraction_template">Живых · %1$s</string>
 
-    <!-- The night wizard's own screen (Task 19, Stage 3, part C). Verbatim, character for
+    <!-- The night wizard's own screen. Verbatim, character for
          character, from the NightScreen.kt literals this file replaces. -->
     <string name="night_scale_refusal_title">Мастер ночи не помещается</string>
     <string name="night_scale_refusal_fallback">Системный шрифт вырос настолько, что сетке мест не осталось высоты.</string>
@@ -359,7 +356,7 @@
     <string name="night_done_who">Заявки собраны</string>
     <string name="night_done_question">Все заявки на месте, можно заканчивать ночь</string>
 
-    <!-- The night breakdown screen (Task 19, Stage 3, part C). Verbatim, character for
+    <!-- The night breakdown screen. Verbatim, character for
          character, from the NightSummaryScreen.kt literals this file replaces. -->
     <string name="night_summary_title_template">Разбор ночи · Ночь %1$d</string>
     <string name="night_summary_aloud_caption">Вслух</string>
@@ -368,10 +365,10 @@
     <string name="night_summary_nothing_changed">Ночь ничего не изменила</string>
     <string name="night_summary_cancel_label">Отменить сведение ночи</string>
 
-    <!-- The night wizard's view model (Task 19, Stage 3, part C). Verbatim, character for
+    <!-- The night wizard's view model. Verbatim, character for
          character, from the NightViewModel.kt literals this file replaces. -->
     <string name="night_wrong_phase_template">Мастер ночи открывают только ночью, сейчас %1$s</string>
-    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the
+    <!-- Verbatim, character for character, from the
          night_waiting_for_* triplet this <plurals> replaces — today's Russian, unchanged. -->
     <plurals name="night_waiting_for">
         <item quantity="one">остался %d шаг</item>

@@ -253,7 +253,7 @@ internal fun factionCount(roles: List<Role>, roster: Map<RoleId, Int>): Int =
     roles.sumOf { roster[it.id] ?: 0 }
 
 /**
- * Слова [foulLimitHint] нужны, а `Context` у неё нет — Task 19, Stage 3, тот же приём,
+ * Слова [foulLimitHint] нужны, а `Context` у неё нет, тот же приём,
  * что и `ClubWords`: снимаются один раз вызывающим composable ([foulLimitWords]).
  */
 data class FoulLimitWords(val zero: String, val standard: String, val custom: String)

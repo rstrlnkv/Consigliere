@@ -6,8 +6,8 @@ import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.engine.Faction
 
 /**
- * Every word [factionLabel]/[factionVerdict]/[factionActorNoun] need, resolved once — Task 19,
- * Stage 3: these are plain functions with no `Context` of their own, and the dictionary is read
+ * Every word [factionLabel]/[factionVerdict]/[factionActorNoun] need, resolved once: these are
+ * plain functions with no `Context` of their own, and the dictionary is read
  * by five packages (deal, archive, roles, stats, night), so the words live here rather than in
  * any one of them ([[the-interface#Visible text and its language]], and a screen borrows it
  * back).
@@ -80,7 +80,7 @@ fun factionLabel(faction: Faction, words: FactionWords): String = when (faction)
  * `roles/RoleListScreen.kt`'s row description lists it lower-cased among other facts about the
  * role: "changed · red · checks".
  *
- * A separate key rather than `factionLabel(...).lowercase()` (Task 19, Stage 3): lowering a word
+ * A separate key rather than `factionLabel(...).lowercase()`: lowering a word
  * is a Russian assumption (the vote screen's own seat card already made this call, `4721adf`) —
  * English keeps a faction's name capitalised regardless of where it stands in the sentence, and
  * each language now carries the form its own sentence needs.

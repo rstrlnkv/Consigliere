@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **The language checks see every string the `values-ru/` pack holds** (Task 19, Stage 3,
- * part C, tester) — **and every `<plurals>` item too** (Task 19, Stage 4, part A).
+ * **The language checks see every string the `values-ru/` pack holds**
+ * — **and every `<plurals>` item too**.
  *
  * `AddressTest`, `DashBudgetTest` and `FactionWordTest` read the Russian pack through
  * [AppStrings], and a string the scanner does not see is a string none of them checks — silently,
@@ -23,7 +23,7 @@ class AppStringsCoverageTest {
     fun `every string element of the Russian pack reaches AppStrings`() {
         assertTrue(AppStrings.sourcesFound, "sources or the values-ru/ pack not found — nothing to compare")
 
-        // Every pack file of the locale, joined: since Task 20 the words are split by screen, and
+        // Every pack file of the locale, joined: the words are split by screen, and
         // a reader of one file would compare a twelfth of them and pass on the rest.
         val xml = AppSourceTree.MAIN_RUSSIAN_PACK.files
             .joinToString("\n") { AppSourceTree.withoutXmlComments(AppSourceTree.file(it).readText()) }

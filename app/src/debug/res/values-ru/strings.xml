@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Task 19, Stage 3 — `app/src/debug/res/values/strings.xml` holds this pair's English half and the reason
+<!-- `app/src/debug/res/values/strings.xml` holds this pair's English half and the reason
      it lives in `app/src/debug/res` rather than the main pair. This file holds today's
      Russian verbatim, character for character, copied from the Kotlin literal it replaces. -->
 <resources xmlns:tools="http://schemas.android.com/tools">

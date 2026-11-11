@@ -3,10 +3,10 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The club screen (Task 19, Stage 3): app/src/main/kotlin/.../app/club/. -->
+    <!-- The club screen: app/src/main/kotlin/.../app/club/. -->
     <string name="club_title">Players</string>
     <string name="club_search_placeholder">Find a player</string>
-    <!-- Task 19, Stage 3: was `"В клубе · " + clubCount(...)}"` glued by a template — one
+    <!-- Was `"В клубе · " + clubCount(...)}"` glued by a template — one
          resource with %1$s taking clubCount's own already-resolved words now. -->
     <string name="club_in_club_count">In the club · %1$s</string>
     <string name="club_fab_add">Add a player</string>
@@ -16,7 +16,7 @@
     <string name="club_delete_action">Remove</string>
     <string name="club_cancel">Cancel</string>
     <string name="club_empty_title">Nobody in the club yet</string>
-    <!-- Task 19, Stage 3: was three literals glued by `+` across line breaks — one string now. -->
+    <!-- Was three literals glued by `+` across line breaks — one string now. -->
     <string name="club_empty_hint">Add the people who play at your table. Once. From then on they will be in every game: seating will suggest them by name, and statistics will start counting who hasn\'t been called in a while.</string>
     <string name="club_guests_header_title">Played as guests today</string>
     <string name="club_guests_header_hint">Counting starts with new games: for games already played, the app did not know who this was</string>

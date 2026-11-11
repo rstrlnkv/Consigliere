@@ -86,7 +86,7 @@ class ButtonLabelTest {
     /**
      * Words type → every construction of it, each read on its own.
      *
-     * Task 19, Stage 3: the first reading of `text = words.saveAction` collected every
+     * The first reading of `text = words.saveAction` collected every
      * `field = stringResource(R.string.key)` line in the tree into one map keyed by the bare
      * field name, so the last file walked won. `VoteScreen`'s `words.cancel` was then judged by
      * `SettingsWords.cancel` and its `words.next` by `NightWords.next`, whichever `walkTopDown`

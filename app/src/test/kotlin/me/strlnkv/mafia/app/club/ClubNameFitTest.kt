@@ -31,7 +31,7 @@ import me.strlnkv.mafia.data.ClubPlayer
  */
 class ClubNameFitTest {
 
-    // Task 19, Stage 3: read from values-ru/ by key, never a second, hand-typed
+    // Read from values-ru/ by key, never a second, hand-typed
     // copy of the word (AppSourceTree.russianString).
     private val RETIRED = AppSourceTree.russianString("club_retired_note")
 

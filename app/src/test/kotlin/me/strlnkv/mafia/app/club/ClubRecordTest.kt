@@ -35,11 +35,11 @@ import me.strlnkv.mafia.engine.TableConfig
  */
 class ClubRecordTest {
 
-    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key and
+    // Words read from values-ru/'s <plurals> by key and
     // category, never a second, hand-typed copy (ClubTestWords.testClubWords).
     private val words = testClubWords()
 
-    // A test double, not the real word — Task 19, Stage 5, part B (see MainViewModelTest's
+    // A test double, not the real word (see MainViewModelTest's
     // UNREADABLE_TEMPLATE for the same shape).
     private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
 

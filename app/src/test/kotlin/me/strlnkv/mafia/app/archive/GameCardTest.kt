@@ -40,7 +40,7 @@ class GameCardTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key
+    // Words read from values-ru/'s <plurals> by key
     // and category, never a second, hand-typed copy (ArchiveTestWords.testArchiveWords).
     private val words = testArchiveWords()
 
@@ -77,7 +77,7 @@ class GameCardTest {
         ),
     )
 
-    // Task 19, Stage 3, part A: words read from values-ru/ by key, the same shape
+    // Words read from values-ru/ by key, the same shape
     // testRoleWords already draws.
     private val nightWords = testNightWords()
     private val factionWords = testFactionWords()
@@ -270,7 +270,7 @@ class GameCardTest {
     }
 
     /**
-     * Task 19, Stage 3, part B tester fix (F1): an English phone reads the eliminated name in
+     * An English phone reads the eliminated name in
      * the nominative. `eliminatedTemplate` used to receive the accusative alone, so a Cyrillic
      * name read "Eliminated Борю" on an English phone instead of "Eliminated Боря" — the call
      * now passes both forms, and English's own copy is the one that reads the nominative.
@@ -411,7 +411,7 @@ class GameCardTest {
     // ── A foul's reason: read from the pack, not from the engine ─────────────────
 
     /**
-     * Task 19, Stage 5, part A took `FoulReason.label` out of the engine, and the card now names
+     * `FoulReason.label` left the engine, and the card now names
      * a foul through `ArchiveWords.foulReasonLabels`. No test fed a foul to the card before.
      * Every reason goes through a real game here and is rendered with both packs, so a line
      * that reads another reason's label, or ignores the pack it was given, goes red. The

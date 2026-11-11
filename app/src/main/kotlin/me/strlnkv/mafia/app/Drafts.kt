@@ -127,7 +127,7 @@ internal object Drafts {
                 "m" -> manual[SeatNo(f[1].toInt())] = RoleId(f[2])
                 "a" -> app[SeatNo(f[1].toInt())] = RoleId(f[2])
                 "s" -> shown += SeatNo(f[1].toInt())
-                // Task 19, Stage 3: this message never reaches a screen — `runCatching` right
+                // This message never reaches a screen — `runCatching` right
                 // below swallows it and returns `null`, the same shape `decodeVote`'s own
                 // "unknown vote draft line" throw already uses, so it stays a plain English
                 // literal rather than a resource nobody can read.

@@ -32,7 +32,7 @@ import me.strlnkv.mafia.app.common.countingResources
 data class AboutFigure(val value: String, val caption: String)
 
 /**
- * Captions [aboutFigures] needs but has no `Context` of its own to resolve — Task 19, Stage 3:
+ * Captions [aboutFigures] needs but has no `Context` of its own to resolve:
  * resolved once by the composable caller ([aboutFigureWords]) and handed down, the same shape
  * `StatsWords`/`ArchiveWords` already draw for a plain function with no scope of its own.
  */
@@ -50,7 +50,7 @@ data class AboutFigureWords(
 fun aboutFigureWords(): AboutFigureWords {
     // Resources.getQuantityString needs a Context the plain aboutFigures() does not have;
     // grabbed once here and closed over, the same shape archive/ArchiveWords.kt's
-    // archiveWords() already draws (Task 19, Stage 4, part B).
+    // archiveWords() already draws.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
     // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).

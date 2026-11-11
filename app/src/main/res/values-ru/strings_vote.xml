@@ -32,7 +32,7 @@
     <string name="vote_score_not_voted_template">молчат %1$s</string>
     <string name="vote_question">Чьи руки поднялись?</string>
     <string name="vote_cast_line_template">Отдано %1$s из %2$s</string>
-    <!-- Task 19, Stage 4, part B: verbatim, character for character, from the vote_hands_*
+    <!-- Verbatim, character for character, from the vote_hands_*
          triplet this <plurals> replaces — today's Russian, unchanged. -->
     <plurals name="vote_hands_count">
         <item quantity="one">%d рука</item>

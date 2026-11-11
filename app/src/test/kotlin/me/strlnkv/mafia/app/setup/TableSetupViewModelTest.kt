@@ -30,7 +30,7 @@ class TableSetupViewModelTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: the require() message has no default (a view model has no Context) —
+    // The require() message has no default (a view model has no Context) —
     // read from values-ru/ by key, the same shape ClubRecordTest already draws.
     private val minPlayersMessage = AppSourceTree.russianString("setup_min_players_below_floor")
 
@@ -77,7 +77,7 @@ class TableSetupViewModelTest {
 
         // Именно эта проверка, а не та, что стоит внутри `RosterSuggester`: подсказчик ролей
         // про рассадку ничего не знает и на вопрос «кто пустил сюда стол на троих» не отвечает.
-        // Task 19, Stage 3: сравнивается с форматированным русским ресурсом целиком, а не
+        // сравнивается с форматированным русским ресурсом целиком, а не
         // с рукописной подстрокой — второй, набранной вручную копией слова.
         assertEquals(String.format(minPlayersMessage, 3), thrown.message)
     }

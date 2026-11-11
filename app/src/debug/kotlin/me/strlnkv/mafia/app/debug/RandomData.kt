@@ -66,7 +66,7 @@ object RandomData {
                 Seat(SeatNo(i + 1), member.shortName, member.id)
             } else {
                 // Same template `MafiaApp.kt`'s own debug-opened table fills an unseated slot
-                // with (Task 19, Stage 3) — read from the main pair rather than declared again.
+                // with — read from the main pair rather than declared again.
                 Seat(SeatNo(i + 1), context.getString(R.string.app_debug_guest_template, i + 1))
             }
         }

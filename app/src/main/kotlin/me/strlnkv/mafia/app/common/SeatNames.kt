@@ -8,8 +8,8 @@ import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
- * The unnamed-seat placeholder — the only place in this file with `stringResource` in scope
- * (Task 19, Stage 3). A composable that already has one calls it directly; where [SeatNames] is
+ * The unnamed-seat placeholder — the only place in this file with `stringResource` in scope. A
+ * composable that already has one calls it directly; where [SeatNames] is
  * built with no composition of its own (`DealViewModel`, `archive/GameCard.kt`), the template
  * arrives through that screen's own words object ([me.strlnkv.mafia.app.deal.DealWords],
  * [me.strlnkv.mafia.app.archive.ArchiveWords]), under the same key.
@@ -63,7 +63,7 @@ fun seatUnnamedTemplate(): String = stringResource(R.string.common_seat_unnamed)
 class SeatNames private constructor(
     private val forms: Map<SeatNo, Forms>,
     /**
-     * The "seat %1$d" template in the caller's own language (Task 19, Stage 3) — required, with
+     * The "seat %1$d" template in the caller's own language — required, with
      * no default: a defaulted English template let a caller that forgot the argument through
      * silently, on a Russian phone as much as an English one, and neither `test lint` nor
      * `SeatNameTest` said so, because the pinned "seat 2" reads the same whether the caller's

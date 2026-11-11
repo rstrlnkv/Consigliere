@@ -11,7 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The taken-id refusal, on the two things `RoleDraftTest` cannot see (Task 19, Stage 5, part B).
+ * The taken-id refusal, on the two things `RoleDraftTest` cannot see.
  *
  * 1. **The refusal names the id.** `RoleDraftTest` and `RoleEditorViewModelTest` compare the
  *    message with `problemIdTakenTemplate.format(id)` — the same call the code makes, so both

@@ -97,7 +97,7 @@ fun RoleListScreen(
     state: RolesUiState,
     /**
      * Каталог, которым говорит стол — тот же снимок, что `RolesActivity` уже строит для
-     * `viewModel.refresh` (Task 19, Stage 2 repair). Справке он нужен отдельно от `state`:
+     * `viewModel.refresh`. Справке он нужен отдельно от `state`:
      * `roleBriefing` называет искомую роль проверки (у дона — шерифа) словом каталога,
      * а не текстом, зашитым в `Role`.
      */
@@ -111,7 +111,7 @@ fun RoleListScreen(
     onHiddenChange: (Role, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Task 19, Stage 3: resolved here, where there is a Context, and handed down to the
+    // Resolved here, where there is a Context, and handed down to the
     // private composables below — the same shape `ArchiveScreen`'s `words` already draws.
     val words = roleWords()
 
@@ -528,7 +528,7 @@ internal fun describe(role: Role, words: RoleWords, factionWords: FactionWords, 
     // перечислением, и заглавная в её середине читалась бы именем собственным. Третья копия
     // стояла здесь и была больна тем же: «красная / чёрная / нейтрал».
     //
-    // The mid-sentence form, not `factionLabel(...).lowercase()` (Task 19, Stage 3):
+    // The mid-sentence form, not `factionLabel(...).lowercase()`:
     // lowering a word is a Russian assumption, and English keeps a faction's name capitalised
     // mid-sentence.
     factionLabelMidSentence(role.faction, factionWords),
@@ -591,7 +591,7 @@ private fun HiddenNote(words: RoleWords) {
  * узнают другие, а не про то, что делаешь ты.
  *
  * `catalog` называет и того, кого ищет чужая проверка (у дона — шерифа): без него дон читался
- * бы «Узнаёшь, sheriff ли он.» на русском телефоне (Task 19, Stage 2 repair).
+ * бы «Узнаёшь, sheriff ли он.» на русском телефоне.
  */
 @Composable
 private fun RoleBrief(role: Role, catalog: RoleCatalog, words: RoleWords) {
@@ -668,8 +668,8 @@ private fun DeleteRoleDialog(role: Role, words: RoleWords, onConfirm: () -> Unit
             }
         },
         confirmButton = { MafiaButton(text = words.deleteConfirmAction, onClick = onConfirm, size = MafiaButtonSize.S) },
-        // `settings_cancel` — borrowed from `settings/`, where it was first written
-        // (Task 19, Stage 3): the same word, the same dialog-cancel role.
+        // `settings_cancel` — borrowed from `settings/`, where it was first written: the same word,
+        // the same dialog-cancel role.
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
 }

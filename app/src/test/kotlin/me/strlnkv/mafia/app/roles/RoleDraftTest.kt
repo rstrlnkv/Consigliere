@@ -17,7 +17,7 @@ import me.strlnkv.mafia.engine.BuiltInRoles
 /** Правила формы: что она даёт собрать, что подставляет и чего не спрашивает вовсе. */
 class RoleDraftTest {
 
-    // Task 19, Stage 3: words read from values-ru/ by key — `problem`/
+    // Words read from values-ru/ by key — `problem`/
     // `consequenceOf`/`nightChain` take them from the caller now, and the expected values
     // below come from the resource file rather than a second, hand-typed copy.
     private val words = testRoleWords()
@@ -91,7 +91,7 @@ class RoleDraftTest {
      * (`CustomRoleRepository.kt:65`), read here rather than duplicated. An override drafted
      * from the built-in role it overrides ([RoleDraft.of]) is exempt from this one fault:
      * [RoleDraft.withId] freezes its id to the built-in one, so the id it already carries is
-     * not a clash to refuse (Task 19, Stage 5, part B).
+     * not a clash to refuse.
      *
      * The override is checked against the id-taken message specifically, not against
      * [RoleDraft.ready] overall: the don's own override carries an unrelated, pre-existing gap

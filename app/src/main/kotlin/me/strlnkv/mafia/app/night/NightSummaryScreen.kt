@@ -75,9 +75,9 @@ fun NightSummaryScreen(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
+    // Resolved once here, where there is a composition, and handed
     // down to `buildSections`/`nightAloud` — the same shape `NightBoard` already draws. The
-    // summary screen's own words (the title, the two captions, the bottom row — part C) are
+    // summary screen's own words (the title, the two captions, the bottom row) are
     // read from the same object below, rather than resolved a second time.
     val words = nightWords()
     val factionWords = factionWords()

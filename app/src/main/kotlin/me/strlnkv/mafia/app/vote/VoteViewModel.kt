@@ -56,7 +56,7 @@ data class VoteUiState(
      * The city's last attempt to skip the day, or `null` before any attempt — see [SkipAttempt].
      * The screen reads this to learn whether a skip carried instead of a value handed back by
      * `move`'s block: `move` runs asynchronously, so that value is read before the model writes
-     * it (finding F1).
+     * it.
      */
     val lastSkipAttempt: SkipAttempt? = null,
 ) {
@@ -82,7 +82,7 @@ data class VoteUiState(
 }
 
 /**
- * Words [VoteViewModel] needs but has no `Context` to resolve — Task 19, Stage 3: a plain
+ * Words [VoteViewModel] needs but has no `Context` to resolve: a plain
  * class takes the resolved word from whichever caller does have a scope, the same shape
  * [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws. [controller] is handed
  * straight to every [VoteController] this model builds — restoring, syncing to the game or
@@ -252,7 +252,7 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      * below is the table itself, not the whole state: a seat leaving or a role turning over
      * still rebuilds, same as before.
      *
-     * The rebuild carries the host's input mode over to the fresh controller (finding F2): a
+     * The rebuild carries the host's input mode over to the fresh controller: a
      * new [VoteController] always starts by name, and nothing else re-applies the setting once
      * the round it would key on is already the one open — see `MafiaApp.kt`'s effect on
      * `hostSettings?.voteByCount`. `runCatching` covers the one table that can no longer take
@@ -300,7 +300,7 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      *
      * After a cancel the model is fit for use again: `committed` is reset, and the controller
      * is built from whatever state the game returned to — the same path as [syncToGame],
-     * including the input mode carried over the same way (finding F2).
+     * including the input mode carried over the same way.
      */
     suspend fun cancel() {
         if (committed) {

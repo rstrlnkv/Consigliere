@@ -24,7 +24,7 @@ class IntroRhythmTest {
     /** Состав ночи знакомства: одна короткая реплика, одна длинная. Замороженный список. */
     private val roles = listOf("Мафия", "Дон", "Шериф", "Доктор")
 
-    /** Task 19, Stage 3: the template `cue`/`cueSlot` now take from the caller, read by key. */
+    /** The template `cue`/`cueSlot` now take from the caller, read by key. */
     private val cueTemplate = AppSourceTree.russianString("deal_cue_wakes")
 
     /** Ширина реплики на нарисованных 360 dp: поля экрана 24 с каждой стороны. */

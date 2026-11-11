@@ -10,8 +10,8 @@ import me.strlnkv.mafia.engine.Phase
 /**
  * Which resource [standingPhase] names for a phase, and the number it carries.
  *
- * Task 19, Stage 3 moved the rendered words to `values/` and
- * `values-ru/`, and `standingPhase` itself no longer holds any — resolving a
+ * The rendered words live in `values/` and
+ * `values-ru/`, and `standingPhase` itself holds none — resolving a
  * resource id needs `stringResource`, which needs a composable scope this plain-JVM test does
  * not have. So the assertion below is about structure, not a value: which resource, and which
  * number, exactly the rule this tree already applies elsewhere ([[how-the-checking-is-arranged#What makes a check]]: assert structure,

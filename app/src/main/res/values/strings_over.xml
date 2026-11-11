@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The game-over screen (Task 19, Stage 3): app/src/main/kotlin/.../app/over/. -->
+    <!-- The game-over screen: app/src/main/kotlin/.../app/over/. -->
     <string name="over_title">Game over</string>
     <string name="over_archive">To archive</string>
     <string name="over_new_game">One more game</string>

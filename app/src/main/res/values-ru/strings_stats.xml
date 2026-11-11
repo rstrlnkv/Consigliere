@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The statistics screen (Task 19, Stage 3). Verbatim, character for character, from the
+    <!-- The statistics screen. Verbatim, character for character, from the
          StatsScreen.kt/StatsColumns.kt/StatsText.kt/StatsViewModel.kt Kotlin literals this file
          replaces — today's wording, unchanged. -->
     <string name="stats_title">Статистика</string>
@@ -24,7 +24,7 @@
     <string name="stats_card_retired_suffix">" · в отставке"</string>
     <string name="stats_section_roles">Роли</string>
     <string name="stats_counted_template">в счёт: %1$s из %2$d</string>
-    <!-- Task 19, Stage 4, part A: verbatim, character for character, from the stats_game_*
+    <!-- Verbatim, character for character, from the stats_game_*
          triplet this <plurals> replaces — today's Russian, unchanged. -->
     <plurals name="stats_game_count">
         <item quantity="one">%d партия</item>

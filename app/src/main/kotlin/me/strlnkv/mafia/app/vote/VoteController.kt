@@ -32,7 +32,7 @@ sealed interface VoteOutcome {
  * `MafiaApp.move` runs [VoteController.putSkipToTheCity] asynchronously — `rememberCoroutineScope`
  * is backed by `AndroidUiDispatcher`, which always posts rather than running its block before
  * `launch` returns — so a caller that reads the call's return value right after `move` reads it
- * before the model has written anything (finding F1, `MafiaApp.kt`). A carried skip is visible
+ * before the model has written anything (`MafiaApp.kt`). A carried skip is visible
  * afterwards through [VoteUiState.outcome]; a missed one leaves nothing else behind, since
  * nothing about the table changes when it does not carry (`VoteController.putSkipToTheCity`'s
  * KDoc).
@@ -56,8 +56,8 @@ sealed interface VoteOutcome {
 data class SkipAttempt(val votes: Int, val carried: Boolean, val ask: Int = 0)
 
 /**
- * Words [VoteController]'s `check`/`require` refusals need but have no `Context` to resolve —
- * Task 19, Stage 3: a plain class takes the resolved word from whichever caller does have
+ * Words [VoteController]'s `check`/`require` refusals need but have no `Context` to resolve: a
+ * plain class takes the resolved word from whichever caller does have
  * a scope, the same shape [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws.
  * These refusals fire only on a programmer error — a caller ignoring [VoteController]'s own
  * state — so a host never reads them, but they are Cyrillic literals in `:app` all the same.

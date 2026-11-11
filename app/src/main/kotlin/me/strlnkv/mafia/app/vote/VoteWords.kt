@@ -7,7 +7,7 @@ import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.engine.Faction
 
 /**
- * Every word [VoteRhythm] and `VoteScreen.kt` need, resolved once — Task 19, Stage 3.
+ * Every word [VoteRhythm] and `VoteScreen.kt` need, resolved once.
  *
  * One object rather than two: `VoteRhythm`'s functions build the strings the layout measures,
  * `VoteScreen.kt` draws them and adds the words it owns outright (buttons, dialogs, the seat
@@ -39,8 +39,7 @@ data class VoteWords(
     // ── Строка отданных голосов ──────────────────────────────────────────────
     /** "Cast %1$s of %2$s" */
     val castLineTemplate: String,
-    /** "3 hands" — the whole "count + word" phrase, one `<plurals>` resource with `%d`
-     * (Task 19, Stage 4, part B). */
+    /** "3 hands" — the whole "count + word" phrase, one `<plurals>` resource with `%d`. */
     val handsCount: (Int) -> String,
     // ── Строка предупреждения круга ──────────────────────────────────────────
     /** "The city did not decline to vote: %1$s of %2$s to skip, %3$s needed." */
@@ -126,7 +125,7 @@ data class VoteWords(
 @Composable
 fun voteWords(): VoteWords {
     // Resources.getQuantityString needs a Context the plain functions in VoteRhythm.kt do not
-    // have; grabbed once here and closed over (Task 19, Stage 4, part B), the same shape
+    // have; grabbed once here and closed over, the same shape
     // archive/ArchiveWords.kt's archiveWords() already draws.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching

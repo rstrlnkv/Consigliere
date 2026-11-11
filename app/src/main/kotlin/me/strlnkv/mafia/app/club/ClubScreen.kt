@@ -121,7 +121,7 @@ fun ClubScreen(
     // с делом, ради которого её открыли.
     var editing by remember { mutableStateOf(false) }
 
-    // Task 19, Stage 3: resolved once here — the composable scope `ClubText.kt`'s plain
+    // Resolved once here — the composable scope `ClubText.kt`'s plain
     // functions do not have — and passed down to them and to the rows below.
     val words = clubWords()
 
@@ -215,8 +215,7 @@ fun ClubScreen(
                     // Гости идут первыми: секция живёт один вечер и исчезает сама, а клуб
                     // на этом экране никуда не денется.
                     // The keys below ("guests", "guest-N", "empty", "in-club") are internal
-                    // Compose item identity, never shown — Task 19, Stage 3 moves visible
-                    // text, and these were never that.
+                    // Compose item identity, never shown, so not visible text.
                     if (state.guests.isNotEmpty()) {
                         item(key = "guests") { GuestsHeader() }
 

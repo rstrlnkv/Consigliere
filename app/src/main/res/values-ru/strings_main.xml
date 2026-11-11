@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The main screen (Task 19, Stage 3). Verbatim, character for character, from the
+    <!-- The main screen. Verbatim, character for character, from the
          MainMenu/MainStanding/MainViewModel Kotlin literals this file replaces — today's
          wording, unchanged. -->
     <string name="main_resume">Продолжить партию</string>

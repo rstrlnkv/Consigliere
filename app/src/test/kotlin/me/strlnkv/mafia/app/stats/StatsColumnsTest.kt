@@ -31,7 +31,7 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class StatsColumnsTest {
 
-    // Task 19, Stage 3: read from values-ru/ by key — the same word the column
+    // Read from values-ru/ by key — the same word the column
     // measures in production once `stats_column_games`/etc. are resolved there, never a
     // second, hand-typed copy (AppSourceTree.russianString). Without this, an English literal
     // in the Kotlin source would have kept this suite green while measuring the wrong
@@ -56,8 +56,7 @@ class StatsColumnsTest {
         assertDp(33.44f, TypeMetrics.width(WINS, MafiaType.micro), "«побед» 11 sp")
         assertDp(32.09f, TypeMetrics.width(PLAYER, MafiaType.micro), "«игрок» 11 sp")
 
-        // Task 19, Stage 3: COUNT_HEADERS held the words themselves; COUNT_HEADER_RES holds
-        // their resource ids instead, and `TableHeader`/`rememberStatsColumns` both resolve
+        // COUNT_HEADER_RES holds the resource ids, not the words, and `TableHeader`/`rememberStatsColumns` both resolve
         // the same list — so "меряется то же, что рисуется" is now a structural fact about
         // which ids they share, not a value pinned here a second time.
         assertEquals(

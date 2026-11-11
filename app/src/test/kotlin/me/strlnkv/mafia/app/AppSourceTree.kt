@@ -173,7 +173,7 @@ internal object AppSourceTree {
     /**
      * `<string name="key">value</string>`, wherever `name` sits among the tag's attributes —
      * `tools:ignore` may stand before it as well as after, and five keys of the `values/` pack
-     * write it first (Task 19, Stage 3, part C, tester's finding 1). The one pattern every
+     * write it first. The one pattern every
      * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
      * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
      * first and silently dropped those five, exactly what is warned against in
@@ -186,7 +186,7 @@ internal object AppSourceTree {
 
     /**
      * `<plurals name="key">…</plurals>`, the whole element — [russianPlural]'s outer half.
-     * Task 19, Stage 4, part A: kept apart from the `<item>` reader below on purpose, the
+     * Kept apart from the `<item>` reader below on purpose, the
      * same two-pass shape [STRING_TAG] does not need because a `<string>` carries no nested
      * tag of its own.
      */
@@ -227,7 +227,7 @@ internal object AppSourceTree {
      * not merely the resource id that names it: a plain-JVM test has no `Context` to ask
      * `stringResource` to resolve an id for, so it reads the files the same way production
      * resolves the id, minus the indirection. `AppIdentityTest` reads the same pack the same
-     * way, inline, because it came first (Task 19, Stage 1); this is the one place a check
+     * way, inline, because it came first; this is the one place a check
      * added afterwards borrows the reader from instead of writing the loop again.
      */
     fun russianString(key: String): String = stringOf(MAIN_RUSSIAN_PACK, key)
@@ -265,7 +265,7 @@ internal object AppSourceTree {
 
     /**
      * One `<item quantity="…">` of a `<plurals name="key">` in the `values-ru/` pack —
-     * [russianString]'s plural counterpart (Task 19, Stage 4, part A). `quantity` is one of
+     * [russianString]'s plural counterpart. `quantity` is one of
      * `one`/`few`/`many`/`other`, matching a `<plurals>` element's own attribute name exactly —
      * a call site asking for `"two"` or a misspelt `"feww"` is a canary of its own, since
      * [error] fails loudly rather than falling back to an empty string a diff would not show.
@@ -327,14 +327,14 @@ internal object AppSourceTree {
      * Every resource pack this tree ships, **read off the two source sets' `res/` directories**
      * rather than written down.
      *
-     * It was four literals until Task 19, Stage 5, part B-1 (tester's finding 5), and a hand-led
+     * It was once four literals, and a hand-led
      * list of what exists is a registry that has stopped being a rule: a fifth pack — a
      * `values-fr/` somebody adds, a `values-ru/` in another build type — stood outside every
      * guard that walks this list, including the one about a pack naming its own language,
      * and nothing went red about a pack nobody had entered here.
      *
-     * **The locales are read off the whole tree and then required of every source set.** Until
-     * Task 20's repair (tester's finding 2) a `values…` directory was a pack only while it held
+     * **The locales are read off the whole tree and then required of every source set.** Once,
+     * a `values…` directory was a pack only while it held
      * [STRINGS_FILE], which made this scan blind to the loss of exactly that file: with
      * `values-ru/strings.xml` deleted the directory simply left the scan, every guard walking
      * this list stayed green, and the loss showed up as 703 other tests failing to find a key.
@@ -406,7 +406,7 @@ internal object AppSourceTree {
      * **The one declaration of the string split**: which pack file each key prefix is written
      * in, per source set.
      *
-     * Until Task 20 every screen's words stood in one `values/strings.xml` and one
+     * Once every screen's words stood in one `values/strings.xml` and one
      * `values-ru/strings.xml`, 1480 and 1249 lines of them, and every screen's migration edited
      * both — two of them collided by construction and two branches conflicted on merge over
      * words that had nothing to do with each other. The resource merger folds every file of a

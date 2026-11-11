@@ -21,7 +21,7 @@ import me.strlnkv.mafia.engine.Faction
  *
  * Проверяется поэтому и слово, и то, что источник у него один.
  *
- * **Task 19, Stage 3.** `factionLabel`/`factionVerdict`/`factionActorNoun` read `FactionWords`
+ * `factionLabel`/`factionVerdict`/`factionActorNoun` read `FactionWords`
  * now, resolved once by `factionWords()` — a plain-JVM test has no `Context` to resolve it with,
  * so this file reads the same values from `values-ru/` by key
  * ([testFactionWords], the same shape `night/NightTestWords.kt`'s `testNightWords` already draws).
@@ -118,7 +118,7 @@ class FactionLabelTest {
      *
      * Шестого быть не должно: именно так и разъехались первые три.
      *
-     * **Task 19, Stage 3: the literal scanner no longer sees these three dictionaries** — they
+     * **The literal scanner no longer sees these three dictionaries** — they
      * read `FactionWords` instead of a string literal. The check below holds the same branch
      * count the same way `winnerLine`/`winnerText` already do below: by the call `words.<field>`,
      * not by the literal.
@@ -138,8 +138,8 @@ class FactionLabelTest {
     }
 
     /**
-     * Четвёртый словарь — `winnerLine` — не пропал, а переехал на `stringResource` (Task 19,
-     * Stage 3), и литеральный сканер выше об этом не знает. Здесь считаются не слова, а поля:
+     * Четвёртый словарь — `winnerLine` — не пропал, а переехал на `stringResource`,
+     * и литеральный сканер выше об этом не знает. Здесь считаются не слова, а поля:
      * ровно три ветки, и у каждой фракции — своё поле, а не общее на всех, которое стёрло бы
      * разницу между «победили красные» и «победил нейтрал» тем же способом, каким её однажды
      * стёрло совпадение по родовому окончанию (см. класс-комментарий).
@@ -155,8 +155,8 @@ class FactionLabelTest {
     }
 
     /**
-     * The fifth dictionary — `winnerText` in `ArchiveText.kt` — moved by the same trick
-     * (Task 19, Stage 3): the same check as `winnerLine`'s above, because the literal scanner
+     * The fifth dictionary — `winnerText` in `ArchiveText.kt` — moved by the same trick:
+     * the same check as `winnerLine`'s above, because the literal scanner
      * does not see the indirection through `ArchiveWords`.
      */
     @Test
@@ -178,7 +178,7 @@ class FactionLabelTest {
     private companion object {
         const val SOURCE_PATH = "app/src/main/kotlin/me/strlnkv/mafia/app"
 
-        /** A branch shaped `Faction.RED -> words.field` — a field, not a string (Task 19, Stage 3). */
+        /** A branch shaped `Faction.RED -> words.field` — a field, not a string */
         val FIELD_DICTIONARY = Regex("""Faction\.(RED|BLACK|NEUTRAL)\s*->\s*words\.(\w+)""")
     }
 }

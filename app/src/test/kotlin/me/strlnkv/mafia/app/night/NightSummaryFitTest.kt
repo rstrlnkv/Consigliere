@@ -51,7 +51,7 @@ class NightSummaryFitTest {
 
     /**
      * The header's own words, read from `values-ru/` rather than a hand-typed copy
-     * (Task 19, Stage 3, part C, tester's finding 5): lengthening any of the four words below
+     * Lengthening any of the four words below
      * now lengthens the measurement too, exactly as it would on the phone. `.uppercase()` gives
      * the caps the same way `NightSummaryScreen`'s `Caps` does.
      */
@@ -175,13 +175,13 @@ class NightSummaryFitTest {
             .readText()
 
         assertTrue("BottomRow(" in screen, "разбор собрал свой нижний ряд вместо общего")
-        // Task 19, Stage 3, part C: the caption moved to a resource — the source now calls
+        // The caption moved to a resource — the source now calls
         // `words.summaryCancelLabel`, and the word itself is checked against the resource.
         assertTrue(
             "backLabel = words.summaryCancelLabel" in screen,
             "стрелка отката осталась без имени для TalkBack",
         )
-        // Task 19, Stage 3, part C, tester's finding 10: the earlier pin on the Russian word
+        // The earlier pin on the Russian word
         // itself broke on every legal rewording; TalkBack only needs a name that is not empty.
         assertTrue(
             AppSourceTree.russianString("night_summary_cancel_label").isNotBlank(),

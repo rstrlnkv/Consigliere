@@ -172,7 +172,7 @@ fun VoteScreen(
     // value, by design — does not relaunch: the host raises other hands, taps "Done", and this
     // screen says nothing at all.
     var skipAsk by remember { mutableIntStateOf(0) }
-    // `onPutSkipToCity` answers nothing straight back (finding F1): `move` only queues the
+    // `onPutSkipToCity` answers nothing straight back: `move` only queues the
     // call, so this reacts to the model's own publication of the answer instead. A carried
     // skip needs nothing here — `ui.finished` already switches the screen to `Outcome` — so
     // only a missed attempt has anything to write. This is the one place `ui.lastSkipAttempt`
@@ -202,7 +202,7 @@ fun VoteScreen(
     // места открывалась там же, где карточка первого. Найдено на виртуалке.
     var acting: SeatNo? by remember { mutableStateOf<SeatNo?>(null) }
     var actingAt: Rect by remember { mutableStateOf(Rect.Zero) }
-    // Task 19, Stage 3: every word this screen and VoteRhythm need, resolved once here —
+    // Every word this screen and VoteRhythm need, resolved once here —
     // the screen has a composable scope, and the plain functions below take it as a parameter.
     val words = voteWords()
 
@@ -375,12 +375,12 @@ fun VoteScreen(
                     onConfirm = { voters ->
                         // The sheet closes either way: a carried skip shows through `Outcome`
                         // once the model publishes it, and a missed one is picked up by the
-                        // `LaunchedEffect` above, not read from this call (finding F1). `skipAsk`
+                        // `LaunchedEffect` above, not read from this call. `skipAsk`
                         // only moves in `onAskSkip`, which does not run again before the sheet
                         // is dismissed, so a double tap on "Done" — both taps land here before
                         // `asking` turns the sheet off — sends the same opening twice, and the
-                        // controller answers the second the same as the first (finding this task
-                        // fixes was about a repeat from a *different* opening, not this one).
+                        // controller answers the second the same as the first (the defect fixed
+                        // was a repeat from a *different* opening, not this one).
                         onPutSkipToCity(voters, skipAsk)
                         asking = false
                     },

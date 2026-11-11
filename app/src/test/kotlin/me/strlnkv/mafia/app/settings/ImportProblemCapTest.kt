@@ -10,8 +10,7 @@ import kotlin.test.assertTrue
 /**
  * The import result line the host reads is **one line, and no longer than the app's own frame
  * plus one capped value per slot** — however long, however many-lined, and in whatever language
- * the file he picked was written (Task 19, Stage 5, part B, repair round, tester's confirmation
- * round).
+ * the file he picked was written.
  *
  * `RefusalWrapperTest` requires a caught failure to go through `reasonOf(`; that is the source
  * saying who calls the door. This file is the behaviour on the other side of it, and it is the
@@ -19,8 +18,8 @@ import kotlin.test.assertTrue
  * all. Every one of them — a `SerializationException`'s message (kotlinx.serialization inlines
  * the failing document into it), a player's name, a game id, a role id, the ids a duplicate
  * names — is a field of the file the host picked, written by whoever wrote that file. An
- * imported file is the one input to this program nobody in the tree authored, and until the
- * repair round it reached `SettingsActivity`'s note verbatim and unbounded.
+ * imported file is the one input to this program nobody in the tree authored, and it used to
+ * reach `SettingsActivity`'s note verbatim and unbounded.
  *
  * **Both languages, and every one of the six shapes, through the real `importProblemText` and
  * the real string pack.** Both languages because the six new templates are multi-slot and
@@ -167,7 +166,7 @@ class ImportProblemCapTest {
      * — but nothing before this test held that it must stay that call: `lastOrNull()`, a sort,
      * or a filter on the same list would leave every check in this file and in
      * `AnExportComesBackTest` green while telling the host about a different problem than the
-     * one `erasuresIn`'s order put first (tester's confirmation round).
+     * one `erasuresIn`'s order put first.
      *
      * Anchored on the call `report.problems.firstOrNull()` and not on the bare name
      * `firstOrNull` — a bare name has superstrings, and this same file's own
@@ -188,7 +187,7 @@ class ImportProblemCapTest {
     /**
      * A slot the imported file left **blank** — `""`, `" "`, `"\n\n"` — reaches the host as the
      * app's own word for "nothing was written there" and never as a sentence that stops at its
-     * own punctuation (Task 19, Stage 5, part B, tester's confirmation round, K1).
+     * own punctuation.
      *
      * `reasonOf` learned this for a caught `Throwable`'s message in the round before; every
      * other foreign value — `DuplicateId.ids`, `UnknownGender.playerName`, `UnknownGender
@@ -235,7 +234,7 @@ class ImportProblemCapTest {
      * declarations give an `ImportProblem`, counted from the source rather than listed here.
      *
      * The registry test above works by shape and cannot see a *second* foreign field added to a
-     * shape already driven — which is exactly what `UnknownGender.gender` was in this round: a
+     * shape already driven — which is exactly what `UnknownGender.gender` was once: a
      * new slot on a shape the list already named. Called from the check that needs it rather
      * than standing as a test of its own, because on its own it is a statement about a fixture.
      */
@@ -259,8 +258,7 @@ class ImportProblemCapTest {
 
     /**
      * A Russian host reads the import line in Russian, whatever the file he picked was written
-     * in — no word of it comes from `:data` (Task 19, Stage 5, part B, tester's confirmation
-     * round, K2).
+     * in — no word of it comes from `:data`.
      *
      * `UnknownGender` used to carry an `IllegalArgumentException` `:data` invented for the
      * occasion, with an English sentence inside it; the repair made the gender value plain data,
@@ -297,7 +295,7 @@ class ImportProblemCapTest {
 
     /**
      * Every shape whose foreign text is a caught [Throwable]'s own message. `UnknownGender`
-     * moved out of this list (Task 19, Stage 5, part B, tester's confirmation round): it no
+     * moved out of this list: it no
      * longer carries a [Throwable] at all, so a caught cause's own message is not a value it
      * has left to be capped by.
      */

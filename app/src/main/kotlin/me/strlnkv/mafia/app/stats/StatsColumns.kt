@@ -100,7 +100,7 @@ fun rememberStatsColumns(
 ): StatsColumnWidths {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    // Task 19, Stage 3: COUNT_HEADER_RES/SHARE_HEADER_RES are resource ids now, resolved here —
+    // COUNT_HEADER_RES/SHARE_HEADER_RES are resource ids now, resolved here —
     // the one place in this function with a composable scope — and passed into `remember` below.
     val countHeaders = COUNT_HEADER_RES.map { stringResource(it) }
     val shareHeader = stringResource(SHARE_HEADER_RES)
@@ -137,7 +137,7 @@ fun rememberStatsColumns(
 }
 
 /**
- * Resource ids of the count headers, not the words themselves (Task 19, Stage 3) — the list
+ * Resource ids of the count headers, not the words themselves — the list
  * still names what is measured and what is drawn as one and the same, `StatsColumnsTest`
  * checks that structurally now, and `TableHeader`/`FactionTable` resolve each id with
  * `stringResource` where they draw it.
@@ -145,7 +145,7 @@ fun rememberStatsColumns(
 internal val COUNT_HEADER_RES: List<Int> = listOf(R.string.stats_column_games, R.string.stats_column_wins)
 
 /**
- * Resource id of the share column's header (Task 19, Stage 3).
+ * Resource id of the share column's header.
  *
  * **Три фракционных знака ушли отсюда вместе со своими колонками.** Проценты по фракциям —
  * независимые данные: из «партий» и «побед» они не выводятся, и по ним считают, а не

@@ -66,8 +66,8 @@ class StatsViewModel(
     private val archive: GameArchive,
     private val players: PlayerRepository,
     /**
-     * Words this view model has no `Context` to resolve — Task 19, Stage 5, part B, tester's
-     * third round: the same shape [me.strlnkv.mafia.app.club.ClubViewModel]'s
+     * Words this view model has no `Context` to resolve: the same shape
+     * [me.strlnkv.mafia.app.club.ClubViewModel]'s
      * `playerSaveFailedTemplate` already draws, for `players.observeAll()`'s own refusal.
      */
     private val clubReadFailedTemplate: String,
@@ -90,10 +90,10 @@ class StatsViewModel(
     // Свёртка идёт не на главном потоке (`background`), а чтение обоих источников
     // остаётся под разбором ошибок: сломанный архив показывается строкой, а не падением.
     suspend fun refresh() = withContext(background) {
-        // Task 19, Stage 3: this field is set and never read by any screen — `StatsScreen.kt`
+        // This field is set and never read by any screen — `StatsScreen.kt`
         // has no `state.error` display, unlike `ClubScreen.kt`'s (noted, not fixed — out of
-        // this task's scope). Framed through a localized template regardless (Task 19, Stage 5,
-        // part B, tester's third round): the widened RefusalWrapperTest scan catches a raw
+        // scope). Framed through a localized template regardless: the widened
+        // RefusalWrapperTest scan catches a raw
         // glued message on any screen, read or not, and a field with no consumer is still
         // not licence for the string it holds to be a hard-coded English sentence.
         val club = try {
@@ -196,7 +196,7 @@ class StatsViewModel(
  * `GameFinished`, и `GameArchive.loadEvents` заведён ровно под этот проход.
  */
 internal fun countedGame(events: List<GameEvent>, playedAt: Long): CountedGame? {
-    // Task 19, Stage 3: these three messages are never shown — `read()` above catches
+    // These three messages are never shown — `read()` above catches
     // `IllegalArgumentException` and discards the text, keeping only `Read.Unreadable`. Not
     // visible text, so translated in place rather than moved to a resource.
     val table = events.filterIsInstance<GameEvent.TableSet>().firstOrNull()

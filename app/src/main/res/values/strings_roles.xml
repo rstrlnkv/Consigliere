@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The built-in catalogue's shipped names (Task 19, Stage 2): read by
+    <!-- The built-in catalogue's shipped names: read by
          `me.strlnkv.mafia.app.roles.roleNamePack` and handed to `RoleCatalog.builtIn`, never
          read anywhere else — a recorded game keeps the names it was played with
          (`GameEvent.TableSet`), and these are only ever the shipped default's.
@@ -57,8 +57,8 @@
     <string name="role_maniac_name">Maniac</string>
     <string name="role_maniac_feminine"></string>
 
-    <!-- The role library and role editor (Task 19, Stage 3): app/src/main/kotlin/.../app/roles/.
-         Not to be confused with the `role_` prefix above (Task 19, Stage 2): that one names
+    <!-- The role library and role editor: app/src/main/kotlin/.../app/roles/.
+         Not to be confused with the `role_` prefix above: that one names
          the built-in catalogue's shipped names, frozen into an archived game; this one names
          the two screens' own chrome. `settings_cancel` is borrowed back for the delete
          dialog's dismiss button rather than duplicated — the same word, the same dialog-cancel

@@ -635,8 +635,8 @@ tasks.withType<Test> {
     // test invalidates nothing here.
     inputs.dir(rootProject.layout.projectDirectory.dir("engine/src/test")).withPropertyName("engineTestSources")
     inputs.dir(rootProject.layout.projectDirectory.dir("data/src/test")).withPropertyName("dataTestSources")
-    // `LiteralLanguageTest` reads both lower modules' own sources off disk (Task 19, Stage 5,
-    // part B) — the same gap the two lines above already closed for their test sources.
+    // `LiteralLanguageTest` reads both lower modules' own sources off disk
+    // — the same gap the two lines above already closed for their test sources.
     inputs.dir(rootProject.layout.projectDirectory.dir("engine/src/main/kotlin")).withPropertyName("engineMainSources")
     inputs.dir(rootProject.layout.projectDirectory.dir("data/src/main/kotlin")).withPropertyName("dataMainSources")
     // `EveryMoveGoesThroughMoveTest` and its neighbours (`AppSourceTree`) read `:app`'s own

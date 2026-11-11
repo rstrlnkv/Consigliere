@@ -41,9 +41,9 @@ class ClubActivity : ComponentActivity() {
                     val scope = rememberCoroutineScope()
                     // The one string ClubViewModel needs from resources, read here where a
                     // composable scope exists — the same shape MainViewModel's template
-                    // already draws (Task 19, Stage 5, part B).
+                    // already draws.
                     val playerSaveFailedTemplate = stringResource(R.string.club_save_failed_template)
-                    // Task 19, Stage 5, part B, tester's second round — `common/Refusal.kt`.
+                    // Fallback reason for a refusal with no message — `common/Refusal.kt`.
                     val refusalReasonUnknown = refusalReasonUnknown()
                     val viewModel = remember(playerSaveFailedTemplate, refusalReasonUnknown) {
                         ClubViewModel(data.players, data.archive, playerSaveFailedTemplate, refusalReasonUnknown)

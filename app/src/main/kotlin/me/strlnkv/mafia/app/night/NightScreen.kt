@@ -145,10 +145,10 @@ fun NightScreen(
     onIgnoreScale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
+    // Resolved once here, where there is a composition, and handed
     // down to the plain functions this composable calls (`nightCopy`, `checkAnswer`, and
     // `slotRows` below it) — the same shape `abilityWords()` already draws on this line. The
-    // screen's own words (the scale refusal, the bottom row, the empty/done copy — part C) are
+    // screen's own words (the scale refusal, the bottom row, the empty/done copy) are
     // read from the same object below, rather than resolved a second time.
     val nightScreenWords = nightWords()
     val factionWords = factionWords()

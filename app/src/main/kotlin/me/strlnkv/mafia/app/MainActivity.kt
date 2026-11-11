@@ -22,7 +22,7 @@ import me.strlnkv.mafia.app.common.applyMafiaWindow
 
 /**
  * Единственная Activity приложения. Партия линейна: экраны переключаются внутри Compose
- * через `AppState` (Task 2), а не через несколько Activity.
+ * через `AppState`, а не через несколько Activity.
  */
 class MainActivity : ComponentActivity() {
 

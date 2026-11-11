@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  * survives.
  *
  * `имя и подпись не пусты` and `манифест называет приложение тем же именем` used to read
- * `AppIdentity.NAME`/`AppIdentity.TAGLINE` as literal strings. Stage 1 of the language
+ * `AppIdentity.NAME`/`AppIdentity.TAGLINE` as literal strings. The language
  * migration turned `AppIdentity` into a pair of resource ids, so both checks are rewritten
  * to read the resource files directly, the same way this test already reads the manifest —
  * a plain-JVM unit test has no `Context` to resolve a string resource by id.
@@ -66,7 +66,7 @@ class AppIdentityTest {
      * "Мафия" stayed the faction's name. This check exists because renaming the app is the
      * most common way to accidentally rename the faction too.
      *
-     * **Task 19, Stage 3.** `FactionText.kt` no longer holds the word as a Kotlin literal —
+     * `FactionText.kt` no longer holds the word as a Kotlin literal —
      * it reads `FactionWords`, resolved from the `values-ru/` pack — so the check moved
      * with it, to the two resource keys the faction's own verdict and actor-noun forms read.
      */
@@ -81,7 +81,7 @@ class AppIdentityTest {
 
     /**
      * Every file of a pack, joined and read raw — this file keeps a reader and a pattern of its
-     * own (it came first, Task 19, Stage 1) rather than borrowing `AppSourceTree`'s keyed one:
+     * own (it came first) rather than borrowing `AppSourceTree`'s keyed one:
      * a check of what a pack holds that asks the shared reader agrees with it by construction.
      * Comments are not stripped, and need not be: the patterns below are anchored on a key.
      */

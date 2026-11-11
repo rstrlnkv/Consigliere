@@ -45,7 +45,7 @@ data class RolesUiState(
 class RoleEditorViewModel(
     private val roles: CustomRoleRepository,
     /**
-     * Words this view model has no `Context` to resolve — Task 19, Stage 3: resolved once by
+     * Words this view model has no `Context` to resolve: resolved once by
      * the composable caller ([RoleEditorActivity]/[RolesActivity]) and handed down, the same
      * shape [me.strlnkv.mafia.app.archive.ArchiveViewModel]'s `words` already draws.
      */
@@ -151,8 +151,8 @@ class RoleEditorViewModel(
             // The facade refuses what the form did not foresee — a fault `problem` above did not
             // catch. This is a rare, English `:data` refusal (`CustomRoleRepository.kt:63,68`
             // are unreachable from the screen; the taken-id case is caught by `problem` now),
-            // and it stands inside the same localized wrapper every other refusal does
-            // (Task 19, Stage 5, part B): `invalid.message` never reaches the screen bare.
+            // and it stands inside the same localized wrapper every other refusal does:
+            // `invalid.message` never reaches the screen bare.
             state = state.copy(
                 error = words.roleSaveFailedTemplate.format(reasonOf(invalid, words.refusalReasonUnknown)),
             )

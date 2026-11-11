@@ -38,7 +38,7 @@ class DealViewModelTest {
     private val tenSeats = (1..10).map { Seat(SeatNo(it), "И$it") }
 
     /**
-     * Task 19, Stage 3: `DealViewModel` has no `Context` of its own, so the words `markSeat`/
+     * `DealViewModel` has no `Context` of its own, so the words `markSeat`/
      * `finish` write into `state.error` come from the caller — read here from
      * `values-ru/` by key, the way the rest of this migration's tests do, and
      * never as a second, hand-typed copy.

@@ -76,7 +76,7 @@ class ClubViewModel(
     private val repository: PlayerRepository,
     private val archive: GameArchive,
     /**
-     * Words this view model has no `Context` to resolve — Task 19, Stage 5, part B: the same
+     * Words this view model has no `Context` to resolve: the same
      * shape [me.strlnkv.mafia.app.main.MainViewModel]'s `unreadableTemplate` already draws.
      * `PlayerRepository`'s own refusal ([add]/[edit]) is rare in ordinary use — the screen's
      * own `readyToAdd`/`readyToEdit` refuse a blank name first — and stands inside this
@@ -85,7 +85,7 @@ class ClubViewModel(
     private val playerSaveFailedTemplate: String,
     /**
      * What [playerSaveFailedTemplate] falls back to when the caught exception's own `message`
-     * is `null` (Task 19, Stage 5, part B, tester's second round) — `PlayerRepository`'s
+     * is `null` — `PlayerRepository`'s
      * refusal is a `:data` exception, a legal instance with none, and `invalid::class.
      * simpleName` — tried first — is nullable too. `common/Refusal.kt`, resolved by the same
      * caller as [playerSaveFailedTemplate].

@@ -93,7 +93,7 @@ fun RoleEditorScreen(
     onDuplicate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    // Task 19, Stage 3: resolved here, where there is a Context, and handed down to the
+    // Resolved here, where there is a Context, and handed down to the
     // private composables and the plain functions below — the same shape `ArchiveScreen`'s
     // `words` already draws.
     val words = roleWords()

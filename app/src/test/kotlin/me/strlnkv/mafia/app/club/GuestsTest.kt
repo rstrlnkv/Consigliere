@@ -66,7 +66,7 @@ class GuestsTest {
         save(id, game(seats), finishedAt = null)
     }
 
-    // A test double, not the real word — Task 19, Stage 5, part B (see MainViewModelTest's
+    // A test double, not the real word (see MainViewModelTest's
     // UNREADABLE_TEMPLATE for the same shape).
     private val PLAYER_SAVE_FAILED_TEMPLATE = "player save failed: %1\$s"
 

@@ -34,7 +34,7 @@ class GameOverScreenTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // ── Task 19, Stage 3: words read from values-ru/ by key, never a second,
+    // ── Words read from values-ru/ by key, never a second,
     // hand-typed copy of the word (AppSourceTree.russianString). ──────────────────────────
 
     private val winWords = WinnerWords(

@@ -45,7 +45,7 @@ class RoleListReachTest {
         val fab = body.indexOf("MafiaFab(")
 
         assertTrue(fab >= 0, "в RoleListScreen пропала кнопка «Завести роль»")
-        // Task 19, Stage 3: the caption moved to a resource (`roles_create_action`) — the
+        // The caption moved to a resource (`roles_create_action`) — the
         // source assertion follows the call to `words.createAction` rather than a literal
         // that no longer lives in this file (a Kotlin-literal check loses its
         // subject silently when the literal moves).
@@ -124,7 +124,7 @@ class RoleListReachTest {
     @Test
     fun `переключатель вида остаётся в шапке, у заголовка списка`() {
         val body = screenBody()
-        // Task 19, Stage 3: the title moved to a resource (`roles_title`) — followed here by
+        // The title moved to a resource (`roles_title`) — followed here by
         // the call to `words.title` rather than the literal that used to name it.
         val title = body.indexOf("text = words.title")
         val mode = body.indexOf("ListModeButton(")
@@ -181,7 +181,7 @@ class RoleListReachTest {
 
         assertTrue("AlertDialog(" in экран, "удаление роли снова стирает без вопроса")
         assertTrue("onDelete = { deleting = role }" in экран, "знак «−» снова зовёт удаление напрямую")
-        // Task 19, Stage 3: the warning moved to a resource (`roles_delete_dialog_warning`) —
+        // The warning moved to a resource (`roles_delete_dialog_warning`) —
         // the source assertion follows `words.deleteDialogWarning` instead of the literal that
         // used to carry the words, and the resource itself still says the main thing.
         assertTrue(

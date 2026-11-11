@@ -13,7 +13,7 @@ import me.strlnkv.mafia.engine.Phase
  * карточки** и стоит первой, поэтому именительный и с числом цифрой: «Ночь 3» читается
  * за один взгляд, «на третьей ночи» — нет.
  *
- * **Task 19, Stage 3.** [standingPhase] stays a plain function a JVM test can call directly:
+ * [standingPhase] stays a plain function a JVM test can call directly:
  * it names which resource answers a phase, and the number where the phase has one, but does
  * not resolve either to text itself — that needs `stringResource`, which needs a composable
  * scope this function does not have. A test asserts the resource id and the number

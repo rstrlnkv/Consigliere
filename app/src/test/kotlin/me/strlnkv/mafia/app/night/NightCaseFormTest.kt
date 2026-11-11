@@ -20,7 +20,7 @@ import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 
 /**
- * The case-form guard part B's tester left open (Task 19, Stage 3, part C).
+ * The case-form guard for the templates that take a name in two cases.
  *
  * Three call sites pass a name's nominative and accusative to a template together, always in
  * the same order, and let the locale's own copy pick the one its grammar needs — no branch on
@@ -53,7 +53,7 @@ class NightCaseFormTest {
 
     /**
      * The fixture's own case forms — the oracle below, not a hand-declined "Лену"/"Борю"
-     * (Task 19, Stage 3, part C, tester's finding 8): [SeatNames.accusative] is exactly what
+     * [SeatNames.accusative] is exactly what
      * the templates under test read, so a check against it cannot silently agree with a typo
      * neither the template nor the check made.
      */

@@ -42,7 +42,7 @@ import kotlin.test.assertTrue
  *   configuration by construction — since a file may hold a second `Resources` for a hundred
  *   lawful reasons and it is the receiver of the call that decides the form;
  * - nothing anywhere else in `:app` names a language at all, which is the same statement seen
- *   from the other side and the one that catches the shape this task started from: three
+ *   from the other side and the one that catches the shape that started this check: three
  *   `DateTimeFormatter`s built from a hard-coded `Locale.Builder().setLanguage("ru")`. Its
  *   twin — a formatter built with *no* locale, which takes the machine's own — is a shape no
  *   pattern over a name can see, and belongs to [me.strlnkv.mafia.app.archive.DateLanguageTest],
@@ -131,13 +131,12 @@ class ResourceLanguageTest {
     /**
      * Per call, not per file: what decides the form is the receiver the count is called on, and
      * a file holding both [COUNTING_CALL]'s resources and a second `Resources` passed every
-     * other check while pointing one count at the wrong one (Task 19, Stage 5, part B-1,
-     * tester's finding 2).
+     * other check while pointing one count at the wrong one.
      *
      * A name is bound if the file binds it, and bound *well* only if every binding of it in the
      * file is [COUNTING_CALL] — one binding out of two is the same defect wearing the same
      * name, which is what a second composable writing `val resources = LocalContext…resources`
-     * beside the first walked through (tester's second round, finding 4). That every binding in
+     * beside the first walked through. That every binding in
      * the file is read rather than the one in scope is as far as a reading of the text goes
      * without a compiler; what it cannot do is tell one function's `resources` from another's,
      * and requiring every one of them to name the same source is how that limit is made safe
@@ -204,7 +203,7 @@ class ResourceLanguageTest {
     /**
      * The check above reads names, so a class renamed on the way in is a class it cannot see:
      * `import java.util.Locale as Lang` turns every `Locale.…` into `Lang.…` and the whole
-     * pattern looks past it (Task 19, Stage 5, part B-1, tester's second round, finding 5).
+     * pattern looks past it.
      *
      * Refused for every file including [OWNER], which imports the class under its own name
      * today: an alias buys nothing here that a reader of one of these files wants, and a rule
@@ -305,8 +304,7 @@ class ResourceLanguageTest {
         /**
          * Every door a `<plurals>` is resolved through, anchored on the name of the call and not
          * on the id: requiring a literal `R.plurals.` after the bracket hid
-         * `getQuantityString(nightId, …)` from the registry altogether (tester's second round,
-         * finding 3), and the id needs no guarding of its own here — a call written in a KDoc or
+         * `getQuantityString(nightId, …)` from the registry altogether, and the id needs no guarding of its own here — a call written in a KDoc or
          * quoted in a message is dropped by [SourceLexer.literalTextSpans] and by the comment
          * blanking before it.
          *
@@ -325,7 +323,7 @@ class ResourceLanguageTest {
          * `getQuantityText` is `getQuantityString`'s own twin on [android.content.res.Resources],
          * and [androidx.compose.ui.res.pluralStringResource] is the second door entirely: it
          * resolves through `LocalContext`, which is the device's configuration — the very thing
-         * the mechanism exists to stop being asked (tester's second round, finding 1).
+         * the mechanism exists to stop being asked.
          * `stringResource` is the ordinary reader of a `<string>` and only a `<plurals>` id
          * makes it a count, so it is taken here in the one spelling that says so.
          */
@@ -371,8 +369,7 @@ class ResourceLanguageTest {
         /**
          * Naming a language: any static of [java.util.Locale] — `forLanguageTag`, `getDefault`,
          * `Builder`, and the whole family of constants `ENGLISH`, `US`, `ROOT`, which the first
-         * edition of this pattern spelled out three calls of and so let `Locale.ENGLISH` through
-         * (Task 19, Stage 5, part B-1, tester's finding 1) — a locale list, or the composition's
+         * edition of this pattern spelled out three calls of and so let `Locale.ENGLISH` through — a locale list, or the composition's
          * own configuration. Each is a way to answer "what language is this?" without asking the
          * resources; each is anchored on the access rather than on the type name, because a
          * `Locale` merely passed along is the point of the mechanism and not a violation of
@@ -382,7 +379,7 @@ class ResourceLanguageTest {
          * A configuration's locale list is taken in both spellings Kotlin offers for a Java
          * getter: `configuration.locales` is the property form, and `getLocales()` is the one
          * `ResourceLanguage.kt`'s own KDoc quotes from the platform's source, which is where
-         * the next author will copy it from (tester's second round, finding 2). The getter is
+         * the next author will copy it from. The getter is
          * anchored on its own name rather than on what it is called on, so a
          * `getConfiguration().getLocales()` written all the way through is caught as well.
          */

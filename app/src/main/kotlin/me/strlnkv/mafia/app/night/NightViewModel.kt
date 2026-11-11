@@ -80,7 +80,7 @@ sealed interface NightPrompt {
  * без специального кода здесь. (Прежде эту роль исполняла ширма; её вырезали, а свойство
  * осталось и держит теперь открытую доску.)
  *
- * [words] — this class has no `Context` of its own (Task 19, Stage 3, part C): its caller
+ * [words] — this class has no `Context` of its own: its caller
  * resolves [nightWords] once, where there is a composition, and passes the result in, the same
  * shape every plain function in this package already takes it.
  */

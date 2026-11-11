@@ -38,7 +38,7 @@
     <string name="vote_score_not_voted_template">silent %1$s</string>
     <string name="vote_question">Whose hands went up?</string>
     <string name="vote_cast_line_template">Cast %1$s of %2$s</string>
-    <!-- Task 19, Stage 4, part B: one <plurals> resource with %d, replacing the count + word
+    <!-- One <plurals> resource with %d, replacing the count + word
          string triplet handsNote used to glue by interpolation. -->
     <plurals name="vote_hands_count">
         <item quantity="one">%d hand</item>

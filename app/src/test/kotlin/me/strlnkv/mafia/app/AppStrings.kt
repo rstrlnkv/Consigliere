@@ -20,7 +20,7 @@ internal data class AppString(val file: String, val line: Int, val text: String)
  * на два куска по границам вложенного. Для счёта знаков и поиска слов этого хватает, а вложенный
  * литерал в шаблоне в `:app` встречается один раз.
  *
- * **Task 19, Stage 3: два источника, а не один, на всё время миграции.** Экран, переехавший
+ * **Два источника, а не один, на всё время миграции.** Экран, переехавший
  * на пакет `values-ru/`, перестаёт быть виден Kotlin-литералам — и без второго источника
  * [all] и [russian] не краснеют, а тихо худеют вместе с ним, что для проверок, само существование
  * которых спорит с исчезающим предметом (`AddressTest`, `DashBudgetTest`, `FactionWordTest`),
@@ -42,7 +42,7 @@ internal object AppStrings {
 
     /**
      * The Russian resource pack — the second source (see the class KDoc). Read whole, every pack
-     * file of it: Task 20 split the pack by screen, and a reader taking one file would see a
+     * file of it: the pack is split by screen, and a reader taking one file would see a
      * twelfth of the words and stay green on the rest.
      */
     private val resourceFiles: List<File>
@@ -72,12 +72,11 @@ internal object AppStrings {
      *
      * The tag is parsed by the same [AppSourceTree.STRING_TAG] both keyed readers use
      * ([AppSourceTree.russianString], [AppSourceTree.englishString]) — one tag shape for the
-     * whole module, not a second one that can drift from the first (Task 19, Stage 3, part C,
-     * tester's finding 1: this file's own copy of the pattern required `name` as the first
+     * whole module, not a second one that can drift from the first (this file's own copy of the pattern required `name` as the first
      * attribute and silently dropped the five keys that write `tools:ignore` before it).
      * `@string/…` references need not be known to this scanner — a reference carries no
      * Cyrillic of its own and does not pass the [russian] filter. `<plurals>` items do carry
-     * Cyrillic of their own (Task 19, Stage 4, part A) and are read here too, one [AppString]
+     * Cyrillic of their own and are read here too, one [AppString]
      * per `<item>`, so a plural word converted out of a Kotlin literal stays as visible to
      * [AppStringsCoverageTest] and its siblings as the `<string>` it replaced.
      */

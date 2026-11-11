@@ -23,8 +23,8 @@ import me.strlnkv.mafia.app.common.resourceLocale
  */
 
 /**
- * Words [statsScope]/[lastCalledText]/[lastCalledLine] need but have no `Context` to resolve —
- * Task 19, Stage 3: resolved once by the composable caller ([statsWords]) and handed down, the
+ * Words [statsScope]/[lastCalledText]/[lastCalledLine] need but have no `Context` to resolve:
+ * resolved once by the composable caller ([statsWords]) and handed down, the
  * same shape `MainViewModel.unreadable` already draws for a caller with no scope of its own.
  *
  * [gameCount] reads the platform's own `<plurals>` resource — `Resources.getQuantityString` on
@@ -59,7 +59,7 @@ data class StatsWords(
     val lastCalledPrefix: String,
     /**
      * The mid-sentence form `archive/ArchiveText.kt`'s `eveningTitle` needs a caller-supplied
-     * pair for (Task 19, Stage 3) — borrowed back from `archive_today_mid_sentence` rather than
+     * pair for — borrowed back from `archive_today_mid_sentence` rather than
      * lower-cased here, since lower-casing a word is a Russian-only assumption and each language
      * carries the form its own sentence needs.
      */
@@ -71,7 +71,7 @@ data class StatsWords(
 fun statsWords(): StatsWords {
     // Resources.getQuantityString needs a Context the plain functions in StatsWords do not
     // have; grabbed once here and closed over, the same shape club/ClubText.kt's clubWords()
-    // and archive/ArchiveWords.kt's archiveWords() already draw (Task 19, Stage 4, part A).
+    // and archive/ArchiveWords.kt's archiveWords() already draw.
     // `countingResources()`, not `LocalContext.current.resources`: `getQuantityText` picks
     // the `<item quantity="…">` by the configuration's own locale, which on a phone matching
     // neither pack is a language none of these words is written in (common/ResourceLanguage.kt).

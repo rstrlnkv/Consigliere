@@ -64,7 +64,7 @@ class PlayerDraftTest {
     fun `a nameless card is not saved`() {
         assertFalse(PlayerDraft().withGender(Gender.MALE).readyToAdd)
         assertFalse(PlayerDraft().withName("   ").withGender(Gender.MALE).readyToAdd)
-        // Task 19, Stage 5, part B: `readyToEdit` refuses the same blank name — the screen's
+        // `readyToEdit` refuses the same blank name — the screen's
         // confirm button reads it (ClubScreen.kt), so this is not met at `PlayerRepository`'s
         // own refusal in ordinary use.
         assertFalse(PlayerDraft().withName("   ").withGender(Gender.MALE).readyToEdit)

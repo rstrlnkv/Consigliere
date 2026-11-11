@@ -29,7 +29,7 @@ import kotlin.test.assertNotNull
 
 /**
  * `RefusalWrapperTest` reads the source; this file drives the real `:data` seam, the one
- * `RefusalWrapperTest`'s own doc comment says it does not re-derive (Task 19, Stage 5, part B).
+ * `RefusalWrapperTest`'s own doc comment says it does not re-derive.
  *
  * One decision, both halves of it here, because they are the same decision: a `:data` refusal
  * the type permits must never reach the host as a frame with nothing in it. `Throwable.message`
@@ -38,9 +38,9 @@ import kotlin.test.assertNotNull
  * contract, `PlayerRepository.add`/`edit` the first, and none of those types constrains the
  * message to exist or to hold a letter. So three instances are legal at exactly the same door:
  *
- * - `null` — the second round's finding: `ArchiveViewModel.resume`/`.open` showed the host the
+ * - `null` — `ArchiveViewModel.resume`/`.open` showed the host the
  *   literal word "null" where `ClubViewModel.add` already had a fallback;
- * - `""` and `" "` — its brother, found the same way in the fourth round: `?:` tests for null
+ * - `""` and `" "` — its brother, found the same way: `?:` tests for null
  *   and not for blankness, so a refusal carrying either was formatted into the template as
  *   itself and the host read a sentence that stopped at its own colon.
  *

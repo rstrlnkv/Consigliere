@@ -3,7 +3,7 @@
     <!-- Conventions for every pack in this pair — key shape, the quoting rule for a
          value whose edge space matters, the Russian-verbatim rule: the header of
          values/strings.xml, which holds them once for all of them. -->
-    <!-- The settings screen (Task 19, Stage 3): app/src/main/kotlin/.../app/settings/. One
+    <!-- The settings screen: app/src/main/kotlin/.../app/settings/. One
          package holds three screens (settings, about, rules) and none of them had a resource
          key before this commit, so every key here uses the package's own `settings_` prefix
          rather than `about_`/`rules_` (conventions above: <area> is the package a word is first
@@ -13,7 +13,7 @@
     <string name="settings_group_in_game_screen">In-game screen</string>
     <string name="settings_keep_screen_on_title">Keep the screen on</string>
     <string name="settings_keep_screen_on_reason">A game runs half an hour, and the host does not touch the phone between moves</string>
-    <!-- Task 19, Stage 3: the toggle above this reason borrows setup_toggle_app_deals's twin,
+    <!-- The toggle above this reason borrows setup_toggle_app_deals's twin,
          common_ignore_game_font_scale (ButtonLabelTest names both as the one caption repeated
          word for word) — only the reason line under it is settings' own. -->
     <string name="settings_ignore_font_scale_reason">Game screens\' slots are pinned, and a large system font does not fit them. The app then refuses to lead the step rather than crop the text. Turn this on so game screens stop scaling at all.</string>
@@ -42,19 +42,18 @@
     <string name="settings_speech_timer_title">Speech timer</string>
     <string name="settings_speech_no_timer">no clock on the day screen</string>
     <!-- speechSecondsHint: "%1$d %2$s for a speech" — %2$s is one of the minute or (borrowed)
-         common_speech_timer_seconds <plurals> items, carrying no %d of their own
-         (Task 19, Stage 4, part B). -->
+         common_speech_timer_seconds <plurals> items, carrying no %d of their own. -->
     <string name="settings_speech_duration_template">%1$d %2$s for a speech</string>
     <plurals name="settings_speech_minute">
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
 
-    <!-- SettingsActivity.kt: export/import results. Task 19, Stage 3: each interpolated
+    <!-- SettingsActivity.kt: export/import results. Each interpolated
          sentence becomes one template, and the fallback words the code names when a message
          is missing move with it — the fallback is settings' own wording, not the underlying
          `:data` failure (which reaches the screen verbatim via failure.message and stays
-         untranslated, Stage 5's concern). -->
+         untranslated; turning it into English is not done yet). -->
     <!-- The noun's declension follows the numeral in Russian's own copy; the "Exported:"
          label itself is invariant, so only the noun needs the <plurals>, embedded here rather
          than read from a second, word-only resource. -->
@@ -77,7 +76,7 @@
         <item quantity="other">Added %d records</item>
     </plurals>
     <string name="settings_import_failed_template">Not added: %1$s</string>
-    <!-- One per DataImport.ImportProblem shape (Task 19, Stage 5, part B, repair round):
+    <!-- One per DataImport.ImportProblem shape:
          SettingsActivity.kt's importProblemText frames each into settings_import_failed_template
          above. %1$s/%2$s here is a record's own identifier (a game id, a role id, a player's
          name, an unrecognised gender value) or, where the problem carries a caught Throwable,
@@ -91,13 +90,12 @@
     <string name="settings_import_broken_role_template">Role %1$s: %2$s</string>
     <!-- The noun settings_import_duplicate_id_template's %1$s names — DataImport.RowKind,
          one word per constant, so the kind a duplicate row is never reaches the screen as the
-         type's own English constant name glued into a Russian sentence (Task 19, Stage 5, part B,
-         repair round, second gap). -->
+         type's own English constant name glued into a Russian sentence. -->
     <string name="settings_import_duplicate_kind_player">player</string>
     <string name="settings_import_duplicate_kind_game">game</string>
     <string name="settings_import_duplicate_kind_role">role</string>
     <!-- DataImport.ImportProblem.NothingToRestore / .WouldOnlyErase: an empty export must not
-         wipe a populated club — the fix this task exists for. All four sentences are subordinate
+         wipe a populated club — the case this error exists for. All four sentences are subordinate
          clauses, lower-case, because they slot into settings_import_failed_template ("Not added:
          %1$s"), the same frame settings_import_read_failed/settings_import_corrupted already use.
          The whole phrase sits in one <string>/<plurals>, not a bare noun: the noun agrees with
@@ -116,13 +114,13 @@
         <item quantity="one">the file has no roles of your own — the import would erase %d role and add none</item>
         <item quantity="other">the file has no roles of your own — the import would erase %d roles and add none</item>
     </plurals>
-    <!-- cappedForDisplay's own fallback (Task 19, Stage 5, part B, tester's confirmation round):
+    <!-- cappedForDisplay's own fallback:
          a record's own identifier, or a gender value the file named, can arrive blank — empty or
          whitespace only — and a template built from it must not stop at its own colon, the same
          hole reasonOf already closes for a caught Throwable's message. -->
     <string name="settings_import_value_blank">nothing was written there</string>
 
-    <!-- AboutScreen.kt/AboutFacts.kt: "About" (Task 19, Stage 3). settings_rules_title is
+    <!-- AboutScreen.kt/AboutFacts.kt: "About". settings_rules_title is
          shared with RulesScreen.kt's own heading below — the same word, the same screen
          package, one key rather than two. -->
     <string name="settings_about_tagline">The host\'s remote: roles, night and voting.</string>
@@ -135,14 +133,13 @@
     <string name="settings_about_figure_version">version</string>
     <string name="settings_about_figure_build">build</string>
     <!-- Carries no %d: the caption agrees with the numeral shown beside it in the plate's own
-         cell (aboutFigures' first list element), never naming it itself (Task 19, Stage 4,
-         part B). -->
+         cell (aboutFigures' first list element), never naming it itself. -->
     <plurals name="settings_about_figure_role">
         <item quantity="one">role</item>
         <item quantity="other">roles</item>
     </plurals>
 
-    <!-- RulesScreen.kt: the rulebook (Task 19, Stage 3). Each paragraph was assembled from
+    <!-- RulesScreen.kt: the rulebook. Each paragraph was assembled from
          literal pieces with `+` across lines in Kotlin; each becomes one resource holding the
          exact concatenation, spaces at the joins included. -->
     <string name="settings_rules_who_title">Who is at the table</string>

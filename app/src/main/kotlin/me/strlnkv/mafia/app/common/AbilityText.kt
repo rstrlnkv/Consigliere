@@ -18,13 +18,13 @@ import me.strlnkv.mafia.engine.RoleCatalog
  * все четыре плоские функции без `Context`, а сами слова нужны на четырёх экранах в трёх
  * разных пакетах (карточка раздачи, список ролей, редактор ролей, мастер ночи).
  *
- * **Task 19, Stage 3.** Название `ability_`, а не имя одного из четырёх экранов: слово живёт
+ * Название `ability_`, а не имя одного из четырёх экранов: слово живёт
  * здесь, в `common`, с тех пор как вообще существует ([[how-the-words-are-chosen#A word two screens say is written once]]), и ни один из четырёх — не первый
  * его автор. `AbilityWords` резолвится один раз вызывающим composable, тем же приёмом,
  * что и `ClubWords`, и передаётся дальше без умолчания — по той же причине, по которой
  * [catalog] в [roleBriefing] умолчания не имеет: язык карточки решает экран, а не эта функция,
  * и однажды уже подставленное по умолчанию английское имя роли в русскую карточку молчало
- * ровно до тех пор, пока это не заметили (Task 19, Stage 2).
+ * ровно до тех пор, пока это не заметили.
  */
 data class AbilityWords(
     val cadenceEveryNight: String,
@@ -133,7 +133,7 @@ data class RoleBriefing(val tonight: String, val extra: String?, val know: Strin
  * сбоку, и в этой роли «И ещё» звучит не названием раздела, а продолжением предыдущей
  * фразы — то есть ровно тем, чем заголовок быть не должен.
  *
- * **Task 19, Stage 3.** Метки читаются из [AbilityWords] и больше не `const val`: значение
+ * Метки читаются из [AbilityWords] и больше не `const val`: значение
  * ресурса известно только composable, а объявление константы — на этапе компиляции.
  * [briefingLabels] заменяет прежние `BRIEFING_TONIGHT`/`BRIEFING_EXTRA`/`BRIEFING_KNOW`
  * тем же порядком.
@@ -153,14 +153,14 @@ fun briefingLabels(words: AbilityWords): List<String> =
  * у всех встроенных ролей первой стоит та способность, с которой роль встречает ночь.
  *
  * [catalog] обязателен и умолчания не имеет: `RoleCatalog.builtIn()` без довода — английский
- * каталог сборки (Task 19, Stage 2), а карточку читает игрок на телефоне ведущего, чей язык
+ * каталог сборки, а карточку читает игрок на телефоне ведущего, чей язык
  * решает экран, а не эта функция. Умолчание однажды уже подставило английское имя шерифа
  * в русскую карточку дона молча — здесь тому, кто забыл каталог, вместо этого не даёт
- * собраться компилятор. [words] обязателен по той же причине и тем же способом (Task 19,
- * Stage 3): язык карточки решает экран, а не эта функция.
+ * собраться компилятор. [words] обязателен по той же причине и тем же способом: язык карточки
+ * решает экран, а не эта функция.
  *
  * [factionWords] is required for the same reason: "Know" names the check's verdict through
- * [factionVerdict], which moved onto `stringResource` the same way (Task 19, Stage 3).
+ * [factionVerdict], which moved onto `stringResource` the same way.
  */
 fun roleBriefing(role: Role, catalog: RoleCatalog, words: AbilityWords, factionWords: FactionWords): RoleBriefing {
     val claims = role.abilities.groupClaims()
@@ -261,7 +261,7 @@ private fun revealsSentence(claim: List<Ability>, catalog: RoleCatalog, words: A
         Reveals.ROLE_MATCH -> check.seeks
             ?.let { String.format(words.revealsWhetherTemplate, catalog.role(it).name.lowercase()) }
         // The mid-sentence form, not `.lowercase()` over `factionVerdict` — the same rule
-        // as `RoleListScreen.describe()` (Task 19, Stage 3).
+        // as `RoleListScreen.describe()`.
         Reveals.FACTION -> String.format(words.revealsWhetherTemplate, factionWords.verdictMidBlack)
         null -> null
     }

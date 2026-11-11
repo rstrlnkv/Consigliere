@@ -5,8 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **A `<plurals>` agrees only if it varies, and only if the count it varies by reaches it**
- * (Task 19, Stage 4, tester).
+ * **A `<plurals>` agrees only if it varies, and only if the count it varies by reaches it**.
  *
  * The checks beside each screen (`common/SpeechTimerTest.kt`, `archive/ArchiveViewModelTest.kt`,
  * `settings/ExportImportWordsTest.kt`) build their words from the very `<plurals>` item they then

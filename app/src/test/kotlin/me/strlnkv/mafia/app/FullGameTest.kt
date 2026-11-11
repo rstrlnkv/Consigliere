@@ -49,7 +49,7 @@ class FullGameTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 3: words read from values-ru/ by key, the same shape the
+    // Words read from values-ru/ by key, the same shape the
     // `DealWords` above already draws.
     private val voteViewModelWords = VoteViewModelWords(
         dayOnly = AppSourceTree.russianString("vote_view_model_day_only"),
@@ -73,7 +73,7 @@ class FullGameTest {
         ),
     )
 
-    // Task 19, Stage 3, part C: NightViewModel has no Context either — the same shared fixture
+    // NightViewModel has no Context either — the same shared fixture
     // NightViewModelTest already draws.
     private val nightViewModelWords = testNightWords()
 

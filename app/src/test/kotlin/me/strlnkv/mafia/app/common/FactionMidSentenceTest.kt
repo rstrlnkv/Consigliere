@@ -14,7 +14,7 @@ import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
  * **A faction word read mid-sentence comes from its own field, never from the heading word
- * lowered by the caller** (Task 19, Stage 3).
+ * lowered by the caller**.
  *
  * `roles/RoleListScreen.kt`'s `describe()` and `common/AbilityText.kt`'s check sentence used to
  * call `.lowercase()` over `factionLabel`/`factionVerdict` — a Russian assumption, since English

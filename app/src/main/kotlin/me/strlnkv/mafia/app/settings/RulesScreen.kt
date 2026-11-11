@@ -89,7 +89,7 @@ private data class RuleSection(val title: String, val paragraphs: List<String>)
  * Свод правил. Списком, а не вёрсткой: разделов немного, все одного устройства, и
  * разводить их по функциям значило бы завести шесть мест, где сегодня одно.
  *
- * Task 19, Stage 3: each paragraph was assembled from literal pieces with `+` across lines;
+ * Each paragraph was assembled from literal pieces with `+` across lines;
  * each is one resource now, holding the exact concatenation. Resolved by a composable rather
  * than a top-level `val`, since `stringResource` needs the composition it stood outside of.
  */

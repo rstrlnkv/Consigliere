@@ -125,7 +125,7 @@ internal class ArchiveViewModel(
     /** Свёртка архива идёт не на главном потоке: она линейна по числу партий (AUDIT 2.4). */
     private val background: CoroutineDispatcher = Dispatchers.Default,
     /**
-     * Words this view model has no `Context` to resolve — Task 19, Stage 3: resolved once by
+     * Words this view model has no `Context` to resolve: resolved once by
      * the composable caller ([ArchiveActivity]) and handed down, the same shape
      * [me.strlnkv.mafia.app.main.MainViewModel.unreadable] already draws.
      */
@@ -134,10 +134,10 @@ internal class ArchiveViewModel(
      * written ([[the-interface#Visible text and its language]]) — the same phrases the
      * game-over screen already reads for "alive"/"gone"/"killed on night N". */
     private val fateWords: SeatFateWords,
-    /** [gameCard]'s `claimText`/`buildSections` words (Task 19, Stage 3, part A), borrowed back
+    /** [gameCard]'s `claimText`/`buildSections` words, borrowed back
      * from `night/NightWords.kt` where they were first written. */
     private val nightWords: NightWords,
-    /** [gameCard]'s `factionLabel`/`checkVerdict`/`factionActorNoun` words (Task 19, Stage 3),
+    /** [gameCard]'s `factionLabel`/`checkVerdict`/`factionActorNoun` words,
      * borrowed back from `common/FactionText.kt` where they were first written. */
     private val factionWords: FactionWords,
 ) {
@@ -182,8 +182,7 @@ internal class ArchiveViewModel(
     } catch (broken: IllegalArgumentException) {
         // `GameSession.restore` reaches `EventCodec.decode`, and a raw `kotlinx.serialization`
         // exception (`SerializationException` extends `IllegalArgumentException`) carries no
-        // `message` by type — the fallback is total where `broken.message` is not
-        // (Stage 5, part B, tester's second round).
+        // `message` by type — the fallback is total where `broken.message` is not.
         _state.value = _state.value.copy(
             error = words.readFailedTemplate.format(reasonOf(broken, words.refusalReasonUnknown)),
         )

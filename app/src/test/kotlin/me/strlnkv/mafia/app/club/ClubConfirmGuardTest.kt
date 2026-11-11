@@ -6,7 +6,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * A blank player name is refused by the screen before it ever reaches `PlayerRepository`
- * (Task 19, Stage 5, part B): `PlayerDraft.readyToAdd`/`readyToEdit` are correct on their own,
+ * `PlayerDraft.readyToAdd`/`readyToEdit` are correct on their own,
  * but correctness proves nothing about who calls them — "a test on the callee passes with no
  * caller at all"
  * ([[how-the-checking-is-arranged#What makes a check]]). This is the check on the caller: it reads `ClubScreen.kt` itself

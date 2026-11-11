@@ -21,7 +21,7 @@ import me.strlnkv.mafia.engine.RoleId
  */
 class TableCatalogTest {
 
-    // Task 19, Stage 3: TableSetupViewModel has no Context of its own, so this message is a
+    // TableSetupViewModel has no Context of its own, so this message is a
     // required argument — none of this file's assertions read its text.
     private val minPlayersMessage = AppSourceTree.russianString("setup_min_players_below_floor")
 

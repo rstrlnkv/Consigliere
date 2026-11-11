@@ -112,10 +112,10 @@ fun NightBoard(
     waitingFor: String?,
     modifier: Modifier = Modifier,
 ) {
-    // Task 19, Stage 3, part A: resolved once here, where there is a composition, and handed
+    // Resolved once here, where there is a composition, and handed
     // down to the plain functions this composable calls (`checkVerdict`, `boardStages`) — the
-    // same shape `ArchiveActivity` already draws. Part B adds the board's own words (the
-    // heading, the segment names, the seat list) to the same bundle.
+    // same shape `ArchiveActivity` already draws. The same bundle also holds the board's own words (the
+    // heading, the segment names, the seat list).
     val words = nightWords()
     // The "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt ([[the-interface#Visible text and its language]])
     // — the same shape `ArchiveActivity` resolves for

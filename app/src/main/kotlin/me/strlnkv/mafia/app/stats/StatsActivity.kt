@@ -37,7 +37,7 @@ class StatsActivity : ComponentActivity() {
                 MafiaWindowFrame(bottomInset = false) {
                     // The two strings StatsViewModel needs from resources, read here where a
                     // composable scope exists — the same shape ClubViewModel's own templates
-                    // already draw (Task 19, Stage 5, part B, tester's third round).
+                    // already draw.
                     val clubReadFailedTemplate = stringResource(R.string.stats_club_read_failed_template)
                     val archiveReadFailedTemplate = stringResource(R.string.stats_archive_read_failed_template)
                     val refusalReasonUnknown = refusalReasonUnknown()

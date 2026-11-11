@@ -283,7 +283,7 @@ fun TextStyle.pinnedToSlot(): TextStyle = copy(
  * different points in the slot table for the same lambda; a mid-screen toggle of
  * `LocalIgnoreGameFontScale` that switches between them would read to Compose as `content`
  * moving, dropping everything it `remember`s while the model underneath keeps its own state —
- * exactly the shape of the skip-miss regression this task closes for the vote screen's
+ * exactly the shape of the skip-miss regression closed in the vote screen's
  * `skipAsk`. No control that flips the local can appear mid-vote today, so nothing yet proves
  * this against a running screen; `GameScaleTest` holds the shape instead.
  */

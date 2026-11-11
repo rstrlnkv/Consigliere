@@ -34,7 +34,7 @@ class BoardVotesTest {
 
     private val catalog = RoleCatalog.builtIn()
 
-    // Task 19, Stage 4, part A: words read from values-ru/'s <plurals> by key
+    // Words read from values-ru/'s <plurals> by key
     // and category, never a second, hand-typed copy (ArchiveTestWords.testArchiveWords).
     private val words = testArchiveWords()
 
