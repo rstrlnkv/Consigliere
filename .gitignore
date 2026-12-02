@@ -23,7 +23,7 @@ builds/
 # Собранный APK, положенный в корень, чтобы отдать руками. Та же причина, что
 # у `builds/`: четырнадцать мегабайт на сборку, и через день он устарел.
 /*.apk
-# corecrew: internal Claude files and secrets stay out of this repo
+# Local workspace files and secrets
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
