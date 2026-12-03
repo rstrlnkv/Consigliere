@@ -33,7 +33,7 @@ class RosterValidatorTest {
 
     @Test
     fun `a role that fails its own validation blocks the roster`() {
-        // Роль, не прошедшая проверку, блокирует старт партии ([[three-positions-on-errors]]), но эта роль
+        // Роль, не прошедшая проверку, блокирует старт партии, но эта роль
         // сама по себе валидна с точки зрения состава — поломку видит RoleValidator, который
         // RosterValidator прогоняет по каждой роли состава.
         val brokenCheck = Ability(

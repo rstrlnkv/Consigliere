@@ -46,7 +46,7 @@ class ArchiveActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: список архива уходит под жестовый индикатор ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
+                // Низ отдан экрану: список архива уходит под жестовый индикатор.
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     // Resolved here, where there is a Context, and handed
@@ -87,7 +87,7 @@ class ArchiveActivity : ComponentActivity() {
                         // что успело случиться.
                         onOpen = { entry ->
                             scope.launch {
-                                // **Лист, а не экран** ([[the-interface#Reference screens are separate activities, game screens are states of one]]).
+                                // **Лист, а не экран**.
                                 // Карточку
                                 // смотрят подряд по нескольким партиям вечера, и экран стоил бы
                                 // каждому взгляду ухода из архива и пересчёта списка.

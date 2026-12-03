@@ -13,7 +13,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  * mid-sentence, and a language added later has its own rule. A pack word read mid-sentence
  * gets its own key per language (`common_faction_label_mid_*`, `common_faction_verdict_mid_*`, `common_foul_reason_*_mid`); host data (a role name, a nickname,
  * a search query) has no key, so it is the one thing code may lower
- * ([[how-the-words-are-chosen#A language is a fact of the resource, not a branch of the code]]).
+ * («A language is a fact of the resource, not a branch of the code»).
  *
  * The registry is the list of who may, each with the reason it is host data. A call not on
  * the list fails; a listed entry that no longer matches fails too, so the list cannot rot

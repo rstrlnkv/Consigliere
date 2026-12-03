@@ -35,7 +35,7 @@ class AboutActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: справка уходит под жестовый индикатор ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
+                // Низ отдан экрану: справка уходит под жестовый индикатор.
                 MafiaWindowFrame(bottomInset = false) {
                 val viewModel = remember { AboutViewModel(data.customRoles) }
                 val roles by viewModel.roles.collectAsStateWithLifecycle()

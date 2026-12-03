@@ -138,7 +138,7 @@ class IntroRhythmTest {
      *
      * Считается тем же, чем считает экран: `IntroRhythm` даёт вертикальный ритм, `seatGridForm`
      * — рост сетки в отданной рамке, и низ сетки есть низ рамки, потому что сетка к нему
-     * прижата ([[the-game-screens-on-any-phone#The seat grid stands at the bottom, above the buttons]], `SeatGrid`).
+     * прижата (`SeatGrid`).
      */
     private fun gridTop(
         available: Dp,
@@ -167,7 +167,7 @@ class IntroRhythmTest {
      * Проверяется мутацией дважды: сделать слот реплики шаговым (`cueSlot(role, emptyList())`)
      * — верх поедет между «Доном» и «Мафией»; снять прижатие к низу (вернуть в `gridTop`
      * просто `above`) — верх перестанет зависеть от роста сетки, и вместе с ним перестанет
-     * держаться низ, ради которого написано правило ([[the-game-screens-on-any-phone#The seat grid stands at the bottom, above the buttons]]).
+     * держаться низ, ради которого написано правило.
      */
     @Test
     fun `верх сетки совпадает на всех шагах ночи знакомства`() {

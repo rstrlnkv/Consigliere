@@ -72,7 +72,7 @@ fun deleteBody(entry: ArchiveEntry, zone: ZoneId, words: ArchiveWords, factionWo
  * `TABLE_CLEARED` says **"no mafia left"**, not "the blacks".
  *
  * This is a line about one particular game, not the name of a group on a game screen, and
- * the cause of a game's end is not named by a colour ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]):
+ * the cause of a game's end is not named by a colour:
  * the host must not hold "no mafia left" in the main flow and "the blacks" in the archive. The
  * argument is stronger still by arithmetic: the colour dictionary does not cover the domain —
  * a neutral has no colour at all, and `LAST_NEUTRAL` right next to it already speaks as an
@@ -192,7 +192,7 @@ fun eveningHeading(date: LocalDate, today: LocalDate, games: Int, words: Archive
  * [words.yesterday] are this function's own pair, sentence-initial; the
  * overload below takes the pair as plain strings so `stats/StatsText.kt`'s `lastCalledText`
  * can pass the mid-sentence pair its own [me.strlnkv.mafia.app.stats.StatsWords] resolves,
- * defined here first ([[the-interface#Visible text and its language]]) and borrowed back
+ * defined here first and borrowed back
  * without either screen lower-casing the other's word.
  */
 fun eveningTitle(date: LocalDate, today: LocalDate, words: ArchiveWords): String =

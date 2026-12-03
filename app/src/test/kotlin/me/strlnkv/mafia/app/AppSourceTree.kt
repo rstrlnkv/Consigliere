@@ -177,7 +177,7 @@ internal object AppSourceTree {
      * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
      * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
      * first and silently dropped those five, exactly what is warned against in
-     * [[how-the-checking-is-arranged#Checks that read the source]]: a check that finds no sources goes green on everything.
+     * «Checks that read the source»: a check that finds no sources goes green on everything.
      */
     val STRING_TAG: Regex = Regex(
         """<string\b[^>]*\bname="([^"]+)"[^>]*>(.*?)</string>""",

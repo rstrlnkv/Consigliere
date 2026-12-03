@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Подпись кнопки не пересказывает экран ([[how-the-words-are-chosen#A caption does not retell its screen]]). Предел — **два слова**: подписи в игре
+ * Подпись кнопки не пересказывает экран. Предел — **два слова**: подписи в игре
  * читаются боковым зрением, и третье слово читателя уже не догоняет.
  *
  * Отсюда же и то, чего в подписи не бывает: номера ночи и номера дня. «Отменить сведение
@@ -212,7 +212,7 @@ class ButtonLabelTest {
         assertEquals(
             emptyList(),
             offenders,
-            "Подпись в игре читается боковым зрением, и предел ей — два слова ([[how-the-words-are-chosen#A caption does not retell its screen]]):\n" +
+            "Подпись в игре читается боковым зрением, и предел ей — два слова:\n" +
                 offenders.joinToString("\n"),
         )
     }
@@ -229,7 +229,7 @@ class ButtonLabelTest {
         assertEquals(
             emptyList<AppString>(),
             offenders,
-            "Какая это ночь и какой день, экран уже сказал заголовком ([[how-the-words-are-chosen#A caption does not retell its screen]]): $offenders",
+            "Какая это ночь и какой день, экран уже сказал заголовком: $offenders",
         )
     }
 

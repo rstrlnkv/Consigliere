@@ -8,7 +8,7 @@ import me.strlnkv.mafia.app.night.NightRhythm
 import me.strlnkv.mafia.app.vote.VoteRhythm
 
 /**
- * **Лестница уступок одна ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]), и проверяется она сравнением двух её читателей.**
+ * **Лестница уступок одна, и проверяется она сравнением двух её читателей.**
  *
  * Пока лестниц было две — в ритме ночи и в ритме голосования, — у каждой были свои проверки,
  * и каждая свою половину подтверждала. Разошлись они всё равно: на последней ступени ночь

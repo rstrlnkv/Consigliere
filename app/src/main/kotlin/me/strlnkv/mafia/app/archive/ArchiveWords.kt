@@ -131,7 +131,7 @@ data class ArchiveWords(
     /** What [readFailedTemplate] falls back to when the caught exception's own `message` is
      * `null` — `resume`/`open` reach here through
      * `GameSession.restore`/`archive.loadEvents`, a `:data` seam whose refusal is a legal
-     * instance with none. Borrowed back from `common/Refusal.kt` ([[the-interface#Visible text and its language]]). */
+     * instance with none. Borrowed back from `common/Refusal.kt`. */
     val refusalReasonUnknown: String,
     val gameNotFound: String,
     // ── GameCardScreen.kt's own words ────────────────────────────────────────────
@@ -140,7 +140,7 @@ data class ArchiveWords(
     val allRolesSection: String,
     val leftOffNote: String,
     // ── The day/vote phase (voteDayPhase/roundLines/raiseAllLines/votesText),
-    // borrowed back by night/NightBoard.kt's "Votes" segment ([[the-interface#Visible text and its language]]) ──
+    // borrowed back by night/NightBoard.kt's "Votes" segment ──
     /** "Day %1$d" */
     val dayPhaseTitleTemplate: String,
     val sectionVoting: String,

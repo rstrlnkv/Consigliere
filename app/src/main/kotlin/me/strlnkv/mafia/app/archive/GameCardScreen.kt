@@ -85,7 +85,7 @@ fun GameCardScreen(
                     )
                 }
                 // **Возврата в шапке нет.** Карточка стала листом
-                // ([[the-interface#Reference screens are separate activities, game screens are states of one]]),
+                // («Reference screens are separate activities, game screens are states of one»),
                 // а у листа три выхода и без кнопки: свайп вниз, касание полоски архива над ним
                 // и системное «назад». Четвёртая дверь только объясняла бы три остальных.
             }
