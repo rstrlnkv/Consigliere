@@ -63,7 +63,7 @@ class UntranslatedStringTest {
     fun `no key is empty in one locale and filled in the other`() {
         val violations = SOURCE_SETS.flatMap { sourceSet -> pairsOf(sourceSet) }
             .mapNotNull { (sourceSet, en, ru) ->
-                if (isAlias(en.raw) || isAlias(ru.raw)) return@mapNotNull null
+                if (AppSourceTree.isResourceReference(en.raw) || AppSourceTree.isResourceReference(ru.raw)) return@mapNotNull null
                 if (feminineFallbackStillExists && en.key.endsWith("_feminine")) return@mapNotNull null
                 val enEmpty = AppSourceTree.aapt2Value(en.raw).isEmpty()
                 val ruEmpty = AppSourceTree.aapt2Value(ru.raw).isEmpty()
@@ -78,7 +78,7 @@ class UntranslatedStringTest {
     fun `no key holds the same words in both locales`() {
         val violations = SOURCE_SETS.flatMap { sourceSet -> pairsOf(sourceSet) }
             .mapNotNull { (sourceSet, en, ru) ->
-                if (isAlias(en.raw) || isAlias(ru.raw)) return@mapNotNull null
+                if (AppSourceTree.isResourceReference(en.raw) || AppSourceTree.isResourceReference(ru.raw)) return@mapNotNull null
                 val enCooked = AppSourceTree.aapt2Value(en.raw)
                 val ruCooked = AppSourceTree.aapt2Value(ru.raw)
                 if (enCooked.isEmpty() || ruCooked.isEmpty() || enCooked != ruCooked) return@mapNotNull null
@@ -99,8 +99,8 @@ class UntranslatedStringTest {
     /** English and Russian entries of [sourceSet] that share a key and, for a `<plurals>` item,
      * a quantity — the subject of both checks above. */
     private fun pairsOf(sourceSet: String): List<Triple<String, AppSourceTree.ResourceEntry, AppSourceTree.ResourceEntry>> {
-        val en = AppSourceTree.RESOURCE_PACKS.first { it.sourceSet == sourceSet && it.locale == "en" }
-        val ru = AppSourceTree.RESOURCE_PACKS.first { it.sourceSet == sourceSet && it.locale == "ru" }
+        val en = AppSourceTree.resourcePack(sourceSet, "en")
+        val ru = AppSourceTree.resourcePack(sourceSet, "ru")
         val enByIdentity = AppSourceTree.entriesOf(en).associateBy { it.key to it.quantity }
         val ruByIdentity = AppSourceTree.entriesOf(ru).associateBy { it.key to it.quantity }
         return enByIdentity.keys.intersect(ruByIdentity.keys).map { identity ->
@@ -110,10 +110,6 @@ class UntranslatedStringTest {
 
     private fun describe(entry: AppSourceTree.ResourceEntry): String =
         entry.quantity?.let { "<plurals name=\"${entry.key}\"> quantity=\"$it\"" } ?: "\"${entry.key}\""
-
-    /** A resource reference (`@string/…`) has no words of its own — `\@` is the one way to write
-     * a literal leading `@`, and that value is text like any other. */
-    private fun isAlias(raw: String): Boolean = raw.trim().let { it.startsWith('@') && !it.startsWith("\\@") }
 
     /**
      * The one value allowed to read the same in both locales: [BUILD_TYPE_NAME_KEY] holds

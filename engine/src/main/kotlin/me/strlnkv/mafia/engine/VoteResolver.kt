@@ -29,11 +29,7 @@ object VoteResolver {
 
         val leaders = votes.filterValues { it == best }.keys.sorted()
 
-        if (leaders.size == 1) {
-            val eliminated = unprotected(state, leaders)
-            val reason = if (eliminated.isEmpty()) VoteEnd.PROTECTED else VoteEnd.ELIMINATED
-            return VoteStep.Decided(eliminated, reason)
-        }
+        if (leaders.size == 1) return resolveElimination(state, leaders)
 
         return when {
             rounds.size == 1 -> VoteStep.Runoff(leaders)
@@ -55,15 +51,9 @@ object VoteResolver {
      * Защиту адвоката ответ города не отменяет — иначе она обходится одним равенством,
      * и тогда `PROTECTED` как раз и означает «город поднял руки, а защита удержала».
      */
-    fun afterRaiseAll(state: GameState, candidates: List<SeatNo>, raiseAll: Boolean): VoteStep.Decided {
-        val eliminated = if (raiseAll) unprotected(state, candidates.sorted()) else emptyList()
-        val reason = when {
-            eliminated.isNotEmpty() -> VoteEnd.ELIMINATED
-            raiseAll -> VoteEnd.PROTECTED
-            else -> VoteEnd.TIE_UNRESOLVED
-        }
-        return VoteStep.Decided(eliminated, reason)
-    }
+    fun afterRaiseAll(state: GameState, candidates: List<SeatNo>, raiseAll: Boolean): VoteStep.Decided =
+        if (raiseAll) resolveElimination(state, candidates.sorted())
+        else VoteStep.Decided(emptyList(), VoteEnd.TIE_UNRESOLVED)
 
     /**
      * Отказ города голосовать. Порог — строго больше половины **голов**: вес мэра здесь
@@ -82,6 +72,9 @@ object VoteResolver {
         return if (passive == Passive.DOUBLE_VOTE) 2 else 1
     }
 
-    private fun unprotected(state: GameState, leaders: List<SeatNo>): List<SeatNo> =
-        leaders.filterNot { it in state.voteProtected }
+    private fun resolveElimination(state: GameState, candidates: List<SeatNo>): VoteStep.Decided {
+        val eliminated = candidates.filterNot { it in state.voteProtected }
+        val reason = if (eliminated.isEmpty()) VoteEnd.PROTECTED else VoteEnd.ELIMINATED
+        return VoteStep.Decided(eliminated, reason)
+    }
 }

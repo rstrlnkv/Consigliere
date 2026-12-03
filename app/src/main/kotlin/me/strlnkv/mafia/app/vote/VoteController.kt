@@ -435,23 +435,12 @@ class VoteController(
         return step
     }
 
-    /**
-     * Ответ города на «поднимать всех». `VoteResolver.afterRaiseAll` отдаёт список
-     * уходящих, а не шаг — это уже итог, и здесь он оборачивается в `Decided`
-     * с той причиной, которую увидит экран: «нет» — это `TIE_UNRESOLVED`, а «да»,
-     * упёршееся в защиту адвоката, — это `PROTECTED`. Экрану нельзя показать
-     * одно и то же слово в обоих случаях: «город не поднял» и «адвокат прикрыл» —
-     * разные события для стола.
-     */
+    /** Resolves a pending raise-all question through the engine. */
     fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided? {
         // Nothing left to ask: either the city already answered — in which case this returns
         // its own outcome, and a second tap of "yes"/"no" replays nothing, the first answer
         // stays the answer — or the tie never repeated and there was no question at all.
         val candidates = awaitingRaiseAllCandidates ?: return result
-        // Причину исхода считает движок, а не экран: пустой список при «да» — это
-        // защита адвоката, при «нет» — неразрешённое равенство, и различить их может
-        // только тот, кто знает правило. Пока это правило жило здесь, оно жило в модуле,
-        // который при переносе на другую платформу будет переписан заново.
         val decided = VoteResolver.afterRaiseAll(state, candidates, raiseAll)
         awaitingRaiseAllCandidates = null
         raiseAllAnswer = raiseAll

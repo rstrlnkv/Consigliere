@@ -5,9 +5,10 @@ resolve votes and keep an archive of games.
 
 ## Build and check
 
-Use JDK 21 and the Android SDK for API 37. Set `ANDROID_HOME` to your SDK directory
-or put `sdk.dir=/path/to/sdk` in the gitignored `local.properties`. The project
-includes the Gradle wrapper.
+Use a full Git clone, JDK 21 and the Android SDK for API 37. The build derives its
+number from Git history. Set `ANDROID_HOME` to your SDK directory or put
+`sdk.dir=/path/to/sdk` in the gitignored `local.properties`. The project includes
+the Gradle wrapper.
 
 ```bash
 ./gradlew test lint

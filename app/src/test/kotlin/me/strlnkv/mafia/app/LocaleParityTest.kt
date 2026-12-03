@@ -93,12 +93,8 @@ class LocaleParityTest {
         }
     }
 
-    private fun packsOf(sourceSet: String): Pair<AppSourceTree.ResourcePack, AppSourceTree.ResourcePack> {
-        val packs = AppSourceTree.RESOURCE_PACKS.filter { it.sourceSet == sourceSet }
-        val en = packs.first { it.locale == "en" }
-        val ru = packs.first { it.locale == "ru" }
-        return en to ru
-    }
+    private fun packsOf(sourceSet: String): Pair<AppSourceTree.ResourcePack, AppSourceTree.ResourcePack> =
+        AppSourceTree.resourcePack(sourceSet, "en") to AppSourceTree.resourcePack(sourceSet, "ru")
 
     private fun keysOf(pack: AppSourceTree.ResourcePack, quantity: String?): Set<String> =
         AppSourceTree.entriesOf(pack).filter { it.quantity == quantity }.map { it.key }.toSet()
