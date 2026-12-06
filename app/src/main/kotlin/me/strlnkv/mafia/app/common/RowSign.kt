@@ -62,7 +62,7 @@ enum class RowSign(val glyph: String) {
 
 /** Размеры строки списка. Живут рядом со знаком, потому что связаны они друг с другом. */
 object ListRow {
-    /** Видимый круг знака: 32 dp, волосяной контур — как в макете «screens.html» §02. */
+    /** Diameter of the visible sign, including its hairline outline. */
     val SIGN: Dp = 32.dp
 
     /**

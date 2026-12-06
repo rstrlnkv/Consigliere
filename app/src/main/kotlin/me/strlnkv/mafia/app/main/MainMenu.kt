@@ -73,9 +73,7 @@ object MainMenu {
     const val COLUMNS = 2
 
     /**
-     * Рост клетки в покое. На 360 dp клетка выходит 151 × 96 — это числа «visual system» (§4).
-     * Пол, а не ответ: подпись, переехавшая в три строки на крупном системном шрифте,
-     * растит клетку, а не обрезается.
+     * Minimum cell height. A label that wraps at larger font scales can grow the cell.
      */
     val CELL_MIN = 96.dp
 
@@ -95,9 +93,6 @@ object MainMenu {
 
     /** Контур клетки и круга настроек. */
     val HAIRLINE = 1.dp
-
-    /** Видимый круг настроек в шапке. Касание берётся со слота [HEADER], а не с круга. */
-    val SETTINGS_CIRCLE = 36.dp
 
     /**
      * Подпись клетки — `note`, 15 sp. Ступень названа макетом; `label` в 13 sp на клетке

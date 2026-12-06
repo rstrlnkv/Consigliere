@@ -80,9 +80,8 @@ class MainMenuFitTest {
     }
 
     /**
-     * Клетка на 360 dp — 151 × 96, ровно числа раздела 4 «visual system». Ширина считается по ритму, а не берётся
-     * константой: 151 это то, что осталось от 360 после полей 24 и промежутка 10, поделённое
-     * пополам.
+     * At 360 dp the cell measures 151 × 96 dp. Its width is half the space left
+     * after two 24 dp margins and a 10 dp gap.
      */
     @Test
     fun `клетка на 360 dp выходит 151 на 96`() {

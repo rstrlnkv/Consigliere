@@ -7,6 +7,7 @@ import me.strlnkv.mafia.app.GameSession
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
+import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RemovalReason
 import me.strlnkv.mafia.engine.RoleCatalog
@@ -14,6 +15,7 @@ import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
 import me.strlnkv.mafia.engine.VoteEnd
+import me.strlnkv.mafia.engine.VoteStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -63,23 +65,29 @@ class VoteViewModelTest {
     private suspend fun session(
         raiseAllOnTie: Boolean = true,
         skipVoteOnMajority: Boolean = false,
+        lawyerClient: SeatNo? = null,
     ): GameSession {
         val archive = FakeArchive()
         val game = Game(catalog)
+        val lawyer = SeatNo(1)
+        val roles = if (lawyerClient == null) bySeat else bySeat + (lawyer to BuiltInRoles.LAWYER)
+        val counts = roles.values.groupingBy { it }.eachCount()
         game.start(
             TableConfig(
-                roster,
+                counts,
                 raiseAllOnTie = raiseAllOnTie,
                 skipVoteOnMajority = skipVoteOnMajority,
-                firstNightIsIntro = true,
+                firstNightIsIntro = lawyerClient == null,
             ),
-            bySeat.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
-            roster.keys.map(catalog::role),
+            roles.keys.sortedBy { it.value }.map { Seat(it, "И${it.value}") },
+            counts.keys.map(catalog::role),
         )
-        game.assignRoles(bySeat)
+        game.assignRoles(roles)
         archive.create("g1", startedAt = 0L)
         val session = GameSession("g1", game, catalog, archive)
-        session.commitNight(emptyList())
+        session.commitNight(
+            lawyerClient?.let { listOf(NightAction(lawyer, BuiltInRoles.LAWYER, 0, it)) }.orEmpty(),
+        )
         return session
     }
 
@@ -168,6 +176,55 @@ class VoteViewModelTest {
 
         assertFalse(s.state.value.player(SeatNo(6)).alive)
         assertFalse(s.state.value.player(SeatNo(7)).alive)
+    }
+
+    @Test
+    fun `after two ties a yes answer eliminates only the unprotected leader`() = runTest {
+        val protected = SeatNo(6)
+        val exposed = SeatNo(7)
+        val session = session(lawyerClient = protected)
+        val vm = repeatedTie(session, protected, exposed)
+
+        assertEquals(VoteStep.Decided(listOf(exposed), VoteEnd.ELIMINATED), vm.answerRaiseAll(true))
+        vm.commit()
+
+        assertTrue(session.state.value.player(protected).alive)
+        assertFalse(session.state.value.player(exposed).alive)
+        val recorded = session.events.last() as GameEvent.VoteResolved
+        assertEquals(true, recorded.raiseAllAnswer)
+        assertEquals(listOf(exposed), recorded.eliminated)
+    }
+
+    @Test
+    fun `after two ties a no answer stays a town refusal with a protected leader`() = runTest {
+        val protected = SeatNo(6)
+        val exposed = SeatNo(7)
+        val session = session(lawyerClient = protected)
+        val vm = repeatedTie(session, protected, exposed)
+        val expected = VoteStep.Decided(emptyList(), VoteEnd.TIE_UNRESOLVED)
+
+        assertEquals(expected, vm.answerRaiseAll(false))
+        assertEquals<VoteOutcome?>(VoteOutcome.Decided(expected), vm.ui.outcome)
+        vm.commit()
+
+        assertTrue(session.state.value.player(protected).alive)
+        assertTrue(session.state.value.player(exposed).alive)
+        val recorded = session.events.last() as GameEvent.VoteResolved
+        assertEquals(false, recorded.raiseAllAnswer)
+        assertTrue(recorded.eliminated.isEmpty())
+    }
+
+    private fun repeatedTie(session: GameSession, protected: SeatNo, exposed: SeatNo): VoteViewModel {
+        assertEquals(setOf(protected), session.state.value.voteProtected)
+        val vm = VoteViewModel(session)
+        val candidates = listOf(protected, exposed)
+        repeat(2) { round ->
+            vm.setVoters(protected, setOf(SeatNo(1)))
+            vm.setVoters(exposed, setOf(SeatNo(2)))
+            val expected = if (round == 0) VoteStep.Runoff(candidates) else VoteStep.RaiseAll(candidates)
+            assertEquals<VoteStep?>(expected, vm.finishRound())
+        }
+        return vm
     }
 
     @Test

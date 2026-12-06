@@ -15,7 +15,7 @@ the Gradle wrapper.
 ./gradlew :app:assembleDebug
 ```
 
-The packaged APK is copied to `builds/` at the repository root.
+The debug APK is copied to `builds/consigliere-<version>-<build>-debug.apk`.
 
 ## Install on a device
 

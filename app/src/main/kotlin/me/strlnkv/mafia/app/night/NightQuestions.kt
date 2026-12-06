@@ -21,8 +21,6 @@ import me.strlnkv.mafia.engine.RoleId
  * The banks themselves live in [NightWords.questionBanks] — the Russian
  * column below is unchanged character for character; the English column is a free translation,
  * not literal.
- *
- * Analysis — «phrasebook»; the rule — «The wake signal is fixed and the question varies».
  */
 
 /**

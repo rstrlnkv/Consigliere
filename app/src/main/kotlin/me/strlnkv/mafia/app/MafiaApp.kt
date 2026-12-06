@@ -81,9 +81,7 @@ import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.roles.roleCardCopyable
 import me.strlnkv.mafia.app.common.roleNamePack
-import me.strlnkv.mafia.app.settings.AboutScreen
 import me.strlnkv.mafia.app.settings.SettingsActivity
-import me.strlnkv.mafia.app.settings.AboutViewModel
 import me.strlnkv.mafia.app.settings.RulesScreen
 import me.strlnkv.mafia.app.settings.SettingsScreen
 import me.strlnkv.mafia.app.settings.SettingsViewModel
@@ -155,7 +153,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var dealDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var nightDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var voteDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    var roleDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     // The strings MainViewModel needs from resources, read here where a composable scope
@@ -1265,9 +1262,6 @@ private fun <T : Any> rememberLast(value: T?): T? {
 }
 
 private const val MOVE_ERROR_SHOWN_MS = 6_000L
-
-/** Сколько уходящий экран держится погашенным после жеста «назад» — время входа предыдущего. */
-private const val BACK_SETTLE_MS = 450L
 
 /** Отказ хода: строка внизу экрана, янтарём, как предупреждение стола. Гаснет по касанию. */
 @Composable

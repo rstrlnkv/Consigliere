@@ -61,8 +61,7 @@ enum class MenuMark {
 }
 
 /**
- * Рост рисунка. Двадцать, а не девятнадцать из «visual system» (§4): одно число на весь набор дешевле двух,
- * а разницу в один dp не видно ни на клетке, ни в шапке.
+ * The header and menu cells share one glyph height.
  */
 val MENU_GLYPH: Dp = 20.dp
 
@@ -137,9 +136,8 @@ internal sealed interface MenuInk {
 }
 
 /**
- * Чернила рисунка. Числа сняты с макета 01 «screens.html» в его же поле 24 × 24 — кроме
- * кластера «Ролей», который считается по долям, а не повторяет макетные радиусы:
- * в макете круг, ромб и треугольник нарисованы «на глаз» и излучают неодинаково.
+ * The glyphs use a 24 × 24 drawing grid. The Roles cluster uses proportional shapes
+ * to balance their visual weight.
  */
 internal fun menuInk(mark: MenuMark): List<MenuInk> = when (mark) {
     // Двое: голова с плечами и вторая, меньше и позади. Второй человек обрезан рамкой

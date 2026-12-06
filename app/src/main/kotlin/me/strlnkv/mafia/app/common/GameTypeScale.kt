@@ -47,8 +47,7 @@ enum class GameTypeScale {
     /**
      * Подпись действия: 13 → 12.
      *
-     * **13, а не 18.** Рабочая бумага «visual system» пишет в этой строке «18 / слот 18», и восемнадцать там —
-     * слот, а не кегль: подпись набрана ступенью `label`, и ею же была набрана всегда.
+     * The action caption uses the `label` type scale. Its 18 dp slot is a layout dimension.
      */
     val label: TextStyle
         get() = when (this) {
