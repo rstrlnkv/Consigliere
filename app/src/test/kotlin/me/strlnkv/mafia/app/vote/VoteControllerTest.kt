@@ -362,7 +362,7 @@ class VoteControllerTest {
         assertEquals(VoteOutcome.Decided(step as VoteStep.Decided), controller.outcome, "the repeat rewrote the outcome")
     }
 
-    // --- Город отказывается голосовать ([[what-computes-what#The town may refuse to vote]]) ---
+    // --- Город отказывается голосовать ---
 
     @Test
     fun `the skip is not on offer unless the table enabled it`() {

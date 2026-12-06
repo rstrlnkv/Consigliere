@@ -14,7 +14,7 @@ import me.strlnkv.mafia.app.R
  * simpleName` looked like a fallback but is nullable too (an anonymous subclass has none), so
  * it closed the hole by value and not by type; this string is total.
  *
- * Lives here and not beside one screen ([[how-the-words-are-chosen#A word two screens say is written once]]: a shared word belongs in a common place,
+ * Lives here and not beside one screen (a shared word belongs in a common place,
  * not borrowed back from one screen's own): `ArchiveViewModel`, `MafiaApp`, `MainViewModel`,
  * `ClubViewModel`, `RoleEditorViewModel` and `StatsViewModel` all read it, while
  * `settings_*_generic_failure` stays `SettingsActivity`'s own word for its own two actions.

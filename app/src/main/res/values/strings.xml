@@ -16,7 +16,7 @@
        red on a pack file added to a directory and not entered there.
      - Key names are `<area>_<what>`, lowercase, no abbreviations — `main_club_short`, not
        `main.clubShort` or `main_club_s`. `<area>` is the screen package a word was first
-       written in (`main`, `stats`, …), the same rule [[the-interface#Visible text and its language]] states for a borrowed word in Kotlin: it lives where it was first written, and a second screen borrows it back
+       written in (`main`, `stats`, …), the same rule «Visible text and its language» states for a borrowed word in Kotlin: it lives where it was first written, and a second screen borrows it back
        rather than declaring its own copy.
      - The `values/` packs hold English; their `values-ru/` twins hold today's Russian
        **verbatim** — character for character, copied from the Kotlin literal it replaces,
@@ -45,7 +45,7 @@
      - A test that used to assert a literal takes its expected value from these packs by key
        instead — reading the `values-ru/` pack the way `AppIdentityTest` already does for a
        plain-JVM test with no `Context` — and never keeps a second, hand-typed copy of the word.
-     - A cased template that deliberately reads only one of the forms passed to it ([[how-the-words-are-chosen#A language is a fact of the resource, not a branch of the code]]: pass every form, let the locale pick) carries `tools:ignore="StringFormatCount"` and a
+     - A cased template that deliberately reads only one of the forms passed to it (pass every form, let the locale pick) carries `tools:ignore="StringFormatCount"` and a
        one-line reason, so lint's real find — a genuine arity mismatch — is not lost in noise
        nobody reads.
      - A count whose other words agree with it as well as the noun does — a verb, another
@@ -83,7 +83,7 @@
 
     <!-- common/AbilityText.kt: role briefing on the deal card, second person, shared by three
          screens (deal, roles, night) that all import this file rather than each writing its
-         own copy ([[how-the-words-are-chosen#A word two screens say is written once]]). "ability_" names it as that shared vocabulary, not any one screen's. -->
+         own copy. "ability_" names it as that shared vocabulary, not any one screen's. -->
     <string name="ability_cadence_every_night">every night</string>
     <string name="ability_cadence_once_per_game">once per game</string>
     <string name="ability_briefing_tonight">Tonight</string>
@@ -178,7 +178,7 @@
     <string name="common_view_list">List</string>
     <string name="common_view_table">Table</string>
     <!-- common/BackArrow.kt and common/BottomRow.kt: the one back sign shared by every
-         reference screen's header and every game screen's bottom row ([[how-the-words-are-chosen#A word two screens say is written once]]). -->
+         reference screen's header and every game screen's bottom row. -->
     <string name="common_back">Back</string>
 
     <!-- common/GameScale.kt: pinned-slot refusal, shared by vote and night, and the toggle
@@ -212,13 +212,13 @@
     <string name="common_faction_label_neutral">Neutral</string>
     <!-- The same three, read mid-sentence rather than as a heading — roles/RoleListScreen.kt's
          row description, "changed · red · checks". English keeps the word capitalised
-         regardless of position ([[how-the-words-are-chosen#A language is a fact of the resource, not a branch of the code]]: lowercasing a word is a Russian assumption); the
+         regardless of position (lowercasing a word is a Russian assumption); the
          Russian copy is the lower-cased noun the row's own `.lowercase()` call used to produce. -->
     <string name="common_faction_label_mid_red">@string/common_faction_label_red</string>
     <string name="common_faction_label_mid_black">@string/common_faction_label_black</string>
     <string name="common_faction_label_mid_neutral">@string/common_faction_label_neutral</string>
     <!-- The check's own verdict — "no mafia"/"mafia"/"neutral" — one dictionary for the night
-         master, the breakdown and the game card ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]). -->
+         master, the breakdown and the game card. -->
     <string name="common_faction_verdict_red">No mafia</string>
     <string name="common_faction_verdict_black">Mafia</string>
     <string name="common_faction_verdict_neutral">Neutral</string>
@@ -233,7 +233,7 @@
     <string name="common_faction_actor_neutral">Neutral</string>
 
     <!-- common/UndoWords.kt: two undo words, shared by vote and night, kept apart from each
-         other on purpose ([[how-the-words-are-chosen#A caption does not retell its screen]]) — one takes back a single raised hand, the other replays
+         other on purpose — one takes back a single raised hand, the other replays
          the whole day. -->
     <string name="common_undo_vote">Take the hand down</string>
     <string name="common_undo_day">Replay the day</string>

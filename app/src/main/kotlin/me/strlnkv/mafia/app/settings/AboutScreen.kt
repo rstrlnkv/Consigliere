@@ -41,16 +41,17 @@ import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
- * Every word `AboutScreen.kt` needs, resolved once: the tagline, the two
- * buttons, the font licence and the author plate. [AboutFigureWords] stays separate
+ * The screen's labels, actions, attribution and copyright notice. [AboutFigureWords] stays separate
  * (`AboutFacts.kt`): it feeds a plain function with no `Context`, while everything here is
  * read directly by a composable.
  */
 private data class AboutWords(
     val tagline: String,
     val rules: String,
+    val copyBuild: String,
     val feedback: String,
     val fontLicense: String,
+    val copyright: String,
     val authorLabel: String,
     val authorName: String,
     val buildMark: String,
@@ -60,43 +61,25 @@ private data class AboutWords(
 private fun aboutWords(): AboutWords = AboutWords(
     tagline = stringResource(R.string.settings_about_tagline),
     rules = stringResource(R.string.settings_rules_title),
+    copyBuild = stringResource(R.string.settings_about_copy_build_action),
     feedback = stringResource(R.string.settings_about_feedback_action),
     fontLicense = stringResource(R.string.settings_about_font_license),
+    copyright = stringResource(R.string.settings_about_copyright, stringResource(AppIdentity.nameRes)),
     authorLabel = stringResource(R.string.settings_about_author_label),
     authorName = stringResource(R.string.settings_about_author_name),
     buildMark = stringResource(R.string.settings_about_build_mark),
 )
 
 /**
- * «О приложении»: значок, имя, три числа, автор и мелкий шрифт внизу.
- *
- * Экран заводится вместо строки «Версия» в настройках, и стрелка в него больше не обещает
- * пустоты: до сих пор её не было ровно потому, что вести её было некуда.
- *
- * **Устройство образца перенесено, рисунок — нет.** Из макета владельца (экран «О Helm»
- * его же macOS-приложения) взяты порядок и роли блоков: значок, имя с меткой сборки, строка
- * о том, что это, плита чисел, автор, мелкий шрифт. Не взято три вещи, и каждая по своей
- * причине:
- *
- * - **проверка обновлений и канал** — этого у Android-сборки нет вовсе; переключатель, за
- *   которым ничего не стоит, того же рода обещание, что стрелка в никуда;
- * - **кнопки «Что нового» и «GitHub»** — обе вели бы наружу, а наружу приложение пока
- *   не ходит ни разу; кнопка, которая ничего не делает, хуже отсутствующей;
- * - **декоративное кольцо вокруг значка** — наш значок сам сделан из кольца, и второе
- *   вокруг него читалось бы частью знака. Вместо него у значка волосяная рамка: подложка
- *   значка это тот же `ground`, что и фон экрана, и без рамки квадрат не виден вовсе.
- *
- * **Значок — тот самый, из лаунчера, а не его копия.** Оба слоя adaptive-значка векторные,
- * и рисуются они здесь теми же файлами ресурсов, с тем же отношением 108 к 72, по которому
- * система накладывает маску. Перерисовать кольцо и ромб числами из макета было бы дешевле
- * на строку и дороже потом: копия расходится с оригиналом молча и по одной правке за раз —
- * ровно то, что `IconTest` держит между передним планом и монохромом.
+ * Shows build details, author contact and licence information. The icon shares the
+ * launcher's adaptive layers so both places use the same artwork.
  */
 @Composable
 fun AboutScreen(
     roles: Int?,
     onBack: () -> Unit,
     onRules: () -> Unit,
+    onCopyBuild: () -> Unit,
     onFeedback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -109,7 +92,7 @@ fun AboutScreen(
         modifier = modifier
             .fillMaxSize()
             // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
-            // под который содержимому ходить можно ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]], `bottomInsets`).
+            // под который содержимому ходить можно (`bottomInsets`).
             .padding(bottom = bottom.outer)
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 24.dp)
@@ -147,16 +130,15 @@ fun AboutScreen(
             modifier = Modifier.padding(top = 12.dp),
         )
 
-        // **Две двери наружу.** Обе — контурные и в столбец: заливка принадлежит
-        // одному главному действию экрана
-        // ([[buttons-and-shapes#At most one filled button on a screen]]), а главного действия у справки нет.
-        //
-        // Правила внутри приложения и без сети: играют там, где интернета может не быть,
-        // а вопрос «сколько минут на речь» возникает за столом.
         MafiaOutlinedButton(
             text = words.rules,
             onClick = onRules,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        )
+        MafiaOutlinedButton(
+            text = words.copyBuild,
+            onClick = onCopyBuild,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
         MafiaOutlinedButton(
             text = words.feedback,
@@ -164,19 +146,22 @@ fun AboutScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
 
-        // Мелкий шрифт. Строки копирайта здесь нет: без года она повторила бы плиту автора
-        // слово в слово, а год приложению взять неоткуда — только с часов телефона, то есть
-        // сочинить. Лицензия шрифтов — другое дело: их текст уезжает в APK вместе с файлами
-        // (`assets/licenses`).
         Text(
             text = words.fontLicense,
             style = MafiaType.micro,
             // `textDim`, а не `textInert`: inert — только мёртвому, выключенному
-            // и отсутствующему ([[light-colour-and-type#Inert is only for what cannot be touched]]). Лицензия шрифтов — живой читаемый текст, и на 2.77:1
+            // и отсутствующему. Лицензия шрифтов — живой читаемый текст, и на 2.77:1
             // она была единственной строкой приложения ниже 4.5:1.
             color = colors.textDim,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 24.dp, bottom = 24.dp),
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        Text(
+            text = words.copyright,
+            style = MafiaType.micro,
+            color = colors.textDim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
         )
     }
 }
@@ -212,9 +197,7 @@ private fun AppIcon(modifier: Modifier = Modifier) {
 /**
  * Имя и метка сборки.
  *
- * Метка говорит ровно то, что приложение про себя знает: отладочная это сборка или нет.
- * Каналов обновления у него нет, и выдумывать «DEV» на их месте нечего. В выпущенной сборке
- * метки нет вовсе — не пустая, а отсутствует.
+ * The badge reports the Android debug build type. Channel metadata is a separate build input.
  *
  * Ряд меряется: имя набрано самой крупной ступенью шкалы, и на двойном системном шрифте
  * оно занимает 306 dp — метке рядом места уже не остаётся. Тогда она встаёт под именем.
@@ -376,7 +359,7 @@ private fun AuthorPlate(authorLabel: String, authorName: String, modifier: Modif
 private fun measured(measurer: TextMeasurer, density: Density, text: String, style: TextStyle): Dp =
     with(density) { measurer.measure(text, style).size.width.toDp() }
 
-/** Числа плиты — моноширинные, как все числа приложения, которые стоят в колонках ([[light-colour-and-type#One typeface for language and one for figures]]). */
+/** Числа плиты — моноширинные, как все числа приложения, которые стоят в колонках. */
 private val FIGURE = MafiaType.count
 
 /** Размеры значка и метки. */

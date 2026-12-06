@@ -11,8 +11,7 @@ import kotlin.test.assertTrue
  * они вылезают на чужом устройстве — грязный монохром на Android 13+ и знак, срезанный
  * маской лаунчера. Ровно их этот тест и держит.
  *
- * Числа взяты из [[design/icon.html]] §02–03, а не из общих рекомендаций: холст 108 dp,
- * гарантированный круг 66 dp, то есть радиус 33 от центра.
+ * The launcher icon uses a 108 dp canvas and a 66 dp safe circle.
  */
 class IconTest {
 

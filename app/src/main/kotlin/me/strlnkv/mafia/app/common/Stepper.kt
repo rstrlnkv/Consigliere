@@ -31,7 +31,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
 @Composable
 fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, step: Int = 1) {
     // Промежуток не украшение: у контурных кнопок счёт стоял вплотную к их линиям
-    // и двузначное число упиралось в «+» (соседние кнопки разносит вызывающий: [[buttons-and-shapes#The touch target is reserved outside the outline]]).
+    // и двузначное число упиралось в «+» (соседние кнопки разносит вызывающий: «The touch target is reserved outside the outline»).
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
@@ -78,12 +78,3 @@ private val STEP_GAP = 8.dp
  * из него круг макета. Второй величины здесь нет намеренно — она разошлась бы с высотой молча.
  */
 private val STEP_SIGN = MafiaButtonSize.XS.height
-
-/**
- * Доля высоты числа, на которую оно приезжает и уезжает.
- *
- * Треть, а не рост целиком: цифра, улетающая на свою высоту, читается как строка, ушедшая
- * из списка, — а она не уходит, она меняется. Короткий ход говорит «то же место, другое
- * число», длинный говорил бы «другое место».
- */
-private const val COUNT_SLIDE = 3

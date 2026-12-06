@@ -8,7 +8,7 @@ import kotlin.test.assertNotEquals
 import me.strlnkv.mafia.app.night.NightRhythm
 
 /**
- * Компактная шкала ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]).
+ * Компактная шкала.
  *
  * Кегли, выбранные для 800 dp высоты, на 640 крупны по инерции и съедают ту самую высоту,
  * которой не хватает сетке. Проверяется здесь не то, как это выглядит, а два утверждения,
@@ -27,7 +27,7 @@ class GameTypeScaleTest {
 
     /**
      * **Шкалу решает замер, а не модель устройства.** Один и тот же телефон в двух режимах
-     * навигации получает разные шкалы: жесты стоят 24 dp, три кнопки 48 (цифры теста; [[the-system-bars#The navigation mode is measured, not assumed]]), и на этой высоте они
+     * навигации получает разные шкалы: жесты стоят 24 dp, три кнопки 48 (цифры теста; «The navigation mode is measured, not assumed»), и на этой высоте они
      * стоят ровно перехода через порог. Список моделей ответил бы на оба случая одинаково
      * и в одном из них соврал.
      */

@@ -13,9 +13,7 @@ val appVersion = "0.2.1"
 
 /**
  * **The build number is the number of commits in the history — `git rev-list --count HEAD`.**
- * It feeds `versionCode` and the APK's name, and it is how Helm numbers its builds too
- * (`Helm/Scripts/package-app.sh`, outside this tree) — the gate below takes its shape from
- * that script.
+ * It feeds `versionCode` and the APK filename.
  *
  * It used to live in a tracked file the packaging task rewrote in `doLast`, so every
  * `assembleDebug` dirtied the tree, and the rewrite alone filled commits (history in d8b21bd).

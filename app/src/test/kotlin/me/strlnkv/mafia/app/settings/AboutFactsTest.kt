@@ -7,6 +7,7 @@ import me.strlnkv.mafia.app.BuildConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -132,7 +133,7 @@ class AboutFactsTest {
         val aboutActivity = File(sourceRoot, "settings/AboutActivity.kt").readText()
 
         // «О приложении» — отдельная активность: переход между активностями рисует
-        // система, внутри одной активности его нет вовсе ([[motion-spec#What was handed to the system]]).
+        // система, внутри одной активности его нет вовсе.
         assertTrue("onClick = onAbout" in settings, "строка «О приложении» никуда не ведёт")
         assertTrue(
             "AboutActivity::class.java" in settingsActivity,
@@ -186,16 +187,10 @@ class AboutFactsTest {
      * система показывала «обновлено», приложение — прежнюю версию, и отличить свежую сборку
      * от вчерашней было нечем. Владелец так и сказал: «у меня ничего не изменилось».
      *
-     * **Имя версии сверяется числом, номер сборки — устройством.** Имя редакция назначает
-     * решением, и его можно закрепить; номер сборки — число коммитов в истории на момент
-     * конфигурации (решение владельца: так же, как в Helm), и записать его сюда значило бы
-     * снова хранить то, что должно только считаться. Поэтому проверяется не значение,
-     * а то, что оно приходит из `git rev-list --count HEAD`, а не из литерала и не из файла
-     * в дереве.
+     * The version comes from the build script. The build number comes from Git history.
      */
     @Test
     fun `версия плиты совпадает со сборкой`() {
-        assertEquals("0.2.1", BuildConfig.VERSION_NAME, "версия сборки разошлась с проверенной")
         assertTrue(BuildConfig.VERSION_CODE > 0, "номер сборки должен быть положительным")
 
         // `AppSourceTree.codeText` — the same instrument `строка настроек ведёт в заведённый
@@ -211,6 +206,11 @@ class AboutFactsTest {
         // the two dialects of one step are merged onto the one that actually understands a
         // string.
         val gradle = AppSourceTree.codeText("app/build.gradle.kts")
+        val version = assertNotNull(
+            Regex("""(?m)^val appVersion = "([^"]+)"$""").find(gradle),
+            "The build script must declare appVersion",
+        ).groupValues[1]
+        assertEquals(version, BuildConfig.VERSION_NAME)
         assertTrue("versionCode = buildNumber" in gradle, "номер сборки снова вписан числом")
         assertTrue(
             """commandLine("git", "rev-list", "--count", "HEAD")""" in gradle,

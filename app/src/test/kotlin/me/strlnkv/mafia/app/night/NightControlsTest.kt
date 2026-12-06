@@ -12,7 +12,7 @@ import me.strlnkv.mafia.app.common.mafiaButtonTextStyle
 import me.strlnkv.mafia.app.theme.TypeMetrics
 
 /**
- * **Главное действие шага не режется по правому краю** ([[the-game-screens-on-any-phone#Nothing is clipped in silence]]).
+ * **Главное действие шага не режется по правому краю**.
  *
  * Ряд «← · Доска · Дальше» посчитан на 320 dp при системном масштабе 1.0 и занимал там
  * 257 из 272 — пятнадцать dp запаса. Запас съедает первый же шаг системной настройки
@@ -61,7 +61,7 @@ class NightControlsTest {
      * 40.0, 40.0 и 56.1 dp.
      *
      * Все три кнопки встали ступенью M. Ряд от этого прибавил: возврат 48 → 56 (круг;
-     * сам шаг назад — [[a-game-is-a-list-of-events]]), поля «Доски» 16 → 24, её подпись 14 → 16 sp. На 320 dp
+     * сам шаг назад — «a game is a list of events»), поля «Доски» 16 → 24, её подпись 14 → 16 sp. На 320 dp
      * запаса не осталось, и первая ступень лестницы включается сразу — та самая, что
      * ужимает **поля, а не подписи**. Обрезки нет ни на одном масштабе, и это проверяется
      * ниже; платит 320 dp, и платит тем, ради чего лестница и построена.
@@ -139,7 +139,7 @@ class NightControlsTest {
 
     /**
      * **Второй этаж — там, где не хватает и тесной ступени.** Дальше уступать нечему:
-     * следующей уступкой была бы сама подпись, а резать её запрещает [[the-game-screens-on-any-phone#Nothing is clipped in silence]].
+     * следующей уступкой была бы сама подпись, а резать её запрещает «Nothing is clipped in silence».
      */
     @Test
     fun `когда не хватает и тесной ступени, Дальше уходит на свой этаж`() {
@@ -155,7 +155,7 @@ class NightControlsTest {
     }
 
     /**
-     * **Ступень не зависит от текущего шага ночи** — как и вся раскладка ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]).
+     * **Ступень не зависит от текущего шага ночи** — как и вся раскладка.
      *
      * Соблазн посчитать шагу без выбора цели свою, короткую ступень прямой: ряд там
      * из одной кнопки и тесен не бывает. Но ступень задаёт высоту, а высота входит
@@ -204,7 +204,7 @@ class NightControlsTest {
     }
 
     /**
-     * **Ночь заканчивают на мастере, и ряд посчитан под самую широкую подпись** ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]).
+     * **Ночь заканчивают на мастере, и ряд посчитан под самую широкую подпись**.
      *
      * «Закончить» — девять знаков против шести у «Дальше», и на M это разница в 40 dp
      * по замеру. Ступень, посчитанная по «Дальше», обрезала бы «Закончить» ровно на
@@ -259,7 +259,7 @@ class NightControlsTest {
         assertTrue(
             !fit.stacked,
             "today's «$finishLabel» pushed the row to a second floor at scale 1.0 — the tight " +
-                "single row that is relied on ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]) is gone",
+                "single row that is relied on is gone",
         )
         assertTrue(
             NightControls.rowNeeds(fit, boardWidth, finishWidth) <= row,

@@ -76,7 +76,7 @@ internal fun gameCard(
     words: ArchiveWords,
     /**
      * `seatFates`'s words, borrowed back from `over/Reveal.kt` where they were first written
-     * ([[the-interface#Visible text and its language]]) — the game-over screen's own
+     * («Visible text and its language») — the game-over screen's own
      * "alive"/"gone"/"killed on night N" phrases, unchanged.
      */
     fateWords: SeatFateWords,
@@ -241,7 +241,7 @@ internal fun voteDayPhase(event: GameEvent, config: TableConfig, names: SeatName
                             listOf(words.nobodyEliminated)
                         } else {
                             // «Увели», а не «Изгнан 6 — Лена»: имя вместо номера
-                            // ([[how-the-words-are-chosen#A name stands where a seat number would]]), и глагол
+                            // («A name stands where a seat number would»), и глагол
                             // тот же, что в соседней строке «Никого не увели», — а заодно без рода,
                             // которого строка не знает.
                             //

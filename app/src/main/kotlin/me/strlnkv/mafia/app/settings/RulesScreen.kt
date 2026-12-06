@@ -45,7 +45,7 @@ fun RulesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
-            // под который содержимому ходить можно ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]], `bottomInsets`).
+            // под который содержимому ходить можно (`bottomInsets`).
             .padding(bottom = bottom.outer)
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 24.dp)

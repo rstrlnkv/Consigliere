@@ -46,7 +46,7 @@ object TypeMetrics {
     }
 
     /**
-     * Трекинг ступени — часть её ширины, а не украшение. `label` набрана с +2 % ([[light-colour-and-type#The type scale]]), и на
+     * Трекинг ступени — часть её ширины, а не украшение. `label` набрана с +2 %, и на
      * подписи действия из тридцати знаков это восемь dp: та самая величина, на которой строка
      * либо влезает в 320 dp, либо нет.
      *
@@ -70,7 +70,7 @@ object TypeMetrics {
      * Не интерлиньяж: **строка занимает столько, сколько намерено**, и Golos Text просит
      * под выносные элементы больше, чем задано шкалой. `result` 44/46 занимает 52.8 dp,
      * `cue` 34/38 — 40.8; ровно эта разница однажды уже срезалась `clipToBounds` молча
-     * ([[the-game-screens-on-any-phone#Nothing is clipped in silence]], `NightFitTest`). Интерлиньяж здесь — пол, а не ответ.
+     * (`NightFitTest`). Интерлиньяж здесь — пол, а не ответ.
      */
     fun lineHeight(style: TextStyle, fontScale: Float = 1f): Dp {
         val weight = style.fontWeight ?: FontWeight.Normal
@@ -112,7 +112,7 @@ object TypeMetrics {
         weight.weight <= FontWeight.Normal.weight -> 1.0
         weight.weight <= FontWeight.Medium.weight -> 1.02
         weight.weight <= FontWeight.SemiBold.weight -> 1.04
-        else -> error("вес ${weight.weight} не из объявленных ([[light-colour-and-type#One typeface for language and one for figures]]) — прибавка оси не посчитана")
+        else -> error("вес ${weight.weight} не из объявленных — прибавка оси не посчитана")
     }
 
     /**
@@ -129,7 +129,7 @@ object TypeMetrics {
         val declared = when (family) {
             Golos -> GolosFonts
             PlexMono -> PlexMonoFonts
-            else -> error("гарнитура $family не из объявленных ([[light-colour-and-type#One typeface for language and one for figures]]) — файла под неё нет")
+            else -> error("гарнитура $family не из объявленных — файла под неё нет")
         }.map { it as ResourceFont }
         require(declared.any { it.weight == weight }) {
             "в гарнитуре нет начертания ${weight.weight}: объявлены ${declared.map { it.weight.weight }}"

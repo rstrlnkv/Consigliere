@@ -220,7 +220,7 @@ class AnExportComesBackTest {
      * players/roles. Each pair is built the same way — a phone holding one row of every kind,
      * and a file keeping only the third — so [assertFirstErasure] writes that shape once
      * rather than in three dialects (the rule against writing a shared step three
-     * times, [[how-the-checking-is-arranged#What makes a check]]); only which kind survives, and which of the other two must be named first, differ
+     * times); only which kind survives, and which of the other two must be named first, differ
      * between the three calls below.
      */
     private suspend fun assertFirstErasure(keep: DataImport.RowKind, expectedFirst: DataImport.RowKind) {
@@ -453,7 +453,7 @@ class AnExportComesBackTest {
      * `rejected == 0 ⇒ added > 0` is the invariant the empty-file defect broke (a report of
      * `added = 0, rejected = 0` read as success), and checking it once, in one place, is what
      * stops a copy of the same assertion from drifting silently in a fifth test (the
-     * rule against writing a shared check twice, [[how-the-checking-is-arranged#What makes a check]]).
+     * rule against writing a shared check twice).
      */
     private suspend fun DataImport.fromJsonChecked(text: String): DataImport.Report {
         val report = fromJson(text)

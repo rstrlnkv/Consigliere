@@ -108,8 +108,11 @@
 
     <string name="settings_about_tagline">Пульт ведущего: роли, ночь и голосование.</string>
     <string name="settings_rules_title">Правила игры</string>
+    <string name="settings_about_copy_build_action">Скопировать версию</string>
+    <string name="settings_about_build_details">%1$s (сборка %2$d)</string>
     <string name="settings_about_feedback_action">Написать автору</string>
     <string name="settings_about_font_license">Golos Text и IBM Plex Mono под лицензией SIL Open Font License</string>
+    <string name="settings_about_copyright">© 2026 %1$s · Все права защищены</string>
     <string name="settings_about_author_label">автор</string>
     <string name="settings_about_author_name">Ростислав Стрельников</string>
     <string name="settings_about_build_mark">ОТЛАДКА</string>

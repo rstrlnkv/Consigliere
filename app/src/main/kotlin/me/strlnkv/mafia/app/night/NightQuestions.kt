@@ -21,8 +21,6 @@ import me.strlnkv.mafia.engine.RoleId
  * The banks themselves live in [NightWords.questionBanks] — the Russian
  * column below is unchanged character for character; the English column is a free translation,
  * not literal.
- *
- * Analysis — [[2026-08-31-phrasebook]]; the rule — [[how-the-words-are-chosen#The wake signal is fixed and the question varies]].
  */
 
 /**
@@ -30,7 +28,7 @@ import me.strlnkv.mafia.engine.RoleId
  *
  * A longer phrase is not forbidden, but wraps to a second row and **costs the grid 26 dp of
  * height for the whole night**: the slot is measured by the night's longest phrase, exactly as
- * the cue's slot is ([[the-game-screens-on-any-phone#A pinned slot reserves the most it will ever show]]).
+ * the cue's slot is.
  */
 const val NIGHT_QUESTION_LIMIT = 27
 

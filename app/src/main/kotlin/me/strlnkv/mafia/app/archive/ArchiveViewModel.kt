@@ -79,7 +79,7 @@ data class ArchiveEntry(
      * сборкой (`readable = false`); `loadEvents` не вернул события; события разобрались,
      * но их проигрыш (`Game.from`, `ending()`) бросил исключение. «Удалить» на такой строке
      * стёрло бы запись без возврата, — а выгрузка в настройках пишет и эту запись точным
-     * текстом событий ([[data#Export and import]]), так что вынести байты наружу
+     * текстом событий, так что вынести байты наружу
      * можно. Импорт с заменой (`DataImport`) стирает весь архив, и эту запись вместе с ним.
      * Файл с такой записью импорт отклоняет целиком лишь тогда, когда `EventCodec.decode`
      * отказал над её событиями (схема новее или текст не читается); запись, которую кодек
@@ -131,7 +131,7 @@ internal class ArchiveViewModel(
      */
     private val words: ArchiveWords,
     /** [gameCard]'s own words, borrowed back from `over/Reveal.kt` where they were first
-     * written ([[the-interface#Visible text and its language]]) — the same phrases the
+     * written — the same phrases the
      * game-over screen already reads for "alive"/"gone"/"killed on night N". */
     private val fateWords: SeatFateWords,
     /** [gameCard]'s `claimText`/`buildSections` words, borrowed back

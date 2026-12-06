@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Слой monochrome адаптивной иконки (Android 13+). Перенос
-     [[design/icon-android-monochrome.svg]]: та же геометрия, что у foreground,
-     одним цветом #FF000000 — система берёт силуэт и красит его в цвет темы.
-     Двух цветов здесь быть не должно, иначе тематическая иконка выйдет грязной. -->
+<!-- The themed icon reuses the foreground geometry as a single silhouette for Android to tint. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

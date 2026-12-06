@@ -198,7 +198,7 @@ class BoardVotesTest {
 
     /**
      * **Первая ночь — сегмент пуст, и он это пишет.** Пустое на доске печатается словами
-     * ([[what-the-room-decides#An empty stage says why it is empty]]): молчащий сегмент заставил бы ведущего гадать, потерялся ли день или его не было.
+     * («An empty stage says why it is empty»): молчащий сегмент заставил бы ведущего гадать, потерялся ли день или его не было.
      */
     @Test
     fun `до первого дня сегмент пуст и подписан словами`() {
@@ -219,9 +219,9 @@ class BoardVotesTest {
     fun `доска не заводит второй копии текста дня`() {
         assertTrue("voteDayPhase(" in source, "the board stopped calling the card's shared day reading")
         assertTrue("voteDayPhase(" in card, "the card stopped calling the shared day reading")
-        // The words live in archive/ArchiveWords.kt ([[the-interface#Visible text and its language]]: a word lives where it was first
+        // The words live in archive/ArchiveWords.kt (a word lives where it was first
         // written); the board reaches them only through voteDayPhase above — neither retyping
-        // their Russian text by hand nor formatting the templates itself a second time ([[how-the-checking-is-arranged#What makes a check]]:
+        // their Russian text by hand nor formatting the templates itself a second time (
         // anchor a source assertion on the call or the branch, never a bare name — a bare
         // "archiveWords.eliminatedTemplate" stayed green over a hand-typed round-line literal).
         assertTrue(

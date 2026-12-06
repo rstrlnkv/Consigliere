@@ -14,7 +14,7 @@ data class TableConfig(
     /**
      * Город может отказаться голосовать. Значение по умолчанию обязательно: без него старые
      * архивы, записанные до появления поля, перестанут разбираться
-     * ([[a-game-is-a-list-of-events]]).
+     * («a game is a list of events»).
      */
     val skipVoteOnMajority: Boolean = false,
     /**

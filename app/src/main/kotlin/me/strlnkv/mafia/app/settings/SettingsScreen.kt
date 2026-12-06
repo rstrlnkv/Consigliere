@@ -60,7 +60,7 @@ internal data class SpeechDurationWords(
     val durationTemplate: String,
     val minuteWord: (Int) -> String,
     /** Borrowed from `common/SpeechTimer.kt`'s own `common_speech_timer_seconds` `<plurals>` —
-     * the same resource, not a second copy of it ([[the-interface#Visible text and its language]]). */
+     * the same resource, not a second copy of it. */
     val secondWord: (Int) -> String,
 )
 
@@ -72,7 +72,7 @@ internal data class SpeechDurationWords(
  *
  * [ignoreFontScaleTitle] and [dealModeTitle] are borrowed back rather than declared again:
  * `common_ignore_game_font_scale` and `setup_toggle_app_deals` already carry this screen's
- * exact wording ([[the-interface#Visible text and its language]]).
+ * exact wording.
  */
 internal data class SettingsWords(
     val title: String,
@@ -159,9 +159,9 @@ private fun settingsWords(): SettingsWords {
  * Настройка, про которую ведущий не понимает, зачем она, — это настройка, которую он
  * не тронет; «Не масштабировать игровые экраны» без слов про закреплённые слоты не сообщает
  * ничего вовсе. Процента в подписи нет намеренно: порога больше нет — вместимость слота
- * меряется, и на разных версиях Android один и тот же процент означает разное ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]).
+ * меряется, и на разных версиях Android один и тот же процент означает разное.
  *
- * **Самая ценная строка здесь — «Яркость в партии»** ([[what-the-room-decides#The window dims when the lamps go out]]): экран ведущего
+ * **Самая ценная строка здесь — «Яркость в партии»**: экран ведущего
  * это самый яркий предмет за тёмным столом. Применяется она не тут, а на границе входа
  * в партию, и потому на этом экране её действие увидеть нельзя: лампы гасят на раздаче
  * (`screenBrightnessFor`).
@@ -211,7 +211,7 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             // Снаружи прокрутки: полоса кнопок. Внутри — поле экрана и жестовый индикатор,
-            // под который содержимому ходить можно ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]], `bottomInsets`).
+            // под который содержимому ходить можно (`bottomInsets`).
             .padding(bottom = bottom.outer)
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 24.dp)
@@ -434,7 +434,7 @@ private fun BrightnessRow(words: SettingsWords, value: Float, onChange: (Float) 
             // границы — при шаге в 5 % между 10 и 100 это девятнадцать точек по 4 dp
             // на полосе шириной с экран: пунктир, а не шкала. Сказать они могут только
             // то, что уже сказано числом справа, а стоят девятнадцать пятен костяного
-            // цвета на экране со считанным световым бюджетом ([[light-colour-and-type#Light is the budget]]).
+            // цвета на экране со считанным световым бюджетом.
             colors = SliderDefaults.colors(
                 activeTickColor = Color.Transparent,
                 inactiveTickColor = Color.Transparent,

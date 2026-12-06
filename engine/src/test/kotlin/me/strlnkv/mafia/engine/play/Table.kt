@@ -91,8 +91,6 @@ class Table private constructor(
     fun shoots(by: Int, at: Int) = Claim(by, ActionKind.ATTACK, at)
     fun checks(by: Int, at: Int) = Claim(by, ActionKind.CHECK, at)
     fun heals(by: Int, at: Int) = Claim(by, ActionKind.PROTECT_NIGHT, at)
-    fun blocks(by: Int, at: Int) = Claim(by, ActionKind.BLOCK, at)
-    fun defends(by: Int, at: Int) = Claim(by, ActionKind.PROTECT_VOTE, at)
 
     /**
      * Заявка собирается **из плана ночи**, как её собирает приложение, а не из роли места.
