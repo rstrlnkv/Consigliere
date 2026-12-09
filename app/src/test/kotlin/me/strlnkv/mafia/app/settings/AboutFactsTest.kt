@@ -211,6 +211,15 @@ class AboutFactsTest {
             "The build script must declare appVersion",
         ).groupValues[1]
         assertEquals(version, BuildConfig.VERSION_NAME)
+        val pattern = gradle.substringAfter("require(Regex(\"\"\"", "")
+            .substringBefore("\"\"\").matches(appVersion)", "")
+        assertTrue(pattern.isNotEmpty(), "Could not read the version validator")
+        val versionValidator = Regex(pattern)
+        assertTrue(versionValidator.matches(version), version)
+        assertTrue(versionValidator.matches("0.0.0"))
+        for (invalid in listOf("01.2.3", "1.02.3", "1.2.03", "1.2", "1.2.3-dev.1", "1.2.3+4")) {
+            assertFalse(versionValidator.matches(invalid), invalid)
+        }
         assertTrue("versionCode = buildNumber" in gradle, "номер сборки снова вписан числом")
         assertTrue(
             """commandLine("git", "rev-list", "--count", "HEAD")""" in gradle,

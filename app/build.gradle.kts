@@ -10,6 +10,9 @@ import org.gradle.process.ProcessExecutionException
 
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
 val appVersion = "0.2.1"
+require(Regex("""(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}""").matches(appVersion)) {
+    "appVersion must be MAJOR.MINOR.PATCH with no leading zeroes or suffix"
+}
 
 /**
  * **The build number is the number of commits in the history — `git rev-list --count HEAD`.**
