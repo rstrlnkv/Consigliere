@@ -13,7 +13,7 @@ import org.gradle.process.ProcessExecutionException
 abstract class ReleaseBuildFeatures @Inject constructor(val features: BuildFeatures)
 
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
-val appVersion = "0.2.1"
+val appVersion = "0.3.0"
 require(Regex("""(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}""").matches(appVersion)) {
     "appVersion must be MAJOR.MINOR.PATCH with no leading zeroes or suffix"
 }
