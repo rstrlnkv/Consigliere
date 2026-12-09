@@ -5,11 +5,15 @@ plugins {
 
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import javax.inject.Inject
+import org.gradle.api.configuration.BuildFeatures
 import org.gradle.process.ExecOutput
 import org.gradle.process.ProcessExecutionException
 
+abstract class ReleaseBuildFeatures @Inject constructor(val features: BuildFeatures)
+
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
-val appVersion = "0.2.1"
+val appVersion = "0.3.0"
 require(Regex("""(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}""").matches(appVersion)) {
     "appVersion must be MAJOR.MINOR.PATCH with no leading zeroes or suffix"
 }
@@ -546,13 +550,78 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    val keystoreVariable = "CONSIGLIERE_RELEASE_KEYSTORE"
+    val storePasswordVariable = "CONSIGLIERE_RELEASE_STORE_PASSWORD"
+    val aliasVariable = "CONSIGLIERE_RELEASE_KEY_ALIAS"
+    val keyPasswordVariable = "CONSIGLIERE_RELEASE_KEY_PASSWORD"
+    val releaseVariables = listOf(keystoreVariable, storePasswordVariable, aliasVariable, keyPasswordVariable)
+
+    // AGP takes signing credentials as DSL values. Do not read them into a cached configuration.
+    val configurationCache = objects.newInstance<ReleaseBuildFeatures>().features.configurationCache.active.get()
+    val injectedSigning = listOf(
+        "store.file", "store.password", "store.type", "key.alias", "key.password",
+    ).any { providers.gradleProperty("android.injected.signing.$it").isPresent }
+    if (configurationCache && injectedSigning) {
+        throw GradleException("Release signing requires Consigliere environment variables and --no-configuration-cache.")
+    }
+    val releaseInputs = if (configurationCache || injectedSigning) {
+        emptyMap()
+    } else {
+        releaseVariables.associateWith { providers.environmentVariable(it).orNull.orEmpty() }
+    }
+    val missingReleaseInputs = releaseVariables.filter { releaseInputs[it].isNullOrBlank() }
+    val releaseKeystore = releaseInputs[keystoreVariable]
+        ?.takeIf { missingReleaseInputs.isEmpty() }
+        ?.let(::File)
+        ?.takeIf { it.isAbsolute }
+        ?.let { runCatching { it.canonicalFile }.getOrNull() }
+    val releaseSigningError = when {
+        configurationCache -> "Release signing requires --no-configuration-cache."
+        injectedSigning -> "Release signing requires Consigliere environment variables."
+        missingReleaseInputs.isNotEmpty() -> "Missing release signing inputs: ${missingReleaseInputs.joinToString()}."
+        releaseKeystore == null || !releaseKeystore.isFile || !releaseKeystore.canRead() ->
+            "$keystoreVariable must name an absolute path to a readable keystore."
+        generateSequence(releaseKeystore.parentFile) { it.parentFile }.any { File(it, ".git").exists() } ->
+            "$keystoreVariable must be outside Git worktrees."
+        releaseKeystore.name.equals("debug.keystore", ignoreCase = true) ||
+            releaseKeystore == signingConfigs.getByName("debug").storeFile?.canonicalFile ->
+            "$keystoreVariable must point to a dedicated release keystore."
+        else -> null
+    }
+    val ownerReleaseSigning = if (releaseSigningError == null) {
+        signingConfigs.create("release") {
+            storeFile = releaseKeystore
+            storePassword = releaseInputs.getValue(storePasswordVariable)
+            keyAlias = releaseInputs.getValue(aliasVariable)
+            keyPassword = releaseInputs.getValue(keyPasswordVariable)
+        }
+    } else {
+        null
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Подпись отладочная — релиз здесь собирают не ради магазина, а ради замеров:
-            // в отладочной сборке Compose держит проверки и не оптимизирует, и мерить
-            // по ней частоту кадров значит мерить не приложение, а отладку.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = ownerReleaseSigning
+        }
+    }
+
+    val requireReleaseSigning = tasks.register("requireReleaseSigning") {
+        doLast {
+            releaseSigningError?.let { throw GradleException(it) }
+        }
+    }
+    // Check the producers too, so direct packaging tasks cannot bypass the release entry points.
+    val releaseArtifactTasks = setOf(
+        "assembleRelease", "bundleRelease", "validateSigningRelease",
+        "packageRelease", "packageReleaseBundle", "signReleaseBundle", "collectReleaseApk",
+    )
+    tasks.configureEach {
+        if (name in releaseArtifactTasks) {
+            dependsOn(requireReleaseSigning)
+        }
+        if (name == "collectReleaseApk") {
+            dependsOn("packageRelease")
         }
     }
 
@@ -682,9 +751,10 @@ listOf("debug", "release").forEach { variant ->
     // same for every build of a variant (`app-release.apk`), so two versions could not
     // sit side by side in `builds/`.
     val fileName = "consigliere-$appVersion-$buildNumber-$variant.apk"
+    val apkPattern = if (variant == "release") "app-release.apk" else "*.apk"
     val collect = tasks.register<Copy>("collect${variantCapitalized}Apk") {
         description = "Copies the built $variant APK into builds/, named so its version and build are readable off the file name."
-        from(sourceDir) { include("*.apk") }
+        from(sourceDir) { include(apkPattern) }
         into(targetDir)
         rename { fileName }
         includeEmptyDirs = false
