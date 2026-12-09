@@ -1,8 +1,13 @@
 package me.strlnkv.mafia.app
 
 import java.io.File
+import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+import org.xml.sax.InputSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ManifestTest {
@@ -38,35 +43,50 @@ class ManifestTest {
         )
     }
 
-    /**
-     * Cloud backup is excluded, device transfer is not.
-     *
-     * The attribute was absent from every manifest of the tree, and that is not "off" —
-     * it is "the platform decides", and by default the platform decides "yes": Auto Backup
-     * runs, and `mafia.db`, holding the club's evenings, leaves for the account's cloud. The
-     * app makes no request of its own, so none of this is visible in the code.
-     */
     @Test
-    fun `cloud backup is excluded, but a transfer to a new phone is allowed`() {
-        val merged = mergedManifest()
-        assertTrue(
-            """android:allowBackup="true"""" in merged,
-            "allowBackup is not declared: the platform decides for us, and by default it decides yes",
+    fun `legacy Android disables full backup and restore`() {
+        val application = mergedApplication()
+        assertEquals("false", application.getAttributeNS(androidNamespace, "fullBackupContent"))
+        assertFalse(application.hasAttributeNS(androidNamespace, "backupAgent"))
+    }
+
+    @Test
+    fun `modern Android excludes cloud backup and allows local transfer`() {
+        val application = mergedApplication()
+        assertEquals("true", application.getAttributeNS(androidNamespace, "allowBackup"))
+        assertEquals("@xml/data_extraction_rules", application.getAttributeNS(androidNamespace, "dataExtractionRules"))
+
+        val resource = File("src/main/res/xml/data_extraction_rules.xml")
+        val rules = resource.reader().use { xmlRoot(InputSource(it)) }
+        assertEquals("data-extraction-rules", rules.tagName)
+        val sections = rules.childElements()
+        assertEquals(listOf("cloud-backup", "device-transfer"), sections.map { it.tagName })
+
+        val cloudRules = sections[0].childElements()
+        assertEquals(
+            setOf("root", "database", "sharedpref", "file", "external"),
+            cloudRules.map { it.getAttribute("domain") }.toSet(),
         )
-        assertTrue(
-            """android:dataExtractionRules="@xml/data_extraction_rules"""" in merged,
-            "extraction rules are not declared: cloud backup and device transfer are indistinguishable",
-        )
-        val rules = File("src/main/res/xml/data_extraction_rules.xml").readText()
-        assertTrue(
-            "<cloud-backup>" in rules && "<exclude" in rules,
-            "cloud backup is not excluded — the club's archive will leave for the account",
-        )
-        assertTrue(
-            "<device-transfer>" in rules,
-            "transfer to a new phone is not declared: the one case the copy exists for",
+        assertTrue(cloudRules.all { it.tagName == "exclude" && !it.hasAttribute("path") })
+
+        val transferRules = sections[1].childElements()
+        assertTrue(transferRules.all { it.tagName == "include" })
+        assertEquals(
+            mapOf("database" to "mafia.db", "file" to "", "sharedpref" to ""),
+            transferRules.associate { it.getAttribute("domain") to it.getAttribute("path") },
         )
     }
+
+    private val androidNamespace = "http://schemas.android.com/apk/res/android"
+
+    private fun mergedApplication(): Element =
+        xmlRoot(InputSource(StringReader(mergedManifest()))).childElements().single { it.tagName == "application" }
+
+    private fun xmlRoot(source: InputSource): Element =
+        DocumentBuilderFactory.newDefaultNSInstance().newDocumentBuilder().parse(source).documentElement
+
+    private fun Element.childElements(): List<Element> =
+        (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
 
     /**
      * Слитый манифест debug-варианта. Путь ищем, а не зашиваем: AGP уже переносил его между
