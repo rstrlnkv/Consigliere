@@ -8,12 +8,15 @@
     -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Android 11 and older use the legacy switch for both backup and restore.
+         Android 12 and newer use the separate cloud and device-transfer rules. -->
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:allowBackup="true"
+        android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:theme="@style/Theme.Mafia">
         <activity
