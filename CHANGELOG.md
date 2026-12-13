@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Choose Stable, Beta or Dev in Settings → About. Check GitHub manually or once a day and turn notifications on or off. Only you can start an installation.
+- See a badge for installed Dev and Beta builds. Stable has no badge.
 - Copy the app version and build number from About. The feedback email subject also includes both.
 
 ### Fixed

@@ -513,6 +513,40 @@ val buildNumber: Int = run {
     rawCount.toInt()
 }
 
+// Distribution is independent of the Android build type. Topic branches
+// and detached checkouts stay on DEV. Release admission checks the branch.
+val distributionBranch = providers.exec {
+    workingDir(rootProject.layout.projectDirectory)
+    commandLine("git", "rev-parse", "--abbrev-ref", "HEAD")
+}.standardOutput.asText.get().trim()
+val distributionChannel = when (distributionBranch) {
+    "stable" -> "STABLE"
+    "beta" -> "BETA"
+    else -> "DEV"
+}
+
+// The operator passes the current reservation for a distribution build.
+// Run the ordinary Git checks even then. The publisher independently checks
+// the reservation against the signed APK and live register before admission.
+val packageBuildNumber = providers.environmentVariable("ANDROID_BUILD_RESERVATION").orNull?.let { record ->
+    val parts = record.split(':')
+    val source = providers.exec {
+        workingDir(rootProject.layout.projectDirectory)
+        commandLine("git", "rev-parse", "HEAD")
+    }.standardOutput.asText.get().trim()
+    require(distributionBranch == distributionChannel.lowercase() && Regex("[a-f0-9]{40}").matches(source))
+    require(parts.size == 7 && parts.take(5) ==
+        listOf("me.strlnkv.mafia", distributionChannel, appVersion, source, buildNumber.toString())) {
+        "The reservation does not match this checkout."
+    }
+    require(Regex("bid1-[1-9][0-9]*-[A-Za-z0-9._-]+").matches(parts[5]) && parts[5].length <= 100)
+    val code = parts[6].toIntOrNull()
+    require(code != null && parts[6] == code.toString() && code in buildNumber..2_100_000_000) {
+        "The reserved Android build number is invalid or below the Git count."
+    }
+    code
+} ?: buildNumber
+
 android {
     namespace = "me.strlnkv.mafia.app"
     compileSdk = 37
@@ -532,10 +566,11 @@ android {
         // экран, завело скрытие ролей, выгрузку данных, правила игры, движение и ввод
         // голосов счётом. Это вторая редакция, а не заплатка к первой.
         //
-        // Номер сборки счётчик ведёт сам ([buildNumber]); имя версии остаётся ручным —
-        // редакция это решение, а не следствие сборки.
-        versionCode = buildNumber
+        // A distribution reservation can raise the Git floor. The release base stays explicit.
+        versionCode = packageBuildNumber
         versionName = appVersion
+        buildConfigField("String", "CHANNEL", "\"$distributionChannel\"")
+        manifestPlaceholders["distributionChannel"] = distributionChannel
     }
 
     buildFeatures {
@@ -659,6 +694,7 @@ dependencies {
     // gets for free. Without this, `kotlin.test.Test` resolves to no actual annotation at all —
     // found by actually compiling, not by reading the plan.
     testImplementation(libs.kotlin.test.junit5)
+    testImplementation(libs.json)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.coroutines.test)
@@ -738,7 +774,7 @@ tasks.withType<Test> {
 listOf("debug", "release").forEach { variant ->
     // Every value the task configuration below reads is resolved to a plain, serializable
     // local here, before `tasks.register` — `variant` was already a lambda parameter, but
-    // `appVersion` and `buildNumber` are script-level `val`s, and reading either one from
+    // `appVersion` and `packageBuildNumber` are script-level `val`s, and reading either one from
     // the renaming closure made that closure capture the whole build-script instance
     // (`this$0` on the closure's generated class) to reach them, which the configuration
     // cache refuses to serialize ("cannot serialize Gradle script object references").
@@ -750,7 +786,7 @@ listOf("debug", "release").forEach { variant ->
     // The file name is assembled here rather than taken from AGP: AGP's own name is the
     // same for every build of a variant (`app-release.apk`), so two versions could not
     // sit side by side in `builds/`.
-    val fileName = "consigliere-$appVersion-$buildNumber-$variant.apk"
+    val fileName = "consigliere-$appVersion-$packageBuildNumber-$variant.apk"
     val apkPattern = if (variant == "release") "app-release.apk" else "*.apk"
     val collect = tasks.register<Copy>("collect${variantCapitalized}Apk") {
         description = "Copies the built $variant APK into builds/, named so its version and build are readable off the file name."

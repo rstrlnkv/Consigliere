@@ -18,6 +18,7 @@ import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.theme.MafiaTheme
+import me.strlnkv.mafia.app.updates.installedChannel
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.RoleCatalog
 
@@ -52,6 +53,7 @@ class AboutActivity : ComponentActivity() {
                         R.string.settings_about_build_details,
                         BuildConfig.VERSION_NAME,
                         BuildConfig.VERSION_CODE,
+                        installedChannel.name,
                     )
                     AboutScreen(
                         roles = roles,

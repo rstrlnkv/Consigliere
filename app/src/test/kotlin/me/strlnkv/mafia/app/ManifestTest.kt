@@ -33,10 +33,11 @@ class ManifestTest {
 
         assertEquals(
             setOf(
-                // Гонг конца минуты речи вибрирует, когда комната шумная. Ставится вместе
-                // с приложением, ничего не спрашивает у ведущего и не даёт доступа ни к чему,
-                // кроме моторчика. Единственное разрешение, взятое решением.
                 "android.permission.VIBRATE",
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+                "android.permission.POST_NOTIFICATIONS",
                 "me.strlnkv.mafia.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             ),
             permissions,
