@@ -220,7 +220,14 @@ class AboutFactsTest {
         for (invalid in listOf("01.2.3", "1.02.3", "1.2.03", "1.2", "1.2.3-dev.1", "1.2.3+4")) {
             assertFalse(versionValidator.matches(invalid), invalid)
         }
-        assertTrue("versionCode = buildNumber" in gradle, "номер сборки снова вписан числом")
+        val projection = gradle.substringAfter("val packageBuildNumber = ").substringBefore("\nandroid {")
+        assertTrue("versionCode = packageBuildNumber" in gradle)
+        assertTrue("providers.environmentVariable(\"ANDROID_BUILD_RESERVATION\")" in projection)
+        assertTrue("commandLine(\"git\", \"rev-parse\", \"HEAD\")" in projection)
+        assertTrue("listOf(\"me.strlnkv.mafia\", distributionChannel, appVersion, source, buildNumber.toString())" in projection)
+        assertTrue("code in buildNumber..2_100_000_000" in projection)
+        assertTrue("} ?: buildNumber" in projection)
+        assertTrue("consigliere-\$appVersion-\$packageBuildNumber-\$variant.apk" in gradle)
         assertTrue(
             """commandLine("git", "rev-list", "--count", "HEAD")""" in gradle,
             "the count is no longer taken through this exact literal call — the anchor that lets " +

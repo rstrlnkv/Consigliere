@@ -39,6 +39,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
+import me.strlnkv.mafia.app.updates.installedChannel
 
 /**
  * The screen's labels, actions, attribution and copyright notice. [AboutFigureWords] stays separate
@@ -54,7 +55,6 @@ private data class AboutWords(
     val copyright: String,
     val authorLabel: String,
     val authorName: String,
-    val buildMark: String,
 )
 
 @Composable
@@ -67,7 +67,6 @@ private fun aboutWords(): AboutWords = AboutWords(
     copyright = stringResource(R.string.settings_about_copyright, stringResource(AppIdentity.nameRes)),
     authorLabel = stringResource(R.string.settings_about_author_label),
     authorName = stringResource(R.string.settings_about_author_name),
-    buildMark = stringResource(R.string.settings_about_build_mark),
 )
 
 /**
@@ -109,7 +108,7 @@ fun AboutScreen(
 
         AppIcon(modifier = Modifier.padding(top = 16.dp))
 
-        NameRow(buildMark = words.buildMark, modifier = Modifier.padding(top = 20.dp))
+        NameRow(buildMark = installedChannel.badge, modifier = Modifier.padding(top = 20.dp))
 
         Text(
             text = words.tagline,
@@ -145,6 +144,8 @@ fun AboutScreen(
             onClick = onFeedback,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
+
+        UpdatePanel()
 
         Text(
             text = words.fontLicense,
@@ -197,17 +198,17 @@ private fun AppIcon(modifier: Modifier = Modifier) {
 /**
  * Имя и метка сборки.
  *
- * The badge reports the Android debug build type. Channel metadata is a separate build input.
+ * The badge follows the installed distribution, independently of the selected feed.
  *
  * Ряд меряется: имя набрано самой крупной ступенью шкалы, и на двойном системном шрифте
  * оно занимает 306 dp — метке рядом места уже не остаётся. Тогда она встаёт под именем.
  */
 @Composable
-private fun NameRow(buildMark: String, modifier: Modifier = Modifier) {
+private fun NameRow(buildMark: String?, modifier: Modifier = Modifier) {
     val name = stringResource(AppIdentity.nameRes)
     val nameStyle = MafiaType.result
 
-    if (!BuildConfig.DEBUG) {
+    if (buildMark == null) {
         Text(text = name, style = nameStyle, color = LocalMafiaColors.current.text, modifier = modifier)
         return
     }
@@ -216,7 +217,7 @@ private fun NameRow(buildMark: String, modifier: Modifier = Modifier) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val width = maxWidth
-        val fits = remember(measurer, density, width) {
+        val fits = remember(measurer, density, width, name, buildMark) {
             rowFits(
                 parts = listOf(
                     measured(measurer, density, name, nameStyle),

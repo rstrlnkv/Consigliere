@@ -365,7 +365,7 @@ private fun ImportConfirm(
 }
 
 @Composable
-private fun GroupTitle(text: String) {
+internal fun GroupTitle(text: String) {
     Text(
         text = text,
         style = MafiaType.label,
@@ -528,7 +528,7 @@ private fun ValueRow(title: String, reason: String, value: String, onClick: (() 
  * TalkBack, что строка **переключается**, а не открывается, и отдаёт ей текущее состояние.
  */
 @Composable
-private fun SwitchRow(title: String, reason: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, reason: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -1,12 +1,27 @@
 # Consigliere
 
-An offline Android app for hosting the tabletop game Mafia. Deal roles, run the night,
-resolve votes and keep an archive of games.
+An Android app for hosting the tabletop game Mafia. Deal roles, run the night,
+resolve votes and keep an archive of games. All game features work offline.
+
+## Updates
+
+Open **Settings → About** to check for updates, choose a channel or switch off the
+daily check. Update notifications are optional. The check contacts the public
+[GitHub releases](https://github.com/rstrlnkv/Consigliere/releases) API without
+an account. GitHub receives ordinary network request details. Players, games and
+archives stay on the device.
+
+Stable shows stable releases. Beta includes Beta and Stable. Dev includes all
+three. Your choice stays in place after an update. A Dev or Beta badge describes
+the installed app. Stable has no badge. Only compatible newer builds with a signed
+update record are offered. You choose whether to open the release page, download
+the APK and install it. Export your archive before updating.
 
 ## Build and check
 
-Use a full Git clone, JDK 21 and the Android SDK for API 37. The build derives its
-number from Git history. Set `ANDROID_HOME` to your SDK directory or put
+Use a full Git clone, JDK 21 and the Android SDK for API 37. A local build uses the
+Git count. A distribution build can use a higher reserved number bound to its
+source, branch and version. Set `ANDROID_HOME` to your SDK directory or put
 `sdk.dir=/path/to/sdk` in the gitignored `local.properties`. The project includes
 the Gradle wrapper.
 
@@ -25,6 +40,9 @@ use the serial from `adb devices`:
 ```bash
 ANDROID_SERIAL=your-device-serial ./gradlew :app:installDebug
 ```
+
+Use a separate test device for debug builds. An APK signed with a different
+certificate cannot update an existing installation. Uninstalling erases local data.
 
 ## Licence
 
