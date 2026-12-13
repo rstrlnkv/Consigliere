@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - Choose Stable, Beta or Dev in Settings → About. Check GitHub manually or once a day and turn notifications on or off. Only you can start an installation.
