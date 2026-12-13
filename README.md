@@ -17,6 +17,20 @@ the installed app. Stable has no badge. Only compatible newer builds with a sign
 update record are offered. You choose whether to open the release page, download
 the APK and install it. Export your archive before updating.
 
+### Moving from 0.2.1 or a debug build
+
+Version 0.3.0 introduces a dedicated signing certificate. A build signed with
+a different key cannot update the old installation in place. Before removing
+anything, use **Settings → Export data** in the old app. Keep a second copy
+of the JSON outside the app. Test the import on a spare device and check the
+players, archive and custom roles. If you cannot verify the backup, keep the
+old installation and contact the author.
+
+After confirming the backup, install the new APK on a clean device and use
+**Settings → Import data**. Import replaces the club on that device. Device
+preferences are separate from the archive. Later official Dev, Beta and
+Stable builds use one signing certificate and update the same installation.
+
 ## Build and check
 
 Use a full Git clone, JDK 21 and the Android SDK for API 37. A local build uses the

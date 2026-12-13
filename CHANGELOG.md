@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - See a badge for installed Dev and Beta builds. Stable has no badge.
 - Copy the app version and build number from About. The feedback email subject also includes both.
 
+### Changed
+
+- Official builds now share a dedicated signing certificate. If you use an older build with a different signature, export your data and verify the backup on another device before switching. See the [migration guide](README.md#moving-from-021-or-a-debug-build).
+
 ### Fixed
 
 - Use natural wording for recorded fouls and a gender-neutral question for the maniac at night.
