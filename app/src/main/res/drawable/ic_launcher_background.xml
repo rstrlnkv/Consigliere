@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Слой background адаптивной иконки. Перенос [[design/icon-android-background.svg]]
-     один в один: сплошной `ground`, ни градиента, ни текстуры — параллакс лаунчера
-     двигает слои друг относительно друга и поедет по любому рисунку. -->
+<!-- A solid background prevents the launcher parallax from shifting a visible pattern. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

@@ -9,7 +9,7 @@ import me.strlnkv.mafia.engine.Faction
  * Every word [factionLabel]/[factionVerdict]/[factionActorNoun] need, resolved once: these are
  * plain functions with no `Context` of their own, and the dictionary is read
  * by five packages (deal, archive, roles, stats, night), so the words live here rather than in
- * any one of them ([[the-interface#Visible text and its language]], and a screen borrows it
+ * any one of them (and a screen borrows it
  * back).
  */
 data class FactionWords(
@@ -60,10 +60,10 @@ fun factionWords(): FactionWords = FactionWords(
  *
  * **Живёт в `common`, потому что спрашивают об этом двое и они в разных пакетах** — редактор
  * роли и состав стола. Пока слова стояли в обоих экранах литералами, разойтись им ничего
- * не мешало, и они разошлись ([[how-the-words-are-chosen#A word two screens say is written once]]: словарь берётся из кода).
+ * не мешало, и они разошлись (словарь берётся из кода).
  *
  * **Это не словарь ответа проверки.** Тот отвечает на вопрос «кто он» про конкретного игрока
- * и цвета не называет вовсе — «Мафия / Мафии нет / Нейтрал» (`factionVerdict`, [[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]). Здесь
+ * и цвета не называет вовсе — «Мафия / Мафии нет / Нейтрал» (`factionVerdict`). Здесь
  * фракцию классифицируют, и цвет — её имя, а не вывод о человеке.
  *
  * **И не имя группы, которая ходит ночью.** У той чёрные зовутся «Мафией» (`factionActorNoun`):

@@ -51,7 +51,7 @@ class RisingSheetTest {
 
     /**
      * **Фон доходит до нижнего края экрана, отступает содержимое.** Тот же довод, что
-     * на верхнем крае ([[the-system-bars#A sheet drawn outside the insets reaches the bottom edge and its content steps back]]):
+     * на верхнем крае:
      * лист, отступивший вместе с фоном, оставляет под собой полосу `ground`.
      */
     @Test

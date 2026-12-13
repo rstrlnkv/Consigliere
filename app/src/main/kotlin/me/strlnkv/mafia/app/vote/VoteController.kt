@@ -12,7 +12,7 @@ import me.strlnkv.mafia.engine.VoteStep
  * Чем кончилось голосование, каким его показывает экран.
  *
  * Причин у голосования четыре — их перечисляет `VoteEnd`, — но исходов пять: город
- * может отказаться голосовать вовсе, и это не «никого не увели» ([[what-computes-what#The town may refuse to vote]]). Пятый
+ * может отказаться голосовать вовсе, и это не «никого не увели». Пятый
  * исход не втискивается в `VoteEnd` намеренно: движок пишет его отдельным событием
  * `VoteSkipped`, а не голосованием с пустым результатом, и экран обязан говорить
  * о нём отдельными словами.
@@ -304,7 +304,7 @@ class VoteController(
      * арифметику, ради которой пульт и заведён.
      *
      * Поэтому режим не прячется, а становится недоступным: спрятанный контрол молчит,
-     * а недоступный объясняет причину ([[buttons-and-shapes#A dead button instead of an error]]).
+     * а недоступный объясняет причину.
      */
     val countableTable: Boolean get() = alive.none { weightOf(it) > 1 }
 
@@ -435,23 +435,12 @@ class VoteController(
         return step
     }
 
-    /**
-     * Ответ города на «поднимать всех». `VoteResolver.afterRaiseAll` отдаёт список
-     * уходящих, а не шаг — это уже итог, и здесь он оборачивается в `Decided`
-     * с той причиной, которую увидит экран: «нет» — это `TIE_UNRESOLVED`, а «да»,
-     * упёршееся в защиту адвоката, — это `PROTECTED`. Экрану нельзя показать
-     * одно и то же слово в обоих случаях: «город не поднял» и «адвокат прикрыл» —
-     * разные события для стола.
-     */
+    /** Resolves a pending raise-all question through the engine. */
     fun answerRaiseAll(raiseAll: Boolean): VoteStep.Decided? {
         // Nothing left to ask: either the city already answered — in which case this returns
         // its own outcome, and a second tap of "yes"/"no" replays nothing, the first answer
         // stays the answer — or the tie never repeated and there was no question at all.
         val candidates = awaitingRaiseAllCandidates ?: return result
-        // Причину исхода считает движок, а не экран: пустой список при «да» — это
-        // защита адвоката, при «нет» — неразрешённое равенство, и различить их может
-        // только тот, кто знает правило. Пока это правило жило здесь, оно жило в модуле,
-        // который при переносе на другую платформу будет переписан заново.
         val decided = VoteResolver.afterRaiseAll(state, candidates, raiseAll)
         awaitingRaiseAllCandidates = null
         raiseAllAnswer = raiseAll
@@ -483,7 +472,7 @@ class VoteController(
      *
      * Считаются **головы**: `weightOf` здесь не применяется, и это не забытая строка.
      * Голос мэра весит два, когда город выбирает жертву, — а состоится ли выбор вообще,
-     * это вопрос процедуры, и в нём мэр такой же, как все ([[what-computes-what#The town may refuse to vote]]).
+     * это вопрос процедуры, и в нём мэр такой же, как все.
      *
      * Не набралось — не меняется ничего: круг стоит там, где стоял, бюллетени целы,
      * и вопрос можно задать снова. Отказ города голосовать — не круг голосования,

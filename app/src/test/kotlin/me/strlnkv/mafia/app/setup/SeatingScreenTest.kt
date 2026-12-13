@@ -257,7 +257,7 @@ class SeatingScreenTest {
     /**
      * **Пилюля набрана 13 sp, а не 14 ступени XS, — и это плата, а не оплошность.**
      *
-     * Рост у пилюли тот же 32, что у ступени XS, и кегль 14 у этой ступени объявлен в `MafiaButtonSize.XS` (`common/Buttons.kt`; лесенка — [[buttons-and-shapes#The button ladder]]).
+     * Рост у пилюли тот же 32, что у ступени XS, и кегль 14 у этой ступени объявлен в `MafiaButtonSize.XS` (`common/Buttons.kt`; лесенка — «The button ladder»).
      * Соблазн выровнять велик, и внешний разбор дизайна его уже предлагал. Проверка стоит
      * здесь затем, что довод против — арифметический, а в коде он не виден: 14 sp уводят
      * самую длинную подпись за край **самого узкого телефона проекта при системном шрифте
@@ -418,11 +418,11 @@ class SeatingScreenTest {
         )
     }
 
-    /** Ширина текста стилем поля ввода: `bodyLarge` темы — это `MafiaType.body` ([[light-colour-and-type#The type scale]]). */
+    /** Ширина текста стилем поля ввода: `bodyLarge` темы — это `MafiaType.body`. */
     private fun text(value: String, fontScale: Float = 1f): Float =
         TypeMetrics.width(value, MafiaType.body, fontScale).value
 
-    /** Ширина текста заданным стилем шкалы ([[light-colour-and-type#The type scale]]). */
+    /** Ширина текста заданным стилем шкалы. */
     private fun text(value: String, style: androidx.compose.ui.text.TextStyle, fontScale: Float = 1f): Float =
         TypeMetrics.width(value, style, fontScale).value
 

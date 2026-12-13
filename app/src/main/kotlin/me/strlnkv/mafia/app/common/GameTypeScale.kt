@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.sp
 import me.strlnkv.mafia.app.theme.MafiaType
 
 /**
- * Две шкалы игрового экрана — [[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]].
+ * Две шкалы игрового экрана — «Type and slots shrink together below one measured height».
  *
  * Кегли, выбранные для 800 dp высоты, на 640 крупны не по замыслу, а по инерции: они
  * съедают ту самую высоту, которой не хватает сетке. Ниже **640 dp доступной высоты**
@@ -47,8 +47,7 @@ enum class GameTypeScale {
     /**
      * Подпись действия: 13 → 12.
      *
-     * **13, а не 18.** Рабочая бумага [[2026-08-30-visual-system]] пишет в этой строке «18 / слот 18», и восемнадцать там —
-     * слот, а не кегль: подпись набрана ступенью `label`, и ею же была набрана всегда.
+     * The action caption uses the `label` type scale. Its 18 dp slot is a layout dimension.
      */
     val label: TextStyle
         get() = when (this) {
@@ -71,7 +70,7 @@ enum class GameTypeScale {
          */
         val THRESHOLD = 640.dp
 
-        /** [available] — высота за вычетом системных инсетов, та же, которой живёт [[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]. */
+        /** [available] — высота за вычетом системных инсетов, та же, которой живёт «Type and slots shrink together below one measured height». */
         fun forAvailableHeight(available: Dp): GameTypeScale =
             if (available < THRESHOLD) COMPACT else FULL
     }

@@ -177,7 +177,7 @@ internal object AppSourceTree {
      * reader of a `<string>` tag in this tree shares, so a tag shape agreed once here is not
      * a second decision made twice: `AppStrings.kt`'s own copy of this pattern required `name`
      * first and silently dropped those five, exactly what is warned against in
-     * [[how-the-checking-is-arranged#Checks that read the source]]: a check that finds no sources goes green on everything.
+     * «Checks that read the source»: a check that finds no sources goes green on everything.
      */
     val STRING_TAG: Regex = Regex(
         """<string\b[^>]*\bname="([^"]+)"[^>]*>(.*?)</string>""",
@@ -529,10 +529,13 @@ internal object AppSourceTree {
     const val RUSSIAN_PACK_DIR = "app/src/main/res/values-ru"
 
     /** The main source set's Russian pack — what [russianString] and [russianPlural] read. */
-    val MAIN_RUSSIAN_PACK: ResourcePack get() = RESOURCE_PACKS.first { it.locale == "ru" && it.sourceSet == "main" }
+    val MAIN_RUSSIAN_PACK: ResourcePack get() = resourcePack("main", "ru")
 
     /** [MAIN_RUSSIAN_PACK]'s English twin — what [englishString] and [englishPlural] read. */
-    val MAIN_ENGLISH_PACK: ResourcePack get() = RESOURCE_PACKS.first { it.locale == "en" && it.sourceSet == "main" }
+    val MAIN_ENGLISH_PACK: ResourcePack get() = resourcePack("main", "en")
+
+    fun resourcePack(sourceSet: String, locale: String): ResourcePack =
+        RESOURCE_PACKS.first { it.sourceSet == sourceSet && it.locale == locale }
 
     /** [russianString]'s counterpart for a fixture that must speak the language of the pack it
      * takes its words from, rather than name that language a second time itself. */
@@ -760,6 +763,8 @@ internal object AppSourceTree {
         }
         return highest
     }
+
+    fun isResourceReference(raw: String): Boolean = raw.trimStart().startsWith('@')
 
     /**
      * Reads a `<string>`/`<item>` value the way aapt2 reads it, not the way a naive quote-strip

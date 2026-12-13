@@ -125,11 +125,31 @@
          package, one key rather than two. -->
     <string name="settings_about_tagline">The host\'s remote: roles, night and voting.</string>
     <string name="settings_rules_title">Game rules</string>
+    <string name="settings_about_copy_build_action">Copy version</string>
+    <string name="settings_about_build_details">%1$s %3$s (Build %2$d)</string>
     <string name="settings_about_feedback_action">Write to the author</string>
     <string name="settings_about_font_license">Golos Text and IBM Plex Mono under the SIL Open Font License</string>
+    <string name="settings_about_copyright">© 2026 %1$s · All rights reserved</string>
     <string name="settings_about_author_label">author</string>
     <string name="settings_about_author_name">Rostislav Strelnikov</string>
-    <string name="settings_about_build_mark">DEBUG</string>
+    <string name="settings_updates_heading">Updates</string>
+    <string name="settings_updates_channel">Update channel</string>
+    <string name="settings_updates_stable">Stable releases only</string>
+    <string name="settings_updates_beta">Beta and Stable releases</string>
+    <string name="settings_updates_dev">All releases, including early builds</string>
+    <string name="settings_updates_daily">Check daily</string>
+    <string name="settings_updates_daily_note">Check GitHub when online. Game data stays on this device.</string>
+    <string name="settings_updates_notice">Update notifications</string>
+    <string name="settings_updates_notice_note">Notify once per new build</string>
+    <string name="settings_updates_blocked">Allow notifications in Android settings.</string>
+    <string name="settings_updates_never">Never checked</string>
+    <string name="settings_updates_last">Last checked %1$s</string>
+    <string name="settings_updates_busy">Checking…</string>
+    <string name="settings_updates_check">Check now</string>
+    <string name="settings_updates_available">Version %1$s is available</string>
+    <string name="settings_updates_open">Open GitHub</string>
+    <string name="settings_updates_current">No newer build on this channel.</string>
+    <string name="settings_updates_failed">Could not check for updates. Try again later.</string>
     <string name="settings_about_figure_version">version</string>
     <string name="settings_about_figure_build">build</string>
     <!-- Carries no %d: the caption agrees with the numeral shown beside it in the plate's own

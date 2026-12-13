@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 /**
  * Токены, которым в схеме Material нет слота: фракции и «нельзя коснуться». У M3 нет роли
  * для фракции — она не состояние и не акцент, она принадлежность, — поэтому они живут
- * рядом со схемой, а не внутри неё ([[light-colour-and-type#Red means a faction and never an error]]).
+ * рядом со схемой, а не внутри неё.
  *
  * Раздаётся через [LocalMafiaColors], а не статическим объектом: палитра одна, но читается
  * она из композиции, и превью с другой палитрой не требует править экраны.
@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
  */
 @Immutable
 data class MafiaColors(
-    /** Основа всего. Чуть поднятый тёплый чёрный, а не `#000000` ([[light-colour-and-type#Light is the budget]]). */
+    /** Основа всего. Чуть поднятый тёплый чёрный, а не `#000000`. */
     val ground: Color,
     /** Шторки и доска — ровно два экрана, а не общая тональная высота M3. */
     val raised: Color,
@@ -43,7 +43,7 @@ data class MafiaColors(
     val textDim: Color,
     /** Только то, чего нельзя коснуться: мёртвые места, потраченные способности. 2.77:1. */
     val textInert: Color,
-    /** Красные — фракция, не ошибка ([[light-colour-and-type#Red means a faction and never an error]]). */
+    /** Красные — фракция, не ошибка. */
     val factionRed: Color,
     /** Чёрные. */
     val factionBlack: Color,
@@ -58,7 +58,7 @@ data class MafiaColors(
 /**
  * Единственная палитра приложения. Светлой темы не существует и `isSystemInDarkTheme()`
  * не читается: приложением пользуются в полумраке, светлый экран слепит ведущего
- * и подсвечивает его лицо игрокам ([[light-colour-and-type#Light is the budget]]).
+ * и подсвечивает его лицо игрокам.
  */
 val MafiaPalette = MafiaColors(
     ground = Color(0xFF0E0D0C),
@@ -85,7 +85,7 @@ val LocalMafiaColors = staticCompositionLocalOf { MafiaPalette }
  * Схема Material без тональной высоты: **все девять `surface*` схлопнуты в две ступени**,
  * `#0E0D0C` и `#161412`. M3 выражает высоту осветлением поверхности — в комнате со свечами
  * каждая такая ступень это свет, направленный в лицо ведущего, и свет без сообщения.
- * Иерархию строят волосяные линии и отступы ([[light-colour-and-type#Light is the budget]]).
+ * Иерархию строят волосяные линии и отступы.
  *
  * Задавать роли поодиночке нельзя: **незаданная роль — это не «решим потом», это
  * «Material решил за нас»**, и решает он фиолетовой тональной палитрой по умолчанию.
@@ -110,7 +110,7 @@ val MafiaScheme = darkColorScheme(
     onSecondary = MafiaPalette.ground,
     secondaryContainer = Color(0xFF221F1C),
     onSecondaryContainer = MafiaPalette.text,
-    // Янтарь — предупреждения ([[light-colour-and-type#Red means a faction and never an error]]):
+    // Янтарь — предупреждения:
     // красный занят фракцией и не может значить ошибку, поэтому `error` — тот же янтарь.
     tertiary = MafiaPalette.warn,
     onTertiary = MafiaPalette.ground,
@@ -140,10 +140,10 @@ val MafiaScheme = darkColorScheme(
 )
 
 /**
- * Шкала кеглей пульта ([[light-colour-and-type#The type scale]]): Golos Text для языка, IBM Plex Mono
+ * Шкала кеглей пульта: Golos Text для языка, IBM Plex Mono
  * для цифр, которые стоят в колонках, — номер места и счёт голосов.
  *
- * Кегли кнопок (14 / 16 / 22) сюда не входят ([[buttons-and-shapes#The button ladder]]): они следуют
+ * Кегли кнопок (14 / 16 / 22) сюда не входят: они следуют
  * размеру кнопки, а не тексту, и смешать их со шкалой значит однажды объяснять, почему `body` стал 16.
  */
 object MafiaType {
@@ -167,7 +167,7 @@ object MafiaType {
      * **Крупный номер места в строке**: список рассадки, столбец доски, показ роли.
      *
      * На плитке места этой ступени нет и не было: там номер — мелкая метка в углу
-     * (`SeatTileType.number`, 13 sp; [[the-seat-tile#On a seat tile the name leads and the number is a mark]]).
+     * (`SeatTileType.number`, 13 sp; «On a seat tile the name leads and the number is a mark»).
      * Пока KDoc говорил «цифра на плитке», описание шкалы читало это имя как ту метку и печатало против него 13 —
      * одно имя на две разные величины, и разошлись они молча.
      */
@@ -183,7 +183,7 @@ object MafiaType {
      * стола и в редакторе роли.
      *
      * Счёта голосов здесь тоже нет: он крупнее и живёт своим `copy` в `SeatTileType.count`
-     * (26 sp). Прежний KDoc называл счёт первым, и описание шкалы ([[light-colour-and-type#The type scale]]) печатало против `count` его 26 —
+     * (26 sp). Прежний KDoc называл счёт первым, и описание шкалы печатало против `count` его 26 —
      * то же расхождение, что и у [seatNumber], и такое же молчаливое.
      */
     val count = TextStyle(
@@ -238,11 +238,11 @@ object MafiaType {
     )
 }
 
-/** Умолчания Material — источник кеглей для ролей, которых нет в шкале ([[light-colour-and-type#The type scale]]). */
+/** Умолчания Material — источник кеглей для ролей, которых нет в шкале. */
 private val M3Defaults = Typography()
 
 /**
- * Шкала, положенная на роли M3 ([[light-colour-and-type#The type scale]]). Нужно ровно по той же причине,
+ * Шкала, положенная на роли M3. Нужно ровно по той же причине,
  * по которой заданы все девять поверхностей: незаданная роль не остаётся пустой, её заполняет
  * Material. Диалог, меню и подпись кнопки берут кегль и гарнитуру отсюда, а не из вызова на экране.
  *

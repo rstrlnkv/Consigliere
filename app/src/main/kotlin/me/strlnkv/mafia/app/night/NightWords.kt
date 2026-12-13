@@ -29,7 +29,7 @@ import me.strlnkv.mafia.engine.RoleId
  * vocabulary three screens already read (deal, roles, night), and folding it into this type
  * would duplicate words this package does not own. The list conjunction is the one exception,
  * borrowed back as [andConjunction] from `R.string.ability_and_conjunction` rather than declared
- * a second time ([[the-interface#Visible text and its language]]).
+ * a second time.
  *
  * A field keeps its `%1$s`/`%1$d` placeholder unresolved where the value is not known until the
  * host acts — a seat number, a role's own name, a count — and a plain `String.format` fills it

@@ -1,5 +1,7 @@
 package me.strlnkv.mafia.app.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -11,10 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.strlnkv.mafia.app.AppIdentity
 import me.strlnkv.mafia.app.BuildConfig
+import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaWindowFrame
 import me.strlnkv.mafia.app.common.applyMafiaWindow
 import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.theme.MafiaTheme
+import me.strlnkv.mafia.app.updates.installedChannel
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.engine.RoleCatalog
 
@@ -35,38 +39,44 @@ class AboutActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: справка уходит под жестовый индикатор ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
+                // Низ отдан экрану: справка уходит под жестовый индикатор.
                 MafiaWindowFrame(bottomInset = false) {
-                val viewModel = remember { AboutViewModel(data.customRoles) }
-                val roles by viewModel.roles.collectAsStateWithLifecycle()
-                val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }
-                // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
-                // возвращаются заново — активность создаётся с нуля.
-                LaunchedEffect(Unit) { viewModel.refresh(builtIn) }
+                    val viewModel = remember { AboutViewModel(data.customRoles) }
+                    val roles by viewModel.roles.collectAsStateWithLifecycle()
+                    val builtIn = remember { RoleCatalog.builtIn(roleNamePack(resources)) }
+                    // Снимок на открытие: каталог меняется в редакторе ролей, а сюда
+                    // возвращаются заново — активность создаётся с нуля.
+                    LaunchedEffect(Unit) { viewModel.refresh(builtIn) }
 
-                AboutScreen(
-                    roles = roles,
-                    onBack = ::finish,
-                    onRules = { startActivity(Intent(this@AboutActivity, RulesActivity::class.java)) },
-                    // **Письмо, а не форма.** Форма требует сети и живёт на чужом сервере;
-                    // почта уже настроена на телефоне. Тема несёт версию — первое, что
-                    // спрашивают в ответ.
-                    onFeedback = {
-                        val letter = Intent(Intent.ACTION_SENDTO)
-                            .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
-                            .putExtra(
-                                Intent.EXTRA_SUBJECT,
-                                "${getString(AppIdentity.nameRes)} ${BuildConfig.VERSION_NAME}",
-                            )
-                        // Почтового клиента может не быть вовсе — тогда экран остаётся
-                        // на месте: падать из-за отсутствия почты справка не должна.
-                        runCatching { startActivity(letter) }
-                    },
+                    val appName = getString(AppIdentity.nameRes)
+                    val buildDetails = getString(
+                        R.string.settings_about_build_details,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE,
+                        installedChannel.name,
+                    )
+                    AboutScreen(
+                        roles = roles,
+                        onBack = ::finish,
+                        onRules = { startActivity(Intent(this@AboutActivity, RulesActivity::class.java)) },
+                        onCopyBuild = {
+                            getSystemService(ClipboardManager::class.java)
+                                ?.setPrimaryClip(ClipData.newPlainText(appName, buildDetails))
+                        },
+                        onFeedback = {
+                            val letter = Intent(Intent.ACTION_SENDTO)
+                                .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
+                                .putExtra(Intent.EXTRA_SUBJECT, "$appName $buildDetails")
+                            // Почтового клиента может не быть вовсе — тогда экран остаётся
+                            // на месте: падать из-за отсутствия почты справка не должна.
+                            runCatching { startActivity(letter) }
+                        },
                     )
                 }
             }
         }
     }
 }
+
 /** Куда идёт письмо из справки. Один адрес на приложение, и он же в подписи автора. */
 internal const val FEEDBACK_ADDRESS = "r.strlnkv@proton.me"

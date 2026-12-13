@@ -19,6 +19,7 @@ import me.strlnkv.mafia.app.common.highestRefreshRate
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
 import me.strlnkv.mafia.app.common.applyMafiaWindow
+import me.strlnkv.mafia.app.updates.UpdateSettings
 
 /**
  * Единственная Activity приложения. Партия линейна: экраны переключаются внутри Compose
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
     private val data by lazy { MafiaData.create(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Полосы не красятся, а убираются ([[the-system-bars#The bars are removed, not painted]]). `Window.statusBarColor` и
+        // Полосы не красятся, а убираются. `Window.statusBarColor` и
         // `navigationBarColor` объявлены устаревшими и на API 35+ просто игнорируются:
         // система рисует полосы сама. Пока они рисовались системой, приложение стояло
         // на `ground` (#0E0D0C), а полосы — на настоящем `#000000`, и на OLED это два
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
         // Зовётся после `super.onCreate`, как в шаблонах androidx: прежний порядок работал
         // на `ComponentActivity` случайно, а объяснение при нём было неверным (AUDIT 3.17).
         super.onCreate(savedInstanceState)
+        UpdateSettings(this).schedule()
         // Оконная настройка одна на все активности приложения: полосы не красятся,
         // а убираются; контраст нижней полосы навязывается, чтобы система сама положила
         // заливку под три кнопки и не трогала жестовую. Разбор — у `applyMafiaWindow`.

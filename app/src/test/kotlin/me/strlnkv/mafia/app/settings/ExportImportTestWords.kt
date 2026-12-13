@@ -8,7 +8,7 @@ import me.strlnkv.mafia.app.AppSourceTree
  *
  * It lives in its own file because two checks now need it — `ExportImportWordsTest`, which was
  * where it was first written, and `ImportProblemCapTest` — and twenty fields resolved by key are
- * exactly the duplicate named in [[how-the-checking-is-arranged#What makes a check]]: all copies correct, all copies drifting the moment a
+ * exactly the duplicate named in «What makes a check»: all copies correct, all copies drifting the moment a
  * field is added, with the first missed copy staying green while looking at the wrong words.
  *
  * [words] resolves a `<string>` and [plural] a `<plurals>` item already agreeing with its count,

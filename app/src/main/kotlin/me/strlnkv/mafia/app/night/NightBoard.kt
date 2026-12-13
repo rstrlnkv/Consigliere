@@ -59,9 +59,9 @@ import me.strlnkv.mafia.engine.TableConfig
 
 /**
  * Доска. Название нарочно не «показать всех» — это имя приглашает поднять
- * телефон над столом, а доска, как и разбор, только для ведущего ([[what-the-room-decides#The board and the breakdown are for the host alone]]).
+ * телефон над столом, а доска, как и разбор, только для ведущего.
  *
- * **Доска — конвейер, а не список мест** ([[what-computes-what]]). Заявки стоят в том порядке, в каком
+ * **Доска — конвейер, а не список мест**. Заявки стоят в том порядке, в каком
  * их посчитает `NightResolver`: блокировки, проверки, защита, выстрелы. Порядок не выдуман
  * здесь и не взят из макета — он читается из движка, и за расхождение отвечает тест
  * (`NightPipelineTest`). Это единственное место, где порядок разрешения виден человеку,
@@ -72,7 +72,7 @@ import me.strlnkv.mafia.engine.TableConfig
  * на «что этой ночью произойдёт».
  *
  * «Закончить ночь» здесь нет: доска — журнал, и ничто на ней не кончает ночь; её кончают с последнего
- * шага экрана ночи ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]).
+ * шага экрана ночи.
  *
  * **Три сегмента макета 09** ([BoardTab]) — три разных вопроса к одной партии: что будет
  * этой ночью, чем кончился день, кто вообще за столом. Одним списком они лежали затем,
@@ -117,7 +117,7 @@ fun NightBoard(
     // same shape `ArchiveActivity` already draws. The same bundle also holds the board's own words (the
     // heading, the segment names, the seat list).
     val words = nightWords()
-    // The "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt ([[the-interface#Visible text and its language]])
+    // The "Votes" segment borrows the day/vote phase from archive/ArchiveWords.kt
     // — the same shape `ArchiveActivity` resolves for
     // `GameCardScreen`.
     val archiveWords = archiveWords()
@@ -130,7 +130,7 @@ fun NightBoard(
     // а строки под неё — нет.
     //
     // **Полосы «роли открыты» здесь больше нет.** Она стояла постоянным янтарным рядом
-    // в 20 dp и была единственным намеренным нарушением бюджета света ([[light-colour-and-type#Light is the budget]]). Решение владельца:
+    // в 20 dp и была единственным намеренным нарушением бюджета света. Решение владельца:
     // убрать. Довод против неё сильнее довода за: доску открывают по нескольку раз за ночь,
     // и предупреждение, которое видно каждый раз, перестаёт предупреждать на третий —
     // а светить продолжает.
@@ -172,7 +172,7 @@ fun NightBoard(
                 //
                 // Раньше «сколько осталось» стояло под мёртвой кнопкой, там же, где ведущий
                 // на неё нажмёт, и печатать это дважды было бы двумя одинаковыми строками.
-                // Кнопки на доске больше нет ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]), и `waitingFor` перестал печататься
+                // Кнопки на доске больше нет, и `waitingFor` перестал печататься
                 // вовсе: параметр приходил и пропадал молча. Найдено на телефоне —
                 // журнал не отвечал на «а всё ли я ввёл».
                 Text(
@@ -450,7 +450,7 @@ private fun BoardVotes(
 
 /**
  * Стадия на спине. Залитая точка — на стадии что-то происходит, пустая — стадия пуста,
- * и в ней написано почему ([[what-the-room-decides#An empty stage says why it is empty]]).
+ * и в ней написано почему.
  */
 @Composable
 private fun BoardStageItem(
@@ -569,7 +569,7 @@ private fun BoardSeatRow(
             color = if (player.alive) LocalMafiaColors.current.text else LocalMafiaColors.current.textInert,
             modifier = Modifier.width(numberColumn),
         )
-        // Третья и последняя поверхность со знаком роли ([[signs-and-glyphs#Where a role sign may stand]]) — доска открыта только ведущему.
+        // Третья и последняя поверхность со знаком роли — доска открыта только ведущему.
         // Слот занят всегда, даже когда роли нет: иначе строки без роли съезжают влево,
         // и колонка имён перестаёт быть колонкой.
         Box(modifier = Modifier.padding(start = SeatColumn.GAP).size(20.dp)) {
@@ -585,7 +585,7 @@ private fun BoardSeatRow(
             )
             if (!player.alive) {
                 // **Не «мёртв».** Рода игрока доска не знает: он приходит из клуба, у гостя
-                // его нет вовсе, а у старой записи он не спрошен ([[how-the-words-are-chosen#A phrase that needs data the application may lack is rewritten]], `GenderedPhrase`).
+                // его нет вовсе, а у старой записи он не спрошен (`GenderedPhrase`).
                 // Мужская форма «на всякий случай» соврала бы на первом же женском имени,
                 // а «мёртв(а)» — это скобка вместо слова. Поэтому меняется не слово,
                 // а конструкция: назывное «вне игры» рода не требует вовсе.

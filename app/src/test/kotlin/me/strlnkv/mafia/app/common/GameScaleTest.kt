@@ -12,7 +12,7 @@ import me.strlnkv.mafia.app.AppSourceTree
 
 /**
  * **Вместимость слота считается по измеренной высоте текста, а не по кеглю, умноженному
- * на масштаб** ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]).
+ * на масштаб**.
  *
  * До Android 14 системный масштаб линеен, и «76 dp × 1.3 = 98» — правда. С Android 14
  * крупные кегли растут заметно медленнее мелких, `sp → dp` проходит через
