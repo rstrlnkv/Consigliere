@@ -65,9 +65,9 @@ fun aboutFigureWords(): AboutFigureWords {
  * количество встроенных ролей «пока считаем» значило бы показать ведущему число, которое
  * через кадр сменится другим.
  */
-fun aboutFigures(version: String, build: Int, roles: Int?, words: AboutFigureWords): List<AboutFigure> = listOf(
+fun aboutFigures(version: String, build: Int, roles: Int?, words: AboutFigureWords, identifier: String = ""): List<AboutFigure> = listOf(
     AboutFigure(version, words.version),
-    AboutFigure(build.toString(), words.build),
+    AboutFigure(identifier.ifEmpty { build.toString() }, words.build),
     // The caption agrees with the number above it. A fixed label was a compromise to keep the
     // caption independent of the value — and on a catalogue of twenty-one roles it read the
     // Russian genitive-plural form beside a number that wants the nominative singular, a

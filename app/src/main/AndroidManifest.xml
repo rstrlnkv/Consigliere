@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The timer vibrates independently of the optional daily update check. -->
+    <!-- The timer vibrates independently of the optional scheduled update check. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -20,6 +20,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:theme="@style/Theme.Mafia">
         <meta-data android:name="me.strlnkv.mafia.RELEASE_CHANNEL" android:value="${distributionChannel}" />
+        <meta-data android:name="me.strlnkv.mafia.BUILD_IDENTIFIER" android:value="${distributionIdentifier}" />
         <service
             android:name=".updates.UpdateJobService"
             android:exported="false"

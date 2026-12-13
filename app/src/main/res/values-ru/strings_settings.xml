@@ -108,6 +108,7 @@
 
     <string name="settings_about_tagline">Пульт ведущего: роли, ночь и голосование.</string>
     <string name="settings_rules_title">Правила игры</string>
+    <string name="settings_about_copied">Скопировано</string>
     <string name="settings_about_copy_build_action">Скопировать версию</string>
     <string name="settings_about_build_details">%1$s %3$s (сборка %2$d)</string>
     <string name="settings_about_feedback_action">Написать автору</string>
@@ -120,8 +121,8 @@
     <string name="settings_updates_stable">Только стабильные версии</string>
     <string name="settings_updates_beta">Бета-версии и стабильные выпуски</string>
     <string name="settings_updates_dev">Все версии, включая ранние сборки</string>
-    <string name="settings_updates_daily">Проверять раз в сутки</string>
-    <string name="settings_updates_daily_note">Проверка на GitHub при наличии сети. Данные игр остаются на устройстве.</string>
+    <string name="settings_updates_daily">Проверять автоматически</string>
+    <string name="settings_updates_daily_note">Проверка на GitHub при наличии сети каждые 2 часа для Dev, 6 часов для Beta или 24 часа для Stable. Данные игр остаются на устройстве.</string>
     <string name="settings_updates_notice">Уведомления об обновлениях</string>
     <string name="settings_updates_notice_note">По одному уведомлению о новой сборке</string>
     <string name="settings_updates_blocked">Разреши уведомления в настройках Android.</string>

@@ -1,11 +1,12 @@
 package me.strlnkv.mafia.app.updates
 
+import io.github.rstrlnkv.updater.DistributionRevision
+import io.github.rstrlnkv.updater.verifyEnvelope
 import org.json.JSONObject
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.PublicKey
-import java.security.Signature
 import java.util.Base64
 
 internal const val REPOSITORY = "rstrlnkv/Consigliere"
@@ -31,21 +32,10 @@ internal data class Offer(
     val assetHash: String,
     val active: Boolean,
 ) {
-    // Keep an expired or withdrawn revision too. Otherwise an older page
-    // could restore an offer the publisher already withdrew.
     fun current(read: (String) -> String?, write: (String, String) -> Boolean): Boolean {
-        val key = "distribution." + release.name
-        val immutable = "$commit:$assetHash:${release.versionCode}"
-        val stamp = "$revision:$digest:$immutable"
-        val prior = read(key)
-        if (prior == stamp) return active
-        if (prior != null) {
-            val parts = prior.split(':', limit = 3)
-            if (parts.size != 3 || parts[2] != immutable || !digestPattern.matches(parts[1])) return false
-            if ((parts[0].toLongOrNull() ?: return false) >= revision) return false
-        }
-        if (!write(key, stamp) || read(key) != stamp) throw IOException("Update history was not saved")
-        return active
+        val code = release.versionCode ?: return false
+        return DistributionRevision(revision, digest, commit, assetHash, code, active)
+            .accept(release.name, read, write)
     }
 }
 
@@ -73,17 +63,7 @@ internal class ReleaseVerifier(private val key: PublicKey, private val signer: S
         if (fields.size != 3 || fields[0] != "android-update-v1") return null
         val data = Base64.getDecoder().decode(fields[1])
         val signature = Base64.getDecoder().decode(fields[2])
-        val algorithm = when (key.algorithm) {
-            "RSA" -> "SHA256withRSA"
-            "EC" -> "SHA256withECDSA"
-            else -> return null
-        }
-        val valid = Signature.getInstance(algorithm).run {
-            initVerify(key)
-            update(data)
-            verify(signature)
-        }
-        if (!valid) return null
+        if (!verifyEnvelope(key, data, signature)) return null
         val m = JSONObject(data.toString(Charsets.UTF_8))
         val code = m.integer("versionCode") ?: return null
         val commit = m.opt("commit") as? String ?: return null

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.strlnkv.mafia.app.AppIdentity
+import androidx.compose.foundation.clickable
 import me.strlnkv.mafia.app.BuildConfig
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.BackArrow
@@ -119,8 +120,8 @@ fun AboutScreen(
         )
 
         FiguresPlate(
-            figures = aboutFigures(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, roles, aboutFigureWords()),
-            modifier = Modifier.padding(top = 24.dp),
+            figures = aboutFigures(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, roles, aboutFigureWords(), BuildConfig.BUILD_IDENTIFIER),
+            modifier = Modifier.padding(top = 24.dp).clickable(onClickLabel = words.copyBuild, onClick = onCopyBuild),
         )
 
         AuthorPlate(

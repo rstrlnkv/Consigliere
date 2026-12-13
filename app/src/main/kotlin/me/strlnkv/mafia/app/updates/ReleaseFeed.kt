@@ -7,8 +7,7 @@ import org.json.JSONObject
 /** The stable tag has no number. Use the Android code from the authenticated record. */
 data class Release(val tag: ReleaseTag, val name: String, val url: String, val versionCode: Long? = tag.build) {
     internal fun upgrades(installed: ReleaseTag, channel: Channel): Boolean =
-        channel.sees(tag.channel) && tag > installed && installed.build != null &&
-            versionCode != null && versionCode > installed.build
+        versionCode != null && tag.version().replaces(installed.version(), channel.feed(), versionCode)
 }
 
 internal fun rankedUpdates(rows: List<Release>, installed: ReleaseTag, channel: Channel): List<Release> =
