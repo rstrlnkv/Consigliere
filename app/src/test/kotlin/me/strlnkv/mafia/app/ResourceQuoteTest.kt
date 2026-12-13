@@ -38,7 +38,7 @@ class ResourceQuoteTest {
      * quote, or a legitimate edge-space wrapper. Otherwise the message [assertTrue] prints. */
     private fun violationOf(entry: AppSourceTree.ResourceEntry): String? {
         val raw = entry.raw
-        if (isEscapedReference(raw)) return null
+        if (AppSourceTree.isResourceReference(raw)) return null
 
         val quotePositions = unescapedQuotePositions(raw)
         if (quotePositions.isEmpty()) return null
@@ -59,11 +59,6 @@ class ResourceQuoteTest {
             "raw=`$raw` cooked=`$cooked` — a bare quote in this value is markup aapt2 drops, " +
             "not a wrapper that needs the edge space it buys"
     }
-
-    /** A resource reference (`@string/…`) has no text for this guard to read — `\@` is the one
-     * way to write a literal leading `@`, and that value is text like any other. */
-    private fun isEscapedReference(raw: String): Boolean =
-        raw.trim().let { it.startsWith('@') && !it.startsWith("\\@") }
 
     /** Every `"` in [raw] that is not itself escaped as `\"` — an escape of any kind, known or
      * not, consumes its backslash and the character after it, mirroring [AppSourceTree.aapt2Value]. */

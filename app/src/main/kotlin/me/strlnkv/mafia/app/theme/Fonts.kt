@@ -7,7 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import me.strlnkv.mafia.app.R
 
 /**
- * Две гарнитуры и пять начертаний — больше в макетах нет ни одного ([[light-colour-and-type#One typeface for language and one for figures]]).
+ * Две гарнитуры и пять начертаний — больше в макетах нет ни одного.
  *
  * Обе под SIL Open Font License; текст лицензий лежит в `assets/licenses/` и уезжает
  * вместе с APK, потому что сборка приложения — это распространение шрифта.

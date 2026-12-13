@@ -66,7 +66,7 @@ class DataImport internal constructor(
      * `DuplicateKind` when [ImportProblem.WouldOnlyErase] became its second user — a set named
      * for what its members happened to do (`DuplicateKind`) forbade exactly the row kind an
      * empty-file refusal needed next (the rule against naming a set by what its
-     * members happen to do, [[motion-spec#How motion is chosen]]).
+     * members happen to do).
      */
     enum class RowKind { PLAYER, GAME, ROLE }
 

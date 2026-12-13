@@ -165,7 +165,7 @@ private const val ROLES_SHOWN = 3
  * и карточка игрока, и собранная дважды она разошлась бы молча — а расходиться ей нельзя,
  * это один и тот же факт про одного и того же человека, показанный на одном экране.
  *
- * Тире держит пропуск сказуемого — третий из четырёх законных случаев ([[how-the-words-are-chosen#Where a dash is lawful]]).
+ * Тире держит пропуск сказуемого — третий из четырёх законных случаев.
  */
 fun lastCalledLine(at: Long?, zone: ZoneId, today: LocalDate, words: StatsWords): String =
     words.lastCalledPrefix + lastCalledText(at, zone, today, words)

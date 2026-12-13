@@ -96,7 +96,7 @@ internal fun claimText(
  * The full night breakdown — not only who died. Empty sections are never returned at all: a
  * quiet night must look quiet, not like six lines of "none".
  *
- * This is the "For yourself" ([[what-the-room-decides#The truth on the screen and the truth said aloud differ]]): roles and causes of death live here, not above the divider.
+ * This is the "For yourself": roles and causes of death live here, not above the divider.
  * The ready phrase for the table is built by [nightAloud], and it knows exactly this night's
  * tally.
  *
@@ -117,7 +117,7 @@ internal fun buildSections(
     /**
      * A player's role, agreed with the player themselves: "The silent one checked", "Lena ·
      * civilian". Adjectives that follow from the role's own nature agree with the person, not
-     * the role ([[how-the-words-are-chosen#The name of a role agrees with the player]]), and the second form is carried by the catalogue itself —
+     * the role, and the second form is carried by the catalogue itself —
      * `Role.nameFeminine`, not a list of inflected words on the screen.
      */
     fun roleOf(seat: SeatNo): String? =
@@ -195,7 +195,7 @@ internal fun buildSections(
                 // A colon instead of a dash: a check's answer is its result, not the target's
                 // second name. The dictionary is the same one the night's master uses, and this
                 // is not a saving of a line: one fact has one name, or the host would have to
-                // reconcile "no mafia" from the master with "red" from here ([[how-the-words-are-chosen#One fact has one name, and a verdict is not a colour]]).
+                // reconcile "no mafia" from the master with "red" from here.
                 words.checkLineTemplate.format(
                     deed(
                         who = roleNameOf(check.checkerSeat),
@@ -347,7 +347,7 @@ internal fun maskedCheckAside(
     // The role is agreed with the person, not with itself: "Lena — Godmother", "Bob — Godfather".
     // The second form is carried by the catalogue, as everywhere in the breakdown.
     //
-    // The dash is apposition, "this is that": the definition, one of the lawful cases ([[how-the-words-are-chosen#Where a dash is lawful]]). Nothing else
+    // The dash is apposition, "this is that": the definition, one of the lawful cases. Nothing else
     // fits: a colon would promise a list, a comma an appositive clause.
     //
     // The colour is not named, and not out of caution: naming the role says more than naming the
@@ -364,7 +364,7 @@ internal fun maskedCheckAside(
  * lacks gender, so where gender is not asked, the verb gives way to a verbal noun and the target
  * stands in the nominative: "Sheriff, a check — Bob". The same trick a fate uses in
  * `over/Reveal.kt` ("vote, day 4"), and one rule for both places: **if a phrase asks for data the
- * app may not have, the phrase is rewritten** ([[how-the-words-are-chosen#A phrase that needs data the application may lack is rewritten]]).
+ * app may not have, the phrase is rewritten**.
  *
  * There is no possessive case here and there could not be: a name has exactly two forms,
  * nominative and accusative (see `SeatNames`). "A check on Bob" would assemble correctly, and "a
@@ -378,7 +378,7 @@ internal fun maskedCheckAside(
  * second form at all (`SeatNames.accusative` returns `null`), and there is nothing to build a
  * cased branch from — but there is no need to: the nominal construction is already here for the
  * unknown-gender case and puts the target in the nominative. One wall, one workaround: if a
- * phrase asks for data the app may not have, the phrase is rewritten ([[how-the-words-are-chosen#A phrase that needs data the application may lack is rewritten]]).
+ * phrase asks for data the app may not have, the phrase is rewritten.
  */
 private fun deed(
     who: String,
@@ -417,7 +417,7 @@ private fun deed(
  * the night's breakdown and the game card are two readers of the same facts, and a second copy
  * of these rules would drift from the first silently.
  *
- * The split is the whole point of the screen ([[what-the-room-decides#The truth on the screen and the truth said aloud differ]]): **the screen's truth and the spoken truth
+ * The split is the whole point of the screen: **the screen's truth and the spoken truth
  * differ.** Roles and causes of death never land here — above the divider stand only the headline and the
  * tally, or the layout itself would invite reading them out whole.
  */
@@ -454,7 +454,7 @@ internal fun nightAloud(
 
 /**
  * The headline by the death count: 0 is a fixed line, 1 is a name, 2 and up is the count in
- * words ([[what-the-room-decides#The truth on the screen and the truth said aloud differ]]).
+ * words.
  *
  * **Two deaths broke a headline built for exactly one.** "Lena and Kirill died" agrees with
  * nothing; from the second death the headline switches to the count, and the names move into
@@ -505,7 +505,7 @@ private fun headline(deaths: List<SeatNo>, names: SeatNames, genders: Map<SeatNo
  * Ready phrase for the table. The subject "the city" is singular **and so solves two problems
  * at once**: the verb never changes with the death count and never asks for their gender. This
  * is written as a rule, not a stroke of luck: if a phrase asks for data the app may not have, the
- * phrase is rewritten ([[how-the-words-are-chosen#A phrase that needs data the application may lack is rewritten]]).
+ * phrase is rewritten.
  *
  * Names stand in the accusative, joined by the conjunction between the last two and commas
  * between the rest. A non-Russian name is not declined at all, and that is the rule's own concern

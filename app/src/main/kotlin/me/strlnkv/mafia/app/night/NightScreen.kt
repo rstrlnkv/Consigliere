@@ -88,7 +88,7 @@ import me.strlnkv.mafia.engine.SeatNo
 
 /**
  * Мастер ночи. **Плитки прижаты к низу, над кнопками**
- * ([[the-game-screens-on-any-phone#The seat grid stands at the bottom, above the buttons]]): большой палец достаёт нижнюю
+ * («The seat grid stands at the bottom, above the buttons»): большой палец достаёт нижнюю
  * треть экрана не сгибаясь, верхнюю — только перехватом телефона, а перехват в темноте это выпущенный телефон.
  *
  * Ритм задан в [NightRhythm] и закреплён по высоте весь, до последнего слота. Смысл именно
@@ -158,17 +158,17 @@ fun NightScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Раскладка решается по столу и экрану — и никогда по тому, какой шаг сейчас
         // открыт: иначе шапка перестраивалась бы посреди ночи, а вместе с ней ехала сетка.
-        // Ответ проверки живёт в строке вопроса и своего слота не имеет ([[the-game-screens-on-any-phone#A check's answer lives in the question's slot]]),
+        // Ответ проверки живёт в строке вопроса и своего слота не имеет,
         // поэтому спрашивать про состав ночи тут больше нечего. Вместимость слота считается **по измеренной высоте текста**, а не по кеглю,
         // умноженному на масштаб: до Android 14 масштаб линеен, с Android 14 крупные
         // кегли растут медленнее мелких, и число, верное на одной стороне границы, ложно
-        // на другой. Замер верен на обеих — и он же, а не константа, входит в ритм ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]).
+        // на другой. Замер верен на обеих — и он же, а не константа, входит в ритм.
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         // Шкала — по **измеренной доступной высоте**, а не по модели устройства:
         // режим навигации меняет доступное на 24 dp, и модель про это не знает. Берётся
         // высота до вычета строки отмены голосования: шкала — свойство экрана, а не ночи,
-        // и меняться от того, есть ли что отменять, она не должна ([[the-game-screens-on-any-phone#Type and slots shrink together below one measured height]]).
+        // и меняться от того, есть ли что отменять, она не должна.
         val scale = GameTypeScale.forAvailableHeight(maxHeight)
         val rows = slotRows(measurer, density, scale, maxWidth, catalog, players, gameId, night, nightScreenWords)
         // Строка «отменить голосование» снимается с экрана **до** расчёта, а не
@@ -187,7 +187,7 @@ fun NightScreen(
         val layout = NightRhythm.layout(available, players.size, maxWidth, rows)
 
         // **Вести стол приложение не отказывается ни на одном экране**: уступки кончаются полом касания, а не словами
-        // ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]). Единственный оставшийся отказ — про
+        // («A short screen is paid for in a fixed order, and refusal is not in it»). Единственный оставшийся отказ — про
         // системный масштаб, и показывается он **только когда виноват масштаб**: тот же
         // расчёт прогоняется на 1.0, и если плитку туда загнал шрифт, кнопка «не
         // масштабировать игровые экраны» действительно чинит экран. Если плитка зажата
@@ -239,7 +239,7 @@ fun NightScreen(
                         // Рамка, а не рост: рост сетки поднят полом касания и бывает больше
                         // того, что ей оставила шапка. Разницу забирал бы `Column` у шапки,
                         // стоящей в `weight(1f)`, — и отрезал бы её с конца, то есть у слота
-                        // вопроса. Внутри рамки сетка прокручивается ([[the-game-screens-on-any-phone#Where the concessions end, the grid scrolls inside its frame]]).
+                        // вопроса. Внутри рамки сетка прокручивается.
                         .height(layout.gridBox),
                     form = layout.grid,
                 )
@@ -274,7 +274,7 @@ fun NightScreen(
  *
  * Максимум по всем шагам ночи довод сохраняет целиком: слот от текущего шага по-прежнему
  * не зависит — он держит то, что покажет любой из них. Это тот же приём, каким считает свой
- * заголовок голосование (`pinnedHeaderSlot`), и та же мысль ([[the-game-screens-on-any-phone#A pinned slot reserves the most it will ever show]]):
+ * заголовок голосование (`pinnedHeaderSlot`), и та же мысль:
  * резервируется максимум, а не фактическое.
  *
  * Ширина в замер входит наравне с масштабом: перенос — это ответ про ширину, и без неё
@@ -316,7 +316,7 @@ private fun slotRows(
         // `measuredTextHeight`, а не `measuredRowsHeight`: второй меряет **закреплённый** слот
         // и снимает у стиля добавочные поля шрифта. Строка ленты закреплённой не является —
         // она рисуется обычным `Text` со своим интерлиньяжем, и мерить её надо так же,
-        // как рисуют ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]), иначе полоса ужмётся на пять dp воздуха.
+        // как рисуют, иначе полоса ужмётся на пять dp воздуха.
         ribbonHeadRow = measuredTextHeight(measurer, density, RibbonTitleStyle, RIBBON_SAMPLE, width),
         ribbonRow = measuredTextHeight(measurer, density, RibbonRoleStyle, RIBBON_SAMPLE, width),
     )
@@ -399,7 +399,7 @@ private fun measuredLines(
  * Ответ проверки приходит без задержки: задержка не прячет его от соседа,
  * она прячет его от **ведущего**,
  * и ровно в тот момент, когда он читает
- * ([[motion-spec#What is refused, and why]]).
+ * («What is refused, and why»).
  */
 @Composable
 private fun Header(
@@ -420,10 +420,10 @@ private fun Header(
             // **Прокрутка вместо потерянного слота.** Шапка стоит в `weight(1f)`, то есть
             // получает ровно то, что осталось от экрана, — и когда сумма её слотов больше,
             // `Column` отрезает лишнее с конца, у вопроса. Это и есть та молчаливая обрезка,
-            // против которой написан раздел [[the-game-screens-on-any-phone#Nothing is clipped in silence]], и `heightIn(min =)` её не ловит по построению.
+            // против которой написан раздел «Nothing is clipped in silence», и `heightIn(min =)` её не ловит по построению.
             //
             // Прокрутка включается только там, где иначе что-то пропало бы (`headerCramped`):
-            // [[the-game-screens-on-any-phone#Where the concessions end, the grid scrolls inside its frame]].
+            //
             .then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier),
     ) {
         Spacer(Modifier.height(NightRhythm.TOP_GAP + NightRhythm.TOP_PAD))
@@ -455,8 +455,8 @@ private fun Header(
         // «Дальше», и палец идёт туда вслепую весь мастер. Она же и не исчезает между
         // шагами — до «Закончить ночь» партия не меняется, и снять голосование можно
         // с любого шага ночи; появляющаяся и пропадающая кнопка двигала бы шапку.
-        // Размер S ([[buttons-and-shapes#The button ladder]]); на разборе отмена — стрелка общего `BottomRow`.
-        // Номер дня из подписи убран ([[how-the-words-are-chosen#A caption does not retell its screen]]): его говорит шапка экрана. Две отмены разводит теперь имя события:
+        // Размер S; на разборе отмена — стрелка общего `BottomRow`.
+        // Номер дня из подписи убран: его говорит шапка экрана. Две отмены разводит теперь имя события:
         // здесь снимают голосование, там сведение ночи. Слово здесь на кнопке, там лишь в `contentDescription` стрелки; экраны разные, и на
         // каждом из них стоит ровно одна из двух.
         if (undoVoteDay != null) {
@@ -475,20 +475,20 @@ private fun Header(
 
 /**
  * Реплика читается как её произносят: **«Просыпается» тише и сверху, имя группы в полный
- * вес снизу** ([[the-game-screens-on-any-phone#The night's line is laid out as it is spoken]]). Ведущий поднимает глаза на середине фразы и должен поймать именно имя.
+ * вес снизу**. Ведущий поднимает глаза на середине фразы и должен поймать именно имя.
  *
  * Слот 76 dp — два ряда по 38, и он **не режет**: замер говорит, что самое длинное слово реплики («Просыпается»,
  * 227 dp при доступных 312) переносов не даёт, а если системный масштаб растит строку выше слота, слот растёт вместе с
- * замером ([[the-game-screens-on-any-phone#A slot is measured from its text, not computed from its type size]]); словами экран отказывает, только когда виноват один масштаб.
+ * замером; словами экран отказывает, только когда виноват один масштаб.
  */
 @Composable
 private fun CueSlot(copy: NightCopy, slot: Dp, showWakeVerb: Boolean) {
     val colors = LocalMafiaColors.current
-    // Второй ступенью сжатия ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]])
+    // Второй ступенью сжатия
     // уходит именно глагол, а не имя: имя группы — то, ради чего ведущий поднимает глаза, а «Просыпается» он и так произносит наизусть.
     val verb = copy.wakeVerb.takeIf { showWakeVerb }
     // `heightIn`, а не `height`, и никакого `clipToBounds`: закреплённая высота вместе
-    // с ножом — это и есть молчаливая обрезка, против которой написан весь раздел [[the-game-screens-on-any-phone#Nothing is clipped in silence]]. Слот держит
+    // с ножом — это и есть молчаливая обрезка, против которой написан весь раздел «Nothing is clipped in silence». Слот держит
     // ритм снизу, а если замер выше промахнулся, текст выйдет за него целым и видимым.
     Column(modifier = Modifier.fillMaxWidth().heightIn(min = slot)) {
         if (verb != null) {
@@ -556,7 +556,7 @@ internal fun actionLine(copy: NightCopy, colors: MafiaColors): AnnotatedString? 
 }
 
 /**
- * **Вопрос и ответ проверки — одна строка**, слот 26 dp ([[the-game-screens-on-any-phone#A check's answer lives in the question's slot]]).
+ * **Вопрос и ответ проверки — одна строка**, слот 26 dp.
  *
  * Отдельная карточка ответа стоила 122 dp резерва на всю ночь: появляющаяся карточка
  * сдвигает сетку между шагами, а сетка обязана стоять на месте все шесть шагов. Слитый
@@ -564,7 +564,7 @@ internal fun actionLine(copy: NightCopy, colors: MafiaColors): AnnotatedString? 
  *
  * **Ответ не повышает голос.** Первая редакция слитого слота оставила от карточки её кегль,
  * 26 sp полужирным, и это неверно дважды: по световому бюджету и потому, что ответ обязан
- * быть **одинаковым для обоих исходов**, чтобы игроки не читали ведущего по яркости экрана ([[what-the-room-decides#The answer to a check is set in one voice for both outcomes]]).
+ * быть **одинаковым для обоих исходов**, чтобы игроки не читали ведущего по яркости экрана.
  * Ответ говорит тем же голосом, что и вопрос: тот же кегль, та же гарнитура, та же высота
  * строки. Смену состояния несут две тихие вещи — **появляется знак**, которого у вопроса
  * нет, и текст переходит с `textDim` на `text`.
@@ -585,7 +585,7 @@ private fun QuestionSlot(copy: NightCopy, answer: CheckAnswer?, slot: Dp) {
             .padding(horizontal = NightRhythm.SIDE_PAD),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // У проверок на точную роль знака нет вовсе ([[what-the-room-decides#The answer to a check is set in one voice for both outcomes]]):
+        // У проверок на точную роль знака нет вовсе:
         // иначе разница между «нашёл» и «не нашёл» видна по площади светлого пятна ещё до того, как прочтено слово.
         if (answer?.faction != null) {
             FactionGlyph(
@@ -617,7 +617,7 @@ private val ANSWER_GLYPH_GAP = 8.dp
  * Голос строки: вес и светлота.
  *
  * Считается **из одного признака — есть ответ или нет**, и это не оптимизация, а само
- * требование ([[what-the-room-decides#The answer to a check is set in one voice for both outcomes]]): ответ обязан быть одинаковым для обоих исходов, чтобы игроки не читали
+ * требование: ответ обязан быть одинаковым для обоих исходов, чтобы игроки не читали
  * ведущего по яркости экрана. Пока решение жило двумя тернарными выражениями в вёрстке,
  * добавить туда `when (faction)` стоило одной строки и никем не ловилось.
  */
@@ -634,7 +634,7 @@ internal fun questionInk(answer: CheckAnswer?, colors: MafiaColors): QuestionInk
  * Ответ проверки: слово и знак — или `null`, пока цель не выбрана и в строке стоит вопрос.
  *
  * Отдельным типом, а не парой веток в вёрстке: строка одна, и разводить её по веткам значит однажды дать одной ветке
- * другой кегль — ровно то, чем ответ и выдал бы ведущего ([[what-the-room-decides#The answer to a check is set in one voice for both outcomes]]).
+ * другой кегль — ровно то, чем ответ и выдал бы ведущего.
  */
 internal data class CheckAnswer(val text: String, val faction: Faction?)
 
@@ -655,19 +655,19 @@ internal fun checkAnswer(
 
 /**
  * Управление шагом — M (56), прижато к нижнему краю. Слепое попадание держится не высотой кнопки, а тем, что «Дальше»
- * занимает большую часть ширины и стоит там, где палец её ждёт ([[what-the-room-decides#The step control is held by its place, not its height]]).
+ * занимает большую часть ширины и стоит там, где палец её ждёт.
  *
  * Заливка ровно одна: «Дальше». Когда шагов не осталось, на том же месте стоит «Закончить», а «Доска» остаётся контуром:
- * ночь заканчивают здесь, а не на доске ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]).
+ * ночь заканчивают здесь, а не на доске.
  *
  * **Ряд — одна ступень: возврат, «Доска» и «Дальше» — все M**, поэтому ряд, которым пользуются вслепую,
  * читается одной полосой, а не лесенкой. Высоту ряда задаёт его ступень (`NightControls.ControlsFit.height`), а [NightRhythm.CONTROLS] — резерв одноэтажного ряда; сетка над ним не сдвинулась
- * ([[the-game-screens-on-any-phone#Pinned header slots hold the seat grid still]]).
+ * («Pinned header slots hold the seat grid still»).
  *
  * На 320 dp три кнопки M при нарисованных паддингах не помещаются, и «Дальше» обрезалась до «Даль». Теперь ряд платит
  * зазорами и паддингом подписей, затем вторым этажом (`NightControls.fit`), и подпись не обрезается никогда.
  * Главное действие говорит заливкой и шириной, а не ростом: заливка ровно одна
- * ([[buttons-and-shapes#At most one filled button on a screen]]),
+ * («At most one filled button on a screen»),
  * а место и ширину держит само «Дальше», как сказано в начале.
  *
  * Стрелка, а не слово: «Назад» стоит ещё 30 dp ширины, и платить за него пришлось бы
@@ -678,7 +678,7 @@ internal fun checkAnswer(
  *
  * На первом шаге возврат недоступен, но **не исчезает**: пропадающая кнопка сдвинула бы
  * два оставшихся действия ровно на первом шаге ночи и переучивала бы палец каждую ночь.
- * Недоступная — контур `hairline` и текст `textInert`, как везде ([[buttons-and-shapes#A dead button instead of an error]]).
+ * Недоступная — контур `hairline` и текст `textInert`, как везде.
  */
 @Composable
 private fun ColumnScope.Controls(
@@ -705,7 +705,7 @@ private fun ColumnScope.Controls(
     }
 
     if (!hasStep) {
-        // **Последний шаг ночи, и здесь её и заканчивают** ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]).
+        // **Последний шаг ночи, и здесь её и заканчивают**.
         // «Дальше» на этом месте становится «Закончить»: доска, где кнопка стояла раньше, — журнал, и открывать
         // журнал ради действия значит платить два касания за каждую ночь вечера.
         //
@@ -743,7 +743,7 @@ private fun ColumnScope.Controls(
 
     // Третья ступень: «Дальше» уходит на свой этаж во всю ширину. Ряд стал выше на этаж (`NightControls.STACKED_HEIGHT` минус `NightRhythm.CONTROLS`),
     // и он уже вычтен из доступного (`NightRhythm.availableFor`) — платит сетка,
-    // как и за всякую другую уступку ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]), а не шапка молчаливой обрезкой.
+    // как и за всякую другую уступку, а не шапка молчаливой обрезкой.
     if (fit.stacked) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NightRhythm.SIDE_PAD),
@@ -856,7 +856,7 @@ internal fun nightCopy(
         action = null,
         actionTail = null,
         // **Не «открой доску»**: ночь заканчивают кнопкой в этом же ряду, и доска с тех пор только журнал
-        // ([[what-the-room-decides#The board is a journal, and the night is ended from its last step]]). Строка пережила перенос кнопки и посылала ведущего
+        // («The board is a journal, and the night is ended from its last step»). Строка пережила перенос кнопки и посылала ведущего
         // туда, где действия больше нет, — найдено на телефоне, за живым столом это
         // стоило бы двух лишних касаний и секунды растерянности.
         question = nightWords.emptyQuestion,
@@ -901,7 +901,7 @@ internal fun nightCopy(
             action = actionLabel(action, singular = true, words = nightWords),
             actionTail = buildString {
                 // Частота, а не имя действующего: имя реплика над подписью уже назвала,
-                // а «один раз за партию» ведущий иначе держит в голове весь вечер ([[the-game-screens-on-any-phone#The night's line is laid out as it is spoken]]).
+                // а «один раз за партию» ведущий иначе держит в голове весь вечер.
                 //
                 // **`EVERY_NIGHT` не печатается вовсе.** Хвост заводился ради новости, а
                 // «каждую ночь» ночью — умолчание: оно ничего не сообщает и занимает одну
@@ -940,7 +940,7 @@ internal fun nightCopy(
  * способности. Собирать набор строк отдельно от `nightCopy` значило бы завести второе место
  * правды: расходятся такие пары молча.
  *
- * Места здесь — первые попавшиеся: строки шапки номеров не называют вовсе ([[how-the-words-are-chosen#A name stands where a seat number would]]), а число
+ * Места здесь — первые попавшиеся: строки шапки номеров не называют вовсе, а число
  * носителей в них входит («2 из 2») и берётся из состава.
  *
  * Ответ проверки живёт в строке вопроса и потому входит в тот же набор: у проверки на фракцию
@@ -1008,7 +1008,7 @@ private fun checkOutcomes(ability: Ability, roles: Set<RoleId>): List<RevealedIn
  * Плитки мастера ночи.
  *
  * **Фракция сюда не попадает ни у одного места.** Значок фракции на плитке — 10 dp в углу,
- * и синий ромб выдаёт мафию не хуже слова: плитка читается через плечо соседа ([[signs-and-glyphs#A seat tile is read over a shoulder]]),
+ * и синий ромб выдаёт мафию не хуже слова: плитка читается через плечо соседа,
  * ровно поэтому на ней запрещён знак роли. Открытая фракция обходила этот запрет с другой стороны —
  * и заодно обесценивала проверку: «мафии нет» ничего не сообщает ведущему, который видит
  * цвет на плитке.
@@ -1019,7 +1019,7 @@ private fun checkOutcomes(ability: Ability, roles: Set<RoleId>): List<RevealedIn
  * на доске, в разборе ночи и на конце партии: доска и разбор — для ведущего, конец партии —
  * для всех.
  *
- * **Линейку получает тот, кого реплика не назвала** (`actingRulerShown`, [[the-seat-tile#The acting ruler marks the seats the line does not name]]). Реплика
+ * **Линейку получает тот, кого реплика не назвала** (`actingRulerShown`). Реплика
  * произносит имя группы или имя роли, и адресом это слово бывает ровно тогда, когда носитель
  * у него один: телохранитель на столе один, и линейка сообщала бы тот же факт третий раз — на
  * плитке, которая в этот момент несёт своё состояние (себя не защищают, значит она недопустимая
@@ -1034,7 +1034,7 @@ private fun checkOutcomes(ability: Ability, roles: Set<RoleId>): List<RevealedIn
  * линейки с состоянием разбирает `seatTileInk`.
  *
  * `roleName` при этом остаётся: он рисуется только под долгим нажатием и исчезает
- * при отпускании ([[signs-and-glyphs#A seat tile is read over a shoulder]]), то есть его показывают, а не оставляют висеть.
+ * при отпускании, то есть его показывают, а не оставляют висеть.
  */
 internal fun tilesFor(
     prompt: NightPrompt,

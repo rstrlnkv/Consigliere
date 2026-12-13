@@ -23,7 +23,7 @@ import me.strlnkv.mafia.app.theme.TypeMetrics
  */
 class SeatColumnTest {
 
-    /** Тот самый кегль из макета разбора: моноширинный 17 sp. В шкале ([[light-colour-and-type#The type scale]]) его нет. */
+    /** Тот самый кегль из макета разбора: моноширинный 17 sp. В шкале его нет. */
     private val mockupNumber = MafiaType.seatNumber.copy(fontSize = 17.sp, lineHeight = 22.sp)
 
     // ── Замер ────────────────────────────────────────────────────────────────────

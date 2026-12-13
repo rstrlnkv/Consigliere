@@ -46,7 +46,7 @@ import me.strlnkv.mafia.app.theme.MafiaType
  * (решение владельца). Часы же он вести не может — и это единственное, чего минута требует.
  *
  * Стоит в строке дня, справа от её номера: строка уже есть, и часы не отнимают у сетки мест
- * ни одного dp. Сетка на этом экране дороже всего остального ([[the-game-screens-on-any-phone#A short screen is paid for in a fixed order, and refusal is not in it]]).
+ * ни одного dp. Сетка на этом экране дороже всего остального.
  *
  * Одно касание — пуск и остановка, долгое — сброс к полной минуте. Второй кнопки нет: рука
  * ведущего в этот момент занята столом, а не телефоном.
@@ -61,7 +61,7 @@ fun SpeechTimer(seconds: Int, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     val words = speechTimerWords()
     // Последние десять секунд — цвет цифр уходит в янтарь за один кадр, без перехода, на десятой
-    // короткая отдача ([[motion-spec#How motion is chosen]], правило 4). No ring or bar here on purpose: continuous motion
+    // короткая отдача (правило 4). No ring or bar here on purpose: continuous motion
     // in darkness would pull attention away from the digits, the colour and the gong that
     // already carry the state.
     val ink = when {
@@ -115,7 +115,7 @@ internal fun speechTimerLine(left: Int): String = "${left / 60}:${(left % 60).to
  * resource — `Resources.getQuantityString` — so the whole phrase, verb and noun together,
  * follows the device's own plural rule rather than a noun picked apart from a fixed verb;
  * `settings/SettingsScreen.kt`'s own speech duration line borrows `common_speech_timer_seconds`
- * back for its own, separate template ([[the-interface#Visible text and its language]]).
+ * back for its own, separate template.
  */
 data class SpeechTimerWords(
     val stop: String,

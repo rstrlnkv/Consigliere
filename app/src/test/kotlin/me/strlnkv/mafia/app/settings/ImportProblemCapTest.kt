@@ -172,7 +172,7 @@ class ImportProblemCapTest {
      * `firstOrNull` — a bare name has superstrings, and this same file's own
      * `.filterNot { it in driven }`-style code a few lines up shows how easily an unrelated use
      * would keep a bare-name check green over a switched call (the rule against
-     * anchoring on a bare name, [[how-the-checking-is-arranged#What makes a check]]).
+     * anchoring on a bare name).
      */
     @Test
     fun `the screen reads report's own first import problem`() {

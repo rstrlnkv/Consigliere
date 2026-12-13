@@ -37,7 +37,7 @@ class RolesActivity : ComponentActivity() {
 
         setContent {
             MafiaTheme {
-                // Низ отдан экрану: список уходит под полосу навигации ([[the-system-bars#A list runs under the gesture indicator and stops above three buttons]]).
+                // Низ отдан экрану: список уходит под полосу навигации.
                 MafiaWindowFrame(bottomInset = false) {
                     val scope = rememberCoroutineScope()
                     // Resolved here, where there is a Context, and handed

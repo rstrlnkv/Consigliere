@@ -236,7 +236,7 @@ data class RoleDraft(
  *
  * Поля `priority` в форме нет: ночной конвейер знает ровно четыре ступени, и число между
  * ними ничего не выражает, кроме ошибки. Проверка диапазона остаётся в `RoleValidator`
- * ([[three-positions-on-errors]]).
+ * («three positions on errors»).
  */
 fun priorityOf(action: ActionKind): Int = when (action) {
     ActionKind.BLOCK -> Priority.BLOCK

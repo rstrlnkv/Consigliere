@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * 2. **The form's refusal and `:data`'s door give one answer.** `RoleDraft.idTakenByBuiltIn`
  *    duplicates `CustomRoleRepository.kt:65`'s decision, and "a check of one half of a
  *    duplicated decision confirms its own half however far the halves have drifted"
- *    [[how-the-checking-is-arranged#What makes a check]]: both halves are driven to the same state here, through the real caller
+ *    «What makes a check»: both halves are driven to the same state here, through the real caller
  *    (`RoleEditorViewModel.save`), and required to agree — for the id as typed and for the
  *    shapes a host's finger actually produces, with spaces and in another case. `RoleId`
  *    normalises nothing, so `Sheriff` is a free id and must go through; ` sheriff ` is the
