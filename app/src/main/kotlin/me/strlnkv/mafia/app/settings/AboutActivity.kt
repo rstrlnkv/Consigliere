@@ -4,7 +4,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
+import io.github.rstrlnkv.updater.Phase
+import io.github.rstrlnkv.updater.buildDiagnostics
+import me.strlnkv.mafia.app.updates.UpdateSettings
+import me.strlnkv.mafia.app.updates.feed
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
@@ -60,8 +66,18 @@ class AboutActivity : ComponentActivity() {
                         onBack = ::finish,
                         onRules = { startActivity(Intent(this@AboutActivity, RulesActivity::class.java)) },
                         onCopyBuild = {
-                            getSystemService(ClipboardManager::class.java)
-                                ?.setPrimaryClip(ClipData.newPlainText(appName, buildDetails))
+                            val details = buildDiagnostics(
+                                appName, BuildConfig.VERSION_NAME,
+                                BuildConfig.BUILD_IDENTIFIER.ifEmpty { BuildConfig.VERSION_CODE.toString() },
+                                Phase.valueOf(installedChannel.name), UpdateSettings(this@AboutActivity).channel.feed(),
+                                Build.VERSION.RELEASE, Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
+                            )
+                            getSystemService(ClipboardManager::class.java)?.let { clipboard ->
+                                clipboard.setPrimaryClip(ClipData.newPlainText(appName, details))
+                                if (Build.VERSION.SDK_INT < 33) {
+                                    Toast.makeText(this@AboutActivity, R.string.settings_about_copied, Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         },
                         onFeedback = {
                             val letter = Intent(Intent.ACTION_SENDTO)

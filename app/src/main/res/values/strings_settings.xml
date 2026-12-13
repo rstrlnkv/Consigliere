@@ -125,6 +125,7 @@
          package, one key rather than two. -->
     <string name="settings_about_tagline">The host\'s remote: roles, night and voting.</string>
     <string name="settings_rules_title">Game rules</string>
+    <string name="settings_about_copied">Copied</string>
     <string name="settings_about_copy_build_action">Copy version</string>
     <string name="settings_about_build_details">%1$s %3$s (Build %2$d)</string>
     <string name="settings_about_feedback_action">Write to the author</string>
@@ -137,8 +138,8 @@
     <string name="settings_updates_stable">Stable releases only</string>
     <string name="settings_updates_beta">Beta and Stable releases</string>
     <string name="settings_updates_dev">All releases, including early builds</string>
-    <string name="settings_updates_daily">Check daily</string>
-    <string name="settings_updates_daily_note">Check GitHub when online. Game data stays on this device.</string>
+    <string name="settings_updates_daily">Check automatically</string>
+    <string name="settings_updates_daily_note">Check GitHub every 2 hours for Dev, 6 for Beta or 24 for Stable when online. Game data stays on this device.</string>
     <string name="settings_updates_notice">Update notifications</string>
     <string name="settings_updates_notice_note">Notify once per new build</string>
     <string name="settings_updates_blocked">Allow notifications in Android settings.</string>

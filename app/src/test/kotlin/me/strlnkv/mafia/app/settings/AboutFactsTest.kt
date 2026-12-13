@@ -52,6 +52,7 @@ class AboutFactsTest {
         val figures = aboutFigures(version = "0.2.0", build = 2, roles = 21, words = words)
 
         assertEquals(listOf("0.2.0", "2", "21"), figures.map { it.value })
+        assertEquals("020A2", aboutFigures("0.2.0", 2, 21, words, "020A2")[1].value)
         assertEquals(listOf(words.version, words.build, roleOne), figures.map { it.caption }, "21 role, not the many-form")
 
         // **The caption agrees with the count.** A fixed label held up exactly until the

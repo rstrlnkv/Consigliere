@@ -6,7 +6,7 @@ resolve votes and keep an archive of games. All game features work offline.
 ## Updates
 
 Open **Settings → About** to check for updates, choose a channel or switch off the
-daily check. Update notifications are optional. The check contacts the public
+automatic check. Update notifications are optional. The check contacts the public
 [GitHub releases](https://github.com/rstrlnkv/Consigliere/releases) API without
 an account. GitHub receives ordinary network request details. Players, games and
 archives stay on the device.

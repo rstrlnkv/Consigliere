@@ -16,7 +16,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +56,7 @@ internal class UpdateSettings(context: Context) {
         set(value) {
             prefs.edit { putString("channel", value.name) }
             cancelNotice()
+            schedule()
         }
     var daily: Boolean
         get() = prefs.getBoolean("daily", true)
@@ -88,10 +88,12 @@ internal class UpdateSettings(context: Context) {
     private fun syncJob(jobs: JobScheduler) {
         if (!daily) {
             jobs.cancel(DAILY_JOB)
-        } else if (jobs.getPendingJob(DAILY_JOB) == null) {
+        } else {
+            val interval = channel.feed().intervalMillis()
+            if (jobs.getPendingJob(DAILY_JOB)?.intervalMillis == interval) return
             jobs.schedule(
                 JobInfo.Builder(DAILY_JOB, ComponentName(app, UpdateJobService::class.java))
-                    .setPeriodic(TimeUnit.DAYS.toMillis(1))
+                    .setPeriodic(interval)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setPersisted(true)
                     .build(),
@@ -140,7 +142,7 @@ internal class UpdateSettings(context: Context) {
     }
 }
 
-/** Android chooses the execution time within each daily window. */
+/** Android chooses the execution time within the selected feed interval. */
 class UpdateJobService : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var running: Job? = null
