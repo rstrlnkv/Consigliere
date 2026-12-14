@@ -116,6 +116,12 @@
     <string name="settings_about_copyright">© 2026 %1$s · Все права защищены</string>
     <string name="settings_about_author_label">автор</string>
     <string name="settings_about_author_name">Ростислав Стрельников</string>
+    <string name="settings_history_title">Что нового</string>
+    <string name="settings_history_hide">Скрыть историю версий</string>
+    <string name="settings_history_empty">История версий пока пуста.</string>
+    <string name="settings_history_expand">Показать</string>
+    <string name="settings_history_collapse">Скрыть</string>
+    <string name="settings_history_link_error">Не удалось открыть инструкцию.</string>
     <string name="settings_updates_heading">Обновления</string>
     <string name="settings_updates_channel">Канал обновлений</string>
     <string name="settings_updates_stable">Только стабильные версии</string>

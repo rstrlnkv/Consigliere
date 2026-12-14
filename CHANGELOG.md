@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Read the release history offline in English or Russian from About.
+
+### Changed
+
+- Automatic update checks follow your selected channel. Dev checks every two hours, Beta every six hours and Stable once a day. Android may defer a check.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added
