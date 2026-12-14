@@ -21,6 +21,15 @@ require(MessageDigest.getInstance("SHA-256")
     "The vendored Android update policy does not match the reviewed pin."
 }
 
+// CoreModules Changelog Android 0.1.0. Match the reviewed reader even in standalone builds.
+val changelogPin = "55ade2ffcbaeade397621bd9f98f06569754390934efdc30bb227c1a4ed75969"
+val changelogSource = providers.fileContents(layout.projectDirectory.file("src/main/kotlin/io/github/rstrlnkv/changelog/ChangelogReader.kt")).asText.get()
+require(MessageDigest.getInstance("SHA-256")
+    .digest(changelogSource.replace("\r\n", "\n").toByteArray())
+    .joinToString("") { "%02x".format(it) } == changelogPin) {
+    "The vendored changelog reader does not match the reviewed pin."
+}
+
 abstract class ReleaseBuildFeatures @Inject constructor(val features: BuildFeatures)
 
 /** Имя версии: редакция приложения, решение человека. Номер сборки считается, не хранится. */
@@ -692,6 +701,28 @@ android {
     }
 }
 
+// Localized raw resources follow Android's own language selection, including per-app overrides.
+abstract class ChangelogResources : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val english: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val russian: RegularFileProperty
+    @get:OutputDirectory abstract val outDir: DirectoryProperty
+
+    @TaskAction fun generate() {
+        english.get().asFile.copyTo(outDir.file("raw/changelog.md").get().asFile, overwrite = true)
+        russian.get().asFile.copyTo(outDir.file("raw-ru/changelog.md").get().asFile, overwrite = true)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val copy = tasks.register<ChangelogResources>("copyChangelog${variant.name.replaceFirstChar(Char::uppercase)}") {
+            english.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+            russian.set(rootProject.layout.projectDirectory.file("CHANGELOG.ru.md"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(copy, ChangelogResources::outDir)
+    }
+}
+
 kotlin {
     jvmToolchain(21)
 }
@@ -722,6 +753,7 @@ dependencies {
 }
 
 tasks.withType<Test> {
+    inputs.files(rootProject.files("CHANGELOG.md", "CHANGELOG.ru.md")).withPathSensitivity(PathSensitivity.RELATIVE)
     useJUnitPlatform()
     // Слитый манифест объявляется входом, а не просто зависимостью. `dependsOn` задаёт
     // порядок и ничего не говорит про актуальность: правка, видная только после слияния,

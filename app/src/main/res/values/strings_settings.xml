@@ -133,6 +133,12 @@
     <string name="settings_about_copyright">© 2026 %1$s · All rights reserved</string>
     <string name="settings_about_author_label">author</string>
     <string name="settings_about_author_name">Rostislav Strelnikov</string>
+    <string name="settings_history_title">What’s new</string>
+    <string name="settings_history_hide">Hide release history</string>
+    <string name="settings_history_empty">No release notes yet.</string>
+    <string name="settings_history_expand">Show</string>
+    <string name="settings_history_collapse">Hide</string>
+    <string name="settings_history_link_error">Could not open the guide.</string>
     <string name="settings_updates_heading">Updates</string>
     <string name="settings_updates_channel">Update channel</string>
     <string name="settings_updates_stable">Stable releases only</string>

@@ -130,6 +130,8 @@ fun AboutScreen(
             modifier = Modifier.padding(top = 12.dp),
         )
 
+        ReleaseHistory()
+
         MafiaOutlinedButton(
             text = words.rules,
             onClick = onRules,
