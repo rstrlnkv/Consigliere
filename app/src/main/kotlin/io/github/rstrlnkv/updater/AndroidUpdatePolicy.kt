@@ -1,4 +1,4 @@
-// CoreModules / Updater Android 0.2.0
+// CoreModules / Updater Android 0.3.0
 package io.github.rstrlnkv.updater
 
 import java.io.File
