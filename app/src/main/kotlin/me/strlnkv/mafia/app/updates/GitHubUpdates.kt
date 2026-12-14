@@ -6,6 +6,10 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import io.github.rstrlnkv.updater.AndroidApkCache
+import io.github.rstrlnkv.updater.CandidateDisplay
+import io.github.rstrlnkv.updater.CandidateReceipt
+import io.github.rstrlnkv.updater.MonitoredHistory
+import io.github.rstrlnkv.updater.installedStatus
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -101,3 +105,8 @@ internal suspend fun githubUpdate(context: Context, phase: Channel, feed: Channe
         write = history::saveRevision,
     ).also { AndroidApkCache.observed(it?.apk, started) }
 }
+
+/** Migration entry point only. Scheduled discovery never consumes status-only messages. */
+internal suspend fun candidateStatus(
+    context: Context, receipt: CandidateReceipt, monitor: MonitoredHistory?,
+): CandidateDisplay? = receipt.installedStatus(context, REPOSITORY, BuildConfig.BUILD_IDENTIFIER, monitor)

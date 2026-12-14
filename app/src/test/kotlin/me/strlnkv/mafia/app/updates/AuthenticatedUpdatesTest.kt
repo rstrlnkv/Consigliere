@@ -63,6 +63,16 @@ class AuthenticatedUpdatesTest {
         { source }, { key -> seen[key] },
         { key, value -> seen[key] = value; true })
 
+    @Test fun `status metadata never authorizes a package or a fourth subscription`() {
+        val row = release()
+        row.put("body", row.getString("body").replace("android-update-v1", "release-status-v1"))
+        assertNull(parseTag("v0.3.0-rc.103"))
+        for (choice in Channel.entries) {
+            assertNull(find(listOf(row), feed = choice))
+            assertEquals(104L, find(listOf(row, release("v0.3.1", 104)), feed = choice)?.versionCode)
+        }
+    }
+
     @Test fun `only the current authenticated release can authorize a local package`() {
         val row = release()
         val accepted = requireNotNull(find(listOf(row))?.apk)
