@@ -173,4 +173,13 @@
     <string name="settings_rules_outcome_p1">Чёрные побеждают, когда их становится столько же, сколько красных: голосование с этого момента они решают сами.</string>
     <string name="settings_rules_outcome_p2">Красные побеждают, когда чёрных не остаётся ни одного.</string>
     <string name="settings_rules_footer">Клубы отступают от этой классики по-разному. Приложение спорить не будет: стол собирается переключателями, а роли правятся в библиотеке.</string>
+    <string name="settings_updates_apk_auto">Загружать обновления автоматически</string>
+    <string name="settings_updates_apk_note">Только если Android считает подключение безлимитным. Сохранение и установка APK вручную.</string>
+    <string name="settings_updates_apk_waiting">Ожидание безлимитного подключения</string>
+    <string name="settings_updates_apk_copying">Подготовка APK · %1$s</string>
+    <string name="settings_updates_apk_ready">APK проверен · %1$s</string>
+    <string name="settings_updates_apk_saved">APK в папке «Загрузки». Открой его для установки через Android.</string>
+    <string name="settings_updates_apk_failed">Не удалось проверить или сохранить APK. Проверь обновления ещё раз.</string>
+    <string name="settings_updates_apk_save">Сохранить APK</string>
+    <string name="settings_updates_apk_manual">APK попадёт в «Загрузки». При необходимости он скачается даже по лимитной сети.</string>
 </resources>

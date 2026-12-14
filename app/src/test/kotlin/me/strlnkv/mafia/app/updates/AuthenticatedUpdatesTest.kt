@@ -63,6 +63,21 @@ class AuthenticatedUpdatesTest {
         { source }, { key -> seen[key] },
         { key, value -> seen[key] = value; true })
 
+    @Test fun `only the current authenticated release can authorize a local package`() {
+        val row = release()
+        val accepted = requireNotNull(find(listOf(row))?.apk)
+        assertEquals("https://github.com/rstrlnkv/Consigliere/releases/download/v0.3.0/Consigliere-0.3.0.apk", accepted.url)
+        assertEquals(digest, accepted.hash)
+        assertEquals(103L, accepted.code)
+        assertEquals(now + 3600, accepted.expires)
+        val asset = row.getJSONArray("assets").getJSONObject(0)
+        asset.put("digest", "sha256:" + "1".repeat(64))
+        assertNull(find(listOf(row))?.apk)
+        assertNull(find(listOf(release(revision = 2) { put("withdrawn", true) }))?.apk)
+        asset.put("digest", "sha256:$digest")
+        assertNull(find(listOf(row))?.apk)
+    }
+
     @Test fun `every subscription gets only strictly forward signed releases`() {
         val dev = release("v0.3.0-alpha.102", 102)
         val beta = release("v0.3.0-beta.103", 103)

@@ -1,11 +1,18 @@
 package me.strlnkv.mafia.app.updates
 
+import io.github.rstrlnkv.updater.VerifiedApk
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 /** The stable tag has no number. Use the Android code from the authenticated record. */
-data class Release(val tag: ReleaseTag, val name: String, val url: String, val versionCode: Long? = tag.build) {
+data class Release(
+    val tag: ReleaseTag,
+    val name: String,
+    val url: String,
+    val versionCode: Long? = tag.build,
+    val apk: VerifiedApk? = null,
+) {
     internal fun upgrades(installed: ReleaseTag, channel: Channel): Boolean =
         versionCode != null && tag.version().replaces(installed.version(), channel.feed(), versionCode)
 }

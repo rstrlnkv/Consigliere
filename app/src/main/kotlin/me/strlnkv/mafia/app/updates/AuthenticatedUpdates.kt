@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.updates
 
 import io.github.rstrlnkv.updater.DistributionRevision
+import io.github.rstrlnkv.updater.VerifiedApk
 import io.github.rstrlnkv.updater.verifyEnvelope
 import org.json.JSONObject
 import java.io.IOException
@@ -97,7 +98,8 @@ internal class ReleaseVerifier(private val key: PublicKey, private val signer: S
         if (apk.opt("state") != "uploaded" || apk.opt("name") != filename ||
             apk.opt("digest") != "sha256:$hash" || apk.opt("browser_download_url") != url
         ) return null
-        return offer
+        val verified = VerifiedApk(url, hash, code, "${tag.major}.${tag.minor}.${tag.patch}", expires, offer.digest)
+        return offer.copy(release = offer.release.copy(apk = verified))
     }
 }
 

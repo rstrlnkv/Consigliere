@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
+import io.github.rstrlnkv.updater.AndroidApkCache
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -84,7 +85,7 @@ private fun SharedPreferences.saveRevision(key: String, stamp: String): Boolean 
 private val checks = Mutex()
 
 /** Serialize unattended and manual checks so the saved revision can only advance. Call on Dispatchers.IO. */
-internal suspend fun githubUpdate(context: Context, phase: Channel, feed: Channel): Release? = checks.withLock {
+internal suspend fun githubUpdate(context: Context, phase: Channel, feed: Channel, started: Long): Release? = checks.withLock {
     val active = currentCoroutineContext()
     val installed = installedTag(BuildConfig.VERSION_NAME, phase, BuildConfig.VERSION_CODE.toLong())
         ?: throw IOException("Invalid installed version")
@@ -98,5 +99,5 @@ internal suspend fun githubUpdate(context: Context, phase: Channel, feed: Channe
         resolve = { name -> active.ensureActive(); resolveTag(name) },
         read = { history.getString(it, null) },
         write = history::saveRevision,
-    )
+    ).also { AndroidApkCache.observed(it?.apk, started) }
 }
