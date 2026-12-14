@@ -3,6 +3,8 @@ package me.strlnkv.mafia.app.settings
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.os.Build
+import android.text.format.Formatter
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.text.DateFormat
 import java.util.Date
+import io.github.rstrlnkv.updater.AndroidApkCache
+import io.github.rstrlnkv.updater.Stage
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.R
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
@@ -102,6 +106,13 @@ internal fun UpdatePanel() {
             daily = it
         }
         if (daily) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                var automatic by remember { mutableStateOf(AndroidApkCache.automatic(context)) }
+                SwitchRow(stringResource(R.string.settings_updates_apk_auto), stringResource(R.string.settings_updates_apk_note), automatic) {
+                    AndroidApkCache.enable(context, it)
+                    automatic = it
+                }
+            }
             SwitchRow(stringResource(R.string.settings_updates_notice),
                 stringResource(if (blocked) R.string.settings_updates_blocked else R.string.settings_updates_notice_note), notifications) {
                 blocked = false
@@ -142,7 +153,12 @@ internal fun UpdatePanel() {
                 }
             },
         )
-        when (val state = result) {
+        val delivery by AndroidApkCache.state.collectAsStateWithLifecycle()
+        val visible = result.takeUnless {
+            (it is UpdateResult.Available && it.release.apk != delivery.apk) ||
+                (it == UpdateResult.Current && delivery.apk != null)
+        }
+        when (val state = visible) {
             is UpdateResult.Available -> {
                 Text(stringResource(R.string.settings_updates_available, state.release.tag.display), style = MafiaType.body, color = colors.text)
                 MafiaOutlinedButton(
@@ -162,6 +178,42 @@ internal fun UpdatePanel() {
             UpdateResult.Current -> Text(stringResource(R.string.settings_updates_current), style = MafiaType.body, color = colors.text)
             UpdateResult.Failed -> Text(stringResource(R.string.settings_updates_failed), style = MafiaType.body, color = colors.text)
             null -> Unit
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val progress = when (delivery.stage) {
+                Stage.IDLE -> null
+                Stage.COPYING -> stringResource(R.string.settings_updates_apk_copying, Formatter.formatFileSize(context, delivery.bytes))
+                Stage.WAITING -> stringResource(R.string.settings_updates_apk_waiting)
+                Stage.READY -> stringResource(R.string.settings_updates_apk_ready, delivery.apk?.filename.orEmpty())
+                Stage.SAVED -> stringResource(R.string.settings_updates_apk_saved)
+                Stage.FAILED -> stringResource(R.string.settings_updates_apk_failed)
+            }
+            if (progress != null) Text(progress, style = MafiaType.body, color = colors.text)
+            if (delivery.stage == Stage.COPYING || delivery.stage == Stage.WAITING) {
+                MafiaOutlinedButton(
+                    text = stringResource(android.R.string.cancel),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { AndroidApkCache.invalidate(context, cancel = true) },
+                )
+            }
+            val apk = delivery.apk?.takeIf {
+                visible is UpdateResult.Available || delivery.stage == Stage.READY || delivery.stage == Stage.WAITING
+            }
+            if (apk != null && !checking && delivery.stage != Stage.COPYING && delivery.stage != Stage.SAVED) {
+                Text(stringResource(R.string.settings_updates_apk_manual), style = MafiaType.micro, color = colors.textDim)
+                MafiaOutlinedButton(
+                    text = stringResource(R.string.settings_updates_apk_save),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        scope.launch {
+                            AndroidApkCache.save(context.applicationContext, apk) {
+                                (settings.check() as? UpdateResult.Available)?.release?.apk
+                            }
+                            last = settings.checked
+                        }
+                    },
+                )
+            }
         }
     }
 }

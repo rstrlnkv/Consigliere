@@ -189,4 +189,13 @@
     <string name="settings_rules_outcome_p1">The blacks win once they become as many as the reds: from that moment they decide the vote themselves.</string>
     <string name="settings_rules_outcome_p2">The reds win when there are no blacks left at all.</string>
     <string name="settings_rules_footer">Clubs depart from this classic in their own ways. The app will not argue: the table is assembled with toggles, and roles are edited in the library.</string>
+    <string name="settings_updates_apk_auto">Download updates automatically</string>
+    <string name="settings_updates_apk_note">Only on networks Android marks as unmetered. Save and install the APK yourself.</string>
+    <string name="settings_updates_apk_waiting">Waiting for an unmetered connection</string>
+    <string name="settings_updates_apk_copying">Preparing APK · %1$s</string>
+    <string name="settings_updates_apk_ready">Verified APK ready · %1$s</string>
+    <string name="settings_updates_apk_saved">Open Downloads to install the APK in Android.</string>
+    <string name="settings_updates_apk_failed">Could not verify or save the APK. Check for updates again.</string>
+    <string name="settings_updates_apk_save">Save APK</string>
+    <string name="settings_updates_apk_manual">The APK goes to Downloads. If needed, it will download even on a metered network.</string>
 </resources>

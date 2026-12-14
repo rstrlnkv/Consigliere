@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Read the release history offline in English or Russian from About.
+- On Android 10 and later, you can turn on automatic downloads over unmetered connections. Save the verified APK to Downloads when you’re ready to install it.
 
 ### Changed
 

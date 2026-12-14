@@ -17,6 +17,11 @@ the installed app. Stable has no badge. Only compatible newer builds with a sign
 update record are offered. You choose whether to open the release page, download
 the APK and install it. Export your archive before updating.
 
+On Android 10+, optional automatic APK downloads use only connections Android
+marks as unmetered. In **Settings → About**, you can cancel a download or save
+the verified APK to **Downloads** for manual installation through Android.
+Saving manually can use metered data if the APK still needs downloading.
+
 ### Moving from 0.2.1 or a debug build
 
 Version 0.3.0 introduces a dedicated signing certificate. A build signed with

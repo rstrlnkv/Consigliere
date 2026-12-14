@@ -1,7 +1,12 @@
-// CoreModules / Updater Android 0.1.0
+// CoreModules / Updater Android 0.2.0
 package io.github.rstrlnkv.updater
 
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.URI
+import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.Signature
 
@@ -136,3 +141,104 @@ fun buildDiagnostics(
     "OS: Android $osRelease",
     "Architecture: $abi",
 ).joinToString("\n")
+
+/** Only constructed after validating an active, signed decision and its exact asset URL. */
+data class VerifiedApk(
+    val url: String,
+    val hash: String,
+    val code: Long,
+    val version: String,
+    val expires: Long,
+    val decision: String,
+) {
+    val filename = url.substringAfterLast('/')
+
+    internal fun current(confirmed: VerifiedApk?, now: Long) = this == confirmed && now < expires
+
+    init {
+        require(digest.matches(hash) && digest.matches(decision) && code in 1..MAX_CODE)
+        require(Regex("https://github[.]com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/releases/download/v[0-9A-Za-z.-]+/[0-9A-Za-z.-]+[.]apk").matches(url))
+    }
+}
+
+/** GitHub's short-lived CDN URL is never persisted or taken from release text. */
+internal fun assetRedirect(location: String): Boolean = try {
+    val uri = URI(location)
+    uri.scheme == "https" && uri.rawAuthority in setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com") &&
+        uri.rawPath.startsWith("/") && '\\' !in location && uri.fragment == null
+} catch (_: java.net.URISyntaxException) {
+    false
+}
+
+internal const val PACKAGE_LIMIT = 512L * 1024 * 1024
+
+/** Resume only an exact suffix. A server ignoring Range must replace the prefix. */
+internal fun responseOffset(status: Int, range: String?, length: Long, prefix: Long): Long {
+    if (length == 0L || length > PACKAGE_LIMIT) throw IOException("Invalid APK size")
+    if (status == 200 && range == null) return 0L
+    val fields = range?.let { Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)").matchEntire(it)?.groupValues }
+    val total = fields?.get(3)?.toLongOrNull() ?: throw IOException("Missing APK range")
+    if (status != 206 || prefix !in 1 until total || total > PACKAGE_LIMIT ||
+        fields[1].toLongOrNull() != prefix || fields[2].toLongOrNull() != total - 1 ||
+        (length >= 0 && length != total - prefix)) throw IOException("Unexpected APK range")
+    return prefix
+}
+
+internal fun File.verified(hash: String, guard: () -> Unit): Boolean {
+    if (!isFile || length() !in 1..PACKAGE_LIMIT) return false
+    val sha = MessageDigest.getInstance("SHA-256")
+    inputStream().use { input ->
+        val bytes = ByteArray(64 * 1024)
+        while (true) {
+            guard()
+            val n = input.read(bytes)
+            if (n < 0) break
+            sha.update(bytes, 0, n)
+        }
+    }
+    return sha.digest().joinToString("") { "%02x".format(it) } == hash
+}
+
+/** Interruption leaves only private bytes. Nothing is usable until the whole hash matches. */
+internal fun receiveApk(
+    target: File, input: InputStream, offset: Long, hash: String,
+    guard: () -> Unit, progress: (Long) -> Unit,
+) {
+    if (offset != 0L && offset != target.length()) throw IOException("Missing APK prefix")
+    guard()
+    java.io.FileOutputStream(target, offset > 0).use { output ->
+        val buffer = ByteArray(64 * 1024)
+        var size = offset
+        while (true) {
+            guard()
+            val n = input.read(buffer)
+            if (n < 0) break
+            guard()
+            size += n
+            if (size > PACKAGE_LIMIT) throw IOException("Oversized APK")
+            output.write(buffer, 0, n)
+            progress(size)
+        }
+    }
+    if (!target.verified(hash, guard)) {
+        target.delete()
+        throw IOException("APK checksum mismatch")
+    }
+}
+
+/** Check what was copied, including an interruption after the last write but before publication. */
+internal fun exportApk(file: File, output: OutputStream, hash: String, guard: () -> Unit) {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val bytes = ByteArray(64 * 1024)
+        while (true) {
+            guard()
+            val n = input.read(bytes)
+            if (n < 0) break
+            digest.update(bytes, 0, n)
+            output.write(bytes, 0, n)
+        }
+    }
+    guard()
+    if (digest.digest().joinToString("") { "%02x".format(it) } != hash) throw IOException("APK changed before save")
+}

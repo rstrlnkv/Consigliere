@@ -16,6 +16,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import io.github.rstrlnkv.updater.AndroidApkCache
+import io.github.rstrlnkv.updater.Stage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,7 @@ internal class UpdateSettings(context: Context) {
         get() = Channel.stored(prefs.getString("channel", null), installedChannel)
         set(value) {
             prefs.edit { putString("channel", value.name) }
+            AndroidApkCache.invalidate(app)
             cancelNotice()
             schedule()
         }
@@ -62,6 +65,7 @@ internal class UpdateSettings(context: Context) {
         get() = prefs.getBoolean("daily", true)
         set(value) {
             prefs.edit { putBoolean("daily", value) }
+            if (!value) AndroidApkCache.invalidate(app)
             if (!value) cancelNotice()
             schedule()
         }
@@ -88,6 +92,7 @@ internal class UpdateSettings(context: Context) {
     private fun syncJob(jobs: JobScheduler) {
         if (!daily) {
             jobs.cancel(DAILY_JOB)
+            jobs.cancel(AndroidApkCache.RESUME_JOB)
         } else {
             val interval = channel.feed().intervalMillis()
             if (jobs.getPendingJob(DAILY_JOB)?.intervalMillis == interval) return
@@ -103,8 +108,9 @@ internal class UpdateSettings(context: Context) {
 
     suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
         try {
+            val started = AndroidApkCache.preferences
             val selected = channel
-            val offer = githubUpdate(app, installedChannel, selected)
+            val offer = githubUpdate(app, installedChannel, selected, started)
             if (selected != channel) return@withContext UpdateResult.Failed
             prefs.edit { putLong("checked", System.currentTimeMillis()) }
             if (offer == null) UpdateResult.Current else UpdateResult.Available(offer)
@@ -145,23 +151,35 @@ internal class UpdateSettings(context: Context) {
 /** Android chooses the execution time within the selected feed interval. */
 class UpdateJobService : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var running: Job? = null
+    private val running = mutableMapOf<Int, Job>()
 
     override fun onStartJob(params: JobParameters): Boolean {
         val settings = UpdateSettings(this)
-        if (!settings.daily) return false
-        running?.cancel()
-        running = scope.launch {
+        val resume = params.jobId == AndroidApkCache.RESUME_JOB
+        if (!settings.daily || (resume && !AndroidApkCache.automatic(this))) return false
+        running[params.jobId] = scope.launch {
+            val started = AndroidApkCache.preferences
             val result = settings.check()
-            if (result is UpdateResult.Available) settings.announce(result.release)
-            jobFinished(params, false)
+            if (result is UpdateResult.Available) {
+                settings.announce(result.release)
+                val apk = result.release.apk
+                if (apk != null && settings.daily && AndroidApkCache.automatic(application)) {
+                    AndroidApkCache.prefetch(application, apk, started)
+                }
+            }
+            val paused = AndroidApkCache.state.value.stage == Stage.WAITING
+            if (!resume && paused) AndroidApkCache.retry(application, UpdateJobService::class.java)
+            running.remove(params.jobId)
+            jobFinished(params, resume && (paused || result == UpdateResult.Failed))
         }
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        running?.cancel()
-        return false
+        val interrupted = AndroidApkCache.state.value.stage == Stage.COPYING
+        running.remove(params.jobId)?.cancel()
+        return UpdateSettings(this).daily && AndroidApkCache.automatic(this) &&
+            (params.jobId == AndroidApkCache.RESUME_JOB || interrupted)
     }
 
     override fun onDestroy() {
