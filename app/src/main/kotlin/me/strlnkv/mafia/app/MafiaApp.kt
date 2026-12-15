@@ -105,7 +105,6 @@ import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RoleCatalog
-import me.strlnkv.mafia.engine.WinState
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.club.ClubActivity
 import me.strlnkv.mafia.app.stats.StatsActivity
@@ -372,7 +371,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         session = restored
         restoredGameId = restored.id
         val phase = restored.state.value.phase
-        if (phase !is Phase.Day) voteDrafts.clear(restored.id)
         voteViewModel = null
         boardOpen = false
         val last = restored.events.lastOrNull()
@@ -383,6 +381,22 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             nightDebrief = NightDebrief(last.night, last.outcome, last.actions)
             return
         }
+        val finished = try {
+            restored.finishIfDecided(System.currentTimeMillis())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // Leave a working Continue action if the archive still cannot be written.
+            returnToMain()
+            throw failure
+        }
+        if (finished) {
+            nightViewModel = null
+            appState = appState.finishGame()
+            voteDrafts.clear(restored.id)
+            return
+        }
+        if (phase !is Phase.Day) voteDrafts.clear(restored.id)
         nightViewModel = if (phase is Phase.Night) {
             NightViewModel(restored, nightViewModelWords).also { vm ->
                 val saved = nightDraft?.let(Drafts::decodeNight)
@@ -934,8 +948,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             },
                             onContinue = {
                                 move {
-                                    if (s.winState() != WinState.Continue) {
-                                        s.finish(System.currentTimeMillis())
+                                    if (s.finishIfDecided(System.currentTimeMillis())) {
                                         voteDrafts.clear(s.id)
                                         appState = appState.finishGame()
                                     } else {
@@ -1008,11 +1021,13 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             onPutSkipToCity = { voters, ask -> move { vm.putSkipToTheCity(voters, ask); saveVote(s, vm) } },
                             onContinue = {
                                 move {
-                                    vm.commit()
-                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    // A retry after a failed archive finish already has the vote on disk.
+                                    if (!vm.committed) {
+                                        vm.commit()
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    }
                                     voteDrafts.clear(s.id)
-                                    if (s.winState() != WinState.Continue) {
-                                        s.finish(System.currentTimeMillis())
+                                    if (s.finishIfDecided(System.currentTimeMillis())) {
                                         voteViewModel = null
                                         appState = appState.finishGame()
                                     } else {

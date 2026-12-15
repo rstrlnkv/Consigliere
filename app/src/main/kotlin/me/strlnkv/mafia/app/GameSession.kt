@@ -10,6 +10,7 @@ import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.NightPlanner
 import me.strlnkv.mafia.engine.NightStep
+import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
@@ -84,10 +85,16 @@ class GameSession(
 
     suspend fun undo() = record { game.undo() }
 
-    suspend fun finish(finishedAt: Long) {
-        game.finish()
-        _state.value = game.state
-        archive.save(id, game, finishedAt)
+    suspend fun finish(finishedAt: Long) = record(finishedAt) { game.finish() }
+
+    // The winning move and the archive close are separate writes. A restart can land between them.
+    internal suspend fun finishIfDecided(finishedAt: Long): Boolean {
+        val phase = state.value.phase
+        if (phase == Phase.Finished) return true
+        if (phase !is Phase.Day && phase !is Phase.Night) return false
+        if (winState() == WinState.Continue) return false
+        finish(finishedAt)
+        return true
     }
 
     fun winState(): WinState = game.winState()
@@ -107,12 +114,12 @@ class GameSession(
      * Откат делается только если ход добавил событие: `undo` сам событий не добавляет,
      * и снимать за него ещё одно значило бы отменить лишнее.
      */
-    private suspend fun <T> record(move: () -> T): T {
+    private suspend fun <T> record(finishedAt: Long? = null, move: () -> T): T {
         val before = game.events.size
         val result = move()
 
         try {
-            archive.save(id, game, finishedAt = null)
+            archive.save(id, game, finishedAt)
         } catch (failure: Throwable) {
             if (game.events.size > before) game.undo()
             _state.value = game.state
