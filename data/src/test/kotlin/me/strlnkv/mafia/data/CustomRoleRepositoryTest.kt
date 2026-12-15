@@ -19,6 +19,9 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
 import me.strlnkv.mafia.engine.TargetRule
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -45,6 +48,102 @@ class CustomRoleRepositoryTest {
     )
 
     private fun repo() = testDatabase().let { RoomCustomRoleRepository(it.customRoles()) }
+
+    @Test
+    fun `conditional deletion refuses changed and missing records`() = runTest {
+        val roles = repo()
+        roles.save(guard)
+        val newer = guard.copy(name = "Later")
+        roles.save(newer)
+        assertFalse(roles.deleteIfUnchanged(guard))
+        assertEquals(listOf(newer), roles.observeAll().first())
+        assertTrue(roles.deleteIfUnchanged(newer))
+        assertFalse(roles.deleteIfUnchanged(newer))
+    }
+
+    @Test
+    fun `a failed source deletion rolls back the destination insert`() = runTest {
+        val db = testDatabase()
+        try {
+            val dao = db.customRoles()
+            val roles = RoomCustomRoleRepository(dao)
+            roles.save(guard)
+            val before = dao.all()
+            db.openHelper.writableDatabase.execSQL(
+                "CREATE TRIGGER reject_delete BEFORE DELETE ON custom_roles BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+            )
+            assertFailsWith<android.database.sqlite.SQLiteException> {
+                roles.saveEdit(guard.copy(id = RoleId("new")), guard)
+            }
+            assertEquals(before, dao.all())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `a readable role with unknown fields cannot lose them on edit`() = runTest {
+        val db = testDatabase()
+        try {
+            val dao = db.customRoles()
+            val roles = RoomCustomRoleRepository(dao)
+            val json = RoleJson.encode(guard).dropLast(1) + ""","extra":true}"""
+            val row = CustomRoleEntity(guard.id.value, json)
+            dao.upsert(row)
+            assertEquals(guard, roles.observeAll().first().single())
+            assertFalse(roles.saveEdit(guard.copy(name = "Changed"), guard))
+            assertEquals(row, dao.all().single())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `an unreadable destination stays intact during rename`() = runTest {
+        val db = testDatabase()
+        try {
+            val dao = db.customRoles()
+            val roles = RoomCustomRoleRepository(dao)
+            roles.save(guard)
+            val hidden = CustomRoleEntity("future", "{invalid}")
+            dao.upsert(hidden)
+            val before = dao.all()
+            assertFalse(roles.saveEdit(guard.copy(id = RoleId(hidden.id)), guard))
+            assertEquals(before, dao.all())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `a stale rename cannot delete the replacement at the old id`() = runTest {
+        val roles = repo()
+        roles.save(guard)
+        val changed = guard.copy(name = "Changed")
+        roles.save(changed)
+        assertFalse(roles.saveEdit(guard.copy(id = RoleId("other")), guard))
+        assertEquals(listOf(changed), roles.observeAll().first())
+    }
+
+    @Test
+    fun `two concurrent renames from one snapshot have one winner`() = runTest {
+        val roles = repo()
+        roles.save(guard)
+        val attempts = listOf("first", "second").map { id ->
+            async { roles.saveEdit(guard.copy(id = RoleId(id)), guard) }
+        }.awaitAll()
+        assertEquals(1, attempts.count { it })
+        assertEquals(1, roles.observeAll().first().size)
+    }
+
+    @Test
+    fun `two concurrent creates cannot replace each other`() = runTest {
+        val roles = repo()
+        val contenders = listOf(guard, guard.copy(name = "Other"))
+        val results = contenders.map { async { roles.saveEdit(it, null) } }.awaitAll()
+        assertEquals(1, results.count { it })
+        assertEquals(contenders[results.indexOf(true)], roles.observeAll().first().single())
+    }
 
     @Test
     fun `a saved role comes back whole`() = runTest {

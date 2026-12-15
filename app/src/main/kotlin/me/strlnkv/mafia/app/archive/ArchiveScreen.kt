@@ -149,7 +149,7 @@ fun ArchiveScreen(
                     SectionTitle(text = eveningHeading(evening.date, state.today, evening.games.size, words))
                 }
 
-                itemsIndexed(evening.games, key = { _, it -> it.id }) { index, entry ->
+                itemsIndexed(evening.games, key = { _, it -> archiveRowKey(it.id) }) { index, entry ->
                     ArchiveGameRow(
                         entry = entry,
                         zone = state.zone,
@@ -327,3 +327,5 @@ private fun ArchiveGameRow(
         }
     }
 }
+
+internal fun archiveRowKey(id: String): String = "game:$id"

@@ -75,6 +75,7 @@
         <item quantity="one">Added %d record</item>
         <item quantity="other">Added %d records</item>
     </plurals>
+    <string name="settings_import_hidden_roles_failed">The club, game archive and custom roles were replaced. The hidden role list could not be restored.</string>
     <string name="settings_import_failed_template">Not added: %1$s</string>
     <!-- One per DataImport.ImportProblem shape:
          SettingsActivity.kt's importProblemText frames each into settings_import_failed_template

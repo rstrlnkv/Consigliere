@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.app
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -16,10 +17,13 @@ import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
 import me.strlnkv.mafia.engine.TableConfig
+import me.strlnkv.mafia.engine.VoteRound
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -150,6 +154,17 @@ class GameSessionTest {
     }
 
     @Test
+    fun `a winning vote never offers a replay while waiting for the archive close`() = runTest {
+        val (s, archive) = session()
+        s.commitNight(emptyList())
+        s.commitVote(listOf(VoteRound(emptyList(), mapOf(SeatNo(1) to 2))))
+        assertNull(s.voteToReplay())
+        assertNull(assertNotNull(GameSession.restore(s.id, archive)).voteToReplay())
+        s.finish(1000L)
+        assertNull(s.voteToReplay())
+    }
+
+    @Test
     fun `state follows the game`() = runTest {
         val (session, _) = session()
         assertEquals(Phase.Night(1), session.state.value.phase)
@@ -178,6 +193,72 @@ class GameSessionTest {
 
         assertEquals(Phase.Night(1), session.state.value.phase)
         assertEquals(before + 1, archive.saves, "иначе отменённый ход воскреснет после перезапуска")
+    }
+
+    @Test
+    fun `a failed finish keeps the winning move and can be retried`() = runTest {
+        val (session, archive) = session()
+        session.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
+        val before = session.state.value
+        val events = session.events.toList()
+        archive.failOnSave = true
+        assertFailsWith<IllegalStateException> { session.finish(5000L) }
+        assertEquals(before, session.state.value)
+        assertEquals(events, session.events)
+        archive.failOnSave = false
+        session.finish(6000L)
+        assertEquals(6000L, archive.lastFinishedAt)
+        assertEquals(session.events, archive.loadEvents(session.id))
+    }
+
+    @Test
+    fun `cancelling a finish before the write preserves the saved game`() = runTest {
+        val (session, archive) = session()
+        session.commitNight(listOf(NightAction(SeatNo(1), BuiltInRoles.MAFIA, 0, SeatNo(2))))
+        val cancelled = object : GameArchive by archive {
+            override suspend fun save(id: String, game: Game, finishedAt: Long?) {
+                throw CancellationException("cancelled before write")
+            }
+        }
+        val resumed = assertNotNull(GameSession.restore(session.id, cancelled))
+        assertFailsWith<CancellationException> { resumed.finish(5000L) }
+        assertEquals(session.events, resumed.events)
+        assertEquals(session.state.value, resumed.state.value)
+    }
+
+    @Test
+    fun `restoring a winning vote retries only the unfinished archive close`() = runTest {
+        val (session, archive) = session()
+        session.commitNight(emptyList())
+        session.commitVote(listOf(VoteRound(emptyList(), mapOf(SeatNo(1) to 2))))
+        archive.failOnSave = true
+        assertFailsWith<IllegalStateException> { session.finish(5000L) }
+
+        val resumed = assertNotNull(GameSession.restore(session.id, archive))
+        assertTrue(resumed.state.value.phase is Phase.Night)
+        archive.failOnSave = false
+        assertFailsWith<IllegalStateException> { resumed.commitNight(emptyList()) }
+        assertTrue(resumed.finishIfDecided(6000L))
+        val reopened = assertNotNull(GameSession.restore(session.id, archive))
+        assertTrue(reopened.finishIfDecided(7000L))
+        assertEquals(6000L, archive.lastFinishedAt)
+        assertEquals(1, reopened.events.count { it is GameEvent.VoteResolved })
+        assertEquals(1, reopened.events.count { it is GameEvent.GameFinished })
+        assertEquals(Phase.Finished, reopened.state.value.phase)
+    }
+
+    @Test
+    fun `restoring a playable day or night does not write a finish`() = runTest {
+        val (session, archive) = session()
+        session.commitNight(emptyList())
+        val day = assertNotNull(GameSession.restore(session.id, archive))
+        assertFalse(day.finishIfDecided(5000L))
+        day.endDay()
+        val night = assertNotNull(GameSession.restore(session.id, archive))
+        val saves = archive.saves
+        assertFalse(night.finishIfDecided(6000L))
+        assertEquals(saves, archive.saves)
+        assertEquals(null, archive.lastFinishedAt)
     }
 
     @Test

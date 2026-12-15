@@ -3,9 +3,11 @@ package me.strlnkv.mafia.app.roles
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.common.reasonOf
 import me.strlnkv.mafia.data.CustomRoleRepository
+import me.strlnkv.mafia.data.roleEditVersion
 import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.RoleId
@@ -34,6 +36,11 @@ data class RolesUiState(
     val overridden: Set<RoleId> = emptySet(),
     val error: String? = null,
 )
+
+internal fun RolesUiState.requestedRole(id: RoleId, custom: Boolean): Role? =
+    (if (custom) this.custom else builtIn).firstOrNull { it.id == id }
+
+internal fun roleRowKey(role: Role): String = if (role.builtIn) "built-in:${role.id.value}" else "custom:${role.id.value}"
 
 /**
  * Экран 13: форма по полям `Role`, до двух способностей.
@@ -94,19 +101,34 @@ class RoleEditorViewModel(
     /** Тот же ход, языком последнего [refresh] — им зовут себя [save], [delete] и [revert]. */
     private suspend fun refresh() = refresh(builtIn)
 
-    /** «Завести роль»: чистая форма, красная, без способностей — как мирный. */
-    /** Форма, поднятая из сохранённого состояния после пересоздания активности. */
-    fun restoreDraft(saved: RoleDraft) {
-        state = state.copy(error = null)
+    private var original: Role? = null
+    private var stale = false
+    val sourceVersion: String? get() = original?.let(::roleEditVersion)
+
+    fun restoreDraft(saved: RoleDraft, version: String?, requested: String?, custom: Boolean) {
+        val id = saved.editing
+        val source = id?.let { state.requestedRole(it, custom) }
+        stale = when {
+            id == null -> saved.builtInOrigin || version != null
+            source == null || requested != id.value || saved.builtInOrigin != source.builtIn -> true
+            source.builtIn && saved.id != id.value -> true
+            else -> version == null || version != roleEditVersion(source)
+        }
+        original = source.takeUnless { stale }
+        state = state.copy(error = if (stale) words.editConflict else null)
         draft = saved
     }
 
     fun create() {
+        original = null
+        stale = false
         state = state.copy(error = null)
         draft = RoleDraft()
     }
 
     fun edit(role: Role) {
+        original = role
+        stale = false
         state = state.copy(error = null)
         draft = RoleDraft.of(role)
     }
@@ -120,6 +142,8 @@ class RoleEditorViewModel(
      * упереться в занятое имя ведущий должен только тогда, когда занял его сам.
      */
     fun duplicate(role: Role) {
+        original = null
+        stale = false
         state = state.copy(error = null)
         draft = RoleDraft.of(role)
             .copy(editing = null, id = freeId(role.id.value), builtInOrigin = false)
@@ -145,28 +169,36 @@ class RoleEditorViewModel(
             return false
         }
 
-        try {
-            roles.save(current.toRole())
-        } catch (invalid: IllegalArgumentException) {
-            // The facade refuses what the form did not foresee — a fault `problem` above did not
-            // catch. This is a rare, English `:data` refusal (`CustomRoleRepository.kt:63,68`
-            // are unreachable from the screen; the taken-id case is caught by `problem` now),
-            // and it stands inside the same localized wrapper every other refusal does:
-            // `invalid.message` never reaches the screen bare.
-            state = state.copy(
-                error = words.roleSaveFailedTemplate.format(reasonOf(invalid, words.refusalReasonUnknown)),
-            )
+        val source = original
+        if (stale || current.editing != source?.id || current.builtInOrigin != (source?.builtIn == true) ||
+            (current.builtInOrigin && current.id != source?.id?.value)
+        ) {
+            state = state.copy(error = words.editConflict)
             return false
         }
-
-        // Служебное имя правится — значит, старая запись больше не нужна. Снимается она
-        // после удачной записи новой, а не до: иначе неудача стоила бы ведущему роли.
-        val was = current.editing
-        if (was != null && was.value != current.id) roles.delete(was)
-
+        val stored = source?.takeUnless { it.builtIn && it.id !in state.overridden }
+        if (!write { roles.saveEdit(current.toRole(), stored) }) return false
         draft = null
         refresh()
         return true
+    }
+
+    private suspend fun write(operation: suspend () -> Boolean): Boolean {
+        try {
+            if (operation()) return true
+            state = state.copy(error = words.editConflict)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // Database messages can include row contents. Only relay the domain refusal.
+            val reason = if (failure is IllegalArgumentException) {
+                reasonOf(failure, words.refusalReasonUnknown)
+            } else {
+                words.refusalReasonUnknown
+            }
+            state = state.copy(error = words.roleSaveFailedTemplate.format(reason))
+        }
+        return false
     }
 
     /**
@@ -181,9 +213,7 @@ class RoleEditorViewModel(
             state = state.copy(error = String.format(words.builtInDeleteRefusalTemplate, role.name, way))
             return false
         }
-        roles.delete(role.id)
-        refresh()
-        return true
+        return remove(role)
     }
 
     /**
@@ -191,11 +221,15 @@ class RoleEditorViewModel(
      * из сборки. Возвращает, было ли что снимать — нетронутую роль возвращать не к чему.
      */
     suspend fun revert(role: Role): Boolean {
-        if (role.id !in state.overridden) {
+        if (!role.builtIn || role.id !in state.overridden) {
             state = state.copy(error = null)
             return false
         }
-        roles.delete(role.id)
+        return remove(role)
+    }
+
+    private suspend fun remove(role: Role): Boolean {
+        if (!write { roles.deleteIfUnchanged(role) }) return false
         refresh()
         return true
     }

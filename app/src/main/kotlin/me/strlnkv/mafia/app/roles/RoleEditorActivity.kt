@@ -42,6 +42,7 @@ class RoleEditorActivity : ComponentActivity() {
         applyMafiaWindow()
 
         val requested = intent.getStringExtra(EXTRA_ROLE_ID)
+        val custom = intent.getBooleanExtra(EXTRA_CUSTOM, false)
 
         setContent {
             MafiaTheme {
@@ -58,6 +59,7 @@ class RoleEditorActivity : ComponentActivity() {
                     // Черновик хранится тем же представлением, каким его хранило
                     // приложение целиком (`Drafts`), — список строк.
                     var saved: List<String>? by rememberSaveable { mutableStateOf(null) }
+                    var version: String? by rememberSaveable { mutableStateOf(null) }
 
                     // Каталог нужен и форме: соседи по пробуждению считаются по всему,
                     // что уже есть, а правка ищется в нём по номеру.
@@ -66,11 +68,10 @@ class RoleEditorActivity : ComponentActivity() {
                         val draft = saved?.let(Drafts::decodeRoleDraft)
                         when {
                             // Пересоздание активности: черновик поднимается таким, каким был.
-                            draft != null -> viewModel.restoreDraft(draft)
+                            draft != null -> viewModel.restoreDraft(draft, version, requested, custom)
                             requested == null -> viewModel.create()
                             else -> {
-                                val role = (viewModel.state.builtIn + viewModel.state.custom)
-                                    .firstOrNull { it.id == RoleId(requested) }
+                                val role = viewModel.state.requestedRole(RoleId(requested), custom)
                                 // Роль удалили из другого окна, пока форма открывалась:
                                 // тогда правки нет, и окно закрывается, а не показывает пустоту.
                                 if (role == null) finish() else viewModel.edit(role)
@@ -79,7 +80,10 @@ class RoleEditorActivity : ComponentActivity() {
                     }
 
                     val editing = viewModel.draft ?: return@MafiaWindowFrame
-                    LaunchedEffect(editing) { saved = Drafts.encodeRoleDraft(editing) }
+                    LaunchedEffect(editing) {
+                        saved = Drafts.encodeRoleDraft(editing)
+                        version = viewModel.sourceVersion
+                    }
 
                     RoleEditorScreen(
                         onBack = ::finish,
@@ -116,5 +120,6 @@ class RoleEditorActivity : ComponentActivity() {
     companion object {
         /** Номер правимой роли; `null` — заводят новую. */
         const val EXTRA_ROLE_ID = "me.strlnkv.mafia.roles.ROLE_ID"
+        const val EXTRA_CUSTOM = "me.strlnkv.mafia.roles.CUSTOM"
     }
 }

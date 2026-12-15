@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.data
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -55,6 +56,9 @@ class DataImport internal constructor(
     private val roles: CustomRoleDao,
     private val settings: SettingsRepository,
 ) {
+    /** The archive was replaced; only the separate hidden-role write failed. */
+    class HiddenRolesNotRestored(cause: Exception) : IllegalStateException(cause)
+
     data class Report(val added: Int, val rejected: Int, val problems: List<ImportProblem>)
 
     /**
@@ -164,7 +168,13 @@ class DataImport internal constructor(
 
         // Deliberately after and outside the transaction: DataStore cannot join it, and a
         // failure here must not undo an archive that already committed successfully.
-        settings.update { it.copy(hiddenRoles = export.hiddenRoles.map(::RoleId).toSet()) }
+        try {
+            settings.update { it.copy(hiddenRoles = export.hiddenRoles.map(::RoleId).toSet()) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            throw HiddenRolesNotRestored(failure)
+        }
 
         // Everything that reaches this line wrote at least one row: a file with all three
         // lists empty was already refused above as ImportProblem.NothingToRestore, and
@@ -212,7 +222,9 @@ class DataImport internal constructor(
         }
 
         export.customRoles.forEach { role ->
-            runCatching { RoleJson.decode(role.json) }.onFailure { broken ->
+            runCatching {
+                require(RoleJson.decode(role.json).id.value == role.id) { "Role id does not match the stored key" }
+            }.onFailure { broken ->
                 problems += ImportProblem.BrokenRole(role.id, broken)
             }
         }

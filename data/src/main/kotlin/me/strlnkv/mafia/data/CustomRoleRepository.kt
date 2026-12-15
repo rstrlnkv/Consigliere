@@ -1,5 +1,6 @@
 package me.strlnkv.mafia.data
 
+import java.security.MessageDigest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import me.strlnkv.mafia.engine.Role
@@ -22,9 +23,12 @@ import me.strlnkv.mafia.engine.RoleValidator
 interface CustomRoleRepository {
     fun observeAll(): Flow<List<Role>>
     suspend fun save(role: Role)
+    /** Null expects a free id. Otherwise the opened role must still own its row. */
+    suspend fun saveEdit(role: Role, original: Role?): Boolean
 
     /** Своя роль удаляется совсем; перекрытие снимается, и встроенная роль возвращается. */
     suspend fun delete(id: RoleId)
+    suspend fun deleteIfUnchanged(role: Role): Boolean
 
     /**
      * Встроенные роли плюс самодельные. Это и есть каталог, которым играют.
@@ -38,6 +42,10 @@ interface CustomRoleRepository {
     suspend fun catalog(builtIn: RoleCatalog): RoleCatalog
 }
 
+/** Opaque saved-state check. No second copy of the role goes into the activity bundle. */
+fun roleEditVersion(role: Role): String =
+    MessageDigest.getInstance("SHA-256").digest(RoleJson.encode(role).toByteArray()).joinToString("") { "%02x".format(it) }
+
 internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : CustomRoleRepository {
 
     override fun observeAll(): Flow<List<Role>> = dao.observeAll().map { rows -> rows.mapNotNull(::decodeOrNull) }
@@ -50,7 +58,7 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
      * обязан быть свободен, как и раньше. Смешать эти два случая одним послаблением
      * значило бы разрешить чужой роли занять место встроенной по совпадению имени.
      */
-    override suspend fun save(role: Role) {
+    private fun validated(role: Role): CustomRoleEntity {
         // Роль, которую движок не выразит, не должна доживать до стола: RosterValidator
         // поймает её при сборке состава, но лучше не пустить её в базу вовсе.
         val faults = RoleValidator.validate(role)
@@ -67,10 +75,19 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
             }
         }
 
-        dao.upsert(CustomRoleEntity(role.id.value, RoleJson.encode(role)))
+        return CustomRoleEntity(role.id.value, RoleJson.encode(role))
+    }
+
+    override suspend fun save(role: Role) = dao.upsert(validated(role))
+
+    override suspend fun saveEdit(role: Role, original: Role?): Boolean {
+        if (original != null && (original.builtIn != role.builtIn || role.builtIn && original.id != role.id)) return false
+        return dao.saveEdit(validated(role), original)
     }
 
     override suspend fun delete(id: RoleId) = dao.delete(id.value)
+
+    override suspend fun deleteIfUnchanged(role: Role): Boolean = dao.deleteIfUnchanged(role)
 
     /**
      * Спорную роль каталог отбрасывает, а не наследует её отказ.
@@ -98,5 +115,5 @@ internal class RoomCustomRoleRepository(private val dao: CustomRoleDao) : Custom
 
     /** Роль, записанную сборкой с незнакомой способностью, лучше не показать, чем не дать начать партию. */
     private fun decodeOrNull(entity: CustomRoleEntity): Role? =
-        runCatching { RoleJson.decode(entity.json) }.getOrNull()
+        runCatching { RoleJson.decode(entity.json) }.getOrNull()?.takeIf { it.id.value == entity.id }
 }

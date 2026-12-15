@@ -105,7 +105,6 @@ import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RoleCatalog
-import me.strlnkv.mafia.engine.WinState
 import kotlinx.coroutines.delay
 import me.strlnkv.mafia.app.club.ClubActivity
 import me.strlnkv.mafia.app.stats.StatsActivity
@@ -372,7 +371,6 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         session = restored
         restoredGameId = restored.id
         val phase = restored.state.value.phase
-        if (phase !is Phase.Day) voteDrafts.clear(restored.id)
         voteViewModel = null
         boardOpen = false
         val last = restored.events.lastOrNull()
@@ -383,6 +381,22 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
             nightDebrief = NightDebrief(last.night, last.outcome, last.actions)
             return
         }
+        val finished = try {
+            restored.finishIfDecided(System.currentTimeMillis())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // Leave a working Continue action if the archive still cannot be written.
+            returnToMain()
+            throw failure
+        }
+        if (finished) {
+            nightViewModel = null
+            appState = appState.finishGame()
+            voteDrafts.clear(restored.id)
+            return
+        }
+        if (phase !is Phase.Day) voteDrafts.clear(restored.id)
         nightViewModel = if (phase is Phase.Night) {
             NightViewModel(restored, nightViewModelWords).also { vm ->
                 val saved = nightDraft?.let(Drafts::decodeNight)
@@ -423,7 +437,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
      */
     suspend fun rebuildSetup(upTo: Screen) {
         val seating = seatingViewModel
-            ?: seatingDraft?.let(Drafts::decodeSeating)?.let { SeatViewModel(it) }
+            ?: seatingDraft?.let { Drafts.restoreSeating(it, data.players.observeAll()) }?.let { SeatViewModel(it) }
             ?: SeatViewModel.forNewTable(data.settings)
         seatingViewModel = seating
         if (upTo == Screen.Seating) return
@@ -842,11 +856,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 )
                             }
                         }
-                        val votedDay = voteViewModel?.takeIf { it.committed }
                         // Состояние партии читается **подпиской**, а не `state.value`. Прямое
                         // чтение давало верную картинку только потому, что внутри ночи партия
                         // не меняется, — то есть держалось на совпадении, а не на коде.
                         val gameState by s.state.collectAsStateWithLifecycle()
+                        val replay = remember(s, gameState) { s.voteToReplay() }
                         GameScreenScale(ScaledGameScreen.NIGHT_MASTER) {
                         NightScreen(
                             prompt = vm.prompt,
@@ -856,7 +870,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             gameId = s.id,
                             night = vm.night,
                             canGoBack = vm.canGoBack,
-                            undoVoteDay = votedDay?.day,
+                            undoVoteDay = replay?.day,
                             onChoose = vm::choose,
                             onNext = vm::next,
                             // Шаг назад по черновику и только по нему: до «Закончить ночь» черновик
@@ -883,13 +897,18 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // ночь ещё не началась, и черновик, собранный по столу, в котором
                             // жив другой набор игроков, был бы черновиком не этой ночи.
                             onUndoVote = {
-                                votedDay?.let { voteVm ->
+                                replay?.let { request ->
                                     move {
-                                        voteVm.cancel()
-                                        voteDrafts.clear(s.id)
+                                        if (session !== s || nightViewModel !== vm || appState.screen != Screen.Night) {
+                                            return@move
+                                        }
+                                        if (!s.replayVote(request) || session !== s) return@move
+                                        voteViewModel = VoteViewModel(s, voteViewModelWords)
                                         nightViewModel = null
+                                        nightDraft = null
                                         boardOpen = false
                                         appState = appState.go(Screen.Vote)
+                                        voteDrafts.clear(s.id)
                                     }
                                 }
                             },
@@ -934,8 +953,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             },
                             onContinue = {
                                 move {
-                                    if (s.winState() != WinState.Continue) {
-                                        s.finish(System.currentTimeMillis())
+                                    if (s.finishIfDecided(System.currentTimeMillis())) {
                                         voteDrafts.clear(s.id)
                                         appState = appState.finishGame()
                                     } else {
@@ -1008,17 +1026,17 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             onPutSkipToCity = { voters, ask -> move { vm.putSkipToTheCity(voters, ask); saveVote(s, vm) } },
                             onContinue = {
                                 move {
-                                    vm.commit()
-                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    // A retry after a failed archive finish already has the vote on disk.
+                                    if (!vm.committed) {
+                                        vm.commit()
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    }
                                     voteDrafts.clear(s.id)
-                                    if (s.winState() != WinState.Continue) {
-                                        s.finish(System.currentTimeMillis())
-                                        voteViewModel = null
+                                    val finished = s.finishIfDecided(System.currentTimeMillis())
+                                    voteViewModel = null
+                                    if (finished) {
                                         appState = appState.finishGame()
                                     } else {
-                                        // Модель дня едет в ночь живой: ошибку в подсчёте
-                                        // замечают уже оттуда, и снять записанное
-                                        // голосование больше нечем (см. `Screen.Night`).
                                         nightViewModel = NightViewModel(s, nightViewModelWords)
                                         boardOpen = false
                                         appState = appState.go(Screen.Night)

@@ -43,6 +43,13 @@ class StatsTallyTest {
      * не таблица, а загадка.
      */
     @Test
+    fun `imported ids cannot collide with headers or reminders`() {
+        val ids = listOf("a", "call-a", "not-called-header", "table-header")
+        val keys = ids.map(::statsRowKey) + ids.map { "call-$it" } + listOf("not-called-header", "table-header")
+        assertEquals(keys.size, keys.distinct().size)
+    }
+
+    @Test
     fun `namesakes are told apart by their surname`() {
         val stats = tally(
             games = listOf(game(1, Faction.RED, red("миша-о"), black("миша-с"))),

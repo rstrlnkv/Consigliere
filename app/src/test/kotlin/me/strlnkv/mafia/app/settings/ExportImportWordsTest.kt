@@ -1,8 +1,12 @@
 package me.strlnkv.mafia.app.settings
 
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CancellationException
 import me.strlnkv.mafia.app.AppSourceTree
+import me.strlnkv.mafia.data.DataImport
 
 /**
  * The export/import result lines agree with the count they report.
@@ -55,6 +59,23 @@ class ExportImportWordsTest {
             importAddedText(5, words),
             "5 records must read the resource's \"many\" item",
         )
+    }
+
+    @Test
+    fun `only a failure after replacement uses the partial result in both languages`() {
+        val failure = IOException("synthetic")
+        for (pack in listOf(words, englishExportImportWords())) {
+            assertEquals(pack.importFailedTemplate.format("synthetic"), importFailureText(failure, pack))
+            assertEquals(
+                pack.importHiddenRolesFailed,
+                importFailureText(DataImport.HiddenRolesNotRestored(failure), pack),
+            )
+        }
+    }
+
+    @Test
+    fun `leaving the screen does not turn cancellation into a refusal`() {
+        assertFailsWith<CancellationException> { importFailureText(CancellationException(), words) }
     }
 
     private companion object {

@@ -1,9 +1,14 @@
 package me.strlnkv.mafia.app
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.deal.DealUiState
 import me.strlnkv.mafia.app.roles.AbilityDraft
 import me.strlnkv.mafia.app.roles.RoleDraft
 import me.strlnkv.mafia.app.setup.SeatSlot
+import me.strlnkv.mafia.app.setup.SeatViewModel
+import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.app.setup.SeatingUiState
 import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.setup.TableSetupUiState
@@ -29,6 +34,8 @@ import me.strlnkv.mafia.engine.VoteStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** Черновики переживают круг «в Bundle и обратно» без потерь, а чужой список отбрасывают. */
 class DraftsTest {
@@ -52,6 +59,26 @@ class DraftsTest {
         skipNotOffered = AppSourceTree.russianString("vote_error_skip_not_offered"),
         skipStrangers = AppSourceTree.russianString("vote_error_skip_strangers"),
     )
+
+    @Test
+    fun `club namesakes keep their seat marks without saving surnames`() = runTest {
+        val club = listOf(
+            ClubPlayer("a", "Sam", surname = "Northfield", active = true),
+            ClubPlayer("b", "Sam", surname = "Southfield", active = true),
+        )
+        val seating = SeatViewModel(5)
+        club.forEachIndexed { index, player -> seating.assignClubPlayer(index, player, "duplicate") }
+        val saved = Drafts.encodeSeating(seating.state)
+        assertTrue(saved.none { line -> club.any { it.surname in line } })
+        val delayed = flow {
+            delay(100)
+            emit(club.reversed())
+        }
+        val restored = SeatViewModel(assertNotNull(Drafts.restoreSeating(saved, delayed)))
+        assertEquals(seating.seats(), restored.seats())
+        val missing = assertNotNull(Drafts.decodeSeating(saved, club.drop(1)))
+        assertTrue(missing.slots.first().surname.isEmpty())
+    }
 
     @Test
     fun `seating survives the round trip`() {

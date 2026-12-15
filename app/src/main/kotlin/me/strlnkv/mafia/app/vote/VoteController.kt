@@ -347,12 +347,27 @@ class VoteController(
      */
     fun castVote(voter: SeatNo, target: SeatNo) {
         if (finished || awaitingRaiseAll) return
+        validateBallot(voter, target)
+        cast[voter] = target
+    }
+
+    internal fun setVoters(candidate: SeatNo, voters: Set<SeatNo>) {
+        if (finished || awaitingRaiseAll) return
+        val current = votersFor(candidate).toSet()
+        val additions = voters - current
+        // Validate the entire edit before changing either the ballots or their undo order.
+        additions.forEach { validateBallot(it, candidate) }
+        (current - voters).forEach(cast::remove)
+        additions.forEach { cast[it] = candidate }
+    }
+
+    private fun validateBallot(voter: SeatNo, target: SeatNo) {
+        check(!byCount) { words.inputLocked }
         check(voter in alive) { String.format(words.voterNotAlive, voter.value) }
         check(voter !in cast) { String.format(words.voterAlreadyCast, voter.value) }
         // Голос мимо выставленных `VoteResolver.next` молча отбросит: на экране он выглядел
         // бы поданным и пропал бы при подведении круга. Лучше не принять его вовсе.
         check(target in standing) { String.format(words.notStanding, target.value) }
-        cast[voter] = target
     }
 
     /**
@@ -370,8 +385,9 @@ class VoteController(
         require(votes >= 0) { words.negativeHands }
 
         val others = counted.filterKeys { it != candidate }.values.sum()
-        require(others + votes <= alive.size) {
-            String.format(words.handsExceedAlive, others + votes, alive.size)
+        val total = others.toLong() + votes
+        require(total <= alive.size) {
+            String.format(words.handsExceedAlive, total, alive.size)
         }
         if (votes == 0) counted.remove(candidate) else counted[candidate] = votes
     }

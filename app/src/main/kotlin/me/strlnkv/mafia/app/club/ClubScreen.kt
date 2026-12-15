@@ -249,7 +249,7 @@ fun ClubScreen(
                             }
                         }
 
-                        itemsIndexed(shown, key = { _, it -> it.id }) { index, player ->
+                        itemsIndexed(shown, key = { _, it -> clubRowKey(it.id) }) { index, player ->
                             Column {
                                 ClubPlayerRow(
                                     player = player,
@@ -811,3 +811,5 @@ private val PlayerDraftSaver: Saver<PlayerDraft, Any> = listSaver(
         )
     },
 )
+
+internal fun clubRowKey(id: String): String = "player:$id"

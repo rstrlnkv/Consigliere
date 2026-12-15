@@ -1,7 +1,13 @@
 package me.strlnkv.mafia.app
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
@@ -10,6 +16,7 @@ import me.strlnkv.mafia.engine.NightAction
 import me.strlnkv.mafia.engine.NightOutcome
 import me.strlnkv.mafia.engine.NightPlanner
 import me.strlnkv.mafia.engine.NightStep
+import me.strlnkv.mafia.engine.Phase
 import me.strlnkv.mafia.engine.RoleCatalog
 import me.strlnkv.mafia.engine.Seat
 import me.strlnkv.mafia.engine.SeatNo
@@ -84,10 +91,60 @@ class GameSession(
 
     suspend fun undo() = record { game.undo() }
 
-    suspend fun finish(finishedAt: Long) {
-        game.finish()
-        _state.value = game.state
-        archive.save(id, game, finishedAt)
+    // Bind the action to this session and this event. A replacement vote on the same
+    // day can have exactly the same contents as the one that a stale tap referred to.
+    internal class VoteReplay(val day: Int, val session: GameSession, val event: GameEvent)
+
+    internal fun voteToReplay(): VoteReplay? {
+        val night = state.value.phase as? Phase.Night ?: return null
+        if (night.n <= 1 || winState() != WinState.Continue) return null
+        val log = events
+        val event = log.lastOrNull()
+        val day = when (event) {
+            is GameEvent.VoteResolved -> event.day
+            is GameEvent.VoteSkipped -> event.day
+            else -> return null
+        }
+        if (day != night.n - 1) return null
+        // Undo must land on the corresponding day, even for an imported event stream.
+        val prior = log.subList(0, log.lastIndex).lastOrNull {
+            it !is GameEvent.FoulGiven && it !is GameEvent.PlayerRemoved
+        }
+        if (prior !is GameEvent.NightResolved || prior.night != day) return null
+        return VoteReplay(day, this, event)
+    }
+
+    private val replayLock = Mutex()
+
+    internal suspend fun replayVote(replay: VoteReplay): Boolean = replayLock.withLock {
+        if (replay.session !== this) return false
+        val current = voteToReplay() ?: return false
+        if (current.event !== replay.event || current.day != replay.day) return false
+
+        // Stage this specific undo outside the live game. A failed save must leave
+        // the night and the original replay action intact. Ordinary undo is unchanged.
+        val day = Game.from(events.dropLast(1))
+        if (day.state.phase != Phase.Day(current.day)) return false
+        currentCoroutineContext().ensureActive()
+        // Once the write starts, publish its result even if the screen leaves.
+        withContext(NonCancellable) {
+            archive.save(id, day, finishedAt = null)
+            game.undo()
+            _state.value = game.state
+        }
+        true
+    }
+
+    suspend fun finish(finishedAt: Long) = record(finishedAt) { game.finish() }
+
+    // The winning move and the archive close are separate writes. A restart can land between them.
+    internal suspend fun finishIfDecided(finishedAt: Long): Boolean {
+        val phase = state.value.phase
+        if (phase == Phase.Finished) return true
+        if (phase !is Phase.Day && phase !is Phase.Night) return false
+        if (winState() == WinState.Continue) return false
+        finish(finishedAt)
+        return true
     }
 
     fun winState(): WinState = game.winState()
@@ -107,12 +164,12 @@ class GameSession(
      * Откат делается только если ход добавил событие: `undo` сам событий не добавляет,
      * и снимать за него ещё одно значило бы отменить лишнее.
      */
-    private suspend fun <T> record(move: () -> T): T {
+    private suspend fun <T> record(finishedAt: Long? = null, move: () -> T): T {
         val before = game.events.size
         val result = move()
 
         try {
-            archive.save(id, game, finishedAt = null)
+            archive.save(id, game, finishedAt)
         } catch (failure: Throwable) {
             if (game.events.size > before) game.undo()
             _state.value = game.state

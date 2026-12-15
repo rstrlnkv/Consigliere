@@ -3,6 +3,9 @@ package me.strlnkv.mafia.app.roles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CancellationException
+import me.strlnkv.mafia.data.CustomRoleRepository
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -47,6 +50,177 @@ class RoleEditorViewModelTest {
         RoleEditorViewModel(roles, words).also { it.refresh(builtIn) }
 
     private fun RoleEditorViewModel.draftNow(): RoleDraft = assertNotNull(draft, "форма закрыта")
+
+    @Test
+    fun `a pending delete cannot remove a newer custom role`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val vm = editor(roles)
+        val replacement = guard.copy(name = "Later")
+        roles.save(replacement)
+        assertFalse(vm.delete(guard))
+        assertEquals(listOf(replacement), editor(roles).state.custom)
+        assertNotNull(vm.state.error)
+    }
+
+    @Test
+    fun `a pending revert cannot remove a newer override`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val first = builtIn.role(BuiltInRoles.SHERIFF).copy(name = "First")
+        roles.save(first)
+        val vm = editor(roles)
+        val replacement = first.copy(name = "Later")
+        roles.save(replacement)
+        assertFalse(vm.revert(first))
+        assertEquals(replacement, roles.catalog(builtIn).role(first.id))
+        assertNotNull(vm.state.error)
+    }
+
+    @Test
+    fun `failed removal keeps the list intact and propagates cancellation`() = runTest {
+        val storage = FakeCustomRoleRepository()
+        storage.save(guard)
+        var failure: Exception = android.database.sqlite.SQLiteException("write failed")
+        val roles = object : CustomRoleRepository by storage {
+            override suspend fun deleteIfUnchanged(role: Role): Boolean = throw failure
+        }
+        val vm = RoleEditorViewModel(roles, words)
+        vm.refresh(builtIn)
+        assertFalse(vm.delete(guard))
+        assertNotNull(vm.state.error)
+        failure = CancellationException("screen left")
+        assertFailsWith<CancellationException> { vm.delete(guard) }
+        assertEquals(listOf(guard), editor(storage).state.custom)
+    }
+
+    @Test
+    fun `a failed transaction leaves the editor open for retry and cancellation propagates`() = runTest {
+        val storage = FakeCustomRoleRepository()
+        var failure: Exception? = android.database.sqlite.SQLiteException("storage unavailable")
+        val roles = object : CustomRoleRepository by storage {
+            override suspend fun saveEdit(role: Role, original: Role?): Boolean {
+                failure?.let { throw it }
+                return storage.saveEdit(role, original)
+            }
+        }
+        val vm = RoleEditorViewModel(roles, words)
+        vm.refresh(builtIn)
+        vm.create()
+        val draft = vm.draftNow().withName("Example")
+        vm.change(draft)
+        assertFalse(vm.save())
+        assertNotNull(vm.state.error)
+        assertEquals(draft, vm.draft)
+        failure = CancellationException("screen left")
+        assertFailsWith<CancellationException> { vm.save() }
+        failure = null
+        assertTrue(vm.save())
+        assertEquals(1, storage.saves)
+    }
+
+    @Test
+    fun `a restored custom draft cannot become a built-in override`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val old = editor(roles)
+        old.edit(guard)
+        val restored = editor(roles)
+        restored.restoreDraft(old.draftNow().copy(builtInOrigin = true), old.sourceVersion, guard.id.value, true)
+        assertFalse(restored.save())
+        assertEquals(listOf(guard), editor(roles).state.custom)
+    }
+
+    @Test
+    fun `a restored rename cannot remove a newer source`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val old = editor(roles)
+        old.edit(guard)
+        val rename = old.draftNow().withId("next")
+        val replacement = guard.copy(name = "Replacement")
+        roles.save(replacement)
+        val fresh = editor(roles)
+        fresh.restoreDraft(rename, old.sourceVersion, guard.id.value, custom = true)
+        assertFalse(fresh.save())
+        assertEquals(listOf(replacement), editor(roles).state.custom)
+    }
+
+    @Test
+    fun `a restored edit must match the role requested by the activity`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val old = editor(roles)
+        old.edit(guard)
+        val fresh = editor(roles)
+        fresh.restoreDraft(old.draftNow().withId("next"), old.sourceVersion, "other", custom = true)
+        assertFalse(fresh.save())
+        assertEquals(listOf(guard), editor(roles).state.custom)
+    }
+
+    @Test
+    fun `restoring an unchanged custom source permits a rename`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val old = editor(roles)
+        old.edit(guard)
+        val fresh = editor(roles)
+        fresh.restoreDraft(old.draftNow().withId("next"), old.sourceVersion, guard.id.value, custom = true)
+        assertTrue(fresh.save())
+        assertEquals("next", editor(roles).state.custom.single().id.value)
+    }
+
+    @Test
+    fun `a legacy collision keeps the custom editor reachable`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val legacy = guard.copy(id = BuiltInRoles.SHERIFF)
+        roles.implant(legacy)
+        val state = editor(roles).state
+        assertEquals(legacy, state.requestedRole(legacy.id, custom = true))
+        assertEquals(builtIn.role(legacy.id), state.requestedRole(legacy.id, custom = false))
+    }
+
+    @Test
+    fun `a legacy role and its built-in namesake have distinct list keys`() {
+        val legacy = guard.copy(id = BuiltInRoles.SHERIFF)
+        assertTrue(roleRowKey(legacy) != roleRowKey(builtIn.role(legacy.id)))
+    }
+
+    @Test
+    fun `editing a custom role in place still saves`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val vm = editor(roles)
+        vm.edit(guard)
+        vm.change(vm.draftNow().withName("Updated"))
+        assertTrue(vm.save())
+        assertEquals("Updated", editor(roles).state.custom.single().name)
+    }
+
+    @Test
+    fun `creating a role cannot overwrite another custom role`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        roles.save(guard)
+        val vm = editor(roles)
+        vm.create()
+        vm.change(vm.draftNow().withName("New").withId(guard.id.value))
+        assertFalse(vm.save())
+        assertNotNull(vm.state.error)
+        assertNotNull(vm.draft)
+        assertEquals(listOf(guard), editor(roles).state.custom)
+    }
+
+    @Test
+    fun `renaming onto another custom id preserves both originals`() = runTest {
+        val roles = FakeCustomRoleRepository()
+        val second = guard.copy(id = RoleId("second"), name = "Second")
+        roles.save(guard)
+        roles.save(second)
+        val vm = editor(roles)
+        vm.edit(second)
+        vm.change(vm.draftNow().withId(guard.id.value))
+        assertFalse(vm.save())
+        assertEquals(setOf(guard, second), editor(roles).state.custom.toSet())
+    }
 
     @Test
     fun `a role with no abilities saves — the civilian is exactly that`() = runTest {

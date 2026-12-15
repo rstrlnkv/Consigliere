@@ -110,6 +110,7 @@ data class RoleWords(
      * what a Russian phone showed before this
      * fault had a field of its own, RoleEditorViewModel.kt's old `:data` refusal. */
     val problemIdTakenTemplate: String,
+    val editConflict: String,
     val problemCheckWithoutReveals: String,
     val problemRoleMatchWithoutSeeks: String,
     val problemSeeksWithoutRoleMatch: String,
@@ -216,6 +217,7 @@ fun roleWords(): RoleWords = RoleWords(
     problemBlankName = stringResource(R.string.roles_problem_blank_name),
     problemBlankId = stringResource(R.string.roles_problem_blank_id),
     problemIdTakenTemplate = stringResource(R.string.roles_problem_id_taken_template),
+    editConflict = stringResource(R.string.roles_edit_conflict),
     problemCheckWithoutReveals = stringResource(R.string.roles_problem_check_without_reveals),
     problemRoleMatchWithoutSeeks = stringResource(R.string.roles_problem_role_match_without_seeks),
     problemSeeksWithoutRoleMatch = stringResource(R.string.roles_problem_seeks_without_role_match),

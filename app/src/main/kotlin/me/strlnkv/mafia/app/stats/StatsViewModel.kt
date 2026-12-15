@@ -3,6 +3,7 @@ package me.strlnkv.mafia.app.stats
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,51 +91,31 @@ class StatsViewModel(
     // Свёртка идёт не на главном потоке (`background`), а чтение обоих источников
     // остаётся под разбором ошибок: сломанный архив показывается строкой, а не падением.
     suspend fun refresh() = withContext(background) {
-        // This field is set and never read by any screen — `StatsScreen.kt`
-        // has no `state.error` display, unlike `ClubScreen.kt`'s (noted, not fixed — out of
-        // scope). Framed through a localized template regardless: the widened
-        // RefusalWrapperTest scan catches a raw
-        // glued message on any screen, read or not, and a field with no consumer is still
-        // not licence for the string it holds to be a hard-coded English sentence.
-        val club = try {
-            players.observeAll().first()
-        } catch (broken: Exception) {
-            _state.value = StatsUiState(
-                loaded = true,
-                error = clubReadFailedTemplate.format(reasonOf(broken, refusalReasonUnknown)),
-            )
-            return@withContext
-        }
-        val archived = try {
-            archive.observeAll().first()
-        } catch (broken: Exception) {
-            _state.value = StatsUiState(
-                loaded = true,
-                error = archiveReadFailedTemplate.format(reasonOf(broken, refusalReasonUnknown)),
-            )
-            return@withContext
-        }
-
+        val club = readSource(clubReadFailedTemplate) { players.observeAll().first() }
+            ?: return@withContext
         val counted = mutableListOf<CountedGame>()
         var unfinished = 0
         var unreadable = 0
         var guestOnly = 0
-
-        for (game in archived) {
-            when (val read = read(game)) {
-                is Read.Counted -> counted += read.game
-                Read.Guests -> guestOnly++
-                Read.Unfinished -> unfinished++
-                Read.Unreadable -> unreadable++
+        val total = readSource(archiveReadFailedTemplate) {
+            val archived = archive.observeAll().first()
+            for (game in archived) {
+                when (val read = read(game)) {
+                    is Read.Counted -> counted += read.game
+                    Read.Guests -> guestOnly++
+                    Read.Unfinished -> unfinished++
+                    Read.Unreadable -> unreadable++
+                }
             }
-        }
+            archived.size
+        } ?: return@withContext
 
         val table = tally(counted, club)
         val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
         _state.value = StatsUiState(
             notCalled = notCalledLately(table, todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()),
             table = table,
-            total = archived.size,
+            total = total,
             counted = counted.size,
             unfinished = unfinished,
             unreadable = unreadable,
@@ -146,6 +127,18 @@ class StatsViewModel(
     }
 
     /** Четыре судьбы записи, и все четыре — рабочие состояния экрана, а не его отказы. */
+    private suspend fun <T : Any> readSource(template: String, read: suspend () -> T): T? = try {
+        read()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (broken: Exception) {
+        _state.value = StatsUiState(
+            loaded = true,
+            error = template.format(reasonOf(broken, refusalReasonUnknown)),
+        )
+        null
+    }
+
     private sealed interface Read {
         data class Counted(val game: CountedGame) : Read
 

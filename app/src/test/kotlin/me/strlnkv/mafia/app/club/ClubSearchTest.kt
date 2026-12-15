@@ -21,6 +21,13 @@ class ClubSearchTest {
     )
 
     @Test
+    fun `a player id cannot collide with the guest section`() {
+        val ids = listOf("guests", "guest-A", "in-club")
+        val keys = ids.map(::clubRowKey) + ids
+        assertEquals(keys.size, keys.distinct().size)
+    }
+
+    @Test
     fun `поле появляется с двадцати человек`() {
         assertFalse(clubSearchShown(14), "поле поиска пришло на четырнадцати именах")
         assertFalse(clubSearchShown(19))

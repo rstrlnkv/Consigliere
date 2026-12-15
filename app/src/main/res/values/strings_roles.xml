@@ -142,6 +142,7 @@
     <string name="roles_problem_blank_name">A role with no name cannot be called out to the host</string>
     <string name="roles_problem_blank_id">The service name is empty: it is how a role is found in the library</string>
     <string name="roles_problem_id_taken_template">The service name %1$s is taken by a built-in role</string>
+    <string name="roles_edit_conflict">This service name is taken or the original role has changed. Reopen the role or choose another name.</string>
     <string name="roles_problem_check_without_reveals">A check must show something: the faction, the exact role, or one sought role</string>
     <string name="roles_problem_role_match_without_seeks">A role-match check must name which role it seeks</string>
     <string name="roles_problem_seeks_without_role_match">A sought role is named on a check that does not seek a role</string>
