@@ -307,7 +307,9 @@ class SettingsActivity : ComponentActivity() {
                             val text = context.contentResolver.openInputStream(source)
                                 ?.bufferedReader()?.use { it.readText() }
                                 ?: error(words.importReadFailed)
-                            val report = data.import.fromJson(text)
+                            val report = data.import.fromJson(text) {
+                                me.strlnkv.mafia.app.VoteDraftStore(context.noBackupFilesDir).clearAll()
+                            }
                             if (report.rejected > 0) {
                                 words.importFailedTemplate.format(
                                     report.problems.firstOrNull()?.let { importProblemText(it, words) }

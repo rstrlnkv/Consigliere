@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
+import me.strlnkv.mafia.app.VoteDraftStore
 import me.strlnkv.mafia.engine.BuiltInRoles
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
@@ -833,5 +834,105 @@ class VoteViewModelTest {
         vm.finishRound()
         vm.commit()
         assertTrue(vm.committed, "the facade did not take the vote rebuilt after the removal")
+    }
+
+    private fun draftTest(block: suspend (java.io.File, VoteDraftStore) -> Unit) = runTest {
+        val root = kotlin.io.path.createTempDirectory("ballots").toFile()
+        try {
+            block(root, VoteDraftStore(root))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun phoneRestartKeepsTwoHandsWithoutWritingTheGame() = draftTest { dir, drafts ->
+        val s = session()
+        val before = s.events
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(1), linkedSetOf(SeatNo(3), SeatNo(2)))
+        drafts.save(s, vm)
+        val restored = VoteDraftStore(dir).open(session(), words)
+        assertEquals(vm.ui, restored.ui)
+        assertEquals(SeatNo(2) to SeatNo(1), restored.ui.lastBallot)
+        assertEquals(before, s.events)
+        val raw = dir.listFiles()!!.single().readText()
+        assertTrue(s.seats.none { it.name in raw })
+        restored.setVoters(SeatNo(1), emptySet())
+        drafts.save(s, restored)
+        assertTrue(dir.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun countedRunoffAndDecisionSurviveUntilCommit() = draftTest { dir, drafts ->
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setByCount(true)
+        vm.setVotes(SeatNo(6), 2)
+        vm.setVotes(SeatNo(7), 2)
+        vm.finishRound()
+        vm.setVotes(SeatNo(6), 3)
+        drafts.save(s, vm)
+        val resumed = drafts.open(s, words)
+        assertEquals(vm.ui, resumed.ui)
+        assertEquals(2, resumed.ui.round)
+        resumed.finishRound()
+        drafts.save(s, resumed)
+        val decision = drafts.open(s, words)
+        assertEquals(resumed.ui, decision.ui)
+        decision.commit()
+        drafts.clear(s.id)
+        assertTrue(dir.listFiles()!!.isEmpty())
+        decision.cancel()
+        assertEquals(0, drafts.open(s, words).ui.handsRaised)
+    }
+
+    @Test
+    fun changedRosterThenUndoCannotReviveDiscardedHands() = draftTest { dir, drafts ->
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(1), setOf(SeatNo(2)))
+        drafts.save(s, vm)
+        s.removePlayer(SeatNo(5), RemovalReason.HOST_DECISION)
+        assertEquals(0, drafts.open(s, words).ui.handsRaised)
+        assertTrue(dir.listFiles()!!.isEmpty())
+        s.undo()
+        assertEquals(0, drafts.open(s, words).ui.handsRaised)
+    }
+
+    @Test
+    fun rejectCorruptionAndUnboundedRoundsWithoutPartialReplay() = draftTest { dir, drafts ->
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(1), setOf(SeatNo(2)))
+        for (extra in listOf("end\u001f2147483647", "c\u001f9\u001f1", "c\u001f2\u001f3", "bad")) {
+            drafts.save(s, vm)
+            val file = dir.listFiles()!!.single()
+            val body = file.readText().substringAfter('\n') + "\n" + extra
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(body.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            file.writeText("$hash\n$body")
+            assertEquals(0, drafts.open(s, words).ui.handsRaised)
+            assertFalse(file.exists())
+        }
+        drafts.save(s, vm)
+        dir.listFiles()!!.single().appendText("corrupt")
+        assertEquals(0, drafts.open(s, words).ui.handsRaised)
+    }
+
+    @Test
+    fun deletionAndImportDoNotTouchOtherFiles() = draftTest { dir, drafts ->
+        val unrelated = dir.resolve("unrelated").apply { writeText("keep") }
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setVoters(SeatNo(1), setOf(SeatNo(2)))
+        drafts.save(s, vm)
+        drafts.clear("../other-game")
+        assertEquals(1, drafts.open(s, words).ui.handsRaised)
+        drafts.clear(s.id)
+        assertEquals(0, drafts.open(s, words).ui.handsRaised)
+        drafts.save(s, vm)
+        drafts.clearAll()
+        assertEquals(listOf(unrelated), dir.listFiles()!!.toList())
     }
 }

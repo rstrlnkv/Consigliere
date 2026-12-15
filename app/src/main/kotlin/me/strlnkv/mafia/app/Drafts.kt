@@ -228,6 +228,7 @@ internal object Drafts {
         val current = linkedMapOf<SeatNo, SeatNo>()
         val currentCounts = linkedMapOf<SeatNo, Int>()
         fun ensureRound(index: Int) {
+            require(index in 0..1)
             while (rounds.size <= index) rounds += linkedMapOf()
             while (roundCounts.size <= index) roundCounts += linkedMapOf()
         }

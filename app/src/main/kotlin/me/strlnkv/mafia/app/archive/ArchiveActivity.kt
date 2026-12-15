@@ -22,6 +22,7 @@ import me.strlnkv.mafia.app.night.nightWords
 import me.strlnkv.mafia.app.over.seatFateWords
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.app.VoteDraftStore
 
 /**
  * «Архив» — отдельная активность: переход и возврат рисует система
@@ -97,7 +98,11 @@ class ArchiveActivity : ComponentActivity() {
                         // Спросили на экране — здесь только исполнение. Удаляют из архива,
                         // а не из партии: удалённая незакрытая просто перестаёт быть той,
                         // которую предлагает «Продолжить».
-                        onDelete = { entry -> scope.launch { viewModel.delete(entry) } },
+                        onDelete = { entry ->
+                            scope.launch {
+                                viewModel.delete(entry) { VoteDraftStore(noBackupFilesDir).clear(entry.id) }
+                            }
+                        },
                     )
 
                     RisingSheet(visible = card != null, onDismiss = { card = null }) {
