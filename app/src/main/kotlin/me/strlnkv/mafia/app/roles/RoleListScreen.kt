@@ -204,7 +204,7 @@ fun RoleListScreen(
             if (roleListCustomEmpty(state)) {
                 item { EmptyCustomNote(words) }
             } else {
-                itemsIndexed(state.custom, key = { _, it -> it.id.value }) { index, role ->
+                itemsIndexed(state.custom, key = { _, it -> roleRowKey(it) }) { index, role ->
                     RoleRow(
                         role = role,
                         idle = role.id in state.idle,
@@ -242,7 +242,7 @@ fun RoleListScreen(
             val tucked = state.builtIn.filter { it.id in hidden }.sortedWith(byFaction)
 
             item { SectionTitle(words.builtinSection) }
-            itemsIndexed(shown, key = { _, it -> it.id.value }) { index, role ->
+            itemsIndexed(shown, key = { _, it -> roleRowKey(it) }) { index, role ->
                 val changed = role.id in state.overridden
                 RoleRow(
                     role = role,
@@ -267,7 +267,7 @@ fun RoleListScreen(
             if (editing && tucked.isNotEmpty()) {
                 item { SectionTitle(String.format(words.hiddenSectionTemplate, tucked.size)) }
                 item { HiddenNote(words) }
-                itemsIndexed(tucked, key = { _, it -> "hidden-" + it.id.value }) { index, role ->
+                itemsIndexed(tucked, key = { _, it -> roleRowKey(it) }) { index, role ->
                     RoleRow(
                         role = role,
                         // Скрытая роль набрана инертным — тем же, чем набрана роль,

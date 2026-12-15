@@ -123,6 +123,7 @@
     <string name="roles_problem_blank_name">Роль без названия ведущему не назвать</string>
     <string name="roles_problem_blank_id">Служебное имя пустое: по нему роль узнают в библиотеке</string>
     <string name="roles_problem_id_taken_template">Идентификатор %1$s занят встроенной ролью</string>
+    <string name="roles_edit_conflict">Идентификатор занят или исходная роль изменилась. Открой роль заново или выбери другой идентификатор.</string>
     <string name="roles_problem_check_without_reveals">Проверка обязана что-то показывать: фракцию, точную роль или одну искомую</string>
     <string name="roles_problem_role_match_without_seeks">Проверка «та ли это роль» обязана назвать, какую роль ищет</string>
     <string name="roles_problem_seeks_without_role_match">Искомая роль названа у проверки, которая ищет не роль</string>

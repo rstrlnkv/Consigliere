@@ -212,7 +212,9 @@ class DataImport internal constructor(
         }
 
         export.customRoles.forEach { role ->
-            runCatching { RoleJson.decode(role.json) }.onFailure { broken ->
+            runCatching {
+                require(RoleJson.decode(role.json).id.value == role.id) { "Role id does not match the stored key" }
+            }.onFailure { broken ->
                 problems += ImportProblem.BrokenRole(role.id, broken)
             }
         }

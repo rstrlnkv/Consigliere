@@ -79,6 +79,7 @@ internal fun testRoleWords(): RoleWords = RoleWords(
     problemBlankName = AppSourceTree.russianString("roles_problem_blank_name"),
     problemBlankId = AppSourceTree.russianString("roles_problem_blank_id"),
     problemIdTakenTemplate = AppSourceTree.russianString("roles_problem_id_taken_template"),
+    editConflict = AppSourceTree.russianString("roles_edit_conflict"),
     problemCheckWithoutReveals = AppSourceTree.russianString("roles_problem_check_without_reveals"),
     problemRoleMatchWithoutSeeks = AppSourceTree.russianString("roles_problem_role_match_without_seeks"),
     problemSeeksWithoutRoleMatch = AppSourceTree.russianString("roles_problem_seeks_without_role_match"),

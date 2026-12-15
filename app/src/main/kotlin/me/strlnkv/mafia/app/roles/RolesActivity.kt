@@ -16,6 +16,7 @@ import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.settings.SettingsViewModel
 import me.strlnkv.mafia.app.theme.MafiaTheme
 import me.strlnkv.mafia.data.MafiaData
+import me.strlnkv.mafia.engine.Role
 import me.strlnkv.mafia.engine.RoleCatalog
 
 /**
@@ -59,7 +60,7 @@ class RolesActivity : ComponentActivity() {
                         state = viewModel.state,
                         catalog = builtIn,
                         onCreate = { open(null) },
-                        onEdit = { role -> open(role.id.value) },
+                        onEdit = ::open,
                         onDelete = { role -> scope.launch { viewModel.delete(role) } },
                         onRevert = { role -> scope.launch { viewModel.revert(role) } },
                         hidden = settings?.hiddenRoles.orEmpty(),
@@ -73,10 +74,11 @@ class RolesActivity : ComponentActivity() {
     }
 
     /** Открыть форму: с ролью — правка, без роли — новая. */
-    private fun open(roleId: String?) {
+    private fun open(role: Role?) {
         startActivity(
             Intent(this, RoleEditorActivity::class.java)
-                .putExtra(RoleEditorActivity.EXTRA_ROLE_ID, roleId),
+                .putExtra(RoleEditorActivity.EXTRA_ROLE_ID, role?.id?.value)
+                .putExtra(RoleEditorActivity.EXTRA_CUSTOM, role?.builtIn == false),
         )
     }
 }

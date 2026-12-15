@@ -45,6 +45,20 @@ class FakeCustomRoleRepository : CustomRoleRepository {
         saved.value = saved.value + (role.id to role)
     }
 
+    override suspend fun saveEdit(role: Role, original: Role?): Boolean {
+        if (original != null && saved.value[original.id] != original) return false
+        if (original?.id != role.id && role.id in saved.value) return false
+        save(role)
+        if (original != null && original.id != role.id) delete(original.id)
+        return true
+    }
+
+    override suspend fun deleteIfUnchanged(role: Role): Boolean {
+        if (saved.value[role.id] != role) return false
+        delete(role.id)
+        return true
+    }
+
     override suspend fun delete(id: RoleId) {
         saved.value = saved.value - id
     }

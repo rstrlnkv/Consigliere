@@ -70,6 +70,22 @@ class AnExportComesBackTest {
     )
 
     @Test
+    fun `a different id inside a role refuses the entire replacement`() = runTest {
+        val data = inMemoryData()
+        try {
+            data.customRoles.save(guard)
+            val snapshot = data.export.snapshot(100L)
+            val wrong = snapshot.customRoles.single().copy(id = "different")
+            val payload = Json.encodeToString(DataExport.serializer(), snapshot.copy(customRoles = listOf(wrong)))
+            val report = data.import.fromJson(payload)
+            assertTrue(report.problems.singleOrNull() is DataImport.ImportProblem.BrokenRole)
+            assertEquals(snapshot, data.export.snapshot(100L))
+        } finally {
+            data.close()
+        }
+    }
+
+    @Test
     fun `the club, the archive, custom roles and hidden roles come back the same`() = runTest {
         val source = inMemoryData()
         val restored = inMemoryData()

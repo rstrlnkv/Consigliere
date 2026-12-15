@@ -18,4 +18,7 @@ internal object RoleJson {
     fun encode(role: Role): String = json.encodeToString(role)
 
     fun decode(payload: String): Role = json.decodeFromString(payload)
+
+    // The catalog can ignore future fields. Editing must not silently erase them.
+    fun decodeForEdit(payload: String): Role = Json.decodeFromString(payload)
 }
