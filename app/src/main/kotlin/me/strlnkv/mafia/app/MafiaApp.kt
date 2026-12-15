@@ -856,11 +856,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 )
                             }
                         }
-                        val votedDay = voteViewModel?.takeIf { it.committed }
                         // Состояние партии читается **подпиской**, а не `state.value`. Прямое
                         // чтение давало верную картинку только потому, что внутри ночи партия
                         // не меняется, — то есть держалось на совпадении, а не на коде.
                         val gameState by s.state.collectAsStateWithLifecycle()
+                        val replay = remember(s, gameState) { s.voteToReplay() }
                         GameScreenScale(ScaledGameScreen.NIGHT_MASTER) {
                         NightScreen(
                             prompt = vm.prompt,
@@ -870,7 +870,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             gameId = s.id,
                             night = vm.night,
                             canGoBack = vm.canGoBack,
-                            undoVoteDay = votedDay?.day,
+                            undoVoteDay = replay?.day,
                             onChoose = vm::choose,
                             onNext = vm::next,
                             // Шаг назад по черновику и только по нему: до «Закончить ночь» черновик
@@ -897,13 +897,18 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // ночь ещё не началась, и черновик, собранный по столу, в котором
                             // жив другой набор игроков, был бы черновиком не этой ночи.
                             onUndoVote = {
-                                votedDay?.let { voteVm ->
+                                replay?.let { request ->
                                     move {
-                                        voteVm.cancel()
-                                        voteDrafts.clear(s.id)
+                                        if (session !== s || nightViewModel !== vm || appState.screen != Screen.Night) {
+                                            return@move
+                                        }
+                                        if (!s.replayVote(request) || session !== s) return@move
+                                        voteViewModel = VoteViewModel(s, voteViewModelWords)
                                         nightViewModel = null
+                                        nightDraft = null
                                         boardOpen = false
                                         appState = appState.go(Screen.Vote)
+                                        voteDrafts.clear(s.id)
                                     }
                                 }
                             },
@@ -1027,13 +1032,11 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                     }
                                     voteDrafts.clear(s.id)
-                                    if (s.finishIfDecided(System.currentTimeMillis())) {
-                                        voteViewModel = null
+                                    val finished = s.finishIfDecided(System.currentTimeMillis())
+                                    voteViewModel = null
+                                    if (finished) {
                                         appState = appState.finishGame()
                                     } else {
-                                        // Модель дня едет в ночь живой: ошибку в подсчёте
-                                        // замечают уже оттуда, и снять записанное
-                                        // голосование больше нечем (см. `Screen.Night`).
                                         nightViewModel = NightViewModel(s, nightViewModelWords)
                                         boardOpen = false
                                         appState = appState.go(Screen.Night)

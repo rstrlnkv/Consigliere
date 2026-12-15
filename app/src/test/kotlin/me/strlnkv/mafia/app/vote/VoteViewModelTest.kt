@@ -1,6 +1,10 @@
 package me.strlnkv.mafia.app.vote
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.app.AppSourceTree
 import me.strlnkv.mafia.app.FakeArchive
 import me.strlnkv.mafia.app.GameSession
@@ -22,6 +26,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VoteViewModelTest {
@@ -90,6 +96,164 @@ class VoteViewModelTest {
             lawyerClient?.let { listOf(NightAction(lawyer, BuiltInRoles.LAWYER, 0, it)) }.orEmpty(),
         )
         return session
+    }
+
+    private suspend fun reopened(s: GameSession, archive: FakeArchive = FakeArchive()): GameSession {
+        archive.create(s.id, 0L, Game.from(s.events))
+        return assertNotNull(GameSession.restore(s.id, archive))
+    }
+
+    @Test
+    fun `live and restored nights replay the same vote or skip without retaining hands`() = runTest {
+        for (skip in listOf(false, true)) {
+            val live = session(skipVoteOnMajority = true)
+            val day = live.state.value
+            val vm = VoteViewModel(live)
+            if (skip) {
+                vm.putSkipToTheCity(vm.ui.alive.toSet())
+            } else {
+                vm.setVoters(SeatNo(7), setOf(SeatNo(1), SeatNo(2)))
+                vm.finishRound()
+            }
+            vm.commit()
+            val archive = FakeArchive()
+            val restored = reopened(live, archive)
+            val replay = assertNotNull(restored.voteToReplay())
+            assertEquals(vm.day, replay.day)
+            assertFalse(live.replayVote(replay))
+            vm.cancel()
+            assertTrue(restored.replayVote(replay))
+            assertEquals(day, restored.state.value)
+            assertEquals(live.events, archive.loadEvents(live.id))
+            assertEquals(vm.ui, VoteViewModel(restored).ui)
+            assertFalse(restored.replayVote(replay))
+            assertNull(restored.voteToReplay())
+        }
+    }
+
+    @Test
+    fun `an obsolete replay cannot undo a different move or a later vote on the same day`() = runTest {
+        val s = session()
+        assertNull(s.voteToReplay())
+        val vm = VoteViewModel(s)
+        vm.finishRound()
+        vm.commit()
+        val old = assertNotNull(s.voteToReplay())
+        vm.cancel()
+        vm.finishRound()
+        vm.commit()
+        assertFalse(s.replayVote(old))
+        val current = assertNotNull(s.voteToReplay())
+        s.commitNight(emptyList())
+        val before = s.events
+        assertNull(s.voteToReplay())
+        assertFalse(s.replayVote(current))
+        assertEquals(before, s.events)
+    }
+
+    @Test
+    fun `the introduction and a day ended without a ballot offer no vote replay`() = runTest {
+        val s = session()
+        s.undo()
+        assertNull(s.voteToReplay())
+        s.commitNight(emptyList())
+        s.endDay()
+        assertNull(reopened(s).voteToReplay())
+    }
+
+    @Test
+    fun `a vote must follow its own day and still be the last event`() = runTest {
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.finishRound()
+        vm.commit()
+        val vote = s.events.last() as GameEvent.VoteResolved
+        val malformed = Game.from(s.events.dropLast(1) + vote.copy(day = vote.day + 1))
+        assertNull(GameSession(s.id, malformed, catalog, FakeArchive()).voteToReplay())
+        val pending = assertNotNull(s.voteToReplay())
+        s.removePlayer(SeatNo(7), RemovalReason.LEFT_TABLE)
+        val before = s.events
+        assertNull(s.voteToReplay())
+        assertFalse(s.replayVote(pending))
+        assertEquals(before, s.events)
+    }
+
+    @Test
+    fun `a second tap during replay cannot undo an additional event`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val day = s.events
+        s.skipVote(s.state.value.alivePlayers.size)
+        val archive = FakeArchive()
+        archive.create(s.id, 0L, Game.from(s.events))
+        val entered = CompletableDeferred<Unit>()
+        val proceed = CompletableDeferred<Unit>()
+        val slow = object : GameArchive by archive {
+            override suspend fun save(id: String, game: Game, finishedAt: Long?) {
+                entered.complete(Unit)
+                proceed.await()
+                archive.save(id, game, finishedAt)
+            }
+        }
+        val live = assertNotNull(GameSession.restore(s.id, slow))
+        val pending = assertNotNull(live.voteToReplay())
+        val first = async { live.replayVote(pending) }
+        entered.await()
+        val second = async { live.replayVote(pending) }
+        assertEquals(s.events, live.events)
+        proceed.complete(Unit)
+        assertTrue(first.await())
+        assertFalse(second.await())
+        assertEquals(day, live.events)
+        assertEquals(day, archive.loadEvents(s.id))
+    }
+
+    @Test
+    fun `a failed replay stays on the archived night and retries exactly once`() = runTest {
+        val s = session()
+        val day = s.events
+        val vm = VoteViewModel(s)
+        vm.finishRound()
+        vm.commit()
+        val archive = FakeArchive()
+        val restored = reopened(s, archive)
+        val pending = assertNotNull(restored.voteToReplay())
+        archive.failOnSave = true
+        assertFailsWith<IllegalStateException> { restored.replayVote(pending) }
+        val cold = assertNotNull(GameSession.restore(s.id, archive))
+        assertEquals(cold.state.value, restored.state.value)
+        assertEquals(s.events, restored.events)
+        assertEquals(s.events, cold.events)
+        assertNotNull(cold.voteToReplay())
+        archive.failOnSave = false
+        assertTrue(restored.replayVote(pending))
+        assertFalse(restored.replayVote(pending))
+        assertEquals(day, restored.events)
+        assertEquals(day, assertNotNull(GameSession.restore(s.id, archive)).events)
+    }
+
+    @Test
+    fun `a cancelled skip replay leaves the night intact for a cold retry`() = runTest {
+        val s = session(skipVoteOnMajority = true)
+        val day = s.events
+        s.skipVote(s.state.value.alivePlayers.size)
+        val archive = FakeArchive()
+        archive.create(s.id, 0L, Game.from(s.events))
+        val cancelled = object : GameArchive by archive {
+            override suspend fun save(id: String, game: Game, finishedAt: Long?) {
+                assertEquals(day, game.events)
+                throw CancellationException("before write")
+            }
+        }
+        val live = assertNotNull(GameSession.restore(s.id, cancelled))
+        val pending = assertNotNull(live.voteToReplay())
+        assertFailsWith<CancellationException> { live.replayVote(pending) }
+        val cold = assertNotNull(GameSession.restore(s.id, archive))
+        assertEquals(cold.state.value, live.state.value)
+        assertEquals(s.events, live.events)
+        assertFalse(cold.replayVote(pending))
+        assertTrue(cold.replayVote(assertNotNull(cold.voteToReplay())))
+        assertEquals(day, archive.loadEvents(s.id))
+        assertNull(cold.voteToReplay())
     }
 
     @Test

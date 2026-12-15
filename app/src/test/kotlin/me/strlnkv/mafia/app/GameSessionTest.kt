@@ -23,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -150,6 +151,17 @@ class GameSessionTest {
         )
         archive.create("g1", startedAt = 0L)
         return GameSession("g1", game, catalog, archive) to archive
+    }
+
+    @Test
+    fun `a winning vote never offers a replay while waiting for the archive close`() = runTest {
+        val (s, archive) = session()
+        s.commitNight(emptyList())
+        s.commitVote(listOf(VoteRound(emptyList(), mapOf(SeatNo(1) to 2))))
+        assertNull(s.voteToReplay())
+        assertNull(assertNotNull(GameSession.restore(s.id, archive)).voteToReplay())
+        s.finish(1000L)
+        assertNull(s.voteToReplay())
     }
 
     @Test

@@ -1,7 +1,13 @@
 package me.strlnkv.mafia.app
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import me.strlnkv.mafia.data.GameArchive
 import me.strlnkv.mafia.engine.Game
 import me.strlnkv.mafia.engine.GameEvent
@@ -84,6 +90,50 @@ class GameSession(
         record { game.giveFoul(seat, reason) }
 
     suspend fun undo() = record { game.undo() }
+
+    // Bind the action to this session and this event. A replacement vote on the same
+    // day can have exactly the same contents as the one that a stale tap referred to.
+    internal class VoteReplay(val day: Int, val session: GameSession, val event: GameEvent)
+
+    internal fun voteToReplay(): VoteReplay? {
+        val night = state.value.phase as? Phase.Night ?: return null
+        if (night.n <= 1 || winState() != WinState.Continue) return null
+        val log = events
+        val event = log.lastOrNull()
+        val day = when (event) {
+            is GameEvent.VoteResolved -> event.day
+            is GameEvent.VoteSkipped -> event.day
+            else -> return null
+        }
+        if (day != night.n - 1) return null
+        // Undo must land on the corresponding day, even for an imported event stream.
+        val prior = log.subList(0, log.lastIndex).lastOrNull {
+            it !is GameEvent.FoulGiven && it !is GameEvent.PlayerRemoved
+        }
+        if (prior !is GameEvent.NightResolved || prior.night != day) return null
+        return VoteReplay(day, this, event)
+    }
+
+    private val replayLock = Mutex()
+
+    internal suspend fun replayVote(replay: VoteReplay): Boolean = replayLock.withLock {
+        if (replay.session !== this) return false
+        val current = voteToReplay() ?: return false
+        if (current.event !== replay.event || current.day != replay.day) return false
+
+        // Stage this specific undo outside the live game. A failed save must leave
+        // the night and the original replay action intact. Ordinary undo is unchanged.
+        val day = Game.from(events.dropLast(1))
+        if (day.state.phase != Phase.Day(current.day)) return false
+        currentCoroutineContext().ensureActive()
+        // Once the write starts, publish its result even if the screen leaves.
+        withContext(NonCancellable) {
+            archive.save(id, day, finishedAt = null)
+            game.undo()
+            _state.value = game.state
+        }
+        true
+    }
 
     suspend fun finish(finishedAt: Long) = record(finishedAt) { game.finish() }
 
