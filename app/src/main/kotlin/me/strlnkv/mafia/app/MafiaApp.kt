@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -81,6 +82,7 @@ import me.strlnkv.mafia.app.roles.RoleEditorScreen
 import me.strlnkv.mafia.app.roles.RoleEditorViewModel
 import me.strlnkv.mafia.app.roles.RoleListScreen
 import me.strlnkv.mafia.app.roles.roleCardCopyable
+import me.strlnkv.mafia.app.common.resourceLocale
 import me.strlnkv.mafia.app.common.roleNamePack
 import me.strlnkv.mafia.app.settings.SettingsActivity
 import me.strlnkv.mafia.app.settings.RulesScreen
@@ -261,9 +263,10 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     // экран дорисовывается, а тройка отдельных полей так не держится (AUDIT 2.3).
     var nightDebrief by remember { mutableStateOf<NightDebrief?>(null) }
     val context = LocalContext.current
-    // Язык встроенного каталога решается тут, один раз: `roleNamePack` читает ресурсы,
-    // которых нет ни у `TableSetupViewModel`, ни у `:data`.
-    val builtInCatalog = remember { RoleCatalog.builtIn(roleNamePack(context.resources)) }
+    val resources = LocalResources.current
+    val builtInCatalog = remember(resources, resourceLocale()) {
+        RoleCatalog.builtIn(roleNamePack(resources))
+    }
     // `LocalActivity`, а не каст контекста: при обёрнутом контексте каст возвращал null.
     val activity = LocalActivity.current
     // Один ход за раз. Второе касание «Дальше», пришедшее, пока первое ждёт запись в базу,

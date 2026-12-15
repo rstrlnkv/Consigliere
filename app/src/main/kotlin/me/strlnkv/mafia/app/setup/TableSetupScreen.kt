@@ -33,6 +33,7 @@ import me.strlnkv.mafia.app.common.MafiaButtonSize
 import me.strlnkv.mafia.app.common.MafiaOutlinedButton
 import me.strlnkv.mafia.app.common.ReasonLine
 import me.strlnkv.mafia.app.common.Stepper
+import me.strlnkv.mafia.app.common.countingResources
 import me.strlnkv.mafia.app.common.factionLabel
 import me.strlnkv.mafia.app.theme.LocalMafiaColors
 import me.strlnkv.mafia.app.theme.MafiaType
@@ -69,6 +70,7 @@ fun TableSetupScreen(
     onFactionMayShootItsOwnChange: (Boolean) -> Unit,
     onFoulLimitChange: (Int) -> Unit,
     onNext: () -> Unit,
+    modifier: Modifier = Modifier,
     /**
      * Роли, которыми этот клуб не играет. Из состава стола они убраны совсем, а не
      * погашены: гасят то, что нельзя выбрать **сейчас**, а скрытая роль не выбирается
@@ -76,7 +78,6 @@ fun TableSetupScreen(
      * ровно тем шумом, ради снятия которого скрытие и заведено.
      */
     hiddenRoles: Set<RoleId> = emptySet(),
-    modifier: Modifier = Modifier,
 ) {
     // Стоящая в составе роль остаётся видна, даже если её только что спрятали: убрать
     // из-под ведущего строку со счётчиком «2» значило бы молча поменять стол, который
@@ -203,10 +204,10 @@ fun TableSetupScreen(
             }
 
             if (state.errors.isNotEmpty()) {
-                val errorWords = rosterErrorWords()
+                val errorWords = rosterErrorWords(state.roster.values.sum(), state.playerCount)
                 Column(modifier = Modifier.padding(top = 20.dp)) {
                     state.errors.forEach { error ->
-                        ReasonLine(text = describeError(error, state, errorWords))
+                        ReasonLine(text = describeError(error, errorWords))
                     }
                 }
             }
@@ -302,8 +303,8 @@ data class RosterErrorWords(
 )
 
 @Composable
-private fun rosterErrorWords(): RosterErrorWords = RosterErrorWords(
-    countMismatch = stringResource(R.string.setup_error_count_mismatch),
+private fun rosterErrorWords(roles: Int, players: Int): RosterErrorWords = RosterErrorWords(
+    countMismatch = countingResources().getQuantityString(R.plurals.setup_error_count_mismatch, roles, roles, players),
     noBlack = stringResource(R.string.setup_error_no_black),
     noRed = stringResource(R.string.setup_error_no_red),
     unknownRole = stringResource(R.string.setup_error_unknown_role),
@@ -312,8 +313,8 @@ private fun rosterErrorWords(): RosterErrorWords = RosterErrorWords(
 )
 
 /** Тексты пишутся здесь, а не в движке: у `RosterError` намеренно нет строк — локализация не его забота. */
-private fun describeError(error: RosterError, state: TableSetupUiState, words: RosterErrorWords): String = when (error) {
-    RosterError.CountMismatch -> String.format(words.countMismatch, state.roster.values.sum(), state.playerCount)
+private fun describeError(error: RosterError, words: RosterErrorWords): String = when (error) {
+    RosterError.CountMismatch -> words.countMismatch
     RosterError.NoBlack -> words.noBlack
     RosterError.NoRed -> words.noRed
     RosterError.UnknownRole -> words.unknownRole

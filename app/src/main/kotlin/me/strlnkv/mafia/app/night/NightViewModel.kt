@@ -1,6 +1,7 @@
 package me.strlnkv.mafia.app.night
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import me.strlnkv.mafia.app.GameSession
@@ -99,7 +100,7 @@ class NightViewModel(private val session: GameSession, private val words: NightW
         private set
 
     /** Индекс носителя внутри текущего шага `SOLO`. У `FACTION` всегда 0 и не используется. */
-    var actorIndex: Int by mutableStateOf(0)
+    var actorIndex: Int by mutableIntStateOf(0)
         private set
 
     /** Ночь уже была сведена в этом же посещении мастера — `cancel()` знает, что откатывать. */

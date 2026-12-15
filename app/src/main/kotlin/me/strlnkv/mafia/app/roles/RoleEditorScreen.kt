@@ -82,6 +82,7 @@ fun RoleEditorScreen(
     onChange: (RoleDraft) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
     /**
      * Завести рядом ещё одну такую же. null — копировать нечего: форма открыта на новой роли
      * или на копии, которую ещё не сохранили.
@@ -91,7 +92,6 @@ fun RoleEditorScreen(
      * в колонку одинаковых знаков и вдобавок читался бы как «добавить роль за стол».
      */
     onDuplicate: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     // Resolved here, where there is a Context, and handed down to the
     // private composables and the plain functions below — the same shape `ArchiveScreen`'s

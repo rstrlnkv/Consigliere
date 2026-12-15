@@ -48,7 +48,10 @@
     <string name="setup_foul_limit_zero">fouls aren\'t counted, but a gross one removes at once</string>
     <string name="setup_foul_limit_standard">as in the rulebook</string>
     <string name="setup_foul_limit_custom">the club\'s own rule; the rulebook says four</string>
-    <string name="setup_error_count_mismatch">%1$d roles for %2$d players</string>
+    <plurals name="setup_error_count_mismatch">
+        <item quantity="one">%1$d role for %2$d players</item>
+        <item quantity="other">%1$d roles for %2$d players</item>
+    </plurals>
     <string name="setup_error_no_black">The roster has no black role at all</string>
     <string name="setup_error_no_red">The roster has no red role at all</string>
     <string name="setup_error_unknown_role">The roster has a role outside the catalogue</string>

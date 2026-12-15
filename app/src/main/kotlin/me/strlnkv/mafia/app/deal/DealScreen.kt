@@ -87,6 +87,7 @@ fun DealScreen(
      * рисовать её тем же способом и на том же месте.
      */
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     /**
      * Показать предложение включить «Не беспокоить». Приходит `true` ровно один раз
      * за всё время жизни приложения — см. [onDoNotDisturbAnswered].
@@ -96,7 +97,6 @@ fun DealScreen(
     onOpenDoNotDisturb: () -> Unit = {},
     /** Ответ получен — оба ответа означают «больше не спрашивать». */
     onDoNotDisturbAnswered: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     // **Activity берётся у `LocalActivity`, а не кастом контекста.** `LocalContext.current`
     // отдаёт то, что положил ближайший провайдер, и это не обязано быть Activity: при обёртке

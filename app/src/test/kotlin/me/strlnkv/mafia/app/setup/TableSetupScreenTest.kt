@@ -44,6 +44,16 @@ class TableSetupScreenTest {
     }
 
     @Test
+    fun `the roster mismatch agrees with the number of roles`() {
+        val key = "setup_error_count_mismatch"
+        for (roles in listOf(0, 1, 2, 5, 11, 21, 22)) {
+            val template = AppSourceTree.englishPlural(key, AppSourceTree.englishQuantity(roles))
+            val noun = if (roles == 1) "role" else "roles"
+            assertEquals("$roles $noun for 10 players", template.format(roles, 10))
+        }
+    }
+
+    @Test
     fun `проверка правда видит экран`() {
         assertTrue("fun TableSetupScreen(" in source, "не нашёлся TableSetupScreen — проверять нечего")
     }
