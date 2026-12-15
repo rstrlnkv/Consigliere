@@ -21,6 +21,16 @@ class GameTest {
     }
 
     @Test
+    fun `overflowing vote totals cannot enter the log`() {
+        val game = startedGame()
+        game.commitNight(emptyList())
+        val before = game.events.toList()
+        val round = VoteRound(emptyList(), mapOf(seat(1) to 1, seat(2) to Int.MAX_VALUE))
+        assertFailsWith<IllegalArgumentException> { game.commitVote(listOf(round)) }
+        assertEquals(before, game.events)
+    }
+
+    @Test
     fun `state is the fold of applied events`() {
         val game = startedGame()
         assertEquals(Phase.Night(1), game.state.phase)

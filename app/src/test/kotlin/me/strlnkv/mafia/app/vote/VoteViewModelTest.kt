@@ -93,6 +93,38 @@ class VoteViewModelTest {
     }
 
     @Test
+    fun `a rejected replacement preserves every ballot and undo order`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setVoters(SeatNo(1), setOf(SeatNo(3)))
+        vm.setVoters(SeatNo(2), setOf(SeatNo(4)))
+        val before = vm.ui.ballots.toList()
+        assertFailsWith<IllegalStateException> {
+            vm.setVoters(SeatNo(1), linkedSetOf(SeatNo(5), SeatNo(4)))
+        }
+        assertEquals(before, vm.controller.ballots.toList())
+        assertEquals(before, vm.ui.ballots.toList())
+    }
+
+    @Test
+    fun `counted hands cannot overflow the table limit`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setByCount(true)
+        vm.setVotes(SeatNo(1), 1)
+        val before = vm.controller.countedBallots
+        assertFailsWith<IllegalArgumentException> { vm.setVotes(SeatNo(2), Int.MAX_VALUE) }
+        assertEquals(before, vm.controller.countedBallots)
+    }
+
+    @Test
+    fun `named ballots cannot hide in a counted round`() = runTest {
+        val vm = VoteViewModel(session())
+        vm.setByCount(true)
+        vm.setVotes(SeatNo(1), 1)
+        assertFailsWith<IllegalStateException> { vm.setVoters(SeatNo(2), setOf(SeatNo(3))) }
+        assertTrue(vm.controller.ballots.isEmpty())
+    }
+
+    @Test
     fun `the vote knows which day it is`() = runTest {
         val vm = VoteViewModel(session())
 
@@ -861,6 +893,33 @@ class VoteViewModelTest {
         restored.setVoters(SeatNo(1), emptySet())
         drafts.save(s, restored)
         assertTrue(dir.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun emptyCountedRoundKeepsItsDecisionAfterRestart() = draftTest { dir, drafts ->
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setByCount(true)
+        vm.finishRound()
+        assertTrue(vm.ui.finished)
+        drafts.save(s, vm)
+        assertEquals(vm.ui, VoteDraftStore(dir).open(session(), words).ui)
+    }
+
+    @Test
+    fun emptyCountedRunoffKeepsTheFirstRoundAfterRestart() = draftTest { dir, drafts ->
+        val s = session()
+        val vm = VoteViewModel(s)
+        vm.setByCount(true)
+        vm.setVotes(SeatNo(1), 2)
+        vm.setVotes(SeatNo(2), 2)
+        vm.finishRound()
+        vm.finishRound()
+        assertTrue(vm.ui.finished)
+        drafts.save(s, vm)
+        val restored = VoteDraftStore(dir).open(session(), words)
+        assertEquals(vm.ui, restored.ui)
+        assertEquals(vm.controller.rounds, restored.controller.rounds)
     }
 
     @Test

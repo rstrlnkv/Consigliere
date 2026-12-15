@@ -183,8 +183,9 @@ class Game(private val catalog: RoleCatalog) {
                 "Round $no: seats not among the living stand or receive votes: ${strangers.map { it.value }.sorted()}"
             }
             require(round.votes.values.all { it >= 0 }) { "Round $no: a negative vote count" }
-            require(round.votes.values.sum() <= hands) {
-                "Round $no: ${round.votes.values.sum()} votes, while the table has $hands hands"
+            val total = round.votes.values.sumOf { it.toLong() }
+            require(total <= hands) {
+                "Round $no: $total votes, while the table has $hands hands"
             }
             val outside = round.votes.filterValues { it > 0 }.keys
                 .filterNot { round.candidates.isEmpty() || it in round.candidates }

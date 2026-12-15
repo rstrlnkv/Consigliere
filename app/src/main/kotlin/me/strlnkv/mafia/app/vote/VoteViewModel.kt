@@ -158,7 +158,9 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
         controller = VoteController(basis, session.catalog, words.controller)
         rounds.indices.forEach { index ->
             val counts = roundCounts.getOrElse(index) { emptyMap() }
-            runCatching { controller.setByCount(counts.isNotEmpty()) }
+            // An empty final round closes immediately. Once closed, its mode is locked.
+            val emptyFinal = index == rounds.lastIndex && rounds[index].isEmpty() && counts.isEmpty()
+            runCatching { controller.setByCount(counts.isNotEmpty() || (emptyFinal && byCount)) }
             if (counts.isNotEmpty()) {
                 counts.forEach { (candidate, votes) -> runCatching { controller.setVotes(candidate, votes) } }
             } else {
@@ -185,9 +187,7 @@ class VoteViewModel(private val session: GameSession, private val words: VoteVie
      * ошибочного голоса: место, убранное из списка, возвращается к тем, кто ещё не голосовал.
      */
     fun setVoters(candidate: SeatNo, voters: Set<SeatNo>) {
-        val current = controller.votersFor(candidate).toSet()
-        (current - voters).forEach(controller::retractVote)
-        (voters - current).forEach { controller.castVote(it, candidate) }
+        controller.setVoters(candidate, voters)
         ui = snapshot()
     }
 
