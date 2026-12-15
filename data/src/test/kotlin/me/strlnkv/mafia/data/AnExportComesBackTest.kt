@@ -4,8 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
+import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -116,6 +119,38 @@ class AnExportComesBackTest {
         } finally {
             source.close()
             restored.close()
+        }
+    }
+
+    @Test
+    fun `only the post-commit settings failure signals a replaced archive`() = runTest {
+        val source = inMemoryData()
+        val target = inMemoryData()
+        try {
+            source.archive.create("new", 2L, playedGame())
+            source.settings.update { it.copy(hiddenRoles = setOf(BuiltInRoles.MANIAC)) }
+            target.archive.create("old", 1L, playedGame())
+            val text = source.export.json(3L)
+            val db = target.db
+            var failure: Exception = IOException("synthetic")
+            val failing = object : SettingsRepository by target.settings {
+                override suspend fun update(transform: (HostSettings) -> HostSettings): Unit = throw failure
+            }
+            val importer = DataImport(db, db.players(), db.games(), db.customRoles(), failing)
+
+            assertFailsWith<IOException> { importer.fromJson(text) { throw IOException("before commit") } }
+            assertEquals(listOf("old"), target.archive.observeAll().first().map { it.id })
+
+            val partial = assertFailsWith<DataImport.HiddenRolesNotRestored> { importer.fromJson(text) }
+            assertTrue(partial.cause is IOException)
+            assertEquals(listOf("new"), target.archive.observeAll().first().map { it.id })
+            assertTrue(target.settings.observe().first().hiddenRoles.isEmpty())
+
+            failure = CancellationException()
+            assertFailsWith<CancellationException> { importer.fromJson(text) }
+        } finally {
+            source.close()
+            target.close()
         }
     }
 
@@ -527,7 +562,7 @@ class AnExportComesBackTest {
      * impossible to test within one process.
      */
     private class InMemoryData(
-        private val db: MafiaDatabase,
+        val db: MafiaDatabase,
         private val settingsJob: Job,
         val players: PlayerRepository,
         val archive: GameArchive,

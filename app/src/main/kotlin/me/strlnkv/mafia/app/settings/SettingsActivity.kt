@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.DebugDoor
@@ -52,6 +53,7 @@ internal data class ExportImportWords(
     val exportGenericFailure: String,
     val importReadFailed: String,
     val importFailedTemplate: String,
+    val importHiddenRolesFailed: String,
     val importCorrupted: String,
     /**
      * [cappedForDisplay]'s own fallback for a value the file's author left blank — empty or
@@ -119,6 +121,7 @@ private fun exportImportWords(): ExportImportWords {
         exportGenericFailure = stringResource(R.string.settings_export_generic_failure),
         importReadFailed = stringResource(R.string.settings_import_read_failed),
         importFailedTemplate = stringResource(R.string.settings_import_failed_template),
+        importHiddenRolesFailed = stringResource(R.string.settings_import_hidden_roles_failed),
         importCorrupted = stringResource(R.string.settings_import_corrupted),
         importValueBlank = stringResource(R.string.settings_import_value_blank),
         importAdded = { n -> resources.getQuantityString(R.plurals.settings_import_added, n, n) },
@@ -232,6 +235,14 @@ internal fun importProblemText(problem: DataImport.ImportProblem, words: ExportI
             )
     }
 
+internal fun importFailureText(failure: Throwable, words: ExportImportWords): String =
+    when (failure) {
+        is CancellationException -> throw failure
+        is DataImport.HiddenRolesNotRestored -> words.importHiddenRolesFailed
+        is Exception -> words.importFailedTemplate.format(reasonOf(failure, words.importGenericFailure))
+        else -> throw failure
+    }
+
 /** "Added %d records" — the import result line, already agreeing with [added]. */
 internal fun importAddedText(added: Int, words: ExportImportWords): String =
     words.importAdded(added)
@@ -319,7 +330,7 @@ class SettingsActivity : ComponentActivity() {
                                 importAddedText(report.added, words)
                             }
                         }.getOrElse { failure ->
-                            words.importFailedTemplate.format(reasonOf(failure, words.importGenericFailure))
+                            importFailureText(failure, words)
                         }
                     }
                 }

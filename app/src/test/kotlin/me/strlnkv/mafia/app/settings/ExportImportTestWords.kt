@@ -24,6 +24,7 @@ internal fun testExportImportWords(
     exportGenericFailure = words("settings_export_generic_failure"),
     importReadFailed = words("settings_import_read_failed"),
     importFailedTemplate = words("settings_import_failed_template"),
+    importHiddenRolesFailed = words("settings_import_hidden_roles_failed"),
     importCorrupted = words("settings_import_corrupted"),
     importValueBlank = words("settings_import_value_blank"),
     importAdded = { n -> plural("settings_import_added", n) },

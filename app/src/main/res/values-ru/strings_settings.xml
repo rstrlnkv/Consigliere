@@ -69,6 +69,7 @@
         <item quantity="many">Заведено %d записей</item>
         <item quantity="other">Заведено %d записей</item>
     </plurals>
+    <string name="settings_import_hidden_roles_failed">Клуб, архив и свои роли заменены. Список скрытых ролей восстановить не удалось.</string>
     <string name="settings_import_failed_template">Не завелось: %1$s</string>
     <!-- One per DataImport.ImportProblem shape — see
          values/strings_settings.xml's matching comment for what %1$s/%2$s hold. -->
