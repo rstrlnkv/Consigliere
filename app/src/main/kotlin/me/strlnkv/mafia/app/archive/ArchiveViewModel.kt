@@ -228,9 +228,10 @@ internal class ArchiveViewModel(
      * ещё раз здесь: экран прячет кнопку, а запрет обязан держаться не на том, что разметку
      * никто не переписал.
      */
-    suspend fun delete(entry: ArchiveEntry) {
+    suspend fun delete(entry: ArchiveEntry, onDeleted: suspend () -> Unit = {}) {
         if (!entry.deletable) return
         archive.delete(entry.id)
+        onDeleted()
         refresh()
     }
 

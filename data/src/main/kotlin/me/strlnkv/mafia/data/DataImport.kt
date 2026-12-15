@@ -125,7 +125,7 @@ class DataImport internal constructor(
         data class BrokenRole(val roleId: String, val cause: Throwable) : ImportProblem()
     }
 
-    suspend fun fromJson(text: String): Report {
+    suspend fun fromJson(text: String, beforeReplacementCommit: suspend () -> Unit = {}): Report {
         val export = try {
             LENIENT.decodeFromString(DataExport.serializer(), text)
         } catch (broken: SerializationException) {
@@ -152,6 +152,9 @@ class DataImport internal constructor(
                 export.players.forEach { player -> players.insert(player.toEntity()) }
                 export.games.forEach { game -> games.upsert(game.toEntity()) }
                 export.customRoles.forEach { role -> roles.upsert(CustomRoleEntity(role.id, role.json)) }
+                // Invalidate local-only drafts before a restored game can become visible.
+                // A later settings failure cannot undo the Room transaction.
+                beforeReplacementCommit()
             }
             erasures
         }

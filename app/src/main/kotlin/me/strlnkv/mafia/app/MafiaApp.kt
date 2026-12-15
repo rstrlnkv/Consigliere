@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.UUID
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import me.strlnkv.mafia.app.R
@@ -152,7 +153,8 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
     var tableDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var dealDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var nightDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    var voteDraft by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    val draftRoot = LocalContext.current.noBackupFilesDir
+    val voteDrafts = remember(draftRoot) { VoteDraftStore(draftRoot) }
     var session by remember { mutableStateOf<GameSession?>(null) }
     val scope = rememberCoroutineScope()
     // The strings MainViewModel needs from resources, read here where a composable scope
@@ -280,6 +282,18 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         session?.let { SeatNames.of(it.seats, clubRoster, unnamedTemplate = seatUnnamed) } ?: SeatNames.none(seatUnnamed)
     }
 
+    // Capture the controller and enter the ordered disk queue before releasing the
+    // move guard. A slow sync must not swallow the next accepted hand or runoff.
+    fun saveVote(game: GameSession, model: VoteViewModel) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                voteDrafts.save(game, model)
+            } catch (failure: java.io.IOException) {
+                moveError = moveNotRecordedTemplate.format(reasonOf(failure, refusalReasonUnknown))
+            }
+        }
+    }
+
     fun returnToMain() {
         session = null
         appState = appState.go(Screen.Main)
@@ -335,15 +349,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         val current = s.state.value
         val day = (current.phase as? Phase.Day)?.n
         if (day != null && !(day == 1 && current.config.firstDayNoVote)) {
-            voteViewModel = VoteViewModel(s, voteViewModelWords).also { vm ->
-                val saved = voteDraft?.let(Drafts::decodeVote)
-                if (saved != null && saved.gameId == s.id && saved.day == vm.day) {
-                    vm.restore(
-                        saved.rounds, saved.roundCounts, saved.current, saved.currentCounts,
-                        saved.byCount, saved.raiseAllAnswer, saved.skipVoters,
-                    )
-                }
-            }
+            voteViewModel = voteDrafts.open(s, voteViewModelWords)
             appState = if (starting) appState.startGame(Screen.Vote) else appState.go(Screen.Vote)
         } else {
             s.endDay()
@@ -366,6 +372,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
         session = restored
         restoredGameId = restored.id
         val phase = restored.state.value.phase
+        if (phase !is Phase.Day) voteDrafts.clear(restored.id)
         voteViewModel = null
         boardOpen = false
         val last = restored.events.lastOrNull()
@@ -879,6 +886,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 votedDay?.let { voteVm ->
                                     move {
                                         voteVm.cancel()
+                                        voteDrafts.clear(s.id)
                                         nightViewModel = null
                                         boardOpen = false
                                         appState = appState.go(Screen.Vote)
@@ -928,6 +936,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                                 move {
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
+                                        voteDrafts.clear(s.id)
                                         appState = appState.finishGame()
                                     } else {
                                         nightDebrief = null
@@ -959,20 +968,9 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                         // way — and routing it through `move` turns that refusal into words on
                         // screen instead of a crash from an effect nobody watches for one.
                         LaunchedEffect(hostSettings?.voteByCount, vm.ui.round) {
-                            move { vm.setByCount(hostSettings?.voteByCount == true) }
-                        }
-                        // Черновик голосования переживает пересоздание активности (AUDIT 2.5).
-                        LaunchedEffect(vm) {
-                            snapshotFlow { vm.ui }.collect {
-                                val c = vm.controller
-                                voteDraft = Drafts.encodeVote(
-                                    Drafts.VoteSnapshot(
-                                        s.id, vm.day, c.ballotRounds, c.countedRounds,
-                                        c.ballots, c.countedBallots, c.byCount,
-                                        c.raiseAllAnswer, c.skipVoters,
-                                    ),
-                                )
-                            }
+                            val mode = hostSettings?.voteByCount ?: return@LaunchedEffect
+                            snapshotFlow { busy }.first { !it }
+                            if (vm.ui.handsRaised == 0) move { vm.setByCount(mode) }
                         }
                         // The round a "finish round" tap was drawn for: read here, once per
                         // recomposition of this screen, and closed over by the handler below —
@@ -993,26 +991,26 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // past the standing candidates, two votes from one seat — and today's
                             // sheets already bound the input so it never does; `move` is the
                             // checkable shape for that refusal all the same, not a live crash fix.
-                            onSetVoters = { candidate, voters -> move { vm.setVoters(candidate, voters) } },
-                            onSetVotes = { candidate, votes -> move { vm.setVotes(candidate, votes) } },
+                            onSetVoters = { candidate, voters -> move { vm.setVoters(candidate, voters); saveVote(s, vm) } },
+                            onSetVotes = { candidate, votes -> move { vm.setVotes(candidate, votes); saveVote(s, vm) } },
                             // A repeated tap already answers itself inside the controller — see
                             // `VoteController.finishRound`/`answerRaiseAll` — but routing through
                             // `move` still keeps this pair in the one place every mutating tap goes,
                             // so any refusal that ever returns here is words on screen, not a crash.
-                            onFinishRound = { move { vm.finishRound(roundBeingClosed) } },
-                            onAnswerRaiseAll = { raiseAll -> move { vm.answerRaiseAll(raiseAll) } },
+                            onFinishRound = { move { vm.finishRound(roundBeingClosed); saveVote(s, vm) } },
+                            onAnswerRaiseAll = { raiseAll -> move { vm.answerRaiseAll(raiseAll); saveVote(s, vm) } },
                             // `move` only launches its block — `scope` is `AndroidUiDispatcher`,
                             // which always posts rather than running an undispatched block
                             // before `launch` returns — so a value read from this handler right
                             // after `move` would read it before the model has written anything
                             // The sheet reads `ui.lastSkipAttempt` instead, once
                             // the model actually publishes it.
-                            onPutSkipToCity = { voters, ask -> move { vm.putSkipToTheCity(voters, ask) } },
+                            onPutSkipToCity = { voters, ask -> move { vm.putSkipToTheCity(voters, ask); saveVote(s, vm) } },
                             onContinue = {
                                 move {
                                     vm.commit()
                                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    voteDraft = null
+                                    voteDrafts.clear(s.id)
                                     if (s.winState() != WinState.Continue) {
                                         s.finish(System.currentTimeMillis())
                                         voteViewModel = null
@@ -1029,7 +1027,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             },
                             // Ведущий ошибся в подсчёте: голосование снимается вместе
                             // с событием, если оно уже записано, и день считается заново.
-                            onCancel = { move { vm.cancel() } },
+                            onCancel = { move { vm.cancel(); voteDrafts.clear(s.id) } },
                             // Отказ по замеру живёт внутри экрана — он и меряет свои слоты.
                             // Выход из него один и тот же на всех игровых экранах.
                             onIgnoreScale = { turnOffGameFontScale() },
@@ -1042,7 +1040,13 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
                             // Длина речи — настройка ведущего: он меняет её между партиями
                             // одного вечера, а стол собирают один раз.
                             speechSeconds = hostSettings?.speechSeconds ?: 0,
-                            onFoul = { seat, reason -> move { s.giveFoul(seat, reason) } },
+                            onFoul = { seat, reason ->
+                                move {
+                                    s.giveFoul(seat, reason)
+                                    vm.syncToGame()
+                                    saveVote(s, vm)
+                                }
+                            },
                         )
                         }
                     }
