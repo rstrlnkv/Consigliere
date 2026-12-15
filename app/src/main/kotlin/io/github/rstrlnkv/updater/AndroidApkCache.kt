@@ -1,4 +1,4 @@
-// CoreModules / Updater Android 0.3.0
+// CoreModules / Updater Android 0.3.1
 package io.github.rstrlnkv.updater
 
 import android.app.job.JobInfo
@@ -156,9 +156,12 @@ internal object AndroidApkCache {
             }
             if (!manual) {
                 val caps = manager.getNetworkCapabilities(network)
-                val unmetered = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true &&
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) && !manager.isActiveNetworkMetered
-                if (!canTransfer(TransferMode.DOWNLOAD, false, !unmetered)) throw Deferred()
+                if (caps == null || !canPrefetch(
+                        validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                        generalUse = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED),
+                        unmetered = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                        metered = manager.isActiveNetworkMetered,
+                    )) throw Deferred()
             }
         }
         var url = apk.url

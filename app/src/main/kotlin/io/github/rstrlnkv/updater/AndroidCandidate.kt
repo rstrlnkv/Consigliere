@@ -1,4 +1,4 @@
-// CoreModules / Updater Android 0.3.0
+// CoreModules / Updater Android 0.3.1
 package io.github.rstrlnkv.updater
 
 import android.content.Context

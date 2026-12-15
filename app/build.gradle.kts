@@ -12,8 +12,8 @@ import org.gradle.api.configuration.BuildFeatures
 import org.gradle.process.ExecOutput
 import org.gradle.process.ProcessExecutionException
 
-// CoreModules Updater Android 0.3.0. Pin the source for offline and standalone builds.
-val updaterPin = "a0d85a5075559e16f0fa5593432849003f30c00ace107bdd52b3e7dc09d5fa95"
+// CoreModules Updater Android 0.3.1. Pin the source for offline and standalone builds.
+val updaterPin = "9e15610c8d2e255d3fa5b64941d506e54e3b28a1147365c2ed232ca3299d08be"
 val updaterSource = listOf("AndroidUpdatePolicy.kt", "AndroidApkCache.kt", "InstalledCandidate.kt", "AndroidCandidate.kt").joinToString("") { source ->
     providers.fileContents(layout.projectDirectory.file("src/main/kotlin/io/github/rstrlnkv/updater/$source")).asText.get()
 }
