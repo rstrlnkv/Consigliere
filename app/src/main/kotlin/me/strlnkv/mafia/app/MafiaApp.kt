@@ -437,7 +437,7 @@ fun MafiaApp(data: MafiaData, debugRequest: DebugRequest? = null) {
      */
     suspend fun rebuildSetup(upTo: Screen) {
         val seating = seatingViewModel
-            ?: seatingDraft?.let(Drafts::decodeSeating)?.let { SeatViewModel(it) }
+            ?: seatingDraft?.let { Drafts.restoreSeating(it, data.players.observeAll()) }?.let { SeatViewModel(it) }
             ?: SeatViewModel.forNewTable(data.settings)
         seatingViewModel = seating
         if (upTo == Screen.Seating) return

@@ -1,5 +1,7 @@
 package me.strlnkv.mafia.app
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import me.strlnkv.mafia.app.deal.DealUiState
 import me.strlnkv.mafia.app.roles.AbilityDraft
 import me.strlnkv.mafia.app.roles.RoleDraft
@@ -8,6 +10,7 @@ import me.strlnkv.mafia.app.setup.SeatingUiState
 import me.strlnkv.mafia.app.common.SeatView
 import me.strlnkv.mafia.app.setup.TableSetupUiState
 import me.strlnkv.mafia.app.setup.TableShape
+import me.strlnkv.mafia.data.ClubPlayer
 import me.strlnkv.mafia.engine.DealMode
 import me.strlnkv.mafia.engine.ActionKind
 import me.strlnkv.mafia.engine.Actor
@@ -52,12 +55,20 @@ internal object Drafts {
         state.slots.forEach { add(listOf(it.name, it.playerId.orEmpty(), it.shortName, it.nickname).joinToString(SEP.toString())) }
     }
 
-    fun decodeSeating(saved: List<String>): SeatingUiState? = runCatching {
+    // Compose starts with an empty list while the club is loading. Await the actual snapshot.
+    suspend fun restoreSeating(saved: List<String>, club: Flow<List<ClubPlayer>>): SeatingUiState? =
+        decodeSeating(saved, club.first())
+
+    fun decodeSeating(saved: List<String>, club: List<ClubPlayer> = emptyList()): SeatingUiState? = runCatching {
         require(saved.firstOrNull() == "seating")
         SeatingUiState(
             slots = saved.drop(3).map { line ->
                 val f = line.split(SEP)
-                SeatSlot(name = f[0], playerId = f[1].ifEmpty { null }, shortName = f[2], nickname = f[3])
+                val playerId = f[1].ifEmpty { null }
+                SeatSlot(
+                    name = f[0], playerId = playerId, shortName = f[2], nickname = f[3],
+                    surname = club.firstOrNull { it.id == playerId }?.surname.orEmpty(),
+                )
             },
             view = SeatView.valueOf(saved[1]),
             shape = TableShape.valueOf(saved[2]),

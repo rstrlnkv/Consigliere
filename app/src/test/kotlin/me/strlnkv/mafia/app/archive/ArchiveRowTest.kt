@@ -54,6 +54,12 @@ class ArchiveRowTest {
     // ── Заголовок вечера ─────────────────────────────────────────────────────────
 
     @Test
+    fun `an imported game id cannot reuse an evening header key`() {
+        val header = "evening $today"
+        assertTrue(header != archiveRowKey(header))
+    }
+
+    @Test
     fun `заголовок вечера считает партии`() {
         assertEquals(heading(today, 3), eveningHeading(today, today, games = 3, words = words))
         assertEquals(heading(today.minusDays(1), 1), eveningHeading(today.minusDays(1), today, games = 1, words = words))

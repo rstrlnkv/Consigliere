@@ -124,6 +124,7 @@ fun StatsScreen(
         // в архиве может быть много, и все незакрытые.
         when {
             !state.loaded -> Unit
+            state.error != null -> Text(text = state.error, style = MafiaType.body, color = LocalMafiaColors.current.text)
 
             state.table.isEmpty() -> EmptyNote(
                 title = stringResource(R.string.stats_empty_club_title),
@@ -164,7 +165,7 @@ fun StatsScreen(
 
                     item(key = "table-header") { TableHeader(columns, tableWidth, sideways) }
 
-                    itemsIndexed(state.table, key = { _, it -> it.playerId }) { index, player ->
+                    itemsIndexed(state.table, key = { _, it -> statsRowKey(it.playerId) }) { index, player ->
                         PlayerRow(player, columns, tableWidth, sideways, onOpen = { opened = player })
                         if (index < state.table.lastIndex) {
                             HorizontalDivider(color = LocalMafiaColors.current.hairline)
@@ -576,3 +577,5 @@ private fun FactionTable(player: PlayerStats, modifier: Modifier = Modifier) {
         }
     }
 }
+
+internal fun statsRowKey(id: String): String = "player:$id"

@@ -31,6 +31,7 @@ object Evening {
     /** Календарный день, которому вечер принадлежит. */
     fun of(millis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(millis)
         .atZone(zone)
+        .toLocalDateTime()
         .minusHours(STARTS_AT_HOUR)
         .toLocalDate()
 }

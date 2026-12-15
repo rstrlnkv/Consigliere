@@ -1,6 +1,9 @@
 package me.strlnkv.mafia.app.stats
 
 import me.strlnkv.mafia.app.REFUSAL_REASON_UNKNOWN
+import kotlinx.coroutines.CancellationException
+import me.strlnkv.mafia.data.GameArchive
+import kotlin.test.assertFailsWith
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -77,6 +80,33 @@ class StatsViewModelTest {
     }
 
     private fun StatsUiState.row(playerId: String) = table.first { it.playerId == playerId }
+
+    @Test
+    fun `a cancelled archive refresh does not publish an error`() = runTest {
+        val archive = object : GameArchive by FakeArchive() {
+            override fun observeAll() = throw CancellationException("screen left")
+        }
+        val vm = StatsViewModel(archive, FakePlayerRepository(), CLUB_READ_FAILED_TEMPLATE,
+            ARCHIVE_READ_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN)
+        val before = vm.state.value
+        assertFailsWith<CancellationException> { vm.refresh() }
+        assertEquals(before, vm.state.value)
+    }
+
+    @Test
+    fun `a failed row read reports an archive error instead of crashing or publishing partial stats`() = runTest {
+        val source = FakeArchive()
+        source.put("row", 1L, wonByBlack(null, null, null))
+        val archive = object : GameArchive by source {
+            override suspend fun loadEvents(id: String) = throw java.io.IOException("storage unavailable")
+        }
+        val vm = StatsViewModel(archive, FakePlayerRepository(), CLUB_READ_FAILED_TEMPLATE,
+            ARCHIVE_READ_FAILED_TEMPLATE, REFUSAL_REASON_UNKNOWN)
+        vm.refresh()
+        assertTrue(vm.state.value.loaded)
+        assertTrue(vm.state.value.error.orEmpty().contains("storage unavailable"))
+        assertTrue(vm.state.value.table.isEmpty())
+    }
 
     @Test
     fun `an empty archive says so instead of showing an empty screen`() = runTest {
