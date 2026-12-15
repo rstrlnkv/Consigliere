@@ -1,4 +1,4 @@
-// CoreModules / Updater Android 0.3.0
+// CoreModules / Updater Android 0.3.1
 package io.github.rstrlnkv.updater
 
 import java.io.File
@@ -32,6 +32,10 @@ enum class TransferMode { NOTIFY, DOWNLOAD, INSTALL }
 /** This permits only a package transfer. Installation always has its own consent and safety checks. */
 fun canTransfer(mode: TransferMode, manual: Boolean, metered: Boolean?): Boolean =
     manual || (mode != TransferMode.NOTIFY && metered == false)
+
+/** A network reserved for a specific purpose can still report unmetered access. */
+internal fun canPrefetch(validated: Boolean, generalUse: Boolean, unmetered: Boolean, metered: Boolean): Boolean =
+    validated && generalUse && unmetered && canTransfer(TransferMode.DOWNLOAD, manual = false, metered)
 
 private const val MAX_CODE = 2_100_000_000L
 private const val PART = "(0|[1-9][0-9]*)"
