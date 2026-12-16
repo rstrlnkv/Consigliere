@@ -51,7 +51,7 @@ class IconTest {
     @Test
     fun `обе adaptive-иконки объявляют все три слоя`() {
         for (icon in listOf("ic_launcher", "ic_launcher_round")) {
-            val xml = res.resolve("mipmap-anydpi-v26/$icon.xml").readText()
+            val xml = res.resolve("mipmap-anydpi/$icon.xml").readText()
             for (layer in listOf("background", "foreground", "monochrome")) {
                 assertTrue("<$layer " in xml, "$icon не объявляет <$layer>")
             }

@@ -37,7 +37,12 @@
     <string name="setup_foul_limit_zero">фолы не считают, но за грубое удаляют сразу</string>
     <string name="setup_foul_limit_standard">как в регламенте</string>
     <string name="setup_foul_limit_custom">клубное правило; в регламенте четыре</string>
-    <string name="setup_error_count_mismatch">Ролей %1$d, а игроков %2$d</string>
+    <plurals name="setup_error_count_mismatch">
+        <item quantity="one">%1$d роль, а игроков %2$d</item>
+        <item quantity="few">%1$d роли, а игроков %2$d</item>
+        <item quantity="many">%1$d ролей, а игроков %2$d</item>
+        <item quantity="other">%1$d ролей, а игроков %2$d</item>
+    </plurals>
     <string name="setup_error_no_black">В составе нет ни одной чёрной роли</string>
     <string name="setup_error_no_red">В составе нет ни одной красной роли</string>
     <string name="setup_error_unknown_role">В составе есть роль не из каталога</string>

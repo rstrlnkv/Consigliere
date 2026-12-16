@@ -1358,7 +1358,7 @@ private fun BoxScope.SeatActionLayer(
     // под плитку тем же зазором: закрыть собой соседей она может, а уехать за край экрана
     // не имеет права.
     val density = LocalDensity.current
-    var cardHeight by remember { mutableStateOf(0) }
+    var cardHeight by remember { mutableIntStateOf(0) }
     val cardY = with(density) {
         val gap = SeatGridMetrics.GAP.toPx()
         val above = over.top - gap - cardHeight

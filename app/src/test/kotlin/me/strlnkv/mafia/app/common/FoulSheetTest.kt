@@ -33,6 +33,13 @@ class FoulSheetTest {
     // ── Счёт словами ────────────────────────────────────────────────────────────
 
     @Test
+    fun `a single allowed foul does not read as multiple fouls`() {
+        val template = AppSourceTree.englishString("common_foul_score_template")
+        val score = foulScoreLine(0, 1, "off", template)
+        assertTrue("0 of 1" in score && "1 fouls" !in score, score)
+    }
+
+    @Test
     fun `счёт места назван числом и порогом`() {
         assertEquals("фолов 2 из 4", foulScoreLine(2, 4))
         assertEquals("фолов 0 из 3", foulScoreLine(0, 3))

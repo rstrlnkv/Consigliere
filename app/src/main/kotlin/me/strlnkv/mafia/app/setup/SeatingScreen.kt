@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -813,7 +814,7 @@ private fun SeatRow(
     // ответила на нажатую букву. Ни один эффект в строке не заводится: подсказка не
     // запоминается вовсе, а **считается в композиции** из клуба, занятых и набранного.
     var focused by remember { mutableStateOf(false) }
-    var fieldWidth by remember { mutableStateOf(0) }
+    var fieldWidth by remember { mutableIntStateOf(0) }
     // Прозвище живёт своим черновиком по той же причине, что и имя: модель его подрезает
     // ([SeatViewModel.setNickname]), и без черновика пробел стирался бы под курсором.
     // Ключей у `remember` нет и здесь — правило строки одно на оба поля.

@@ -3,7 +3,6 @@ package me.strlnkv.mafia.app.settings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -13,6 +12,7 @@ import me.strlnkv.mafia.app.updates.UpdateSettings
 import me.strlnkv.mafia.app.updates.feed
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.net.toUri
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -81,7 +81,7 @@ class AboutActivity : ComponentActivity() {
                         },
                         onFeedback = {
                             val letter = Intent(Intent.ACTION_SENDTO)
-                                .setData(Uri.parse("mailto:$FEEDBACK_ADDRESS"))
+                                .setData("mailto:$FEEDBACK_ADDRESS".toUri())
                                 .putExtra(Intent.EXTRA_SUBJECT, "$appName $buildDetails")
                             // Почтового клиента может не быть вовсе — тогда экран остаётся
                             // на месте: падать из-за отсутствия почты справка не должна.

@@ -118,7 +118,7 @@
          and the shared sheet itself. The fourteen reason labels are read by the sheet itself; their `_mid` forms
          are read by archive/GameCard.kt, through ArchiveWords.foulReasonMidLabels. -->
     <string name="common_foul_score_not_counted">fouls at this table aren\'t counted</string>
-    <string name="common_foul_score_template">%1$d of %2$d fouls</string>
+    <string name="common_foul_score_template">Fouls · %1$d of %2$d</string>
     <string name="common_foul_disqualifying_header">removes at once</string>
     <string name="common_foul_sheet_close">Close without a foul</string>
     <string name="common_foul_reason_spoke_out_of_turn">Spoke out of turn</string>
