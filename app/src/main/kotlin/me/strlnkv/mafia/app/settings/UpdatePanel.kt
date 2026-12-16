@@ -187,6 +187,7 @@ internal fun UpdatePanel() {
                 Stage.READY -> stringResource(R.string.settings_updates_apk_ready, delivery.apk?.filename.orEmpty())
                 Stage.SAVED -> stringResource(R.string.settings_updates_apk_saved)
                 Stage.FAILED -> stringResource(R.string.settings_updates_apk_failed)
+                Stage.CHECK_DOWNLOADS -> stringResource(R.string.settings_updates_apk_check_downloads)
             }
             if (progress != null) Text(progress, style = MafiaType.body, color = colors.text)
             if (delivery.stage == Stage.COPYING || delivery.stage == Stage.WAITING) {

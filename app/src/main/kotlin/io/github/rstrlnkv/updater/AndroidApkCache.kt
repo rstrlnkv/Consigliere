@@ -1,4 +1,4 @@
-// CoreModules / Updater Android 0.3.1
+// CoreModules / Updater Android 0.4.0
 package io.github.rstrlnkv.updater
 
 import android.app.job.JobInfo
@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
-internal enum class Stage { IDLE, WAITING, COPYING, READY, SAVED, FAILED }
+internal enum class Stage { IDLE, WAITING, COPYING, READY, SAVED, FAILED, CHECK_DOWNLOADS }
 
 internal data class Delivery(val stage: Stage = Stage.IDLE, val apk: VerifiedApk? = null, val bytes: Long = 0)
 
@@ -52,6 +52,7 @@ internal object AndroidApkCache {
         }
     }
     private class Deferred : IOException()
+    private class UnconfirmedCleanup(val failure: Exception) : IOException(failure)
 
     private fun prefs(context: Context) = context.getSharedPreferences("verified_update_history", Context.MODE_PRIVATE)
 
@@ -131,6 +132,13 @@ internal object AndroidApkCache {
             } else {
                 show(Stage.READY)
             }
+        } catch (e: UnconfirmedCleanup) {
+            // The refresh that interrupted this export may have replaced the offer.
+            // Report the uncertain file without bringing the old offer back.
+            synchronized(this@AndroidApkCache) {
+                mutable.value = Delivery(Stage.CHECK_DOWNLOADS, latest)
+            }
+            if (e.failure is CancellationException) throw e.failure
         } catch (_: Deferred) {
             show(Stage.WAITING)
         } catch (e: CancellationException) {
@@ -219,16 +227,29 @@ internal object AndroidApkCache {
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = store.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("No Downloads folder")
+        var publicationStarted = false
         try {
             val output = store.openOutputStream(uri) ?: throw IOException("Cannot save APK")
             output.use { exportApk(file, it, apk.hash, guard) }
             guard()
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
+            publicationStarted = true
             if (store.update(uri, values, null, null) != 1) throw IOException("Cannot publish APK")
             guard()
         } catch (e: Exception) {
-            store.delete(uri, null, null)
+            // The provider may have made this row visible before returning an error.
+            // Only compensate the URI created by this invocation.
+            val safe = discardExport(
+                publicationStarted,
+                hide = {
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 1)
+                    store.update(uri, values, null, null)
+                },
+                remove = { store.delete(uri, null, null) },
+            )
+            if (!safe) throw UnconfirmedCleanup(e)
             throw e
         }
     }
