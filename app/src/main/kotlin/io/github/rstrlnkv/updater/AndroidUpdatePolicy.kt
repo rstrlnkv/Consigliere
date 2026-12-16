@@ -1,4 +1,4 @@
-// CoreModules / Updater Android 0.3.1
+// CoreModules / Updater Android 0.4.0
 package io.github.rstrlnkv.updater
 
 import java.io.File
@@ -228,6 +228,18 @@ internal fun receiveApk(
         target.delete()
         throw IOException("APK checksum mismatch")
     }
+}
+
+/** Re-hide an interrupted export before attempting removal. A provider can return zero or throw. */
+internal fun discardExport(publicationStarted: Boolean, hide: () -> Int, remove: () -> Int): Boolean {
+    fun changedOne(action: () -> Int): Boolean = try {
+        action() == 1
+    } catch (_: Exception) {
+        false
+    }
+    val hidden = !publicationStarted || changedOne(hide)
+    val removed = changedOne(remove)
+    return hidden || removed
 }
 
 /** Check what was copied, including an interruption after the last write but before publication. */
