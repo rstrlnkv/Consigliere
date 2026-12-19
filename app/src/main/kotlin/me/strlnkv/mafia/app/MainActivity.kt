@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.rstrlnkv.updater.AndroidApkCache
 import kotlinx.coroutines.launch
 import me.strlnkv.mafia.app.common.ScreenMode
 import me.strlnkv.mafia.app.common.highestRefreshRate
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
         // Зовётся после `super.onCreate`, как в шаблонах androidx: прежний порядок работал
         // на `ComponentActivity` случайно, а объяснение при нём было неверным (AUDIT 3.17).
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch { AndroidApkCache.recoverExports(applicationContext) }
         UpdateSettings(this).schedule()
         // Оконная настройка одна на все активности приложения: полосы не красятся,
         // а убираются; контраст нижней полосы навязывается, чтобы система сама положила
