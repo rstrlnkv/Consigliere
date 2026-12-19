@@ -1,10 +1,11 @@
-// CoreModules / Updater Android 0.4.0
+// CoreModules / Updater Android 0.4.1
 package io.github.rstrlnkv.updater
 
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -17,6 +18,7 @@ import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
 import java.net.URL
+import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +27,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal enum class Stage { IDLE, WAITING, COPYING, READY, SAVED, FAILED, CHECK_DOWNLOADS }
@@ -217,26 +220,65 @@ internal object AndroidApkCache {
             archive.signingInfo?.apkContentsSigners?.singleOrNull() != key) throw IOException("Unexpected APK identity")
     }
 
+    /** A process death skips finally. Reclaim only a pending row created by this installation. */
+    suspend fun recoverExports(context: Context) = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) lock.withLock {
+            runCatching { recoverPending(context) }
+        }
+        Unit
+    }
+
+    private fun markers(context: Context) = File(context.noBackupFilesDir, "update-exports")
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    @Suppress("DEPRECATION")
+    private fun recoverPending(context: Context) {
+        val store = context.contentResolver
+        val downloads = MediaStore.setIncludePending(MediaStore.Downloads.EXTERNAL_CONTENT_URI)
+        for (marker in markers(context).listFiles().orEmpty()) {
+            val name = marker.name
+            if (!Regex("^[1-9][0-9]*_[a-f0-9-]{36}$").matches(name)) continue
+            val id = name.substringBefore('_').toLongOrNull() ?: continue
+            val temporary = "export-" + name.substringAfter('_') + ".part"
+            val uri = ContentUris.withAppendedId(downloads, id)
+            val filter = "is_pending = 1 AND owner_package_name = ? AND _display_name = ?"
+            val args = arrayOf(context.packageName, temporary)
+            val pending = store.query(uri, arrayOf("_id"), filter, args, null)?.use { it.moveToFirst() }
+            if (pending == false || pending == true && store.delete(uri, filter, args) == 1) marker.delete()
+        }
+    }
+
     /** Publish only after explicit consent, with an atomic pending -> visible transition. */
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun export(context: Context, file: File, apk: VerifiedApk, guard: () -> Unit) {
         val store = context.contentResolver
+        recoverPending(context)
+        val token = UUID.randomUUID()
         val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, apk.filename)
-            put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
+            put(MediaStore.Downloads.DISPLAY_NAME, "export-$token.part")
+            put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = store.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("No Downloads folder")
         var publicationStarted = false
+        var marker: File? = null
         try {
+            val directory = markers(context)
+            if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot track export")
+            val entry = File(directory, "${ContentUris.parseId(uri)}_$token")
+            if (!entry.createNewFile()) throw IOException("Export already tracked")
+            marker = entry
             val output = store.openOutputStream(uri) ?: throw IOException("Cannot save APK")
             output.use { exportApk(file, it, apk.hash, guard) }
             guard()
             values.clear()
+            values.put(MediaStore.Downloads.DISPLAY_NAME, apk.filename)
+            values.put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             publicationStarted = true
             if (store.update(uri, values, null, null) != 1) throw IOException("Cannot publish APK")
             guard()
+            marker.delete()
         } catch (e: Exception) {
             // The provider may have made this row visible before returning an error.
             // Only compensate the URI created by this invocation.
@@ -247,7 +289,7 @@ internal object AndroidApkCache {
                     values.put(MediaStore.Downloads.IS_PENDING, 1)
                     store.update(uri, values, null, null)
                 },
-                remove = { store.delete(uri, null, null) },
+                remove = { store.delete(uri, null, null).also { if (it == 1) marker?.delete() } },
             )
             if (!safe) throw UnconfirmedCleanup(e)
             throw e
