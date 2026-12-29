@@ -16,6 +16,7 @@ builds/
 /*.png
 
 # Local workspace files and secrets
+/.local/
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
