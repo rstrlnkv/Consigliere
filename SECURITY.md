@@ -2,16 +2,13 @@
 
 ## Supported versions
 
-| Version | Supported |
-| ------- | --------- |
-| 0.2.x   | yes       |
-| older   | no        |
+Security fixes cover the latest Stable release of Consigliere. If there is no
+Stable release, the latest published Dev build is supported. See the
+[release history](https://github.com/rstrlnkv/Consigliere/releases).
 
 ## Reporting a vulnerability
 
-Do not open a public issue. Report privately through GitHub: open the repository's
-**Security** tab and choose **Report a vulnerability**.
-
-Say what you found, the version, and how to reproduce it. This is a one-person project:
-expect an acknowledgement within about a week, and a fix in the next release when the
-report holds; you will be told when it is released.
+[Report a vulnerability privately](https://github.com/rstrlnkv/Consigliere/security/advisories/new)
+through GitHub. Include the affected version and channel, the impact and
+steps to reproduce the problem. Remove credentials and personal information
+from examples. Keep security reports out of public issues.
