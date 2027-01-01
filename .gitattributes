@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+*.jar -text !eol
+*.ttf -text !eol
+
+# Preserve the CRLF bytes already stored in Git.
+/gradlew.bat -text !eol
+/app/src/main/assets/licenses/OFL-IBMPlexMono.txt -text !eol
